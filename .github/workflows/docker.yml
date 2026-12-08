@@ -115,24 +115,32 @@ jobs:
             echo "the image does not carry NIW_COMMIT=$COMMIT"
             exit 1
           fi
+          # as the compose example runs it: a read-only root filesystem, and the
+          # state database on a volume
           docker run --detach --name niw-smoke --publish 127.0.0.1:3000:3000 \
+            --read-only \
             --volume "$PWD/niw.example.json:/etc/niw/niw.json:ro" \
+            --volume niw-smoke-state:/state \
             --env CONFIG_FILE=/etc/niw/niw.json \
+            --env STATE_FILE=/state/state.db \
             niw-smoke:pr
-          trap 'status=$?; if [ "$status" -ne 0 ]; then docker logs niw-smoke || true; fi; docker rm --force niw-smoke > /dev/null 2>&1 || true' EXIT
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker logs niw-smoke || true; fi; docker rm --force niw-smoke > /dev/null 2>&1 || true; docker volume rm niw-smoke-state > /dev/null 2>&1 || true' EXIT
 
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail --output /dev/null http://127.0.0.1:3000/approve; then break; fi
-            if [ "$(docker inspect --format '{{.State.Running}}' niw-smoke)" != "true" ]; then
-              echo "the container exited"
-              exit 1
-            fi
-            if [ "$attempt" -eq 30 ]; then
-              echo "the container did not answer within 30 seconds"
-              exit 1
-            fi
-            sleep 1
-          done
+          wait_for_answer() {
+            for attempt in $(seq 1 30); do
+              if curl --silent --fail --output /dev/null http://127.0.0.1:3000/approve; then break; fi
+              if [ "$(docker inspect --format '{{.State.Running}}' niw-smoke)" != "true" ]; then
+                echo "the container exited"
+                exit 1
+              fi
+              if [ "$attempt" -eq 30 ]; then
+                echo "the container did not answer within 30 seconds"
+                exit 1
+              fi
+              sleep 1
+            done
+          }
+          wait_for_answer
 
           # the image's own HEALTHCHECK (a Node script, as the image has no shell)
           for attempt in $(seq 1 60); do
@@ -163,6 +171,23 @@ jobs:
           expect 403 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' \
             --header 'X-Original-URI: /?replace-with-a-long-random-key-of-your-own' http://127.0.0.1:3000/verify
+
+          # the login is in the state database, which only its owner can read,
+          # and it survives a restart of the container
+          expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
+          mode="$(docker exec niw-smoke /nodejs/bin/node --eval "console.log((process.getBuiltinModule('node:fs').statSync('/state/state.db').mode & 0o777).toString(8))")"
+          if [ "$mode" != "600" ]; then
+            echo "the state database has mode '$mode', expected 600"
+            exit 1
+          fi
+          docker restart niw-smoke > /dev/null
+          wait_for_answer
+          expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
+          expect 403 --header 'X-Forwarded-For: 8.8.4.4' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
+          if ! docker logs niw-smoke 2>&1 | grep --quiet 'state saved, exiting'; then
+            echo "the container did not save its state when it was stopped"
+            exit 1
+          fi
 
       # pull requests build the image to prove it still builds, but never push
       - name: Build and push

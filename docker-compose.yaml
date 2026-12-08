@@ -26,7 +26,7 @@ services:
       - HOST=0.0.0.0
       - LOG_LEVEL=info # set to debug if you want to log all connections
       - CONFIG_FILE=/config/niw.json
-      - STATE_FILE=/state/niw-state.json # remove to keep whitelists in memory only
+      - STATE_FILE=/state/state.db # remove to keep everything in memory only
       # uncomment both to enable the admin pages on their own port
       #- ADMIN_PORT=3001
       #- ADMIN_PASSWORD=replace-with-a-long-password

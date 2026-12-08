@@ -642,7 +642,7 @@ test('a restart of NIW keeps the visitors who were let in, and lets nobody else 
     allowed(await login(visitor, 'jellyfin', 'jellyfin-key-restart-0000008'), 'jellyfin');
     allowed(await keyless(visitor, 'jellyfin'), 'jellyfin');
 
-    // the process starts afresh; only the state file on the volume carries the whitelist over
+    // the process starts afresh; only the state database on the volume carries the whitelist over
     const restart = await compose('restart', '--timeout', '5', 'niw');
     assert.equal(restart.code, 0, restart.stderr);
     await waitForNiw();

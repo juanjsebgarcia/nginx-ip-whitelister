@@ -47,7 +47,7 @@ If you do use it:
 2. NIW looks up the policy for that site and answers 200 (let it through) or 403 (refuse).
 3. When the URL carries a valid key (`https://your.domain/?KEY`), NIW adds the visitor's IP to that site's whitelist. Later requests from the same IP pass without a key until the entry times out.
 
-By default everything is held in memory, and restarting NIW empties every whitelist. Set [`STATE_FILE`](#keeping-whitelists-across-restarts) to keep them across restarts.
+By default everything is held in memory, and restarting NIW empties every whitelist. Set [`STATE_FILE`](#keeping-whitelists-across-restarts) to keep them, and the traffic history, in a database file across restarts.
 
 ## Quick start
 
@@ -112,7 +112,7 @@ With the [admin pages](#admin-pages) on, the **Setup** page (`/admin/setup`, in 
 | `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
 | `ADMIN_THEME` | `auto` | The theme of the [admin pages](#admin-pages) for visitors who have not chosen one: `auto` (follows the device), `light`, `dark`, `contrast`, or one of the silly ones: `rain`, `hackerman`, `router`, `console`, `teletext`. Any other value stops the start (`paper` and `bios` were removed). |
 | `ADMIN_LANGUAGE` | `en-GB` | The [language of the admin pages](#languages) for browsers that ask for none of the languages they come in: `ja`, `en-US`, `fr`, `es`, `de`, `it`, `nl`, `pt-PT`, `ru`, `ko`, `zh-Hant`, `zh-Hans`, `fi`, `sv`, `da`, `nb` (`no` is accepted for it), `pl`, `pt-BR`, `en-GB` or `tr` (capitals do not matter). Any other value stops the start. |
-| `STATE_FILE` | | Path of a file in which whitelists are kept across restarts. See [Keeping whitelists across restarts](#keeping-whitelists-across-restarts). Memory only when unset. |
+| `STATE_FILE` | | Path of the SQLite database in which whitelists, invites, the traffic history and the activity feed are kept across restarts. See [Keeping whitelists across restarts](#keeping-whitelists-across-restarts). Memory only when unset. |
 | `ALERT_WEBHOOK_URL` | | Send a JSON document per [alert](#alerts) to this URL. |
 | `ALERT_NTFY_URL` | | Send alerts to this [ntfy](https://ntfy.sh) topic URL, for example `https://ntfy.sh/my-secret-topic`. |
 | `ALERT_NTFY_TOKEN` | | Access token for a protected ntfy topic. Needs `ALERT_NTFY_URL`. |
@@ -186,15 +186,81 @@ At start-up NIW warns, by label, about every key that has already expired and ev
 
 ### Keeping whitelists across restarts
 
-With `STATE_FILE` set (the compose example uses `/state/niw-state.json`), NIW saves its whitelists to that file, so that an image update or a reboot does not lock out a TV that was let in. Without it, behaviour is as before: memory only.
+With `STATE_FILE` set (the compose example uses `/state/state.db`), NIW keeps its state in one SQLite database at that path: the whitelists, the invites, the traffic history and the activity feed. An image update or a reboot then does not lock out a TV that was let in, and the charts carry on where they stopped. Without it the same code runs on a database in memory, and everything is gone when NIW stops.
 
-- **On start**, the file is loaded if it exists. A missing file is a normal first run. Entries that have expired in the meantime are ignored, with a warning. With `CONFIG_FILE`, entries of sites that are no longer in the file, and entries whose key is no longer in the file or has expired, are dropped too, with a notice that names counts and labels. With the header modes the keys are not known in advance, so entries are restored as they are and checked when their visitor next comes.
-- **A file that cannot be understood** (not JSON, unknown version, malformed entries) stops NIW from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `niw-state.json.bad`) to start with empty whitelists. NIW also refuses to start if it cannot write the file.
-- **Keys are never written.** An entry stores `scrypt(key, salt)` (N=2^15, r=8, p=1, 32 bytes, hex), where the salt is 16 random bytes made when the file is first created and kept in the file (`salt`, base64). A short or guessable key therefore cannot be recovered cheaply from a leaked file. Making one hash takes about 40 ms on a laptop (more on a small server) and 32 MiB of memory; NIW makes the hash of every key in the config file once at start-up, so start-up takes that long per key, and never hashes on the request path (in the header modes a key is hashed the first time it logs in, then cached). The label and the key's expiry are not stored: they are looked up again from the config file when the file is loaded, so editing either takes effect at the next restart.
-- **Version:** the file says `"version": 3`. A version 2 file (the release before [invites](#invites)) is read as it is, with no invites, and is written as version 3 from then on; so going back to that release afterwards means starting from an empty file. A file from an older NIW (version 1 stored a plain SHA-256 of the key), or from a newer one, is refused with a message; delete it or move it aside, and visitors log in again.
-- **The file is still sensitive**: it lists the IP addresses of your visitors and when they logged in. NIW creates it with mode `0600` and writes it atomically (a temporary file in the same directory, flushed, then renamed over it), so a crash never leaves half a file. Do not put it anywhere other users can read.
-- **When it is written:** a login, logout, delete or expiry is written within a second. The "last accessed" time moves with nearly every request, so it is saved at most every 30 seconds: after a crash a visitor may lose a few seconds of sliding timeout, which does not matter. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW saves at once and exits.
-- The file is a versioned JSON document with named sections (`whitelists` and `invites`), so that other kinds of state can be added later. The default whitelist is stored under the name `default`. Files written by earlier versions, which used the empty name `""`, are read as `default` and rewritten.
+The database is read and written with Node's built-in `node:sqlite`, so there is nothing to install.
+
+- **On start**, the database is opened if it exists. A missing file (or an empty one) is a normal first run: the database is made there. Entries that have expired in the meantime are ignored, with a warning. With `CONFIG_FILE`, entries of sites that are no longer in the file, and entries whose key is no longer in the file or has expired, are dropped too, with a notice that names counts and labels. With the header modes the keys are not known in advance, so entries are restored as they are and checked when their visitor next comes.
+- **Coming from the JSON state file.** If `STATE_FILE` names a JSON state file of an earlier NIW (it is recognised by what is in it, not by its name), NIW imports it once into a database next to it, with `.db` in place of `.json` (`niw-state.json` becomes `niw-state.db`; a name without `.json` gets `.db` added). The JSON file is renamed to `<name>.imported-<date>` and never deleted, and a `notice` log line says what was done and asks you to set `STATE_FILE` to the new path. Until you do, NIW finds the database by itself at every start. Both versions that the last JSON release accepted (2 and 3) are imported; nobody has to log in again. If the database already exists next to a JSON file, NIW cannot tell which one you mean and refuses to start until one is moved aside.
+- **A file that cannot be understood** (neither a database nor a JSON state file, a damaged database, a JSON file with an unknown version or malformed entries) stops NIW from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `state.db.bad`) to start with empty whitelists. NIW also refuses to start if it cannot write the file.
+- **Keys are never written.** An entry stores `scrypt(key, salt)` (N=2^15, r=8, p=1, 32 bytes, hex), where the salt is 16 random bytes made when the database is first created and kept in it (`meta`, base64). A short or guessable key therefore cannot be recovered cheaply from a leaked file. Making one hash takes about 40 ms on a laptop (more on a small server) and 32 MiB of memory; NIW makes the hash of every key in the config file once at start-up, so start-up takes that long per key, and never hashes on the request path (in the header modes a key is hashed the first time it logs in, then cached). An entry does not store its label or the key's expiry: they are looked up again from the config file when the database is loaded, so editing either takes effect at the next restart. Invite links are not stored either, only the SHA-256 of their token.
+- **Labels are written**, in the traffic history and the activity feed, because that is what the history is counted by. A key without a label is named there as on the admin pages: its first and last three characters (`dav..210`), or `(hidden)` when it is shorter than 16 characters.
+- **The file is still sensitive**: it lists the IP addresses of your visitors, when they logged in and how much they transferred. NIW creates the database, and the `-wal` and `-shm` files SQLite keeps next to it while it is open, with mode `0600`, and sets that mode again after writing. Do not put it anywhere other users can read.
+- **When it is written:** a login, logout, delete, expiry, invite or activity event is written within a second, each batch in one transaction. What moves with every request (the "last accessed" time and the traffic counters) is added up in memory and written in one transaction every 60 seconds, never per request: after a crash at most the last minute of traffic is missing, and a visitor may lose that much of a sliding timeout. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW writes what is waiting, folds the write-ahead log into the database, closes it and exits.
+- **Settings:** write-ahead logging, `synchronous=NORMAL`, a busy timeout of 5 seconds and foreign keys on. NIW is the only writer. Reading while it runs is safe: `sqlite3 -readonly /path/state.db`.
+- **Versions:** the database records its schema version (`schema_version`). A newer NIW migrates an older database forward by itself when it starts. An older NIW refuses a database written by a newer one, with a `crit` line that says so; update NIW, or move the file aside.
+
+#### What is in the database
+
+Every time is in milliseconds since 1970 (UTC), every length of time in milliseconds, every size in bytes.
+
+| Table | One row per | Columns |
+| --- | --- | --- |
+| `schema_version` | migration that was applied | `version`, `applied_at` |
+| `meta` | setting of the database itself | `name` (`salt`, `created_at`), `value` |
+| `whitelist_entries` | address that is let in to a site | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (scrypt, hex; empty for an invite), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices` (the kinds of device seen, one bit each), `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
+| `invites` | invite | `id`, `token_hash` (SHA-256, hex), `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the site's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
+| `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, site, key and visitor | `bucket` (the start of the bucket), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
+| `activity` | event of the activity feed | `id`, `at`, `kind`, `severity`, `site`, `ip`, `label`, `country`, `count` (how often it happened in a row) |
+
+The default whitelist is the site `default`. In the traffic tables `key_label` is the label of the key (or of the invite, with " (invite)" after it), and `key_label` and `ip` are both empty for requests of addresses that were not let in, which are counted per site only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`, and both byte columns stay 0 without [traffic accounting](#traffic-accounting-optional), when only the requests that `/verify` let through are counted.
+
+The three traffic tables hold the same traffic at three resolutions; every flush adds to all three, so a sum over any of them is complete for the time it still covers:
+
+| Table | Bucket | Kept for |
+| --- | --- | --- |
+| `traffic_5min` | 5 minutes | 7 days |
+| `traffic_hour` | 1 hour | 90 days |
+| `traffic_day` | 1 day, from midnight in NIW's time zone (`TZ`) | for good |
+
+The activity feed is kept for 90 days (and at most 50 000 events). Older rows are deleted once an hour. These numbers are fixed.
+
+Traffic per key per day, for the last 30 days:
+
+```sql
+SELECT date(bucket / 1000, 'unixepoch', 'localtime') AS day, site, key_label,
+       SUM(requests) AS requests, SUM(bytes_down) AS bytes_down, SUM(bytes_up) AS bytes_up
+  FROM traffic_day
+ WHERE bucket >= (unixepoch('now', '-30 days') * 1000) AND key_label <> ''
+ GROUP BY day, site, key_label
+ ORDER BY day, bytes_down DESC;
+```
+
+The visitors that transferred most this month:
+
+```sql
+SELECT ip, key_label, SUM(bytes_down + bytes_up) AS bytes, SUM(requests) AS requests
+  FROM traffic_day
+ WHERE bucket >= (unixepoch('now', 'localtime', 'start of month', 'utc') * 1000) AND ip <> ''
+ GROUP BY ip, key_label
+ ORDER BY bytes DESC
+ LIMIT 10;
+```
+
+The busiest hours of one site in the last week:
+
+```sql
+SELECT strftime('%Y-%m-%d %H:00', bucket / 1000, 'unixepoch', 'localtime') AS hour, SUM(bytes_down) AS bytes_down
+  FROM traffic_hour
+ WHERE site = 'default' AND bucket >= (unixepoch('now', '-7 days') * 1000)
+ GROUP BY hour
+ ORDER BY bytes_down DESC
+ LIMIT 10;
+```
+
+**How big it gets.** A simulated year of 5 sites, 20 keys and 50 visitors, each using two sites for four hours every day, made a database of 7.6 MB (about 129 000 traffic rows of some 60 bytes). The two finer tables stop growing after 7 and 90 days, so from then on it is the daily table that grows, by roughly 2 MB a year in that example. Writing a minute of that traffic took 0.2 ms.
+
+The Status page has a "Reset traffic data" button, which deletes the three traffic tables and the totals after asking once more. Who is let in and the invites are kept.
 
 In Docker the container's filesystem is read-only, so the file goes on a volume. The image has a `/state` directory that anyone can write to, which a named volume copies, so this works whatever `user:` you run as:
 
@@ -202,7 +268,7 @@ In Docker the container's filesystem is read-only, so the file goes on a volume.
     volumes:
       - niw-state:/state
     environment:
-      - STATE_FILE=/state/niw-state.json
+      - STATE_FILE=/state/state.db
 volumes:
   niw-state:
 ```
@@ -324,7 +390,7 @@ How it is kept safe:
 - A check can only be started from the admin pages (a POST with the per-process token). The token in the link is 32 random bytes; it works once, for 10 minutes, and at most 20 can be waiting at a time (one per site).
 - The request that carries the link is judged as a visit **without a key**: NIW takes the query off before any other step sees it and answers exactly as it would for that visitor otherwise (403 for a stranger). It is not counted as a wrong key, so it cannot lock you out.
 - A link with an unknown or expired token is not special in any way: it is a wrong key like any other, counted and [limited](#using-it) as such. Guessing a live token means guessing 256 bits.
-- The token and the results live in memory only. They are never written to the logs, the state file, the alerts or the activity feed, and they are gone when NIW restarts.
+- The token and the results live in memory only. They are never written to the logs, the state database, the alerts or the activity feed, and they are gone when NIW restarts.
 - Nothing new is served on the `/verify` port: the checker only writes down what the proxy sent, and only when the admin pages are on.
 
 ### Caddy
@@ -396,24 +462,24 @@ British English is the source text. **The other languages are machine translatio
 
 **Live view.** Without scripts, "Refresh" reloads the page. With scripts, the toolbar also has a "Live" switch (off by default, remembered in the browser) and an activity dot. The page checks itself against the server every 15 seconds; with Live off the dot turns green and pulses when there is something new (press it to refresh in place), and with Live on the page content is replaced every 5 seconds without a reload, keeping the scroll position. Nothing is replaced while a form control is being used or has been edited, while text is selected or while an invite link is on show, and nothing is fetched while the tab is hidden. The script only takes content from the same server, from the page it is on. The network map is not swapped abruptly: visitors that are still there glide to their new places and their lines follow, new ones fade in and those that left fade out. Animation stops when the device asks for reduced motion: the map then has no drifting dots and changes in one step.
 
-**What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, or three with `TRAFFIC_UPLOAD`, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
+**What is kept, and where.** The pages draw the charts and the activity feed from memory: requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, or three with `TRAFFIC_UPLOAD`, at most 100 site series and 400 key series), and the latest 500 events. With [`STATE_FILE`](#keeping-whitelists-across-restarts) both are also written to the state database and read back from it at start, so they survive a restart; without it they start empty (the pages say which). The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
 
 **Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, language, invite create and revoke, starting a setup check, and the test alert.
 
 ### Status page
 
-The Status page (`/admin/status`) is read-only, apart from its "Send test alert" buttons. It shows no secret: no key, one-time code secret, password, token or `HEADER_SECRET`, and of an alert URL only the scheme and host. It has:
+The Status page (`/admin/status`) is read-only, apart from its "Send test alert" buttons and the "Reset traffic data" button. It shows no secret: no key, one-time code secret, password, token or `HEADER_SECRET`, and of an alert URL only the scheme and host. It has:
 
 - **Version:** the version of NIW, the git commit the image was built from (the published images carry it; it says "unknown" when NIW runs from source or the image was built without `--build-arg NIW_COMMIT=...`), the Node.js version, when NIW started, and the month of the bundled GeoIP country database (for example `2026-12`; it is refreshed every month).
 - **Security checklist:** each line says OK, Check (with what to do) or Note (does not apply, or cannot be told):
   - the admin password has at least 12 characters;
   - the admin pages listen on a loopback or private address. It says Check when they listen on every interface (`ADMIN_HOST` and `HOST` unset, or `0.0.0.0`) or on a public address. Inside a container listening on every interface is usual, and is fine as long as the admin port is not published, or is published on a loopback or private address only (`127.0.0.1:3001:3001`); NIW cannot see how the port is published, so the line stays on Check;
   - the policy does not come from `LEGACY_HEADERS`;
-  - the state file has permissions `0600`;
+  - the state database has permissions `0600`;
   - every alert destination uses HTTPS;
   - the lockout numbers (10 wrong guesses in 10 minutes, for logins and for the admin sign-in; they are fixed).
 - **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one card per site, headed by the site's name and `publicUrl`, with a few labelled lines in plain words: "Keys" (for example "5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days"), "One-time codes" (on or off), "Countries" (those allowed and denied, or "any"), "Always let in" (the `ipExclude` ranges, or "none"), "Access lasts" (the fixed timeout, such as "2 hours"), "Ends after idle" (the sliding timeout, such as "5 minutes") and "Live invites".
-- **State file:** its path, the time of the last successful write, its size, and how many whitelist entries and invites there are.
+- **State file** (the [state database](#keeping-whitelists-across-restarts)): its path (or "in memory"), its schema version, the time of the last successful write and of the last traffic flush, its size, how many whitelist entries and invites there are, the number of rows in each table and the day of the oldest traffic data. Under it is the "Reset traffic data" button: it leads to a page that asks once more ("This deletes all traffic history and totals. Who is let in and invites are kept."), and only the button there deletes the traffic tables and the totals. Both steps are POSTs with the token, the reset is logged and appears in the activity feed, and nothing depends on scripts.
 - **Alerts:** for the webhook and for ntfy, whether it is on, the scheme and host it goes to, how the latest delivery and the latest test went and when, and the "Send test alert" button (see [Alerts](#alerts)).
 - **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since NIW started.
 - **Admin pages:** the address and port they listen on, the default theme and the default language.
@@ -445,7 +511,7 @@ The next page shows the link once, with a copy button. NIW does not keep the tok
 
 **Alerts.** With [alerts](#alerts) on: `invite_created` (low), `invite_redeemed` (default) and `invite_reuse` (high). None of them contains the token. `invite_reuse` is sent once per invite and address (IPv6 by /64) per 10 minutes, however often the link is tried.
 
-**Persistence.** With [`STATE_FILE`](#keeping-whitelists-across-restarts) set, invites (token hash, label, site, times, status, bound address, settings) are kept in the state file and survive a restart, together with the whitelist entries they made. Invites of a site that is no longer in the config file are dropped at start, with a notice. Without `STATE_FILE` they live in memory only, and the admin page says that they will be lost on restart.
+**Persistence.** With [`STATE_FILE`](#keeping-whitelists-across-restarts) set, invites (token hash, label, site, times, status, bound address, settings) are kept in the state database and survive a restart, together with the whitelist entries they made. Invites of a site that is no longer in the config file are dropped at start, with a notice. Without `STATE_FILE` they live in memory only, and the admin page says that they will be lost on restart.
 
 ## Alerts
 
@@ -559,7 +625,7 @@ What is shown, on the [admin pages](#admin-pages):
 
 What "up" counts is nginx's `$request_length`: the whole request as nginx read it, which is the request line and the request headers as well as the body. Stock nginx has no variable for the body alone that is fit for this: `$content_length` is only what the client claims in a header and is empty for chunked uploads, and `$upstream_bytes_sent` is a list when several upstreams are tried and includes the headers nginx adds. So a visitor who uploads nothing still shows a few hundred bytes "up" per request (more with large cookies), and an upload shows its size plus that. A body that nginx never reads (a request refused before its body arrived, or one over `client_max_body_size`) is not counted. If nginx itself terminates TLS, neither direction includes the TLS overhead.
 
-The totals live in memory: they are bounded (the oldest labels and sites are dropped first) and start from zero when NIW restarts.
+The totals live in memory, where they are bounded (the oldest labels and sites are dropped first). With [`STATE_FILE`](#keeping-whitelists-across-restarts) the traffic is also written to the state database once a minute, per site, key and visitor, and the totals are counted up again from it at start; without it they start from zero when NIW restarts.
 
 **These numbers are informational, not a security control.** UDP can be spoofed, so anyone who can send datagrams to the port from an allowed address can add to the counters. That is why the default allows only private and loopback addresses. NIW never decides anything from these numbers.
 
@@ -615,7 +681,7 @@ docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) --tag nginx-ip-whiteli
 
 ### Without Docker
 
-Needs Node.js 24.12 or newer. NIW is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
+Needs Node.js 24.15 or newer. NIW is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
 
 ```
 npm ci --omit=dev
@@ -630,7 +696,7 @@ The bundled country database is refreshed from DB-IP on the 3rd of each month by
 ## If you suspect trouble
 
 1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
-2. **Change the keys**, then start NIW again. Restarting empties every whitelist, unless you use `STATE_FILE`: then entries of keys you removed are dropped when the file is loaded, but delete the file (or reset the whitelists on the admin page) if you want everyone out.
+2. **Change the keys**, then start NIW again. Restarting empties every whitelist, unless you use `STATE_FILE`: then entries of keys you removed are dropped when the database is loaded, but move the database aside (or reset the whitelists on the admin page) if you want everyone out.
 3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys and TOTP secrets are redacted, and the query string of the visited URL (where keys and codes travel) is not logged at all: a line carries `orig_path` and `has_query` instead. With `CONFIG_FILE` every key of every site is redacted everywhere, so a key tried on the wrong site is not logged either. In the header modes NIW only learns a site's keys from the request itself, so it cannot redact other sites' keys; they stay out of the logs because the query string does, but a key typed into the URL path (not the query) would show up there. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
 
 ## Migrating from upstream
@@ -663,7 +729,7 @@ npm ci
 npm run check
 ```
 
-The code is TypeScript, run directly by Node's built-in type stripping (Node 24.12 or newer), so there is no build step: `npm start` is `node index.ts`. `tsc` is only used to check types. Because of that, the code sticks to syntax that can simply be erased (no `enum`, no `namespace`, no constructor parameter properties), and relative imports spell out the `.ts` extension.
+The code is TypeScript, run directly by Node's built-in type stripping (Node 24.15 or newer, the first in which the built-in SQLite module is a release candidate rather than experimental), so there is no build step: `npm start` is `node index.ts`. `tsc` is only used to check types. Because of that, the code sticks to syntax that can simply be erased (no `enum`, no `namespace`, no constructor parameter properties), and relative imports spell out the `.ts` extension.
 
 | Command | What it does |
 |---|---|

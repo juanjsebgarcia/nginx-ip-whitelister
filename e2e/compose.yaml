@@ -27,7 +27,7 @@ services:
       - HOST=0.0.0.0
       - LOG_LEVEL=debug
       - CONFIG_FILE=/config/niw.json
-      - STATE_FILE=/state/niw-state.json
+      - STATE_FILE=/state/state.db
       # test-only password; the admin port is not published
       - ADMIN_PORT=3001
       - ADMIN_PASSWORD=e2e-admin-password-not-a-secret
