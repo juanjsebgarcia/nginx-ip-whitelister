@@ -1,9 +1,9 @@
 // End-to-end tests: visitors talk to a real nginx configured as the README
-// documents, which asks NIW's Docker image whether to let them through. Start
+// documents, which asks Nginx Pinhole's Docker image whether to let them through. Start
 // the stack and run these with `npm run test:e2e`.
 //
 // One file on purpose: tests inside a file run one after another, and the last
-// ones (logs, admin page, NIW down) rely on everything before them having run.
+// ones (logs, admin page, Nginx Pinhole down) rely on everything before them having run.
 // Every test uses its own visitor addresses and its own keys, so the earlier
 // ones do not influence each other.
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { before, test } from 'node:test';
 import { createTOTP } from '../lib/totp.ts';
 import { PUBLISHED_PORT, compose, containerOf, inVisitor, run } from './stack.ts';
 
-const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'niw.e2e.json'), 'utf8')) as {
+const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'pinhole.e2e.json'), 'utf8')) as {
     sites: Record<string, { keys: (string | { label?: string; key: string })[]; totp?: string[] }>;
 };
 const allKeys = Object.values(config.sites).flatMap((site) =>
@@ -234,9 +234,9 @@ test('the $proxy_add_x_forwarded_for mistake is refused when the visitor sends a
 
 // Refusal happens only for requests that carry an X-Forwarded-For of their own
 // (as the README says): without one nginx sends just the visitor's address,
-// which is exactly one valid IP, so NIW cannot tell it from the documented
+// which is exactly one valid IP, so Nginx Pinhole cannot tell it from the documented
 // setup and (rightly) accepts it. Nothing the visitor sends can get it past
-// NIW with a chosen address.
+// Nginx Pinhole with a chosen address.
 test('the $proxy_add_x_forwarded_for site works for a visitor who sends no X-Forwarded-For', async () => {
     allowed(await login(freshIp(), 'xffsite', 'xffsite-key-00000000000000001'), 'xffsite');
 });
@@ -302,7 +302,7 @@ test('an invite made on the admin page lets one network in; a second network is 
     const admin = (...args: string[]) =>
         inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
 
-    const overview = await admin('http://niw:3001/admin/invites');
+    const overview = await admin('http://nginx-pinhole:3001/admin/invites');
     const csrf = /name="token" value="([\w-]+)"/.exec(overview.stdout)?.[1];
     assert.ok(csrf, 'the admin page has forms with a token');
     const created = await admin(
@@ -318,7 +318,7 @@ test('an invite made on the admin page lets one network in; a second network is 
         'access=4h',
         '--data-urlencode',
         'idle=default',
-        'http://niw:3001/admin/invites/create',
+        'http://nginx-pinhole:3001/admin/invites/create',
     );
     assert.ok(created.stdout.includes('This link is shown only once'), created.stdout);
     const link = /<code id="invite-link">([^<]*)<\/code>/.exec(created.stdout)?.[1] ?? '';
@@ -348,8 +348,8 @@ test('an invite made on the admin page lets one network in; a second network is 
     assert.equal(reuse['boundIp'], guest);
     assert.equal(reuse['label'], 'Holiday TV');
     assert.ok(!raw.includes(token), 'the token was sent in an alert');
-    const logs = await compose('logs', 'niw', '--no-color');
-    assert.ok(!logs.stdout.includes(token), 'the token appears in the NIW log');
+    const logs = await compose('logs', 'nginx-pinhole', '--no-color');
+    assert.ok(!logs.stdout.includes(token), 'the token appears in the Nginx Pinhole log');
 });
 
 // ---- malformed input ----
@@ -377,7 +377,7 @@ const adminCurl = (...args: string[]) =>
     inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
 // The section of one site on the Setup page.
 const sitePage = async (site: string) => {
-    const page = (await adminCurl('http://niw:3001/admin/setup')).stdout;
+    const page = (await adminCurl('http://nginx-pinhole:3001/admin/setup')).stdout;
     return new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page)?.[0] ?? '';
 };
 
@@ -394,11 +394,11 @@ const startCheck = async (site: string): Promise<{ link: string; token: string }
         `token=${csrf}`,
         '--data-urlencode',
         `site=${site}`,
-        'http://niw:3001/admin/setup-check',
+        'http://nginx-pinhole:3001/admin/setup-check',
     );
     assert.match(started.stdout, new RegExp(`^303 .*/admin/setup#setup-${site}$`));
     const link = new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(site))?.[1] ?? '';
-    const token = /^\/\?niw-probe=([\w-]{43})$/.exec(link)?.[1];
+    const token = /^\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
     return { link, token };
 };
@@ -442,7 +442,7 @@ test('setup check: the documented nginx block passes every check, and the link l
         answer: 'info',
     });
     assert.ok(page.includes(`${phone} (GB)`), 'the address and country of the phone are shown');
-    assert.ok(page.includes('NIW answered 403'));
+    assert.ok(page.includes('Nginx Pinhole answered 403'));
     assert.ok(!page.includes(token), 'the token is still on the page after use');
     assert.match(page, /data-last-request>.*Looked right/);
 
@@ -476,26 +476,26 @@ test('setup check: a server block without X-Original-URI is found out', async ()
     const seen = await visit({ from: freshIp(), site: 'nourisite', path: link });
     assert.equal(seen.status, 403);
     const page = await sitePage('nourisite');
-    // NIW never saw the link, so the check is still waiting, but it saw the request
+    // Nginx Pinhole never saw the link, so the check is still waiting, but it saw the request
     assert.match(page, /data-probe="waiting"/);
     assert.deepEqual(checksOf(page), { reached: 'wait', 'original-uri': 'fail' });
     assert.match(page, /proxy_set_header X-Original-URI \$request_uri;/);
     assert.match(page, /data-last-request>.*Looked wrong.*no X-Original-URI/);
 });
 
-test('setup check: the tokens are in no log line of NIW and in no alert', async () => {
-    const logs = await compose('logs', 'niw', '--no-color');
+test('setup check: the tokens are in no log line of Nginx Pinhole and in no alert', async () => {
+    const logs = await compose('logs', 'nginx-pinhole', '--no-color');
     assert.equal(logs.code, 0, logs.stderr);
     const alerts = (await inVisitor(['curl', '-sS', 'http://webhook:8080/received'])).stdout;
     assert.equal(probeTokens.length, 3);
     for (const token of probeTokens) {
-        assert.ok(!logs.stdout.includes(token), 'a probe token appears in the NIW log');
+        assert.ok(!logs.stdout.includes(token), 'a probe token appears in the Nginx Pinhole log');
         assert.ok(!alerts.includes(token), 'a probe token was sent in an alert');
     }
-    assert.ok(!logs.stdout.includes('niw-probe'), 'the probe query appears in the NIW log');
+    assert.ok(!logs.stdout.includes('pinhole-probe'), 'the probe query appears in the Nginx Pinhole log');
 });
 
-test('malformed requests do not reach the backend and NIW stays up', async () => {
+test('malformed requests do not reach the backend and Nginx Pinhole stays up', async () => {
     for (const urlPath of [
         '//',
         '/%',
@@ -520,8 +520,16 @@ test('malformed requests do not reach the backend and NIW stays up', async () =>
         const answer = await rawRequest(payload);
         assert.ok(!answer.includes(BACKEND), `backend answered ${JSON.stringify(payload)}`);
     }
-    const alive = await inVisitor(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://niw:3000/approve']);
-    assert.equal(alive.stdout, '200', 'NIW stopped answering');
+    const alive = await inVisitor([
+        'curl',
+        '-s',
+        '-o',
+        '/dev/null',
+        '-w',
+        '%{http_code}',
+        'http://nginx-pinhole:3000/approve',
+    ]);
+    assert.equal(alive.stdout, '200', 'Nginx Pinhole stopped answering');
     refused(await keyless(freshIp(), 'jellyfin'));
 });
 
@@ -559,7 +567,7 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             '10',
             '-u',
             `admin:${ADMIN_PASSWORD}`,
-            'http://niw:3001/admin/sites/jellyfin',
+            'http://nginx-pinhole:3001/admin/sites/jellyfin',
         ]);
     let visitorBytes = 0;
     let keyBytes = 0;
@@ -609,43 +617,52 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
     assert.ok(visitorUp < UPLOAD_BYTES + 20_000, `up is not the download count: ${visitorUp}`);
 });
 
-test('keys never appear in the logs of NIW; the redaction marker does', async () => {
-    const logs = await compose('logs', 'niw', '--no-color');
+test('keys never appear in the logs of Nginx Pinhole; the redaction marker does', async () => {
+    const logs = await compose('logs', 'nginx-pinhole', '--no-color');
     assert.equal(logs.code, 0, logs.stderr);
     const text = logs.stdout;
-    assert.ok(text.includes('[REDACTED]'), 'no [REDACTED] in the NIW log');
+    assert.ok(text.includes('[REDACTED]'), 'no [REDACTED] in the Nginx Pinhole log');
     for (const key of allKeys.filter((key) => key !== CROSS_SITE_KEY)) {
-        assert.ok(!text.includes(key), `the key ${key} appears in the NIW log`);
+        assert.ok(!text.includes(key), `the key ${key} appears in the Nginx Pinhole log`);
     }
 });
 
 // A key of another site that a visitor tries here (a typo between two sites,
 // or a key passed around) must not be logged either.
 test('a key of another site, tried on this one, is not logged either', async () => {
-    const logs = await compose('logs', 'niw', '--no-color');
-    assert.ok(!logs.stdout.includes(CROSS_SITE_KEY), 'the key of another site appears in the NIW log');
+    const logs = await compose('logs', 'nginx-pinhole', '--no-color');
+    assert.ok(!logs.stdout.includes(CROSS_SITE_KEY), 'the key of another site appears in the Nginx Pinhole log');
 });
 
-// Waits until NIW answers on its own port again after a stop or restart.
-const waitForNiw = async () => {
+// Waits until Nginx Pinhole answers on its own port again after a stop or restart.
+const waitForPinhole = async () => {
     let answer = '';
     for (let attempt = 0; attempt < 30 && answer !== '200'; attempt++) {
-        answer = (await inVisitor(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://niw:3000/approve']))
-            .stdout;
+        answer = (
+            await inVisitor([
+                'curl',
+                '-s',
+                '-o',
+                '/dev/null',
+                '-w',
+                '%{http_code}',
+                'http://nginx-pinhole:3000/approve',
+            ])
+        ).stdout;
         if (answer !== '200') await sleep(500);
     }
-    assert.equal(answer, '200', 'NIW did not come back');
+    assert.equal(answer, '200', 'Nginx Pinhole did not come back');
 };
 
-test('a restart of NIW keeps the visitors who were let in, and lets nobody else in', async () => {
+test('a restart of Nginx Pinhole keeps the visitors who were let in, and lets nobody else in', async () => {
     const [visitor, stranger] = [freshIp(), freshIp()];
     allowed(await login(visitor, 'jellyfin', 'jellyfin-key-restart-0000008'), 'jellyfin');
     allowed(await keyless(visitor, 'jellyfin'), 'jellyfin');
 
     // the process starts afresh; only the state database on the volume carries the whitelist over
-    const restart = await compose('restart', '--timeout', '5', 'niw');
+    const restart = await compose('restart', '--timeout', '5', 'nginx-pinhole');
     assert.equal(restart.code, 0, restart.stderr);
-    await waitForNiw();
+    await waitForPinhole();
 
     allowed(await keyless(visitor, 'jellyfin'), 'jellyfin', 'the visitor was locked out by the restart');
     refused(await keyless(stranger, 'jellyfin'));
@@ -662,7 +679,16 @@ test('admin: unreachable through nginx; the pages need the password and list the
     assert.notEqual(throughNginx.code, 0, 'nginx answers on the admin port');
 
     const page = (path: string, ...auth: string[]) =>
-        inVisitor(['curl', '-s', '--max-time', '10', '-w', '\n%{http_code}', ...auth, `http://niw:3001${path}`]);
+        inVisitor([
+            'curl',
+            '-s',
+            '--max-time',
+            '10',
+            '-w',
+            '\n%{http_code}',
+            ...auth,
+            `http://nginx-pinhole:3001${path}`,
+        ]);
     const noPassword = await page('/admin/sites/jellyfin');
     assert.ok(noPassword.stdout.endsWith('\n401'), noPassword.stdout);
     assert.ok(!noPassword.stdout.includes(SUBNET));
@@ -696,7 +722,7 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
     const testsIn = (alerts: Record<string, unknown>[]) => alerts.filter((alert) => alert['event'] === 'test');
     assert.equal(testsIn(await received()).length, 0, 'a test event before the button was pressed');
 
-    const status = await admin('http://niw:3001/admin/status');
+    const status = await admin('http://nginx-pinhole:3001/admin/status');
     assert.ok(status.stdout.includes('<h1>Status</h1>'), status.stdout.slice(0, 300));
     // the destination is shown by scheme and host; its path is not
     assert.ok(status.stdout.includes('<code>http://webhook:8080</code>'), 'the webhook host is not on the page');
@@ -712,7 +738,7 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
         '%{http_code}',
         '--data-urlencode',
         'destination=webhook',
-        'http://niw:3001/admin/status/test-alert',
+        'http://nginx-pinhole:3001/admin/status/test-alert',
     );
     assert.equal(refused.stdout, '403');
 
@@ -722,7 +748,7 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
         `token=${csrf}`,
         '--data-urlencode',
         'destination=webhook',
-        'http://niw:3001/admin/status/test-alert',
+        'http://nginx-pinhole:3001/admin/status/test-alert',
     );
     // the answer is awaited, so the page that follows already knows how it went
     assert.ok(pressed.stdout.includes('Test alert sent to webhook:8080: OK'), pressed.stdout.slice(0, 300));
@@ -737,7 +763,7 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
     assert.equal(sent['version'], 1);
     assert.match(String(sent['message']), /^This is a test from the admin panel at /);
 
-    const activity = await admin('http://niw:3001/admin/activity');
+    const activity = await admin('http://nginx-pinhole:3001/admin/activity');
     assert.ok(activity.stdout.includes('Test alert sent to webhook:8080: OK'), 'the test is not in the activity feed');
 });
 
@@ -763,7 +789,7 @@ test('admin: every page loads with the password, with the strict CSP, and shows 
             '10',
             '-u',
             `admin:${ADMIN_PASSWORD}`,
-            `http://niw:3001${path}`,
+            `http://nginx-pinhole:3001${path}`,
         ]);
         assert.match(reply.stdout, /^HTTP\/1\.1 200 /, `${path}: ${reply.stdout.slice(0, 200)}`);
         assert.match(reply.stdout, /content-security-policy: default-src 'none'/i, `${path}: no CSP`);
@@ -771,8 +797,8 @@ test('admin: every page loads with the password, with the strict CSP, and shows 
     }
 });
 
-test('with NIW down, nginx refuses everything; when it is back, it works again', async () => {
-    const stop = await run('docker', ['stop', '--time', '5', containerOf('niw')]);
+test('with Nginx Pinhole down, nginx refuses everything; when it is back, it works again', async () => {
+    const stop = await run('docker', ['stop', '--time', '5', containerOf('nginx-pinhole')]);
     assert.equal(stop.code, 0, stop.stderr);
     try {
         const visitor = freshIp();
@@ -783,9 +809,9 @@ test('with NIW down, nginx refuses everything; when it is back, it works again',
         refused(seen);
         assert.equal(seen.status, 500, 'nginx answers 500 when the auth subrequest fails');
     } finally {
-        const start = await run('docker', ['start', containerOf('niw')]);
+        const start = await run('docker', ['start', containerOf('nginx-pinhole')]);
         assert.equal(start.code, 0, start.stderr);
     }
-    await waitForNiw();
+    await waitForPinhole();
     allowed(await keyless(EXCLUDED_IP, 'exclsite'), 'exclsite');
 });

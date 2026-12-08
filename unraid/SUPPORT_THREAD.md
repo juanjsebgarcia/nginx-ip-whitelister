@@ -27,11 +27,11 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
 - Nginx Proxy Manager (or any nginx with the `auth_request` module) already serving the site you want to protect.
 - A custom Docker network that NPM and Pinhole are both on. If you do not have one: `docker network create proxynet` in the Unraid terminal, set **Settings → Docker → Preserve user defined networks** to **Yes** (Docker has to be stopped to change it; without it the network is removed when Docker restarts), and put NPM on it.
-- A policy file, `niw.json`, that says which sites exist and which keys open them.
+- A policy file, `pinhole.json`, that says which sites exist and which keys open them.
 
 ## Install
 
-1. **Create the policy file first.** The container refuses to start without it. In `/mnt/user/appdata/nginx-pinhole/config/` create `niw.json`:
+1. **Create the policy file first.** The container refuses to start without it. In `/mnt/user/appdata/nginx-pinhole/config/` create `pinhole.json`:
 
    ```json
    {
@@ -49,7 +49,7 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
    ```
    chown -R nobody:users /mnt/user/appdata/nginx-pinhole
-   chmod 600 /mnt/user/appdata/nginx-pinhole/config/niw.json
+   chmod 600 /mnt/user/appdata/nginx-pinhole/config/pinhole.json
    ```
 
 2. Install **nginx-pinhole** from the Apps tab.
@@ -88,7 +88,7 @@ Both are described in the README.
 ## Troubleshooting
 
 - **The container stops straight after starting.** Read its log: it prints one line that says what is wrong (no policy file, a mistake in it, a password that is too short, a State folder it cannot write to) and exits, rather than run with a configuration that might be weaker than you meant.
-- **`Cannot read CONFIG_FILE`:** the file is not at `/mnt/user/appdata/nginx-pinhole/config/niw.json`, or is not readable by `nobody:users`.
+- **`Cannot read CONFIG_FILE`:** the file is not at `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`, or is not readable by `nobody:users`.
 - **NPM shows the proxy host as offline after pasting the snippet:** nginx could not find `nginx-pinhole`. The two containers are not on the same custom network, or the container has another name.
 - **Everyone gets a 403, the key too:** use Check setup. Most often the snippet is on the wrong proxy host or names the wrong site.
 
@@ -98,7 +98,7 @@ Both are described in the README.
 - Bugs and feature requests: https://github.com/juanjsebgarcia/nginx-pinhole/issues
 - A security problem: please report it privately through the repository's Security tab, not here.
 
-When asking for help, post the container's log (keys are redacted from it) and your Unraid version. **Never post your `niw.json`, a key, or a link that contains one.**
+When asking for help, post the container's log (keys are redacted from it) and your Unraid version. **Never post your `pinhole.json`, a key, or a link that contains one.**
 
 ## Credits
 

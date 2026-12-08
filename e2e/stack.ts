@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
-export const PROJECT = 'niw-e2e';
+export const PROJECT = 'pinhole-e2e';
 export const COMPOSE_FILE = path.join(import.meta.dirname, 'compose.yaml');
 export const COMPOSE_ARGS = ['compose', '-p', PROJECT, '-f', COMPOSE_FILE];
 export const PUBLISHED_PORT = 39470;

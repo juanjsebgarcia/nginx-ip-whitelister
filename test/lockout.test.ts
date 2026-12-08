@@ -91,7 +91,7 @@ test('the failures alert fires once, at the moment of the lockout', async (t) =>
     const clock = { now: Date.UTC(2030, 0, 1, 12) };
     const hooks: Record<string, unknown>[] = [];
     const alerts = createAlerter(
-        { webhookUrl: 'https://hooks.example.com/niw' },
+        { webhookUrl: 'https://hooks.example.com/nginx-pinhole' },
         {
             now: () => clock.now,
             sender: (request) => {

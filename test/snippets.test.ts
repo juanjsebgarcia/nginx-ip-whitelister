@@ -64,45 +64,57 @@ const snippetsOn = (page: string): Record<string, string> =>
     );
 
 test('the README shows exactly what the generator makes for its example site', () => {
-    const auth = nginxAuthSnippet('jellyfin', 'http://niw:3000');
+    const auth = nginxAuthSnippet('jellyfin', 'http://nginx-pinhole:3000');
     // "Reverse proxy setup", and "Quick start" where the block sits in a list item
     assert.ok(README.includes(`\`\`\`nginx\n${auth}\n\`\`\``), 'the nginx snippet of "Reverse proxy setup" differs');
     assert.ok(README.includes(indent(`\`\`\`nginx\n${auth}\n\`\`\``, 3)), 'the nginx snippet of "Quick start" differs');
-    assert.ok(README.includes(`\`\`\`\n${caddySnippet('jellyfin', 'http://niw:3000')}\n\`\`\``), 'the Caddy snippet');
+    assert.ok(
+        README.includes(`\`\`\`\n${caddySnippet('jellyfin', 'http://nginx-pinhole:3000')}\n\`\`\``),
+        'the Caddy snippet',
+    );
     assert.ok(README.includes(`${NGINX_LOG_FORMAT}\n`), 'the log_format line');
-    assert.ok(README.includes(`${nginxTrafficLines('jellyfin', 'http://niw:3000', 5514)}\n`), 'the traffic lines');
+    assert.ok(
+        README.includes(`${nginxTrafficLines('jellyfin', 'http://nginx-pinhole:3000', 5514)}\n`),
+        'the traffic lines',
+    );
     assert.ok(README.includes(`\`${NPM_HTTP_TOP_FILE}\``), 'the Nginx Proxy Manager file');
     // and the defaults are the README's: PORT 3000, the compose file's host name
     assert.equal(snippetsFor('jellyfin', DEFAULT_PROXY_FACTS).npmAdvanced, auth);
-    assert.match(fs.readFileSync('docker-compose.yaml', 'utf8'), /hostname: niw\b/);
+    assert.match(fs.readFileSync('docker-compose.yaml', 'utf8'), /hostname: nginx-pinhole\b/);
 });
 
 test('the nginx of the end-to-end tests is configured with the generated text', () => {
     const conf = fs.readFileSync('e2e/nginx.conf', 'utf8');
     const sites = Object.keys(
-        (JSON.parse(fs.readFileSync('e2e/niw.e2e.json', 'utf8')) as { sites: Record<string, unknown> }).sites,
+        (JSON.parse(fs.readFileSync('e2e/pinhole.e2e.json', 'utf8')) as { sites: Record<string, unknown> }).sites,
     );
     // two blocks are wrong on purpose
     const documented = sites.filter((site) => site !== 'xffsite' && site !== 'nourisite');
     assert.ok(documented.length >= 5);
     for (const site of documented) {
-        assert.ok(conf.includes(indent(nginxAuthSnippet(site, 'http://niw:3000'), 4)), `the ${site} block differs`);
+        assert.ok(
+            conf.includes(indent(nginxAuthSnippet(site, 'http://nginx-pinhole:3000'), 4)),
+            `the ${site} block differs`,
+        );
     }
-    assert.ok(conf.includes(indent(nginxTrafficLines('jellyfin', 'http://niw:3000', 5514), 4)));
+    assert.ok(conf.includes(indent(nginxTrafficLines('jellyfin', 'http://nginx-pinhole:3000', 5514), 4)));
     assert.ok(conf.includes(indent(NGINX_LOG_FORMAT, 2)));
 });
 
 test('snippets per mode: the address, the traffic lines and the default whitelist', () => {
     const plain = snippetsFor('films', { upstream: null, port: 8080, trafficPort: null });
-    assert.equal(plain.upstream, 'http://niw:8080');
+    assert.equal(plain.upstream, 'http://nginx-pinhole:8080');
     assert.equal(plain.explicit, false);
-    assert.match(plain.npmAdvanced, /# "films" selects the site; replace niw:8080 with NIW's address\n/);
-    assert.match(plain.npmAdvanced, /\n {2}proxy_pass http:\/\/niw:8080\/verify\?films;\n\}$/);
+    assert.match(
+        plain.npmAdvanced,
+        /# "films" selects the site; replace nginx-pinhole:8080 with Nginx Pinhole's address\n/,
+    );
+    assert.match(plain.npmAdvanced, /\n {2}proxy_pass http:\/\/nginx-pinhole:8080\/verify\?films;\n\}$/);
     assert.match(plain.npmAdvanced, /proxy_connect_timeout 5s;\n {2}proxy_read_timeout 10s;/);
     assert.equal(plain.npmHttpTop, null);
-    assert.ok(!plain.npmAdvanced.includes('niw_site') && !plain.nginx.includes('log_format'));
+    assert.ok(!plain.npmAdvanced.includes('pinhole_site') && !plain.nginx.includes('log_format'));
     assert.equal(plain.nginx, `# in the server block of this site\n${plain.npmAdvanced}`);
-    assert.match(plain.caddy, /^forward_auth http:\/\/niw:8080 \{\n {2}uri \/verify\?films\n/);
+    assert.match(plain.caddy, /^forward_auth http:\/\/nginx-pinhole:8080 \{\n {2}uri \/verify\?films\n/);
 
     const facts: ProxyFacts = { upstream: 'https://auth.example.net:8443', port: 3000, trafficPort: 5514 };
     const full = snippetsFor('films', facts);
@@ -114,7 +126,7 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     assert.ok(!full.npmAdvanced.includes('replace'));
     assert.ok(
         full.npmAdvanced.startsWith(
-            'set $niw_site films;\naccess_log syslog:server=auth.example.net:5514,tag=niw,nohostname niw_traffic;\n\nauth_request /__auth;\n',
+            'set $pinhole_site films;\naccess_log syslog:server=auth.example.net:5514,tag=pinhole,nohostname pinhole_traffic;\n\nauth_request /__auth;\n',
         ),
     );
     assert.equal(full.npmHttpTop, NGINX_LOG_FORMAT);
@@ -131,45 +143,45 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     // the config file's "default" is a name like any other; the header modes' default is plain /verify
     assert.match(snippetsFor('default', DEFAULT_PROXY_FACTS).npmAdvanced, /\/verify\?default;/);
     const unnamed = snippetsFor('default', DEFAULT_PROXY_FACTS, true);
-    assert.match(unnamed.npmAdvanced, /proxy_pass http:\/\/niw:3000\/verify;/);
+    assert.match(unnamed.npmAdvanced, /proxy_pass http:\/\/nginx-pinhole:3000\/verify;/);
     assert.match(unnamed.caddy, /uri \/verify\n/);
     assert.match(snippetsFor('films', DEFAULT_PROXY_FACTS, true).npmAdvanced, /\/verify\?films;/);
 
     // a name that could mean something to nginx never gets into a snippet
     for (const name of ['', 'a b', 'x;y', 'a{', '$host', 'a/b', '"', "it's"]) {
         assert.throws(() => snippetsFor(name, DEFAULT_PROXY_FACTS), /letters and digits/, name);
-        assert.throws(() => nginxTrafficLines(name, 'http://niw:3000', 5514), /letters and digits/, name);
-        assert.throws(() => caddySnippet(name, 'http://niw:3000'), /letters and digits/, name);
+        assert.throws(() => nginxTrafficLines(name, 'http://nginx-pinhole:3000', 5514), /letters and digits/, name);
+        assert.throws(() => caddySnippet(name, 'http://nginx-pinhole:3000'), /letters and digits/, name);
     }
 });
 
 test('PROXY_UPSTREAM is an http(s) origin and nothing else', () => {
     const accepted: Record<string, string> = {
-        'http://niw:3000': 'http://niw:3000',
-        ' http://niw:3000/ ': 'http://niw:3000',
-        'HTTP://Proxy_NIW:3000': 'http://proxy_niw:3000',
+        'http://nginx-pinhole:3000': 'http://nginx-pinhole:3000',
+        ' http://nginx-pinhole:3000/ ': 'http://nginx-pinhole:3000',
+        'HTTP://Proxy_Pinhole:3000': 'http://proxy_pinhole:3000',
         'http://192.168.1.10:3000': 'http://192.168.1.10:3000',
         'https://auth.example.net': 'https://auth.example.net',
         'http://[fd00::5]:3000': 'http://[fd00::5]:3000',
     };
     for (const [given, expected] of Object.entries(accepted)) assert.equal(parseProxyUpstream(given), expected);
     for (const given of [
-        'niw:3000',
-        'niw',
-        'ftp://niw:3000',
-        'http://niw:3000/verify',
-        'http://niw:3000/?x',
-        'http://niw:3000/#x',
-        'http://user:pass@niw:3000',
-        'http://niw:3000;',
-        'http://niw;evil:3000',
-        'http://niw{:3000',
+        'nginx-pinhole:3000',
+        'nginx-pinhole',
+        'ftp://nginx-pinhole:3000',
+        'http://nginx-pinhole:3000/verify',
+        'http://nginx-pinhole:3000/?x',
+        'http://nginx-pinhole:3000/#x',
+        'http://user:pass@nginx-pinhole:3000',
+        'http://nginx-pinhole:3000;',
+        'http://nginx-pinhole;evil:3000',
+        'http://nginx-pinhole{:3000',
         'http://$host:3000',
-        'http://niw"x:3000',
-        "http://niw'x:3000",
+        'http://nginx-pinhole"x:3000',
+        "http://nginx-pinhole'x:3000",
         'http://ni w:3000',
-        'http://niw:3000\nproxy_pass http://evil',
-        'http://niw:99999',
+        'http://nginx-pinhole:3000\nproxy_pass http://evil',
+        'http://nginx-pinhole:99999',
         'http://',
     ]) {
         assert.throws(() => parseProxyUpstream(given), /PROXY_UPSTREAM must be/, given);
@@ -181,7 +193,7 @@ test('PROXY_UPSTREAM is an http(s) origin and nothing else', () => {
     assert.equal(read({}).proxyUpstream, null);
     assert.equal(read({ PROXY_UPSTREAM: '  ' }).proxyUpstream, null);
     assert.equal(read({ PROXY_UPSTREAM: 'http://10.0.0.2:3000/' }).proxyUpstream, 'http://10.0.0.2:3000');
-    assert.throws(() => read({ PROXY_UPSTREAM: 'http://niw:3000/verify' }), /PROXY_UPSTREAM must be/);
+    assert.throws(() => read({ PROXY_UPSTREAM: 'http://nginx-pinhole:3000/verify' }), /PROXY_UPSTREAM must be/);
 });
 
 test('the Setup page shows the generated snippets and the checker for every site, escaped, and no secret of any kind', async (t) => {
@@ -231,8 +243,8 @@ test('the Setup page shows the generated snippets and the checker for every site
     for (const id of Object.keys(wanted)) {
         assert.ok(page.text.includes(`data-copy="${id}"`), `no copy button for ${id}`);
     }
-    // unset PROXY_UPSTREAM: the page says what "niw" is and how to change it
-    assert.match(page.text, /is the name of NIW's container on the Docker network/);
+    // unset PROXY_UPSTREAM: the page says what "nginx-pinhole" is and how to change it
+    assert.match(page.text, /is the name of Nginx Pinhole's container on the Docker network/);
     assert.match(page.text, /PROXY_UPSTREAM=http:\/\/192\.168\.1\.10:3000/);
     for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
     for (const text of Object.values(shown)) {
@@ -269,9 +281,9 @@ test('with PROXY_UPSTREAM set and traffic accounting off, the page uses the addr
     assert.ok(!('snippet-npm-http' in shown));
     assert.match(shown['snippet-npm-films'] ?? '', /proxy_pass http:\/\/192\.168\.1\.10:3000\/verify\?films;/);
     assert.match(page.text, /comes from <code>PROXY_UPSTREAM<\/code>/);
-    assert.ok(!page.text.includes("is the name of NIW's container"));
+    assert.ok(!page.text.includes("is the name of Nginx Pinhole's container"));
     assert.ok(!page.text.includes('http_top.conf'));
-    assert.ok(!page.text.includes('niw_site'));
+    assert.ok(!page.text.includes('pinhole_site'));
 });
 
 test('header modes: the page reminds of the policy headers and shows neither the secret nor a key', async (t) => {
@@ -282,8 +294,8 @@ test('header modes: the page reminds of the policy headers and shows neither the
     await visit(R, '/verify?films', IPV4_ONE, `/?${FILMS_KEY}`).set(`${prefix}key`, FILMS_KEY).expect(200);
     const page = await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200);
     const shown = snippetsOn(page.text);
-    assert.match(shown['snippet-npm-default'] ?? '', /proxy_pass http:\/\/niw:3000\/verify;/);
-    assert.match(shown['snippet-npm-films'] ?? '', /proxy_pass http:\/\/niw:3000\/verify\?films;/);
+    assert.match(shown['snippet-npm-default'] ?? '', /proxy_pass http:\/\/nginx-pinhole:3000\/verify;/);
+    assert.match(shown['snippet-npm-films'] ?? '', /proxy_pass http:\/\/nginx-pinhole:3000\/verify\?films;/);
     assert.match(page.text, /They hold your keys, so they are never shown here/);
     for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
 });

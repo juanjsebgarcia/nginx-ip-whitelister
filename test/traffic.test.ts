@@ -19,8 +19,8 @@ import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, adminToken, login as headerLogin, sleep
 
 const JSON_LINE = '{"site":"films","ip":"1.2.3.4","bytes":1500,"status":200}';
 // what nginx 1.30 really sends (see the README), with and without a hostname
-const NGINX_NOHOST = `<190>Dec  8 19:45:42 niw: ${JSON_LINE}`;
-const NGINX_HOST = `<190>Dec  8 19:45:42 2696e458282c niw: ${JSON_LINE}`;
+const NGINX_NOHOST = `<190>Dec  8 19:45:42 pinhole: ${JSON_LINE}`;
+const NGINX_HOST = `<190>Dec  8 19:45:42 2696e458282c pinhole: ${JSON_LINE}`;
 const MUM = 'mums-secret-key-0123456789';
 const PLAIN = 'a-plain-key-that-is-long-enough';
 
@@ -45,9 +45,9 @@ const login = (R: Parameters<typeof visit>[0], ip: string, key: string) =>
 test('syslog: nginx format with and without hostname, other RFC 3164 shapes, RFC 5424', () => {
     assert.equal(parseSyslog(NGINX_NOHOST), JSON_LINE);
     assert.equal(parseSyslog(NGINX_HOST), JSON_LINE);
-    assert.equal(parseSyslog('<190>Dec 18 19:45:42 host niw: {"a":1}\n'), '{"a":1}');
+    assert.equal(parseSyslog('<190>Dec 18 19:45:42 host pinhole: {"a":1}\n'), '{"a":1}');
     assert.equal(parseSyslog('<190>Dec 18 19:45:42 host niw[12]: {"a":1}'), '{"a":1}');
-    assert.equal(parseSyslog('<190>Dec 18 19:45:42 fe80::1 niw: {"a":1}'), '{"a":1}');
+    assert.equal(parseSyslog('<190>Dec 18 19:45:42 fe80::1 pinhole: {"a":1}'), '{"a":1}');
     assert.equal(parseSyslog('<190>1 2026-12-08T19:45:42Z host niw 123 - - {"a":1}'), '{"a":1}');
     assert.equal(parseSyslog('<190>1 2026-12-08T19:45:42Z host niw 123 ID1 [x@1 a="b\\]"] {"a":1}'), '{"a":1}');
 });
@@ -57,8 +57,8 @@ test('syslog: what is not syslog is refused', () => {
         '',
         'hello',
         '{"site":"x"}',
-        '<999>Dec  8 19:45:42 niw: x',
-        '<190>Dec  8 niw: x',
+        '<999>Dec  8 19:45:42 pinhole: x',
+        '<190>Dec  8 pinhole: x',
         '<190>Dec  8 19:45:42 nocolon',
     ]) {
         assert.equal(parseSyslog(bad), null, bad);
@@ -309,7 +309,7 @@ test('the listener receives a datagram and counts it', async (t) => {
     t.after(() => {
         client.close();
     });
-    const line = `<190>Dec  8 19:45:42 niw: {"site":"films","ip":"${IPV4_ONE}","bytes":4242,"status":200}`;
+    const line = `<190>Dec  8 19:45:42 pinhole: {"site":"films","ip":"${IPV4_ONE}","bytes":4242,"status":200}`;
     client.send(line, port, '127.0.0.1');
     for (let i = 0; i < 50 && counter.labelsOf('films').length === 0; i++) await sleep(20);
     assert.equal(counter.labelsOf('films')[0]?.[1].bytes, 4242);
@@ -387,7 +387,7 @@ test('upload off: "up" in a log line or a record changes nothing', async (t) => 
     assert.equal(counter.upload, false);
     const R = await startApp(t, { policy: policy(), traffic: counter });
     await login(R, IPV4_ONE, MUM);
-    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
+    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 pinhole: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1, up: 999 });
     counter.record({ site: 'films', ip: '9.9.9.9', bytes: 1, up: 999 });
     const totals = counter.labelsOf('films')[0]?.[1];
@@ -403,12 +403,12 @@ test('upload on: up bytes go to the visitor, its key and the unattributed total;
     const R = await startApp(t, { policy: policy(), traffic: counter });
     await login(R, IPV4_ONE, MUM);
     await login(R, IPV4_TWO, PLAIN);
-    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
+    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 pinhole: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
     // a line from a log_format without the field
     assert.equal(counter.ingest(NGINX_NOHOST, '127.0.0.1', null), 'recorded');
     assert.equal(
         counter.ingest(
-            '<190>Dec  8 19:45:42 niw: {"site":"films","ip":"1.2.3.4","bytes":1,"up":-5}',
+            '<190>Dec  8 19:45:42 pinhole: {"site":"films","ip":"1.2.3.4","bytes":1,"up":-5}',
             '127.0.0.1',
             null,
         ),
@@ -523,7 +523,7 @@ test('upload off: nothing about uploads on any page, with or without traffic acc
             const site = (await adminGet(R, '/admin/sites/films')).text;
             assert.match(site, /<th scope="col">Requests<\/th><th scope="col">Data<\/th>/);
             assert.match(site, /<figcaption>Data, last 24 hours<\/figcaption>/);
-            assert.match(site, /Since NIW started, by data sent\./);
+            assert.match(site, /Since Nginx Pinhole started, by data sent\./);
             assert.match(site, /data-live="v\|films\|1\.2\.3\.4\|data">1\.0 kB</);
         }
     }
@@ -596,7 +596,7 @@ test('the listener counts the up field of a real datagram when upload is on', as
     t.after(() => {
         client.close();
     });
-    client.send(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, listener.address().port, '127.0.0.1');
+    client.send(`<190>Dec  8 19:45:42 pinhole: ${UP_LINE}`, listener.address().port, '127.0.0.1');
     for (let i = 0; i < 50 && counter.labelsOf('films').length === 0; i++) await sleep(20);
     assert.deepEqual(
         counter.labelsOf('films').map(([, totals]) => [totals.bytes, totals.up]),

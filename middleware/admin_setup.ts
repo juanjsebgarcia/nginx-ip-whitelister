@@ -33,7 +33,7 @@ export const setupHref = (site: string): string => `${SETUP_ROUTE}#${sectionId(s
 
 const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
 
-// When the proxy last asked NIW about the site, and whether that request
+// When the proxy last asked Nginx Pinhole about the site, and whether that request
 // looked as the README says it should.
 export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
     const { t } = i;

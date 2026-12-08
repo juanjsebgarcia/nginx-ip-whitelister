@@ -281,7 +281,7 @@ export const visit = (R: Client, path: string, ip: string, uri: string) =>
 // ---- the state database ----
 
 // A directory of its own for a test's state database, removed afterwards.
-export const tempDir = (t: TestContext, prefix = 'niw-test-'): string => {
+export const tempDir = (t: TestContext, prefix = 'pinhole-test-'): string => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -290,7 +290,7 @@ export const tempDir = (t: TestContext, prefix = 'niw-test-'): string => {
 };
 
 // Runs a query on a state database through a connection of its own, as the
-// `sqlite3` tool would while NIW runs.
+// `sqlite3` tool would while Nginx Pinhole runs.
 export const queryDatabase = (file: string, sql: string, ...values: (string | number)[]): Record<string, unknown>[] => {
     const db = new DatabaseSync(file, { readOnly: true });
     try {
@@ -329,8 +329,8 @@ export const dumpDatabase = (file: string): string => {
     return parts.join('\n');
 };
 
-// A JSON state file as an earlier NIW wrote it (see lib/state.ts), with the
-// keys hashed the way that NIW did. `whitelists` maps a site to its addresses
+// A JSON state file as an earlier version of Nginx Pinhole wrote it (see lib/state.ts), with the
+// keys hashed the way that Nginx Pinhole did. `whitelists` maps a site to its addresses
 // and the key each logged in with.
 export const LEGACY_SALT = Buffer.alloc(16, 7);
 export const legacyHash = (key: string): string => {

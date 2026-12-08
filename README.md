@@ -1,12 +1,22 @@
-<p align="center"><img src="static/logo.svg" alt="NIW" width="360"></p>
+<p align="center"><img src="static/logo.svg" alt="Nginx Pinhole" width="360"></p>
 
-# nginx-ip-whitelister (NIW), hardened fork
+# Nginx Pinhole
 
-NIW is a small forward-authentication service written in Node.js. A reverse proxy (Nginx, Nginx Proxy Manager, Caddy) asks it whether each request may pass. A visitor who opens a link containing a secret key gets their IP address whitelisted for a while; everyone else gets a 403.
+Formerly nginx-ip-whitelister (NIW).
+
+Nginx Pinhole is a small forward-authentication service written in Node.js. A reverse proxy (Nginx, Nginx Proxy Manager, Caddy) asks it whether each request may pass. A visitor who opens a link containing a secret key gets their IP address whitelisted for a while; everyone else gets a 403.
 
 It exists for one job: letting friends and family reach something like Jellyfin or Emby from apps and TVs that cannot log in through a VPN or a login page.
 
-This is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister). It is **not a drop-in replacement**: see [Migrating from upstream](#migrating-from-upstream).
+Nginx Pinhole is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister), which had the idea and the original code. It is a separate project: the original author is not involved in it and has not endorsed it. The main changes from the original:
+
+- Policy comes from a config file (or from headers under a secret prefix), not from plain headers that a visitor could send too.
+- The admin pages are off by default, on their own port, behind a password, with setup snippets, invites, alerts, activity, charts and a status page.
+- Everything fails closed: the app refuses to start on a doubtful configuration, and a request it cannot judge is refused.
+- Keys are redacted from the logs, wrong keys and codes are rate-limited, and whitelists can be kept across restarts.
+- The image runs unprivileged on a read-only filesystem, with a health check.
+
+It is **not a drop-in replacement** for the original: see [Migrating from upstream](#migrating-from-upstream). If you ran this fork under its old name, see [Migrating from nginx-ip-whitelister (NIW)](#migrating-from-nginx-ip-whitelister-niw).
 
 - [Should you use this?](#should-you-use-this)
 - [How it works](#how-it-works)
@@ -24,6 +34,7 @@ This is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuav
 - [Running and building](#running-and-building)
 - [If you suspect trouble](#if-you-suspect-trouble)
 - [Migrating from upstream](#migrating-from-upstream)
+- [Migrating from nginx-ip-whitelister (NIW)](#migrating-from-nginx-ip-whitelister-niw)
 - [Development](#development)
 - [Licence and credits](#licence-and-credits)
 
@@ -33,25 +44,25 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
 - **Whitelisting an IP admits everyone behind it.** Never log in from public Wi-Fi, a hotel, a workplace or a mobile connection: you would be admitting the whole building or the whole cell.
 - **The key travels in the URL.** It ends up in browser history and proxy access logs, and nothing stops it being passed from friend to friend.
-- **Prefer something stronger where you can:** a VPN (WireGuard, Tailscale), mutual TLS with client certificates, or a login provider such as Authelia or Authentik. Use NIW only for the devices those cannot serve.
+- **Prefer something stronger where you can:** a VPN (WireGuard, Tailscale), mutual TLS with client certificates, or a login provider such as Authelia or Authentik. Use Nginx Pinhole only for the devices those cannot serve.
 
 If you do use it:
 
 - Serve the site over HTTPS only. Without TLS the key is readable by anyone on the path.
 - Use long random keys, one per person, for example `openssl rand -hex 32`.
-- Keep NIW's ports off the internet and off untrusted networks. Only the reverse proxy should be able to reach them.
+- Keep Nginx Pinhole's ports off the internet and off untrusted networks. Only the reverse proxy should be able to reach them.
 
 ## How it works
 
-1. The reverse proxy sends a sub-request to NIW's `/verify` endpoint for every incoming request, passing the visitor's IP address and the original URL.
-2. NIW looks up the policy for that site and answers 200 (let it through) or 403 (refuse).
-3. When the URL carries a valid key (`https://your.domain/?KEY`), NIW adds the visitor's IP to that site's whitelist. Later requests from the same IP pass without a key until the entry times out.
+1. The reverse proxy sends a sub-request to Nginx Pinhole's `/verify` endpoint for every incoming request, passing the visitor's IP address and the original URL.
+2. Nginx Pinhole looks up the policy for that site and answers 200 (let it through) or 403 (refuse).
+3. When the URL carries a valid key (`https://your.domain/?KEY`), Nginx Pinhole adds the visitor's IP to that site's whitelist. Later requests from the same IP pass without a key until the entry times out.
 
-By default everything is held in memory, and restarting NIW empties every whitelist. Set [`STATE_FILE`](#keeping-whitelists-across-restarts) to keep them, and the traffic history, in a database file across restarts.
+By default everything is held in memory, and restarting Nginx Pinhole empties every whitelist. Set [`STATE_FILE`](#keeping-whitelists-across-restarts) to keep them, and the traffic history, in a database file across restarts.
 
 ## Quick start
 
-1. Create `niw.json` next to your compose file (see [`niw.example.json`](niw.example.json)):
+1. Create `pinhole.json` next to your compose file (see [`pinhole.example.json`](pinhole.example.json)):
 
    ```json
    {
@@ -65,7 +76,7 @@ By default everything is held in memory, and restarting NIW empties every whitel
    }
    ```
 
-2. Start NIW with [`docker-compose.yaml`](docker-compose.yaml) on a Docker network shared with your reverse proxy:
+2. Start Nginx Pinhole with [`docker-compose.yaml`](docker-compose.yaml) on a Docker network shared with your reverse proxy:
 
    ```
    docker compose up -d
@@ -82,12 +93,12 @@ By default everything is held in memory, and restarting NIW empties every whitel
      proxy_set_header X-Original-URI $request_uri;
      proxy_set_header X-Forwarded-For $remote_addr;
 
-     # if NIW is down or stuck, refuse after seconds, not after nginx's 60
+     # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
      proxy_connect_timeout 5s;
      proxy_read_timeout 10s;
 
-     # "jellyfin" selects the site; replace niw:3000 with NIW's address
-     proxy_pass http://niw:3000/verify?jellyfin;
+     # "jellyfin" selects the site; replace nginx-pinhole:3000 with Nginx Pinhole's address
+     proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
    }
    ```
 
@@ -120,12 +131,12 @@ With the [admin pages](#admin-pages) on, the **Setup** page (`/admin/setup`, in 
 | `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address the traffic listener binds to. |
 | `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IPs or CIDR ranges that may send traffic logs. |
 | `TRAFFIC_UPLOAD` | `false` | `true` also counts what visitors send (uploads), shown as "up" next to "down". Needs `TRAFFIC_SYSLOG_PORT`. |
-| `PROXY_UPSTREAM` | `http://niw:<PORT>` | The address the reverse proxy reaches NIW at, for example `http://niw:3000` or `http://192.168.1.10:3000`. Only used in the [snippets the admin pages show](#snippets-on-the-admin-pages); it changes nothing about how NIW listens. `http` or `https`, a host name or IP address and an optional port, with nothing after it. |
+| `PROXY_UPSTREAM` | `http://nginx-pinhole:<PORT>` | The address the reverse proxy reaches Nginx Pinhole at, for example `http://nginx-pinhole:3000` or `http://192.168.1.10:3000`. Only used in the [snippets the admin pages show](#snippets-on-the-admin-pages); it changes nothing about how Nginx Pinhole listens. `http` or `https`, a host name or IP address and an optional port, with nothing after it. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
-Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
+Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. Nginx Pinhole refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
 
-When running outside Docker you can put these in a `.env` file in the directory you start NIW from (see [`.env.example`](.env.example)). A missing `.env` file is fine; variables already set in the environment win over the file.
+When running outside Docker you can put these in a `.env` file in the directory you start Nginx Pinhole from (see [`.env.example`](.env.example)). A missing `.env` file is fine; variables already set in the environment win over the file.
 
 ### Policy in a config file
 
@@ -173,8 +184,8 @@ Notes:
 - Site names may contain only letters and digits, and are case-sensitive.
 - Each site has its own whitelist. Give each proxy host its own site, or an IP that logged in to one will be admitted to the other.
 - Country codes are [two-letter ISO 3166-1 codes](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and are not case-sensitive. Private addresses always pass the country rules. GeoIP data is approximate; expect the occasional wrong answer.
-- The file holds secrets. Keep it readable only by the user NIW runs as, and mount it read-only.
-- The file is read once at start. Restart NIW after editing it (which also empties the whitelists).
+- The file holds secrets. Keep it readable only by the user Nginx Pinhole runs as, and mount it read-only.
+- The file is read once at start. Restart Nginx Pinhole after editing it (which also empties the whitelists).
 
 #### Key expiry
 
@@ -182,23 +193,23 @@ An expired key never matches: the visitor gets the normal refusal, and the log l
 
 An IP that logged in with an expiring key does not outlive the key: its entry's fixed timeout is cut short at the key's expiry time, and the whitelist check enforces that on every request, so the address loses access at that moment. The [admin page](#admin-pages) shows "key ends in ..." under such an entry.
 
-At start-up NIW warns, by label, about every key that has already expired and every key that expires within 7 days. A site whose keys have all expired still starts, so that a forgotten date does not take the whole service down; it just refuses every login.
+At start-up Nginx Pinhole warns, by label, about every key that has already expired and every key that expires within 7 days. A site whose keys have all expired still starts, so that a forgotten date does not take the whole service down; it just refuses every login.
 
 ### Keeping whitelists across restarts
 
-With `STATE_FILE` set (the compose example uses `/state/state.db`), NIW keeps its state in one SQLite database at that path: the whitelists, the invites, the traffic history and the activity feed. An image update or a reboot then does not lock out a TV that was let in, and the charts carry on where they stopped. Without it the same code runs on a database in memory, and everything is gone when NIW stops.
+With `STATE_FILE` set (the compose example uses `/state/state.db`), Nginx Pinhole keeps its state in one SQLite database at that path: the whitelists, the invites, the traffic history and the activity feed. An image update or a reboot then does not lock out a TV that was let in, and the charts carry on where they stopped. Without it the same code runs on a database in memory, and everything is gone when Nginx Pinhole stops.
 
 The database is read and written with Node's built-in `node:sqlite`, so there is nothing to install.
 
 - **On start**, the database is opened if it exists. A missing file (or an empty one) is a normal first run: the database is made there. Entries that have expired in the meantime are ignored, with a warning. With `CONFIG_FILE`, entries of sites that are no longer in the file, and entries whose key is no longer in the file or has expired, are dropped too, with a notice that names counts and labels. With the header modes the keys are not known in advance, so entries are restored as they are and checked when their visitor next comes.
-- **Coming from the JSON state file.** If `STATE_FILE` names a JSON state file of an earlier NIW (it is recognised by what is in it, not by its name), NIW imports it once into a database next to it, with `.db` in place of `.json` (`niw-state.json` becomes `niw-state.db`; a name without `.json` gets `.db` added). The JSON file is renamed to `<name>.imported-<date>` and never deleted, and a `notice` log line says what was done and asks you to set `STATE_FILE` to the new path. Until you do, NIW finds the database by itself at every start. Both versions that the last JSON release accepted (2 and 3) are imported; nobody has to log in again. If the database already exists next to a JSON file, NIW cannot tell which one you mean and refuses to start until one is moved aside.
-- **A file that cannot be understood** (neither a database nor a JSON state file, a damaged database, a JSON file with an unknown version or malformed entries) stops NIW from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `state.db.bad`) to start with empty whitelists. NIW also refuses to start if it cannot write the file.
-- **Keys are never written.** An entry stores `scrypt(key, salt)` (N=2^15, r=8, p=1, 32 bytes, hex), where the salt is 16 random bytes made when the database is first created and kept in it (`meta`, base64). A short or guessable key therefore cannot be recovered cheaply from a leaked file. Making one hash takes about 40 ms on a laptop (more on a small server) and 32 MiB of memory; NIW makes the hash of every key in the config file once at start-up, so start-up takes that long per key, and never hashes on the request path (in the header modes a key is hashed the first time it logs in, then cached). An entry does not store its label or the key's expiry: they are looked up again from the config file when the database is loaded, so editing either takes effect at the next restart. Invite links are not stored either, only the SHA-256 of their token.
+- **Coming from the JSON state file.** If `STATE_FILE` names a JSON state file of an earlier Nginx Pinhole (it is recognised by what is in it, not by its name), Nginx Pinhole imports it once into a database next to it, with `.db` in place of `.json` (`pinhole-state.json` becomes `pinhole-state.db`; a name without `.json` gets `.db` added). The JSON file is renamed to `<name>.imported-<date>` and never deleted, and a `notice` log line says what was done and asks you to set `STATE_FILE` to the new path. Until you do, Nginx Pinhole finds the database by itself at every start. Both versions that the last JSON release accepted (2 and 3) are imported; nobody has to log in again. If the database already exists next to a JSON file, Nginx Pinhole cannot tell which one you mean and refuses to start until one is moved aside.
+- **A file that cannot be understood** (neither a database nor a JSON state file, a damaged database, a JSON file with an unknown version or malformed entries) stops Nginx Pinhole from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `state.db.bad`) to start with empty whitelists. Nginx Pinhole also refuses to start if it cannot write the file.
+- **Keys are never written.** An entry stores `scrypt(key, salt)` (N=2^15, r=8, p=1, 32 bytes, hex), where the salt is 16 random bytes made when the database is first created and kept in it (`meta`, base64). A short or guessable key therefore cannot be recovered cheaply from a leaked file. Making one hash takes about 40 ms on a laptop (more on a small server) and 32 MiB of memory; Nginx Pinhole makes the hash of every key in the config file once at start-up, so start-up takes that long per key, and never hashes on the request path (in the header modes a key is hashed the first time it logs in, then cached). An entry does not store its label or the key's expiry: they are looked up again from the config file when the database is loaded, so editing either takes effect at the next restart. Invite links are not stored either, only the SHA-256 of their token.
 - **Labels are written**, in the traffic history and the activity feed, because that is what the history is counted by. A key without a label is named there as on the admin pages: its first and last three characters (`dav..210`), or `(hidden)` when it is shorter than 16 characters.
-- **The file is still sensitive**: it lists the IP addresses of your visitors, when they logged in and how much they transferred. NIW creates the database, and the `-wal` and `-shm` files SQLite keeps next to it while it is open, with mode `0600`, and sets that mode again after writing. Do not put it anywhere other users can read.
-- **When it is written:** a login, logout, delete, expiry, invite or activity event is written within a second, each batch in one transaction. What moves with every request (the "last accessed" time and the traffic counters) is added up in memory and written in one transaction every 60 seconds, never per request: after a crash at most the last minute of traffic is missing, and a visitor may lose that much of a sliding timeout. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW writes what is waiting, folds the write-ahead log into the database, closes it and exits.
-- **Settings:** write-ahead logging, `synchronous=NORMAL`, a busy timeout of 5 seconds and foreign keys on. NIW is the only writer. Reading while it runs is safe: `sqlite3 -readonly /path/state.db`.
-- **Versions:** the database records its schema version (`schema_version`). A newer NIW migrates an older database forward by itself when it starts. An older NIW refuses a database written by a newer one, with a `crit` line that says so; update NIW, or move the file aside.
+- **The file is still sensitive**: it lists the IP addresses of your visitors, when they logged in and how much they transferred. Nginx Pinhole creates the database, and the `-wal` and `-shm` files SQLite keeps next to it while it is open, with mode `0600`, and sets that mode again after writing. Do not put it anywhere other users can read.
+- **When it is written:** a login, logout, delete, expiry, invite or activity event is written within a second, each batch in one transaction. What moves with every request (the "last accessed" time and the traffic counters) is added up in memory and written in one transaction every 60 seconds, never per request: after a crash at most the last minute of traffic is missing, and a visitor may lose that much of a sliding timeout. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) Nginx Pinhole writes what is waiting, folds the write-ahead log into the database, closes it and exits.
+- **Settings:** write-ahead logging, `synchronous=NORMAL`, a busy timeout of 5 seconds and foreign keys on. Nginx Pinhole is the only writer. Reading while it runs is safe: `sqlite3 -readonly /path/state.db`.
+- **Versions:** the database records its schema version (`schema_version`). A newer Nginx Pinhole migrates an older database forward by itself when it starts. An older Nginx Pinhole refuses a database written by a newer one, with a `crit` line that says so; update Nginx Pinhole, or move the file aside.
 
 #### What is in the database
 
@@ -221,7 +232,7 @@ The three traffic tables hold the same traffic at three resolutions; every flush
 | --- | --- | --- |
 | `traffic_5min` | 5 minutes | 7 days |
 | `traffic_hour` | 1 hour | 90 days |
-| `traffic_day` | 1 day, from midnight in NIW's time zone (`TZ`) | for good |
+| `traffic_day` | 1 day, from midnight in Nginx Pinhole's time zone (`TZ`) | for good |
 
 The activity feed is kept for 90 days (and at most 50 000 events). Older rows are deleted once an hour. These numbers are fixed.
 
@@ -266,23 +277,25 @@ In Docker the container's filesystem is read-only, so the file goes on a volume.
 
 ```yaml
     volumes:
-      - niw-state:/state
+      - pinhole-state:/state
     environment:
       - STATE_FILE=/state/state.db
 volumes:
-  niw-state:
+  pinhole-state:
 ```
 
-A bind mount (`./state:/state`) does not copy anything from the image: create the directory on the host first and make it writable by the user the container runs as (`mkdir state && chown 65532:65532 state` for the image's default user, or the UID:GID from your compose file's `user:`). NIW refuses to start when it cannot write there.
+A bind mount (`./state:/state`) does not copy anything from the image: create the directory on the host first and make it writable by the user the container runs as (`mkdir state && chown 65532:65532 state` for the image's default user, or the UID:GID from your compose file's `user:`). Nginx Pinhole refuses to start when it cannot write there.
 
 ### Policy in secret-prefixed headers
 
-If you would rather keep the policy in the proxy configuration, set `HEADER_SECRET` to a random string, for example `openssl rand -hex 16`. NIW then reads policy only from headers whose names contain that secret, which a visitor cannot guess:
+If you would rather keep the policy in the proxy configuration, set `HEADER_SECRET` to a random string, for example `openssl rand -hex 16`. Nginx Pinhole then reads policy only from headers whose names contain that secret, which a visitor cannot guess:
 
 ```nginx
 proxy_set_header x-nipw-0f3a9c2b7d5e4a61-key "a-long-random-key";
 proxy_set_header x-nipw-0f3a9c2b7d5e4a61-sliding-timeout "30m";
 ```
+
+The `x-nipw-` at the start of these names is kept from the original project (nginx-ip-whitelister), here and in the [legacy headers](#legacy-headers): proxies are configured with these names, and renaming them would break those setups without a word.
 
 | Header (after `x-nipw-<secret>-`) | Repeatable | Same as config file setting |
 |---|---|---|
@@ -305,7 +318,7 @@ In Caddy, write `header_up name value` to set a single value. `header_up +name v
 
 ### Legacy headers
 
-`LEGACY_HEADERS=true` reads plain `x-nipw-key`, `x-nipw-ip-exclude` and so on, as upstream does. Reverse proxies pass a visitor's own request headers to NIW unless the proxy configuration overrides each one by name, so a visitor can send `x-nipw-ip-exclude: 0.0.0.0/0` and walk in. This mode is only safe if the proxy clears every `x-nipw-*` header it does not set:
+`LEGACY_HEADERS=true` reads plain `x-nipw-key`, `x-nipw-ip-exclude` and so on, as upstream does. Reverse proxies pass a visitor's own request headers to Nginx Pinhole unless the proxy configuration overrides each one by name, so a visitor can send `x-nipw-ip-exclude: 0.0.0.0/0` and walk in. This mode is only safe if the proxy clears every `x-nipw-*` header it does not set:
 
 ```nginx
 proxy_set_header x-nipw-ip-exclude "";
@@ -321,10 +334,10 @@ It exists to ease migration. Prefer either of the other two.
 
 ## Reverse proxy setup
 
-The proxy must send NIW two headers of its own making, and must not let the visitor choose them:
+The proxy must send Nginx Pinhole two headers of its own making, and must not let the visitor choose them:
 
 - `X-Forwarded-For`: the visitor's IP address, exactly one. Requests without a valid one are refused.
-- `X-Original-URI`: the URL the visitor asked for, which is where NIW looks for the key.
+- `X-Original-URI`: the URL the visitor asked for, which is where Nginx Pinhole looks for the key.
 
 ### Nginx and Nginx Proxy Manager
 
@@ -339,58 +352,58 @@ location = /__auth {
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $remote_addr;
 
-  # if NIW is down or stuck, refuse after seconds, not after nginx's 60
+  # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
   proxy_read_timeout 10s;
 
-  # "jellyfin" selects the site; replace niw:3000 with NIW's address
-  proxy_pass http://niw:3000/verify?jellyfin;
+  # "jellyfin" selects the site; replace nginx-pinhole:3000 with Nginx Pinhole's address
+  proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
 }
 ```
 
-Use `$remote_addr`, not `$proxy_add_x_forwarded_for`. When the visitor sends no `X-Forwarded-For` of their own, Nginx passes on just their address and NIW accepts it; when they do send one, Nginx appends to it, NIW sees a comma-separated list and refuses the request. So that setting works for most visitors and fails for some. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`. When the visitor sends no `X-Forwarded-For` of their own, Nginx passes on just their address and Nginx Pinhole accepts it; when they do send one, Nginx appends to it, Nginx Pinhole sees a comma-separated list and refuses the request. So that setting works for most visitors and fails for some. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
 
 ### Snippets on the admin pages
 
 With the [admin pages](#admin-pages) on, the Setup page (`/admin/setup`, "Setup" in the navigation) lists every site with the text above made for that site, each with a copy button (the text can also be selected and copied without scripts). A site's own page has a short "Proxy setup" section that says when the proxy last asked about the site and links to the site's part of the Setup page. For each site:
 
-- **Nginx Proxy Manager:** what to paste into the proxy host's "Advanced" tab. With [traffic accounting](#traffic-accounting-optional) on it includes the site's `set $niw_site` and `access_log` lines with the right port, and the page shows the one `log_format` line that goes in `/data/nginx/custom/http_top.conf` once, at the top, above the sites.
+- **Nginx Proxy Manager:** what to paste into the proxy host's "Advanced" tab. With [traffic accounting](#traffic-accounting-optional) on it includes the site's `set $pinhole_site` and `access_log` lines with the right port, and the page shows the one `log_format` line that goes in `/data/nginx/custom/http_top.conf` once, at the top, above the sites.
 - **Plain nginx:** the same lines, with comments saying which block each part belongs in.
 - **Caddy:** the block below, marked untested.
 
-NIW cannot know the address the proxy reaches it at. The snippets say `http://niw:<PORT>`, where `niw` is the name of NIW's container on the Docker network it shares with the proxy (`hostname: niw` in [`docker-compose.yaml`](docker-compose.yaml)), and the page says so. If your proxy uses another name or address, set `PROXY_UPSTREAM` (for example `PROXY_UPSTREAM=http://192.168.1.10:3000`) and the snippets use that.
+Nginx Pinhole cannot know the address the proxy reaches it at. The snippets say `http://nginx-pinhole:<PORT>`, where `nginx-pinhole` is the name of Nginx Pinhole's container on the Docker network it shares with the proxy (`hostname: nginx-pinhole` in [`docker-compose.yaml`](docker-compose.yaml)), and the page says so. If your proxy uses another name or address, set `PROXY_UPSTREAM` (for example `PROXY_UPSTREAM=http://192.168.1.10:3000`) and the snippets use that.
 
-The snippets hold only site names, NIW's address, ports and timeouts: never a key, a TOTP secret, a token or the admin password. In the header modes the `proxy_set_header x-nipw-...` lines hold keys, so the page reminds you of them and does not show them.
+The snippets hold only site names, Nginx Pinhole's address, ports and timeouts: never a key, a TOTP secret, a token or the admin password. In the header modes the `proxy_set_header x-nipw-...` lines hold keys, so the page reminds you of them and does not show them.
 
 ### Checking the setup
 
 On the Setup page every site has a **Check setup** button, which proves whether the proxy is wired correctly instead of leaving you to guess:
 
-1. Press "Check setup" for the site on the Setup page. The page shows a link, `<publicUrl>/?niw-probe=<token>` (or `/?niw-probe=<token>` to put after the site's address when the site has no [`publicUrl`](#policy-in-a-config-file)).
-2. Open the link on a phone that is using mobile data, with Wi-Fi off, so that the request comes from outside your home network. The phone will most likely show "403 Forbidden", which is expected: **the link lets nobody in**. It only lets NIW see what the proxy sends.
+1. Press "Check setup" for the site on the Setup page. The page shows a link, `<publicUrl>/?pinhole-probe=<token>` (or `/?pinhole-probe=<token>` to put after the site's address when the site has no [`publicUrl`](#policy-in-a-config-file)).
+2. Open the link on a phone that is using mobile data, with Wi-Fi off, so that the request comes from outside your home network. The phone will most likely show "403 Forbidden", which is expected: **the link lets nobody in**. It only lets Nginx Pinhole see what the proxy sends.
 3. Press Refresh on the Setup page (or switch Live on). It shows a checklist, and for everything that is wrong, what to change:
 
 | Check | What a problem looks like |
 |---|---|
-| The request reached NIW | Nothing arrived within 10 minutes: the snippet is not on that proxy host, or the address after `proxy_pass` is wrong. |
-| `X-Original-URI` arrived | "No X-Original-URI: add `proxy_set_header X-Original-URI $request_uri;`". NIW notices this from the site's other requests, as it cannot see the link without that header. |
-| The proxy asked for this site | "Request reached NIW as /verify?default but this is the jellyfin site". |
+| The request reached Nginx Pinhole | Nothing arrived within 10 minutes: the snippet is not on that proxy host, or the address after `proxy_pass` is wrong. |
+| `X-Original-URI` arrived | "No X-Original-URI: add `proxy_set_header X-Original-URI $request_uri;`". Nginx Pinhole notices this from the site's other requests, as it cannot see the link without that header. |
+| The proxy asked for this site | "Request reached Nginx Pinhole as /verify?default but this is the jellyfin site". |
 | `X-Forwarded-For` was one valid address | Missing, not an IP address, or a list of several: "use `$remote_addr`, not `$proxy_add_x_forwarded_for`". |
 | The address was a visitor's, and public | "X-Forwarded-For was 172.18.0.5, which is your proxy's own address: use `$remote_addr`". A private address is a warning: the link was opened from the home network, or something in front of the proxy hides the visitors' addresses. |
 | `x-nipw-*` headers | With a config file none should arrive. If some did, the proxy passes a visitor's headers through: harmless with a config file, dangerous with `LEGACY_HEADERS`. |
 
-It also shows the browser family that opened the link (such as "Chrome on Android") and the answer NIW gave.
+It also shows the browser family that opened the link (such as "Chrome on Android") and the answer Nginx Pinhole gave.
 
 What the check cannot see: a phone sends no `X-Forwarded-For` of its own, and then `$proxy_add_x_forwarded_for` produces the same single address as `$remote_addr`. So a pass does not prove which of the two the proxy uses; compare the proxy host with the snippet.
 
-The section also says when the proxy **last asked NIW about the site** in ordinary traffic and whether that request looked right, and the Sites page has the same in a column, so a site that the proxy has never asked about ("Never") stands out.
+The section also says when the proxy **last asked Nginx Pinhole about the site** in ordinary traffic and whether that request looked right, and the Sites page has the same in a column, so a site that the proxy has never asked about ("Never") stands out.
 
 How it is kept safe:
 
 - A check can only be started from the admin pages (a POST with the per-process token). The token in the link is 32 random bytes; it works once, for 10 minutes, and at most 20 can be waiting at a time (one per site).
-- The request that carries the link is judged as a visit **without a key**: NIW takes the query off before any other step sees it and answers exactly as it would for that visitor otherwise (403 for a stranger). It is not counted as a wrong key, so it cannot lock you out.
+- The request that carries the link is judged as a visit **without a key**: Nginx Pinhole takes the query off before any other step sees it and answers exactly as it would for that visitor otherwise (403 for a stranger). It is not counted as a wrong key, so it cannot lock you out.
 - A link with an unknown or expired token is not special in any way: it is a wrong key like any other, counted and [limited](#using-it) as such. Guessing a live token means guessing 256 bits.
-- The token and the results live in memory only. They are never written to the logs, the state database, the alerts or the activity feed, and they are gone when NIW restarts.
+- The token and the results live in memory only. They are never written to the logs, the state database, the alerts or the activity feed, and they are gone when Nginx Pinhole restarts.
 - Nothing new is served on the `/verify` port: the checker only writes down what the proxy sent, and only when the admin pages are on.
 
 ### Caddy
@@ -398,14 +411,14 @@ How it is kept safe:
 Adapted from upstream's example and not yet tested against this fork.
 
 ```
-forward_auth http://niw:3000 {
+forward_auth http://nginx-pinhole:3000 {
   uri /verify?jellyfin
   method GET
   header_up X-Forwarded-For {http.request.remote.host}
   header_up X-Original-URI {http.request.uri}
   header_up Content-Length ""
 
-  # if NIW is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
+  # if Nginx Pinhole is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
   transport http {
     response_header_timeout 10s
   }
@@ -418,7 +431,7 @@ forward_auth http://niw:3000 {
 - **Log in with a one-time code:** `https://your.domain/?KEY:123456`. The code is needed only when logging in.
 - **Log out:** `https://your.domain/?LOGOUT` removes your current IP.
 
-**Guessing is limited.** Every wrong secret put in the URL counts against the address it came from: a wrong key, a wrong one-time code, a link that is unknown, expired, revoked or already used by another address. After 10 of them in 10 minutes (one count for all kinds together, IPv6 addresses counted by /64) NIW refuses every login attempt from that address, with 403, for the rest of those 10 minutes. The right key is refused too during that time, and the lockout is logged once, at `warn`, and raises the [`failures` alert](#alerts). Requests that put no key or code in the URL are never counted and never refused for this reason, and neither are devices that are already admitted: a TV that is whitelisted keeps working while someone else on the same network guesses. The one catch is a shared network. At a hotel or holiday let, another guest who guesses wrongly 10 times locks that address out for 10 minutes for everyone who is trying to log in from there; people already admitted are not affected, and logging in works again when the 10 minutes are over.
+**Guessing is limited.** Every wrong secret put in the URL counts against the address it came from: a wrong key, a wrong one-time code, a link that is unknown, expired, revoked or already used by another address. After 10 of them in 10 minutes (one count for all kinds together, IPv6 addresses counted by /64) Nginx Pinhole refuses every login attempt from that address, with 403, for the rest of those 10 minutes. The right key is refused too during that time, and the lockout is logged once, at `warn`, and raises the [`failures` alert](#alerts). Requests that put no key or code in the URL are never counted and never refused for this reason, and neither are devices that are already admitted: a TV that is whitelisted keeps working while someone else on the same network guesses. The one catch is a shared network. At a hotel or holiday let, another guest who guesses wrongly 10 times locks that address out for 10 minutes for everyone who is trying to log in from there; people already admitted are not affected, and logging in works again when the 10 minutes are over.
 
 ## Admin pages
 
@@ -432,9 +445,9 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 **Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards and the navigation takes two lines.
 
-- **Overview** (`/admin/`): a network map, then one card per site (below). The map has the sites on the left, in their configured order, and the visitors (the addresses let in right now) on the right, with one line for every site a visitor is let in to; a visitor let in to two sites has two lines. Visitors are placed opposite the sites they use, so that few lines cross. A solid ring is a visitor seen in the last five minutes, a dashed ring an idle one, and a "!" marks access that ends within five minutes. With traffic accounting a line is wider the more data it has carried in the last few minutes (the rate comes from the 5-minute totals per key, so two addresses sharing one key share its rate), small dots drift along it in the direction most of the data is going (towards the site only with `TRAFFIC_UPLOAD`, when more is going up than coming down), and an idle line is dashed; without it every line is plain. Pointing at a site or a visitor, moving the keyboard focus to it or tapping it picks out its lines and shows a card with the details: label, address, country, time left per site and the data. Each node is a link to the site's or the visitor's page (on a touch screen the first tap shows the card and the second follows the link). Above ten visitors the idle ones are folded into one "N idle" node; selecting it draws them all (`/admin/?map=all`). The map draws at most 30 sites and 30 visitors. The picture on a node (television, phone, tablet, computer, app) and the small count beside it are a guess from the `User-Agent` headers the proxy passes on with each check: NIW keeps only which of those five kinds an address has shown, in memory, never the header. Screen readers get the same information as a list. Without scripts the map is a still picture with working links. Under it, one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting). With `TRAFFIC_UPLOAD`, data is shown everywhere as two amounts, ↓ down and ↑ up, and the upload has a chart of its own.
+- **Overview** (`/admin/`): a network map, then one card per site (below). The map has the sites on the left, in their configured order, and the visitors (the addresses let in right now) on the right, with one line for every site a visitor is let in to; a visitor let in to two sites has two lines. Visitors are placed opposite the sites they use, so that few lines cross. A solid ring is a visitor seen in the last five minutes, a dashed ring an idle one, and a "!" marks access that ends within five minutes. With traffic accounting a line is wider the more data it has carried in the last few minutes (the rate comes from the 5-minute totals per key, so two addresses sharing one key share its rate), small dots drift along it in the direction most of the data is going (towards the site only with `TRAFFIC_UPLOAD`, when more is going up than coming down), and an idle line is dashed; without it every line is plain. Pointing at a site or a visitor, moving the keyboard focus to it or tapping it picks out its lines and shows a card with the details: label, address, country, time left per site and the data. Each node is a link to the site's or the visitor's page (on a touch screen the first tap shows the card and the second follows the link). Above ten visitors the idle ones are folded into one "N idle" node; selecting it draws them all (`/admin/?map=all`). The map draws at most 30 sites and 30 visitors. The picture on a node (television, phone, tablet, computer, app) and the small count beside it are a guess from the `User-Agent` headers the proxy passes on with each check: Nginx Pinhole keeps only which of those five kinds an address has shown, in memory, never the header. Screen readers get the same information as a list. Without scripts the map is a still picture with working links. Under it, one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting). With `TRAFFIC_UPLOAD`, data is shown everywhere as two amounts, ↓ down and ↑ up, and the upload has a chart of its own.
 - **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), the site's [invites](#invites), and a short "Proxy setup" section that says when the proxy last asked about the site and links to the Setup page. An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
-- **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
+- **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since Nginx Pinhole started. Keys are only listed when the policy is in a config file.
 - **Invites** (`/admin/invites`): the [invites](#invites) of every site. Next to each form the page says that the link and its QR code are shown once after the invite is made, and, for a site without a `publicUrl`, that setting one gives a full link and a QR code.
 - **Setup** (`/admin/setup`): for every site, the [text to paste into the reverse proxy](#snippets-on-the-admin-pages), the ["Check setup" button](#checking-the-setup) with its results, and when the proxy last asked about the site. With traffic accounting the one line for `http_top.conf` is shown once at the top.
 - **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, wrong admin passwords, and test alerts. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
@@ -470,10 +483,10 @@ British English is the source text. **The other languages are machine translatio
 
 The Status page (`/admin/status`) is read-only, apart from its "Send test alert" buttons and the "Reset traffic data" button. It shows no secret: no key, one-time code secret, password, token or `HEADER_SECRET`, and of an alert URL only the scheme and host. It has:
 
-- **Version:** the version of NIW, the git commit the image was built from (the published images carry it; it says "unknown" when NIW runs from source or the image was built without `--build-arg NIW_COMMIT=...`), the Node.js version, when NIW started, and the month of the bundled GeoIP country database (for example `2026-12`; it is refreshed every month).
+- **Version:** the version of Nginx Pinhole, the git commit the image was built from (the published images carry it; it says "unknown" when Nginx Pinhole runs from source or the image was built without `--build-arg PINHOLE_COMMIT=...`), the Node.js version, when Nginx Pinhole started, and the month of the bundled GeoIP country database (for example `2026-12`; it is refreshed every month).
 - **Security checklist:** each line says OK, Check (with what to do) or Note (does not apply, or cannot be told):
   - the admin password has at least 12 characters;
-  - the admin pages listen on a loopback or private address. It says Check when they listen on every interface (`ADMIN_HOST` and `HOST` unset, or `0.0.0.0`) or on a public address. Inside a container listening on every interface is usual, and is fine as long as the admin port is not published, or is published on a loopback or private address only (`127.0.0.1:3001:3001`); NIW cannot see how the port is published, so the line stays on Check;
+  - the admin pages listen on a loopback or private address. It says Check when they listen on every interface (`ADMIN_HOST` and `HOST` unset, or `0.0.0.0`) or on a public address. Inside a container listening on every interface is usual, and is fine as long as the admin port is not published, or is published on a loopback or private address only (`127.0.0.1:3001:3001`); Nginx Pinhole cannot see how the port is published, so the line stays on Check;
   - the policy does not come from `LEGACY_HEADERS`;
   - the state database has permissions `0600`;
   - every alert destination uses HTTPS;
@@ -481,7 +494,7 @@ The Status page (`/admin/status`) is read-only, apart from its "Send test alert"
 - **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one card per site, headed by the site's name and `publicUrl`, with a few labelled lines in plain words: "Keys" (for example "5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days"), "One-time codes" (on or off), "Countries" (those allowed and denied, or "any"), "Always let in" (the `ipExclude` ranges, or "none"), "Access lasts" (the fixed timeout, such as "2 hours"), "Ends after idle" (the sliding timeout, such as "5 minutes") and "Live invites".
 - **State file** (the [state database](#keeping-whitelists-across-restarts)): its path (or "in memory"), its schema version, the time of the last successful write and of the last traffic flush, its size, how many whitelist entries and invites there are, the number of rows in each table and the day of the oldest traffic data. Under it is the "Reset traffic data" button: it leads to a page that asks once more ("This deletes all traffic history and totals. Who is let in and invites are kept."), and only the button there deletes the traffic tables and the totals. Both steps are POSTs with the token, the reset is logged and appears in the activity feed, and nothing depends on scripts.
 - **Alerts:** for the webhook and for ntfy, whether it is on, the scheme and host it goes to, how the latest delivery and the latest test went and when, and the "Send test alert" button (see [Alerts](#alerts)).
-- **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since NIW started.
+- **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since Nginx Pinhole started.
 - **Admin pages:** the address and port they listen on, the default theme and the default language.
 
 ## Invites
@@ -498,7 +511,7 @@ Invites need `CONFIG_FILE`. With the header modes the admin page says they are u
 | Access lasts | how long access lasts once it is open, whatever the guest does: 4h, 24h, 3d, 7d, 14d | 24h |
 | Idle timeout | the sliding timeout of that access: the site's own, 1h, 12h, or none | site default |
 
-The next page shows the link once, with a copy button. NIW does not keep the token (32 random bytes, 43 characters, with no prefix so that the service is hard to recognise), only its SHA-256, so the link cannot be shown again; make another invite if you lose it. The link is `<publicUrl>/?<token>` when the site has a [`publicUrl`](#policy-in-a-config-file); without it the page shows `/?<token>` and you add the site's address in front. With a `publicUrl` the page also shows a QR code of the link, so that a guest's phone or tablet on the right network can scan it from your screen. The code is drawn by NIW itself into that one page (no external service sees the link) and, like the link, is shown only once. A link longer than 213 bytes gets no QR code and the page says so; that takes a `publicUrl` of more than 168 characters. The form and the Revoke buttons carry the same per-process token as the delete buttons, in the request body.
+The next page shows the link once, with a copy button. Nginx Pinhole does not keep the token (32 random bytes, 43 characters, with no prefix so that the service is hard to recognise), only its SHA-256, so the link cannot be shown again; make another invite if you lose it. The link is `<publicUrl>/?<token>` when the site has a [`publicUrl`](#policy-in-a-config-file); without it the page shows `/?<token>` and you add the site's address in front. With a `publicUrl` the page also shows a QR code of the link, so that a guest's phone or tablet on the right network can scan it from your screen. The code is drawn by Nginx Pinhole itself into that one page (no external service sees the link) and, like the link, is shown only once. A link longer than 213 bytes gets no QR code and the page says so; that takes a `publicUrl` of more than 168 characters. The form and the Revoke buttons carry the same per-process token as the delete buttons, in the request body.
 
 **Opening it.** In [the order a request is judged](#how-a-request-is-judged), an invite link is looked at after the whitelist check and before the TOTP and key checks:
 
@@ -515,11 +528,11 @@ The next page shows the link once, with a copy button. NIW does not keep the tok
 
 ## Alerts
 
-NIW can tell you when keys are used, so you can spot misuse and see whose key was lost or leaked. Alerts are off unless `ALERT_WEBHOOK_URL` or `ALERT_NTFY_URL` is set; set one or both. Sending never delays the answer to the proxy: it happens after the decision, in the background, with a 5 second timeout and no redirects. A failed delivery is logged as a warning, at most once a minute per destination, and otherwise ignored.
+Nginx Pinhole can tell you when keys are used, so you can spot misuse and see whose key was lost or leaked. Alerts are off unless `ALERT_WEBHOOK_URL` or `ALERT_NTFY_URL` is set; set one or both. Sending never delays the answer to the proxy: it happens after the decision, in the background, with a 5 second timeout and no redirects. A failed delivery is logged as a warning, at most once a minute per destination, and otherwise ignored.
 
 | Event | When | ntfy priority |
 |---|---|---|
-| `login` | An IP was added to a whitelist with a key. It says so when the key was used from a network it has not been used from since NIW started (a /24 for IPv4, a /64 for IPv6) or from a new country. | default; high for a new network or country |
+| `login` | An IP was added to a whitelist with a key. It says so when the key was used from a network it has not been used from since Nginx Pinhole started (a /24 for IPv4, a /64 for IPv6) or from a new country. | default; high for a new network or country |
 | `failures` | One IP (IPv6 by /64) made 10 wrong key, TOTP or invite attempts within 10 minutes, and is now [locked out](#using-it) for the rest of the window. One alert per IP per window. A visit without a key is not an attempt. | high |
 | `admin_lockout` | The admin sign-in locked an address out. | high |
 | `logout` | A visitor used `?LOGOUT` and was removed. | low |
@@ -527,23 +540,23 @@ NIW can tell you when keys are used, so you can spot misuse and see whose key wa
 | `invite_redeemed` | An invite link was opened for the first time and its address was let in. | default |
 | `invite_reuse` | A redeemed invite link was opened from another address. One alert per invite and address per 10 minutes. | high |
 
-Requests that are already whitelisted, `/healthz`, `/approve` and `/reject` never alert. The first login of a key after NIW starts has nothing to be compared with, so it is not called a new network (the webhook says `firstUseSinceStart`). The memory of known networks lives in the process: it is bounded and starts empty after a restart.
+Requests that are already whitelisted, `/healthz`, `/approve` and `/reject` never alert. The first login of a key after Nginx Pinhole starts has nothing to be compared with, so it is not called a new network (the webhook says `firstUseSinceStart`). The memory of known networks lives in the process: it is bounded and starts empty after a restart.
 
 At most 30 notifications per minute are sent to each destination. Events beyond that are counted, and one extra notification (`suppressed`, "N further events were not sent") goes out when the minute is over.
 
-**Testing a destination.** The admin [Status page](#status-page) has a "Send test alert" button for each destination that is set. It sends one notification that is marked as a test (the event `test`; for ntfy the title `NIW: test alert`, the text `This is a test from the admin panel at <time>.` and low priority) the same way as every other alert, but waits for the answer, up to the usual 5 seconds, and then says whether it was delivered or why not: the HTTP status the destination answered with, a timeout, a DNS or TLS failure, a refused connection. The reason never repeats the path or token of the destination. At most one test per destination is sent every 10 seconds; tests do not count towards the 30 per minute. Each test is listed in the Activity feed as "Test alert sent to `<host>`: OK" or "failed".
+**Testing a destination.** The admin [Status page](#status-page) has a "Send test alert" button for each destination that is set. It sends one notification that is marked as a test (the event `test`; for ntfy the title `Nginx Pinhole: test alert`, the text `This is a test from the admin panel at <time>.` and low priority) the same way as every other alert, but waits for the answer, up to the usual 5 seconds, and then says whether it was delivered or why not: the HTTP status the destination answered with, a timeout, a DNS or TLS failure, a refused connection. The reason never repeats the path or token of the destination. At most one test per destination is sent every 10 seconds; tests do not count towards the 30 per minute. Each test is listed in the Activity feed as "Test alert sent to `<host>`: OK" or "failed".
 
-URLs must start with `https://`. `http://` is accepted only for loopback and private addresses and for names without dots (such as a Docker service name), where the traffic stays on your own network; a public `http://` URL would send visitor addresses and labels in the clear. A malformed URL stops NIW from starting. The URLs are secrets (an ntfy topic name is the password of an open topic, and a webhook URL often holds a token): NIW logs only their host, never the path, query string or token.
+URLs must start with `https://`. `http://` is accepted only for loopback and private addresses and for names without dots (such as a Docker service name), where the traffic stays on your own network; a public `http://` URL would send visitor addresses and labels in the clear. A malformed URL stops Nginx Pinhole from starting. The URLs are secrets (an ntfy topic name is the password of an open topic, and a webhook URL often holds a token): Nginx Pinhole logs only their host, never the path, query string or token.
 
 Example for ntfy, with a protected topic on your own server:
 
 ```yaml
     environment:
-      - ALERT_NTFY_URL=https://ntfy.example.com/niw
+      - ALERT_NTFY_URL=https://ntfy.example.com/pinhole
       - ALERT_NTFY_TOKEN=tk_replace_with_your_token
 ```
 
-A lock-screen message reads `Mum logged in on jellyfin from 81.2.69.160 (GB)`, with the title `NIW: login`.
+A lock-screen message reads `Mum logged in on jellyfin from 81.2.69.160 (GB)`, with the title `Nginx Pinhole: login`.
 
 ### Webhook documents
 
@@ -583,41 +596,41 @@ Privacy: alerts contain visitor IP addresses, countries, site names and key labe
 
 ## Traffic accounting (optional)
 
-NIW only sees nginx's authentication requests, never the responses, so it cannot count bytes itself. Nginx can, and can send its access log to NIW over syslog (UDP). With that, the admin page shows how much data each whitelisted visitor, and each key, has received and, if you ask for it with `TRAFFIC_UPLOAD`, has sent (for example photos backed up into a photo library). It is off unless `TRAFFIC_SYSLOG_PORT` is set.
+Nginx Pinhole only sees nginx's authentication requests, never the responses, so it cannot count bytes itself. Nginx can, and can send its access log to Nginx Pinhole over syslog (UDP). With that, the admin page shows how much data each whitelisted visitor, and each key, has received and, if you ask for it with `TRAFFIC_UPLOAD`, has sent (for example photos backed up into a photo library). It is off unless `TRAFFIC_SYSLOG_PORT` is set.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TRAFFIC_SYSLOG_PORT` | | UDP port to listen on. NIW refuses to start if it cannot bind it. |
+| `TRAFFIC_SYSLOG_PORT` | | UDP port to listen on. Nginx Pinhole refuses to start if it cannot bind it. |
 | `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address to bind to. |
 | `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IP addresses or CIDR ranges. Datagrams from any other source address are ignored. |
-| `TRAFFIC_UPLOAD` | `false` | `true` also counts the bytes visitors send, from the `up` field of the log format below. When it is off the field is ignored and nothing about uploads is shown. NIW refuses to start if it is set without `TRAFFIC_SYSLOG_PORT`, or to anything but `true` or `false`. |
+| `TRAFFIC_UPLOAD` | `false` | `true` also counts the bytes visitors send, from the `up` field of the log format below. When it is off the field is ignored and nothing about uploads is shown. Nginx Pinhole refuses to start if it is set without `TRAFFIC_SYSLOG_PORT`, or to anything but `true` or `false`. |
 
 Keep the UDP port on the Docker network (see the commented lines in [`docker-compose.yaml`](docker-compose.yaml)); never publish it.
 
-On the nginx side, define the log format once at `http` level. Then, in each protected `server` (or `location`), say which site it is with `set` and log to NIW:
+On the nginx side, define the log format once at `http` level. Then, in each protected `server` (or `location`), say which site it is with `set` and log to Nginx Pinhole:
 
 ```nginx
 # http level, once
-log_format niw_traffic escape=json '{"site":"$niw_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';
+log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';
 
 # in each protected server or location: the name after /verify? (or default)
-set $niw_site jellyfin;
-access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
+set $pinhole_site jellyfin;
+access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traffic;
 ```
 
-- `site` is the name you pass NIW after `/verify?`. For the default whitelist (plain `/verify`) write `default`; an empty `site` also means the default whitelist. This matters because a server block that forgets its `set` logs an empty string (checked with nginx 1.30), so its traffic is counted for the default whitelist, usually as "(unattributed)", rather than lost. If no block sets `$niw_site` at all, nginx refuses the `log_format` ("unknown variable"). Site names are letters and digits only.
+- `site` is the name you pass Nginx Pinhole after `/verify?`. For the default whitelist (plain `/verify`) write `default`; an empty `site` also means the default whitelist. This matters because a server block that forgets its `set` logs an empty string (checked with nginx 1.30), so its traffic is counted for the default whitelist, usually as "(unattributed)", rather than lost. If no block sets `$pinhole_site` at all, nginx refuses the `log_format` ("unknown variable"). Site names are letters and digits only.
 - `log_format` is only allowed at `http` level, and `set` is allowed in `server` and `location`, so one format serves every site. `access_log` with a `syslog:` target is allowed wherever `access_log` is (`http`, `server`, `location`); an `access_log` here is added to any other `access_log` the block already has.
-- `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `$request_length` is the number of bytes of the request that nginx read from the client: the request line, the headers and the body (see "up" below). `ip` must be `$remote_addr`, the same address you pass NIW in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
-- `tag` is free text and `nohostname` (nginx 1.9.7 and later) leaves the hostname out; NIW reads both forms. Over UDP nginx sends one datagram per request, such as `<190>Dec  8 19:45:42 niw: {"site":"jellyfin",...}` (priority, time, optional hostname, tag, message). NIW also reads the RFC 5424 layout. Anything else is ignored; ignored datagrams are counted and logged at debug level at most once a minute.
-- `up` is optional. A `log_format` from before it existed, without `"up":$request_length`, keeps working: its lines count as download only. With `TRAFFIC_UPLOAD` off NIW does not look at the field at all, so the format above is safe to use either way.
-- Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If NIW may be unreachable by name at that moment, use its IP address.
+- `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `$request_length` is the number of bytes of the request that nginx read from the client: the request line, the headers and the body (see "up" below). `ip` must be `$remote_addr`, the same address you pass Nginx Pinhole in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
+- `tag` is free text and `nohostname` (nginx 1.9.7 and later) leaves the hostname out; Nginx Pinhole reads both forms. Over UDP nginx sends one datagram per request, such as `<190>Dec  8 19:45:42 pinhole: {"site":"jellyfin",...}` (priority, time, optional hostname, tag, message). Nginx Pinhole also reads the RFC 5424 layout. Anything else is ignored; ignored datagrams are counted and logged at debug level at most once a minute.
+- `up` is optional. A `log_format` from before it existed, without `"up":$request_length`, keeps working: its lines count as download only. With `TRAFFIC_UPLOAD` off Nginx Pinhole does not look at the field at all, so the format above is safe to use either way.
+- Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If Nginx Pinhole may be unreachable by name at that moment, use its IP address.
 
 **Nginx Proxy Manager.** The `set` and `access_log` lines go in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` line in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and restart NPM. NPM's own `nginx.conf` agrees: its `http` block has `include /data/nginx/custom/http_top[.]conf;` before it includes the proxy hosts, and the "Advanced" tab's text is put at `server` level of the proxy host. This was checked against the documentation and NPM's source, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown. The [admin pages show both pieces](#snippets-on-the-admin-pages) for each site, with the right port.
 
 What is shown, on the [admin pages](#admin-pages):
 
 - On a site's page, per visitor: "Data" (bytes sent to that address since it was whitelisted, such as `1.2 GB`) and "Requests". When an entry is removed or expires, its numbers go with it; a visitor who logs in again starts from zero.
-- On a site's page, a "By key" section: each key label's total data and requests since NIW started, with a bar relative to the biggest in the key's colour, and how many IPs are on that key now. A key's total survives its addresses coming and going. A key without a label is listed by the same short hint as in the "Who" column. Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
+- On a site's page, a "By key" section: each key label's total data and requests since Nginx Pinhole started, with a bar relative to the biggest in the key's colour, and how many IPs are on that key now. A key's total survives its addresses coming and going. A key without a label is listed by the same short hint as in the "Who" column. Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
 - The Overview shows "Data today" and a chart of the bytes over 24 hours, and the Keys page the totals per key.
 - With the feature off these are left out; the charts and bars then count requests.
 
@@ -625,9 +638,9 @@ What is shown, on the [admin pages](#admin-pages):
 
 What "up" counts is nginx's `$request_length`: the whole request as nginx read it, which is the request line and the request headers as well as the body. Stock nginx has no variable for the body alone that is fit for this: `$content_length` is only what the client claims in a header and is empty for chunked uploads, and `$upstream_bytes_sent` is a list when several upstreams are tried and includes the headers nginx adds. So a visitor who uploads nothing still shows a few hundred bytes "up" per request (more with large cookies), and an upload shows its size plus that. A body that nginx never reads (a request refused before its body arrived, or one over `client_max_body_size`) is not counted. If nginx itself terminates TLS, neither direction includes the TLS overhead.
 
-The totals live in memory, where they are bounded (the oldest labels and sites are dropped first). With [`STATE_FILE`](#keeping-whitelists-across-restarts) the traffic is also written to the state database once a minute, per site, key and visitor, and the totals are counted up again from it at start; without it they start from zero when NIW restarts.
+The totals live in memory, where they are bounded (the oldest labels and sites are dropped first). With [`STATE_FILE`](#keeping-whitelists-across-restarts) the traffic is also written to the state database once a minute, per site, key and visitor, and the totals are counted up again from it at start; without it they start from zero when Nginx Pinhole restarts.
 
-**These numbers are informational, not a security control.** UDP can be spoofed, so anyone who can send datagrams to the port from an allowed address can add to the counters. That is why the default allows only private and loopback addresses. NIW never decides anything from these numbers.
+**These numbers are informational, not a security control.** UDP can be spoofed, so anyone who can send datagrams to the port from an allowed address can add to the counters. That is why the default allows only private and loopback addresses. Nginx Pinhole never decides anything from these numbers.
 
 ## How a request is judged
 
@@ -647,11 +660,11 @@ In this order; the first rule that applies decides.
 11. `keyIsolation` is on and another IP is currently using that key: **refused**.
 12. Otherwise the IP is added to the whitelist and **allowed**.
 
-If NIW is down, or answers anything other than 200, the proxy refuses the request.
+If Nginx Pinhole is down, or answers anything other than 200, the proxy refuses the request.
 
 Two more endpoints exist for testing a proxy setup: `/approve` always answers 200 and `/reject` always answers 403.
 
-`/healthz` answers 200 with the body `OK`, and nothing else (no version, no name), so that something can check NIW is alive without learning what it is. Like every other path it only answers GET. Hits are logged at `debug` level only, so polling does not fill the log.
+`/healthz` answers 200 with the body `OK`, and nothing else (no version, no name), so that something can check Nginx Pinhole is alive without learning what it is. Like every other path it only answers GET. Hits are logged at `debug` level only, so polling does not fill the log.
 
 ## Running and building
 
@@ -660,28 +673,28 @@ Two more endpoints exist for testing a proxy setup: `/approve` always answers 20
 Images are published to the GitHub Container Registry:
 
 ```
-docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
+docker pull ghcr.io/juanjsebgarcia/nginx-pinhole:latest
 ```
 
 - `latest` follows the `master` branch; `sha-<commit>` pins an exact build.
 - Releases are also tagged `1.2.3`, `1.2` and `1`.
 - Images are built for `amd64` and `arm64`, and run as an unprivileged user.
 
-[`docker-compose.yaml`](docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges. The simplest networking is to put NIW and the reverse proxy on the same Docker network and not publish NIW's port at all.
+[`docker-compose.yaml`](docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges. The simplest networking is to put Nginx Pinhole and the reverse proxy on the same Docker network and not publish Nginx Pinhole's port at all.
 
 The image has a built-in health check: every 30 seconds Docker runs `node healthcheck.ts`, which asks `/healthz` on `PORT` (on `HOST` instead of `127.0.0.1` when `HOST` names one specific interface) and fails if it does not get `OK` within 2 seconds. `docker ps` shows the result as `healthy` or `unhealthy`. You can run the same check yourself, outside Docker too, with `node healthcheck.ts`: it prints nothing and exits 0 when all is well, and prints one line and exits 1 otherwise.
 
 To build the image yourself:
 
 ```
-docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) --tag nginx-ip-whitelister .
+docker build --build-arg PINHOLE_COMMIT=$(git rev-parse HEAD) --tag nginx-pinhole .
 ```
 
-`NIW_COMMIT` is optional: it is only shown on the admin [Status page](#status-page), which says "unknown" without it. The published images are built with the commit they come from.
+`PINHOLE_COMMIT` is optional: it is only shown on the admin [Status page](#status-page), which says "unknown" without it. The published images are built with the commit they come from.
 
 ### Unraid
 
-[`unraid/nginx-pinhole.xml`](unraid/nginx-pinhole.xml) is a template for Unraid's Docker tab. It is not listed in Community Applications yet (the listing is pending), and it is written for the name the project is moving to, so its image and links say `nginx-pinhole`. Until it is listed, add it by hand from the Unraid terminal:
+[`unraid/nginx-pinhole.xml`](unraid/nginx-pinhole.xml) is a template for Unraid's Docker tab. It is not listed in Community Applications yet (the listing is pending). Until it is listed, add it by hand from the Unraid terminal:
 
 ```
 wget -O /boot/config/plugins/dockerMan/templates-user/my-nginx-pinhole.xml \
@@ -690,17 +703,17 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-nginx-pinhole.xml \
 
 Then go to Docker, "Add Container", and choose `nginx-pinhole` under "Template". Before you press Apply:
 
-- Create the policy file as `/mnt/user/appdata/nginx-pinhole/config/niw.json` (see [`niw.example.json`](niw.example.json)). The container refuses to start without it.
+- Create the policy file as `/mnt/user/appdata/nginx-pinhole/config/pinhole.json` (see [`pinhole.example.json`](pinhole.example.json)). The container refuses to start without it.
 - Set "Network Type" to the custom Docker network your Nginx Proxy Manager is on (`docker network create proxynet` makes one; set "Preserve user defined networks" to Yes in Unraid's Docker settings so that it survives a restart). The proxy then reaches the container as `http://nginx-pinhole:3000`, which is what the template sets `PROXY_UPSTREAM` to, and port 3000 is not published on the server at all. Unraid's default `bridge` network has no container names: there you would have to add a port mapping for 3000 and set `PROXY_UPSTREAM` to `http://<server address>:3000`.
 - Set an admin password. The admin pages are published on port 3001 of the server, for your own network; do not forward that port on your router.
 
-The template runs the container as Unraid's `nobody:users` (`--user 99:100` in "Extra Parameters") instead of the image's user 65532, because that is who owns the appdata folders Unraid creates: the state folder has to be writable and `niw.json` readable by that user. It keeps the hardening of the compose file (read-only filesystem, no capabilities, no new privileges). The time zone is set by Unraid, and the image has no shell, so the "Console" button does nothing. After the first start, open the admin pages and copy the text on the [Setup page](#snippets-on-the-admin-pages) into the proxy host's "Advanced" tab.
+The template runs the container as Unraid's `nobody:users` (`--user 99:100` in "Extra Parameters") instead of the image's user 65532, because that is who owns the appdata folders Unraid creates: the state folder has to be writable and `pinhole.json` readable by that user. It keeps the hardening of the compose file (read-only filesystem, no capabilities, no new privileges). The time zone is set by Unraid, and the image has no shell, so the "Console" button does nothing. After the first start, open the admin pages and copy the text on the [Setup page](#snippets-on-the-admin-pages) into the proxy host's "Advanced" tab.
 
 [`unraid/SUPPORT_THREAD.md`](unraid/SUPPORT_THREAD.md) is the draft of the forum support thread, and [`unraid/ca_profile.xml`](unraid/ca_profile.xml) the draft of the repository profile that Community Applications asks for. `unraid/icon.png` is drawn from [`static/logo-mark.svg`](static/logo-mark.svg) at 512 by 512 pixels and has to be drawn again when the mark changes.
 
 ### Without Docker
 
-Needs Node.js 24.15 or newer. NIW is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
+Needs Node.js 24.15 or newer. Nginx Pinhole is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
 
 ```
 npm ci --omit=dev
@@ -714,9 +727,9 @@ The bundled country database is refreshed from DB-IP on the 3rd of each month by
 
 ## If you suspect trouble
 
-1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
-2. **Change the keys**, then start NIW again. Restarting empties every whitelist, unless you use `STATE_FILE`: then entries of keys you removed are dropped when the database is loaded, but move the database aside (or reset the whitelists on the admin page) if you want everyone out.
-3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys and TOTP secrets are redacted, and the query string of the visited URL (where keys and codes travel) is not logged at all: a line carries `orig_path` and `has_query` instead. With `CONFIG_FILE` every key of every site is redacted everywhere, so a key tried on the wrong site is not logged either. In the header modes NIW only learns a site's keys from the request itself, so it cannot redact other sites' keys; they stay out of the logs because the query string does, but a key typed into the URL path (not the query) would show up there. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
+1. **Stop Nginx Pinhole.** The proxy refuses everything while it cannot reach Nginx Pinhole.
+2. **Change the keys**, then start Nginx Pinhole again. Restarting empties every whitelist, unless you use `STATE_FILE`: then entries of keys you removed are dropped when the database is loaded, but move the database aside (or reset the whitelists on the admin page) if you want everyone out.
+3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys and TOTP secrets are redacted, and the query string of the visited URL (where keys and codes travel) is not logged at all: a line carries `orig_path` and `has_query` instead. With `CONFIG_FILE` every key of every site is redacted everywhere, so a key tried on the wrong site is not logged either. In the header modes Nginx Pinhole only learns a site's keys from the request itself, so it cannot redact other sites' keys; they stay out of the logs because the query string does, but a key typed into the URL path (not the query) would show up there. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
 
 ## Migrating from upstream
 
@@ -729,7 +742,7 @@ Coming from zuavra/nginx-ip-whitelister 1.7.0, these need action:
 | The admin pages are off by default, on their own port, behind a password | Set `ADMIN_PORT` and `ADMIN_PASSWORD`. Deleting needs the buttons on the page; old `/admin/delete?...` links no longer work. |
 | A site without any rules is refused | Give every site at least one rule. Upstream allowed everyone when no headers were sent. |
 | `geoAllow` refuses IPs whose country is unknown | Add such addresses to `ipExclude` if you need them. |
-| The image is `ghcr.io/juanjsebgarcia/nginx-ip-whitelister` and runs as user 65532 | Update the image name. The compose file's `user:` still overrides the user. |
+| The image is `ghcr.io/juanjsebgarcia/nginx-pinhole` and runs as user 65532 | Update the image name. The compose file's `user:` still overrides the user. |
 
 Fixed without needing action:
 
@@ -740,6 +753,23 @@ Fixed without needing action:
 - Timed-out entries no longer keep their key locked under key isolation, and are removed instead of piling up.
 - With a config file, `/verify` and `/verify?default` are one whitelist (the one called `default`), not two.
 - A request with an unparsable URL gets a 400 instead of a connection that never answers.
+
+## Migrating from nginx-ip-whitelister (NIW)
+
+This fork was called nginx-ip-whitelister (NIW) until it was renamed Nginx Pinhole. Nothing that a running installation depends on has changed, so an existing setup keeps working once it pulls the new image:
+
+| Change | What to do |
+|---|---|
+| The image is `ghcr.io/juanjsebgarcia/nginx-pinhole`, and the repository `juanjsebgarcia/nginx-pinhole` | Change the image name in your compose file or template. The old image name gets no new versions. |
+| The examples call the policy file `pinhole.json` (it was `niw.json`), and the example is [`pinhole.example.json`](pinhole.example.json) | Nothing. The app reads whatever `CONFIG_FILE` names, so your `niw.json` works as it is. |
+| The examples call the service, the container and its host name `nginx-pinhole` (it was `niw`), and the volume `pinhole-state` (it was `niw-state`) | Nothing, if you keep your own compose file. If you take the new names, change `proxy_pass http://niw:3000` in the proxy to match, and keep the old volume name or move its contents, or everyone has to log in again. |
+| Without `PROXY_UPSTREAM`, the snippets on the Setup page say `http://nginx-pinhole:<PORT>` (it was `http://niw:<PORT>`) | Set `PROXY_UPSTREAM` to the address your proxy uses, for example `http://niw:3000`, if you keep the old name. |
+| The traffic snippets say `pinhole_traffic`, `$pinhole_site` and `tag=pinhole` (it was `niw_traffic`, `$niw_site`, `tag=niw`) | Nothing. Those names live only in your nginx configuration, and the old ones go on working. |
+| The link of a [setup check](#checking-the-setup) ends in `?pinhole-probe=...` (it was `?niw-probe=...`) | Nothing. A check that was waiting when you updated has to be started again. |
+| The build argument for the commit is `PINHOLE_COMMIT` (it was `NIW_COMMIT`) | Only if you build the image yourself. |
+| Alerts sent to ntfy are titled "Nginx Pinhole: ..." (it was "NIW: ..."), and alert requests have the User-Agent `nginx-pinhole` | Only if something of yours filters on them. |
+
+Not renamed, because proxies are configured with them: the header names `x-nipw-*` and `x-nipw-<secret>-*`. The state database, its default path `/state/state.db`, the environment variables and the theme and language cookies are unchanged too.
 
 ## Development
 
@@ -759,20 +789,20 @@ The code is TypeScript, run directly by Node's built-in type stripping (Node 24.
 | `npm run test:e2e` | the end-to-end tests (needs Docker), described below |
 | `npm run check` | typecheck, lint, format check and `npm test`, which is what CI runs |
 
-The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, the setup check (against a correct and two deliberately wrong server blocks), and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds Nginx Pinhole's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, the setup check (against a correct and two deliberately wrong server blocks), and Nginx Pinhole being down. It also checks that keys stay out of Nginx Pinhole's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
 
 ### Releasing
 
 To cut a release, bump `version` in `package.json` in a normal pull request and merge it. Then run the "Release" workflow from the Actions tab, or:
 
 ```
-gh workflow run release.yml -R juanjsebgarcia/nginx-ip-whitelister
+gh workflow run release.yml -R juanjsebgarcia/nginx-pinhole
 ```
 
 It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. It refuses to run if that version is already tagged or released. `latest` is not touched by a release; it follows `master`.
 
 ## Licence and credits
 
-Licensed under the [European Union Public Licence 1.2](LICENSE), as the upstream project's `LICENSE` file states. Original work by [zuavra](https://github.com/zuavra/nginx-ip-whitelister).
+Licensed under the [European Union Public Licence 1.2](LICENSE), as the upstream project's `LICENSE` file states. Original work by [zuavra](https://github.com/zuavra/nginx-ip-whitelister): Nginx Pinhole is a fork of nginx-ip-whitelister, and the copyright notices of the original stay as they are. The fork is maintained separately, and its name and changes are not the original author's.
 
 Country data is [IP Geolocation by DB-IP](https://db-ip.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).

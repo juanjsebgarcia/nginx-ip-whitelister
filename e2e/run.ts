@@ -21,8 +21,8 @@ const inherit = (command: string, args: string[]): Promise<number> =>
 
 const printLogs = () => inherit('docker', [...COMPOSE_ARGS, 'logs', '--no-color']);
 
-// The image may or may not have a healthcheck, so ask NIW directly.
-const waitForNiw = async (): Promise<boolean> => {
+// The image may or may not have a healthcheck, so ask Nginx Pinhole directly.
+const waitForPinhole = async (): Promise<boolean> => {
     for (let attempt = 0; attempt < 60; attempt++) {
         const answer = await inVisitor([
             'curl',
@@ -31,7 +31,7 @@ const waitForNiw = async (): Promise<boolean> => {
             '/dev/null',
             '-w',
             '%{http_code}',
-            'http://niw:3000/approve',
+            'http://nginx-pinhole:3000/approve',
         ]);
         if (answer.stdout === '200') return true;
         await sleep(1000);
@@ -47,7 +47,7 @@ try {
     if ((await inherit('docker', [...COMPOSE_ARGS, 'up', '-d', '--build', '--wait'])) !== 0) {
         throw new Error('docker compose up failed');
     }
-    if (!(await waitForNiw())) throw new Error('NIW did not start answering');
+    if (!(await waitForPinhole())) throw new Error('Nginx Pinhole did not start answering');
 
     exitCode = await inherit('node', ['--test', '--test-concurrency=1', 'e2e/*.e2e.ts']);
     if (exitCode !== 0) {

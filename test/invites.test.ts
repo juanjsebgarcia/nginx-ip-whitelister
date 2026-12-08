@@ -52,7 +52,7 @@ const sites = (config: Record<string, unknown> = CONFIG) =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites: config }), parseInterval, parseRange).sites);
 
 const tempFile = (t: TestContext, name = 'state.db'): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-invites-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinhole-invites-'));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
     });
@@ -98,7 +98,7 @@ const rig = async (
     const hooks: Record<string, unknown>[] = [];
     const ntfy: DeliveryRequest[] = [];
     const alerts = createAlerter(
-        { webhookUrl: 'https://hooks.example.com/niw', ntfyUrl: 'https://ntfy.example.com/niw' },
+        { webhookUrl: 'https://hooks.example.com/nginx-pinhole', ntfyUrl: 'https://ntfy.example.com/nginx-pinhole' },
         {
             now: () => clock.now,
             sender: (request) => {
@@ -418,7 +418,7 @@ test('a second address opening a redeemed link is refused and raises invite_reus
         { label: reuse[0]?.['label'], boundIp: reuse[0]?.['boundIp'], ip: reuse[0]?.['ip'], site: reuse[0]?.['site'] },
         { label: "Dave's TV", boundIp: IPV4_ONE, ip: IPV4_TWO, site: 'default' },
     );
-    const sent = ntfy.find((request) => request.headers['Title'] === 'NIW: invite used from another network');
+    const sent = ntfy.find((request) => request.headers['Title'] === 'Nginx Pinhole: invite used from another network');
     assert.equal(sent?.headers['Priority'], 'high');
     // the bound address is not affected
     await redeem(R, token, IPV4_ONE).expect(200);
@@ -713,7 +713,7 @@ test('invite_created is a low priority alert without the token', async (t) => {
     assert.equal(only(created)['site'], 'default');
     assert.equal(only(created)['redeemBy'], new Date(Date.UTC(2030, 0, 2, 12)).toISOString());
     assert.ok(!JSON.stringify([hooks, ntfy]).includes(token));
-    assert.equal(ntfy.find((r) => r.headers['Title'] === 'NIW: invite created')?.headers['Priority'], 'low');
+    assert.equal(ntfy.find((r) => r.headers['Title'] === 'Nginx Pinhole: invite created')?.headers['Priority'], 'low');
 });
 
 // ---- persistence ----
@@ -743,12 +743,12 @@ test('a restart keeps pending and redeemed invites, their binding, and revocatio
     assert.match(page, /revoked at/);
     assert.ok(page.includes('Dave&#39;s TV') || page.includes('waiting'));
     // and the list does not carry the "memory only" note
-    assert.ok(!page.includes('lost when NIW restarts'));
+    assert.ok(!page.includes('lost when Nginx Pinhole restarts'));
 });
 
 test('without STATE_FILE the page warns that invites will be lost on restart', async (t) => {
     const { overview } = await rig(t);
-    assert.match(await overview(), /kept in memory only and will be lost when NIW restarts/);
+    assert.match(await overview(), /kept in memory only and will be lost when Nginx Pinhole restarts/);
 });
 
 test('a revoked invite does not bring its whitelist entry back after a restart', async (t) => {

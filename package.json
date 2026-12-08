@@ -1,7 +1,7 @@
 {
-  "name": "nginx-ip-whitelister",
+  "name": "nginx-pinhole",
   "version": "2.0.0",
-  "description": "Forward authenticator for Nginx auth_request or Caddy forward_auth that whitelists remote IP address if a key is presented in URL.",
+  "description": "Nginx Pinhole (formerly nginx-ip-whitelister): a forward authenticator for Nginx auth_request or Caddy forward_auth that whitelists a visitor's IP address for a while when a key is presented in the URL.",
   "main": "index.ts",
   "type": "module",
   "exports": {

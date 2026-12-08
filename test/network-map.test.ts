@@ -343,7 +343,7 @@ test('the map: a node for every site and address, a line for every site an addre
     assert.ok(!/(src|href)="https?:/.test(page));
 
     assert.match(page, /<section class="card netmap" data-map aria-labelledby="map-title">/);
-    assert.match(page, /let in through NIW · 4 now/);
+    assert.match(page, /let in through Nginx Pinhole · 4 now/);
     for (const variant of MAP_VARIANTS) {
         const stage = stageOf(page, variant);
         // the sites, in the order of the config file, each a link to its page
@@ -508,7 +508,7 @@ test('the map folds idle visitors away above ten, and "?map=all" draws them one 
         // the group is the last node
         assert.ok(stage.lastIndexOf('class="nm-node') === stage.indexOf('class="nm-node vis dim idle group"'));
     }
-    assert.match(eleven, /let in through NIW · 11 now/);
+    assert.match(eleven, /let in through Nginx Pinhole · 11 now/);
     assert.match(eleven, /<div class="nm-card" data-card="g:group" hidden>[^]*?6 idle visitors[^]*?Person 0/);
     assert.ok(!eleven.includes('Fold the idle visitors away'));
     // the list in words still names everyone

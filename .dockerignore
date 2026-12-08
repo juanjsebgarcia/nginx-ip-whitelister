@@ -13,8 +13,8 @@ node_modules
 .gitignore
 Dockerfile
 README.md
-niw.json
-niw.example.json
+pinhole.json
+pinhole.example.json
 test
 tsconfig.json
 eslint.config.js

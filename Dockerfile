@@ -1,5 +1,5 @@
 FROM node:26 AS build
-WORKDIR /opt/niw
+WORKDIR /opt/nginx-pinhole
 COPY LICENSE index.ts healthcheck.ts dbip-country-lite.mmdb dbip-country-lite.version package.json package-lock.json ./
 COPY lib ./lib
 COPY middleware ./middleware
@@ -9,18 +9,18 @@ RUN npm ci --omit=dev
 RUN mkdir /state
 
 FROM gcr.io/distroless/nodejs26-debian13
-COPY --from=build /opt/niw /opt/niw
+COPY --from=build /opt/nginx-pinhole /opt/nginx-pinhole
 # World-writable, so that a named volume mounted here (it copies this
 # directory's owner and mode) is writable whatever `user:` the container runs
 # as. A bind mount does not copy it: see the README.
 COPY --from=build --chown=65532:65532 --chmod=777 /state /state
-WORKDIR /opt/niw
+WORKDIR /opt/nginx-pinhole
 # The commit the image is built from, for the admin Status page:
-# `docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) .`. Left empty,
+# `docker build --build-arg PINHOLE_COMMIT=$(git rev-parse HEAD) .`. Left empty,
 # the page says "unknown". Set this late, so that a new commit does not
 # rebuild the layers above.
-ARG NIW_COMMIT=""
-ENV NIW_COMMIT=${NIW_COMMIT}
+ARG PINHOLE_COMMIT=""
+ENV PINHOLE_COMMIT=${PINHOLE_COMMIT}
 # distroless ships an unprivileged "nonroot" user (65532); never run as root
 USER 65532:65532
 # The image has no shell, curl or wget, so the check is a small Node script.

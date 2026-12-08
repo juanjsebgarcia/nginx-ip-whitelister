@@ -198,5 +198,5 @@ test('the wordmark file reads on a light and on a dark page', () => {
 
 test('the README shows the wordmark from the repository', () => {
     const readme = fs.readFileSync('./README.md', 'utf8');
-    assert.match(readme, /<img src="static\/logo\.svg" alt="NIW" width="\d+">/);
+    assert.match(readme, /<img src="static\/logo\.svg" alt="Nginx Pinhole" width="\d+">/);
 });

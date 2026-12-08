@@ -2,7 +2,7 @@ import { normaliseIP } from './ip.ts';
 import type { Invite } from './invites.ts';
 import { SALT_BYTES } from './keys.ts';
 
-// The JSON state file that NIW wrote before it kept its state in a SQLite
+// The JSON state file that Nginx Pinhole wrote before it kept its state in a SQLite
 // database. It is only read now, once, to import it (see lib/db.ts):
 //
 //   { "version": 3, "savedAt": <epoch ms>, "salt": "<base64, 16 random bytes>",
@@ -111,7 +111,7 @@ export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhit
     if (!isRecord(document)) throw corrupt('it is not a JSON object');
     if (document['version'] === 1) {
         throw corrupt(
-            'it was written by an older NIW (version 1), which stored keys in a form that is no longer used. Visitors will have to log in again',
+            'it was written by an older version of Nginx Pinhole (state version 1), which stored keys in a form that is no longer used. Visitors will have to log in again',
         );
     }
     const version = document['version'];
