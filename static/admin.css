@@ -24,6 +24,12 @@
     --chart: #0a6a50;
     --chart-2: #1d4ed8;
     --shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 4px 14px rgb(0 0 0 / 5%);
+    --logo-start: #007a99;
+    --logo-end: #c4168f;
+    --logo-stripe-1: #007a99;
+    --logo-stripe-2: #4a5fd0;
+    --logo-stripe-3: #c4168f;
+    --logo-bar: #c4168f;
     --radius: 12px;
     --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-head: var(--font);
@@ -61,6 +67,12 @@
     --chart: #81d4b8;
     --chart-2: #7aa7ff;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --logo-start: #21e6ff;
+    --logo-end: #ff4fd8;
+    --logo-stripe-1: #21e6ff;
+    --logo-stripe-2: #7b9bff;
+    --logo-stripe-3: #ff4fd8;
+    --logo-bar: #ff4fd8;
     --c-teal: #2dd4bf;
     --c-blue: #6ea8ff;
     --c-purple: #c58bff;
@@ -96,6 +108,12 @@
         --chart: #81d4b8;
         --chart-2: #7aa7ff;
         --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+        --logo-start: #21e6ff;
+        --logo-end: #ff4fd8;
+        --logo-stripe-1: #21e6ff;
+        --logo-stripe-2: #7b9bff;
+        --logo-stripe-3: #ff4fd8;
+        --logo-bar: #ff4fd8;
         --c-teal: #2dd4bf;
         --c-blue: #6ea8ff;
         --c-purple: #c58bff;
@@ -133,6 +151,12 @@
     --chart: #ffe600;
     --chart-2: #8fd0ff;
     --shadow: none;
+    --logo-start: #ffffff;
+    --logo-end: #ffffff;
+    --logo-stripe-1: #ffe600;
+    --logo-stripe-2: #ffe600;
+    --logo-stripe-3: #ffe600;
+    --logo-bar: #ffe600;
     --radius: 4px;
     --c-teal: #2ff5e0;
     --c-blue: #8fb8ff;
@@ -169,6 +193,12 @@
     --chart: #9a3f18;
     --chart-2: #2f5d7c;
     --shadow: 0 1px 0 rgb(80 60 20 / 15%);
+    --logo-start: #b4532a;
+    --logo-end: #4a2412;
+    --logo-stripe-1: #b4532a;
+    --logo-stripe-2: #8a5a00;
+    --logo-stripe-3: #2f5d7c;
+    --logo-bar: #33281b;
     --radius: 6px;
     --font-head: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
     --c-amber: #8a5a00;
@@ -266,13 +296,51 @@ html.js .js-only {
 }
 
 .brand {
-    font: 800 20px/1 var(--font-head);
-    letter-spacing: 0.06em;
-    color: var(--on-accent);
-    background: var(--accent);
-    padding: 7px 11px;
-    border-radius: 8px;
-    text-decoration: none;
+    display: block;
+    line-height: 0;
+    border-radius: 4px;
+}
+
+/* The wordmark. Its shapes carry fallback colours as attributes; these rules
+   give them the colours of the theme. */
+.logo {
+    display: block;
+}
+
+.logo .logo-start {
+    stop-color: var(--logo-start);
+}
+
+.logo .logo-end {
+    stop-color: var(--logo-end);
+}
+
+.logo .logo-stripe-1 {
+    fill: var(--logo-stripe-1);
+}
+
+.logo .logo-stripe-2 {
+    fill: var(--logo-stripe-2);
+}
+
+.logo .logo-stripe-3 {
+    fill: var(--logo-stripe-3);
+}
+
+.logo .logo-bar {
+    fill: var(--logo-bar);
+}
+
+/* When the system forces its own colours, the logo takes the text colour. */
+@media (forced-colors: active) {
+    .logo .logo-start,
+    .logo .logo-end {
+        stop-color: CanvasText;
+    }
+
+    .logo rect {
+        fill: CanvasText;
+    }
 }
 
 .top nav {
@@ -1293,6 +1361,8 @@ p.ok {
    2. Add a block ":root[data-theme='name'] { ... }" that sets the custom
       properties at the top of this file (and, if it is a dark theme, list it
       with the dark chip colours). Nothing else needs to know about it.
+      Every theme sets all six --logo-* colours, each at least 3:1 against
+      its --surface (the header's background).
    3. Optional: rules that only that theme needs, written as
       ":root[data-theme='name'] .selector { ... }" in a section of their own.
    4. Optional: a decorative script goes in themeHooks in static/admin.js,

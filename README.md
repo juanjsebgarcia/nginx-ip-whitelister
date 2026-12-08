@@ -1,3 +1,5 @@
+<p align="center"><img src="static/logo.svg" alt="NIW" width="360"></p>
+
 # nginx-ip-whitelister (NIW), hardened fork
 
 NIW is a small forward-authentication service written in Node.js. A reverse proxy (Nginx, Nginx Proxy Manager, Caddy) asks it whether each request may pass. A visitor who opens a link containing a secret key gets their IP address whitelisted for a while; everyone else gets a 403.
