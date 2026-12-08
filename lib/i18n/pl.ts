@@ -605,6 +605,28 @@ export const pl: Messages = {
     'status.state.entries': 'Wpisy na białej liście',
     'status.state.failing':
         'Ostatni zapis się nie powiódł; {product} ponawia próbę co sekundę. Przyczyna jest w dzienniku.',
+    'site.chartsNote.kept': 'Wykresy są zapisywane w pliku stanu i zostają po ponownym uruchomieniu.',
+    'visitor.eventsNote.kept': 'Zdarzenia są przechowywane w pliku stanu przez 90 dni.',
+    'activity.note.kept':
+        'Zdarzenia bezpieczeństwa, od najnowszych. Pokazywanych jest najwyżej 500; plik stanu przechowuje je przez 90 dni.',
+    'activity.empty.kept': 'Nic się jeszcze nie wydarzyło.',
+    'keys.note.kept':
+        'Klucze są pokazywane według etykiety, nigdy w całości. Sumy są liczone od początku historii ruchu. Klucz bez etykiety jest pokazywany jako „klucz #N” z pierwszym i ostatnim znakiem.',
+    'event.trafficReset': 'Historię ruchu i sumy usunięto z panelu administratora',
+    'status.state.memory': 'w pamięci',
+    'status.state.schema': 'Wersja schematu',
+    'status.state.lastFlush': 'Ostatni zapis ruchu',
+    'status.state.rows': 'Wiersze w tabelach',
+    'status.state.oldest': 'Najstarsze dane o ruchu',
+    'status.reset.button': 'Wyzeruj dane o ruchu',
+    'status.reset.note':
+        'Usuwa historię ruchu i sumy, po dodatkowym potwierdzeniu. Lista wpuszczonych i zaproszenia zostają.',
+    'status.reset.title': 'Wyzerować dane o ruchu?',
+    'status.reset.warning':
+        'Ta operacja usuwa całą historię ruchu i wszystkie sumy. Lista wpuszczonych i zaproszenia zostają.',
+    'status.reset.confirm': 'Usuń dane o ruchu',
+    'status.reset.cancel': 'Anuluj',
+    'status.reset.done': 'Historię ruchu i sumy usunięto.',
     'status.alerts': 'Alerty',
     'status.offUnset': 'Wyłączone (nie ustawiono {variable}).',
     'status.stateLabel': 'Stan',

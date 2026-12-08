@@ -561,6 +561,28 @@ export const fi: Messages = {
     'status.state.entries': 'Sallittujen listan merkinnät',
     'status.state.failing':
         'Viimeisin kirjoitus epäonnistui; {product} yrittää uudelleen sekunnin välein. Syy näkyy lokista.',
+    'site.chartsNote.kept': 'Kaaviot tallennetaan tilatiedostoon, ja ne säilyvät uudelleenkäynnistyksen yli.',
+    'visitor.eventsNote.kept': 'Tapahtumat säilytetään tilatiedostossa 90 päivää.',
+    'activity.note.kept':
+        'Tietoturvatapahtumat, uusimmat ensin. Näytetään enintään 500; tilatiedosto säilyttää ne 90 päivää.',
+    'activity.empty.kept': 'Mitään ei ole vielä tapahtunut.',
+    'keys.note.kept':
+        'Avaimet näytetään nimellä, ei koskaan kokonaan. Summat lasketaan liikennehistorian alusta lähtien. Nimetön avain näytetään muodossa ”avain #N” sekä ensimmäiset ja viimeiset merkkinsä.',
+    'event.trafficReset': 'Liikennehistoria ja summat poistettiin hallintasivujen kautta',
+    'status.state.memory': 'muistissa',
+    'status.state.schema': 'Skeemaversio',
+    'status.state.lastFlush': 'Liikenne tallennettu viimeksi',
+    'status.state.rows': 'Rivejä taulua kohti',
+    'status.state.oldest': 'Vanhimmat liikennetiedot',
+    'status.reset.button': 'Nollaa liikennetiedot',
+    'status.reset.note':
+        'Poistaa liikennehistorian ja summat, kun olet vahvistanut sen vielä kerran. Sisään päästetyt ja kutsut säilyvät.',
+    'status.reset.title': 'Nollataanko liikennetiedot?',
+    'status.reset.warning':
+        'Tämä poistaa koko liikennehistorian ja kaikki summat. Sisään päästetyt ja kutsut säilyvät.',
+    'status.reset.confirm': 'Poista liikennetiedot',
+    'status.reset.cancel': 'Peruuta',
+    'status.reset.done': 'Liikennehistoria ja summat poistettiin.',
     'status.alerts': 'Hälytykset',
     'status.offUnset': 'Pois ({variable} ei ole asetettu).',
     'status.stateLabel': 'Tila',

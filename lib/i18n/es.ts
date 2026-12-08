@@ -544,6 +544,28 @@ export const es: Messages = {
     'status.state.entries': 'Entradas de la lista blanca',
     'status.state.failing':
         'La última escritura falló; {product} lo intenta de nuevo cada segundo. El registro indica el motivo.',
+    'site.chartsNote.kept': 'Los gráficos se guardan en el archivo de estado y se conservan tras un reinicio.',
+    'visitor.eventsNote.kept': 'Los eventos se guardan 90 días en el archivo de estado.',
+    'activity.note.kept':
+        'Eventos de seguridad, los más recientes primero. Se muestran 500 como máximo; el archivo de estado los guarda 90 días.',
+    'activity.empty.kept': 'Todavía no ha ocurrido nada.',
+    'keys.note.kept':
+        'Las claves se muestran por su etiqueta, nunca completas. Los totales cuentan desde el inicio del historial de tráfico. Una clave sin etiqueta se muestra como «clave #N» con su primer y su último carácter.',
+    'event.trafficReset': 'El historial de tráfico y los totales se eliminaron desde las páginas de administración',
+    'status.state.memory': 'en memoria',
+    'status.state.schema': 'Versión del esquema',
+    'status.state.lastFlush': 'Último guardado del tráfico',
+    'status.state.rows': 'Filas por tabla',
+    'status.state.oldest': 'Datos de tráfico más antiguos',
+    'status.reset.button': 'Restablecer los datos de tráfico',
+    'status.reset.note':
+        'Elimina el historial de tráfico y los totales, tras pedir confirmación. Se conservan quienes tienen acceso y las invitaciones.',
+    'status.reset.title': '¿Restablecer los datos de tráfico?',
+    'status.reset.warning':
+        'Esto elimina todo el historial de tráfico y los totales. Se conservan quienes tienen acceso y las invitaciones.',
+    'status.reset.confirm': 'Eliminar los datos de tráfico',
+    'status.reset.cancel': 'Cancelar',
+    'status.reset.done': 'El historial de tráfico y los totales se eliminaron.',
     'status.alerts': 'Alertas',
     'status.offUnset': 'Desactivado ({variable} no está definido).',
     'status.stateLabel': 'Estado',

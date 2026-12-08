@@ -566,6 +566,29 @@ export const enGB = {
     'status.state.size': 'Size',
     'status.state.entries': 'Whitelist entries',
     'status.state.failing': 'The latest write failed; {product} tries again every second. The log says why.',
+    'site.chartsNote.kept': 'Charts are kept in the state file and survive a restart.',
+    'visitor.eventsNote.kept': 'Events are kept in the state file for 90 days.',
+    'activity.note.kept':
+        'Security events, newest first. At most 500 are shown; the state file keeps them for 90 days.',
+    'activity.empty.kept': 'Nothing has happened yet.',
+    'keys.note.kept':
+        'Keys are shown by label, never in full. Totals count since the traffic history began. A key without a label is shown as "key #N" with its first and last characters.',
+    'event.trafficReset': 'The traffic history and totals were deleted from the admin pages',
+    // the state database: where it is when there is no file, and what is in it
+    'status.state.memory': 'in memory',
+    'status.state.schema': 'Schema version',
+    'status.state.lastFlush': 'Last traffic flush',
+    'status.state.rows': 'Rows per table',
+    'status.state.oldest': 'Oldest traffic data',
+    // the button, the note under it, and the page that asks once more
+    'status.reset.button': 'Reset traffic data',
+    'status.reset.note':
+        'Deletes the traffic history and totals, after asking once more. Who is let in and the invites are kept.',
+    'status.reset.title': 'Reset traffic data?',
+    'status.reset.warning': 'This deletes all traffic history and totals. Who is let in and invites are kept.',
+    'status.reset.confirm': 'Delete the traffic data',
+    'status.reset.cancel': 'Cancel',
+    'status.reset.done': 'The traffic history and totals were deleted.',
     'status.alerts': 'Alerts',
     // {variable} is the name of a setting, such as ALERT_WEBHOOK_URL
     'status.offUnset': 'Off ({variable} is not set).',

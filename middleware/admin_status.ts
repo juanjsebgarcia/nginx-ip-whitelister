@@ -1,15 +1,18 @@
+import type { IncomingMessage } from 'node:http';
+
 import { isoTime } from '../lib/admin_format.ts';
 import { languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import { TEST_INTERVAL_MS } from '../lib/alerts.ts';
 import type { DeliveryResult, DestinationKind, DestinationStatus } from '../lib/alerts.ts';
-import type { AppHandler } from '../lib/context.ts';
+import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
 import { LOCALES } from '../lib/i18n.ts';
 import type { I18n } from '../lib/i18n.ts';
 import { buildStatus } from '../lib/status.ts';
+import { formatTimestamp } from '../lib/time.ts';
 import type { Check, SiteStatus, StatusView } from '../lib/status.ts';
 import { hiddenFields } from './admin_invites.ts';
 
@@ -19,6 +22,8 @@ import { hiddenFields } from './admin_invites.ts';
 
 export const STATUS_ROUTE = '/admin/status';
 export const TEST_ALERT_ROUTE = '/admin/status/test-alert';
+export const RESET_TRAFFIC_ROUTE = '/admin/status/reset-traffic';
+export const RESET_TRAFFIC_CONFIRM_ROUTE = '/admin/status/reset-traffic/confirm';
 
 const KINDS: readonly { kind: DestinationKind; name: string; variable: string }[] = [
     { kind: 'webhook', name: 'Webhook', variable: 'ALERT_WEBHOOK_URL' },
@@ -108,22 +113,28 @@ ${
 }</section>`;
 };
 
-const stateSection = (i: I18n, view: StatusView, nowMs: number): Safe => {
+const stateSection = (ctx: AdminContext, i: I18n, view: StatusView, url: URL, nowMs: number): Safe => {
     const { t } = i;
     const { state } = view;
+    const when = (at: number): Safe =>
+        h`<time datetime="${isoTime(at)}" title="${i.dateTime(at)}">${i.stamp(at, nowMs)}</time>`;
     return h`<section class="card" aria-labelledby="state-title"><h2 id="state-title">${t('status.state')}</h2>
-${
-    state === undefined
-        ? h`<p class="note">${t('status.state.off')}</p>`
-        : h`<dl class="detail-list lines">
-${item(t('status.state.path'), h`<code>${state.file}</code>`)}
-${item(t('status.state.lastWrite'), state.lastWriteAt === undefined ? t('stat.noneYet') : h`<time datetime="${isoTime(state.lastWriteAt)}" title="${i.dateTime(state.lastWriteAt)}">${i.stamp(state.lastWriteAt, nowMs)}</time>`)}
+${url.searchParams.get('reset') === 'traffic' ? h`<p class="note ok" role="status">${t('status.reset.done')}</p>` : ''}
+${state.file === undefined ? h`<p class="note">${t('status.state.off')}</p>` : ''}
+<dl class="detail-list lines">
+${item(t('status.state.path'), state.file === undefined ? h`<span class="muted">${t('status.state.memory')}</span>` : h`<code>${state.file}</code>`)}
+${item(t('status.state.schema'), String(state.schemaVersion))}
+${item(t('status.state.lastWrite'), state.lastWriteAt === undefined ? t('stat.noneYet') : when(state.lastWriteAt))}
+${item(t('status.state.lastFlush'), when(state.lastFlushAt))}
 ${item(t('status.state.size'), state.size === undefined ? unknown(i) : i.bytes(state.size))}
 ${item(t('status.state.entries'), i.number(state.entries))}
 ${item(t('nav.invites'), i.number(state.invites))}
+${item(t('status.state.rows'), h`<code>${state.tables.map((table) => `${table.name} ${table.rows}`).join(', ')}</code>`)}
+${item(t('status.state.oldest'), state.oldestTraffic === undefined ? t('common.none') : formatTimestamp(state.oldestTraffic).slice(0, 10))}
 </dl>
-${state.failing ? h`<p class="note warn">${t('status.state.failing')}</p>` : ''}`
-}</section>`;
+${state.failing ? h`<p class="note warn">${t('status.state.failing')}</p>` : ''}
+<form method="post" action="${RESET_TRAFFIC_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">${t('status.reset.button')}</button></form>
+<p class="note">${t('status.reset.note')}</p></section>`;
 };
 
 const resultText = (i: I18n, result: DeliveryResult | undefined, nowMs: number): Safe =>
@@ -217,7 +228,7 @@ ${versionSection(i, view)}
 <section class="card" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
 <ul class="checks">${view.checks.map((check) => checkItem(i, check))}</ul></section>
 ${policySection(i, view)}
-${stateSection(i, view, nowMs)}
+${stateSection(ctx, i, view, res.locals.url, nowMs)}
 ${alertsSection(ctx, i, view, res.locals.url, nowMs)}
 ${featuresSection(ctx, i, view)}`,
         });
@@ -263,5 +274,64 @@ export const adminTestAlert =
             'Location',
             `${STATUS_ROUTE}?${outcome.status === 'limited' ? 'limited' : 'tested'}=${kind}#alerts-title`,
         );
+        res.end();
+    };
+
+// Checks that a request is a POST that carries the token; answers it and
+// returns false otherwise.
+const postWithToken = async (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Promise<boolean> => {
+    if (req.method !== 'POST') {
+        res.statusCode = 405;
+        res.setHeader('Allow', 'POST');
+        res.end('METHOD NOT ALLOWED');
+        return false;
+    }
+    const form = await readForm(req);
+    if (!form || !ctx.isValidToken(form.get('token') ?? '')) {
+        res.statusCode = 403;
+        res.locals.logger.warn('Traffic reset attempted with a missing or wrong token.');
+        res.end('BAD TOKEN');
+        return false;
+    }
+    return true;
+};
+
+// The button on the Status page leads here: nothing is deleted yet, the page
+// asks once more. It is a page and not a script's dialog, so that it works
+// the same without scripts.
+export const adminResetTraffic =
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
+        res.locals.logger.addMeta('ADMIN', 'RESET_TRAFFIC');
+        if (!(await postWithToken(ctx, req, res))) return;
+        const i = languageOf(req, ctx.defaultLanguage);
+        const { t } = i;
+        sendPage(res, {
+            title: t('status.reset.button'),
+            section: 'status',
+            here: STATUS_ROUTE,
+            csrfToken: ctx.csrfToken,
+            theme: themeOf(req, ctx.defaultTheme),
+            i,
+            body: h`<h1>${t('status.reset.title')}</h1>
+<section class="card">
+<p>${t('status.reset.warning')}</p>
+<form method="post" action="${RESET_TRAFFIC_CONFIRM_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">${t('status.reset.confirm')}</button> <a class="button" href="${STATUS_ROUTE}">${t('status.reset.cancel')}</a></form>
+</section>`,
+        });
+        res.locals.logger.info('Asked to confirm a traffic reset.');
+    };
+
+export const adminResetTrafficConfirm =
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
+        const { logger } = res.locals;
+        logger.addMeta('ADMIN', 'RESET_TRAFFIC_CONFIRM');
+        if (!(await postWithToken(ctx, req, res))) return;
+        ctx.persistence.resetTraffic();
+        ctx.activity.add({ kind: 'traffic_reset' });
+        logger.notice('The traffic history and totals were deleted from the admin pages.');
+        res.statusCode = 303;
+        res.setHeader('Location', `${STATUS_ROUTE}?reset=traffic#state-title`);
         res.end();
     };

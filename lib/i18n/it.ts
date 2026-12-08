@@ -540,6 +540,29 @@ export const it: Messages = {
     'status.state.entries': 'Voci della whitelist',
     'status.state.failing':
         "L'ultima scrittura non è riuscita; {product} riprova ogni secondo. Il log ne indica il motivo.",
+    'site.chartsNote.kept': 'I grafici sono conservati nel file di stato e sopravvivono a un riavvio.',
+    'visitor.eventsNote.kept': 'Gli eventi sono conservati nel file di stato per 90 giorni.',
+    'activity.note.kept':
+        'Eventi di sicurezza, dal più recente. Ne sono mostrati al massimo 500; il file di stato li conserva per 90 giorni.',
+    'activity.empty.kept': 'Non è ancora successo nulla.',
+    'keys.note.kept':
+        "Le chiavi sono indicate con l'etichetta, mai per intero. I totali contano dall'inizio della cronologia del traffico. Una chiave senza etichetta è mostrata come «chiave #N» con i suoi primi e ultimi caratteri.",
+    'event.trafficReset':
+        'La cronologia del traffico e i totali sono stati eliminati tramite le pagine di amministrazione',
+    'status.state.memory': 'in memoria',
+    'status.state.schema': 'Versione dello schema',
+    'status.state.lastFlush': 'Ultimo salvataggio del traffico',
+    'status.state.rows': 'Righe per tabella',
+    'status.state.oldest': 'Dati di traffico più vecchi',
+    'status.reset.button': 'Azzera i dati di traffico',
+    'status.reset.note':
+        'Elimina la cronologia del traffico e i totali, dopo una conferma. Chi è ammesso e gli inviti restano.',
+    'status.reset.title': 'Azzerare i dati di traffico?',
+    'status.reset.warning':
+        'Questa operazione elimina tutta la cronologia del traffico e i totali. Chi è ammesso e gli inviti restano.',
+    'status.reset.confirm': 'Elimina i dati di traffico',
+    'status.reset.cancel': 'Annulla',
+    'status.reset.done': 'La cronologia del traffico e i totali sono stati eliminati.',
     'status.alerts': 'Notifiche',
     'status.offUnset': 'Non attivo ({variable} non è impostato).',
     'status.stateLabel': 'Stato',

@@ -540,6 +540,28 @@ export const nb: Messages = {
     'status.state.size': 'Størrelse',
     'status.state.entries': 'Oppføringer i hvitelisten',
     'status.state.failing': 'Siste skriving mislyktes; {product} prøver igjen hvert sekund. Loggen sier hvorfor.',
+    'site.chartsNote.kept': 'Diagrammene lagres i tilstandsfilen og overlever en omstart.',
+    'visitor.eventsNote.kept': 'Hendelser lagres i tilstandsfilen i 90 dager.',
+    'activity.note.kept':
+        'Sikkerhetshendelser, de nyeste først. Høyst 500 vises; tilstandsfilen lagrer dem i 90 dager.',
+    'activity.empty.kept': 'Ingenting har skjedd ennå.',
+    'keys.note.kept':
+        'Nøkler vises med etikett, aldri i sin helhet. Totalene teller fra trafikkhistorikken begynte. En nøkkel uten etikett vises som «nøkkel #N» med de første og siste tegnene.',
+    'event.trafficReset': 'Trafikkhistorikken og totalene ble slettet fra adminsidene',
+    'status.state.memory': 'i minnet',
+    'status.state.schema': 'Skjemaversjon',
+    'status.state.lastFlush': 'Trafikk sist lagret',
+    'status.state.rows': 'Rader per tabell',
+    'status.state.oldest': 'Eldste trafikkdata',
+    'status.reset.button': 'Nullstill trafikkdata',
+    'status.reset.note':
+        'Sletter trafikkhistorikken og totalene etter en ekstra bekreftelse. Hvem som er sluppet inn, og invitasjonene beholdes.',
+    'status.reset.title': 'Nullstille trafikkdata?',
+    'status.reset.warning':
+        'Dette sletter all trafikkhistorikk og alle totaler. Hvem som er sluppet inn, og invitasjonene beholdes.',
+    'status.reset.confirm': 'Slett trafikkdata',
+    'status.reset.cancel': 'Avbryt',
+    'status.reset.done': 'Trafikkhistorikken og totalene ble slettet.',
     'status.alerts': 'Varsler',
     'status.offUnset': 'Av ({variable} er ikke angitt).',
     'status.stateLabel': 'Tilstand',

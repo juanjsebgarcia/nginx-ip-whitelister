@@ -352,7 +352,7 @@ export const sitePage =
 <p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">${t('site.activity24h')}</h2>
 <div class="charts">${charts(i, snapshot, site)}</div>
-<p class="note">${t('site.chartsNote')}</p></section>
+<p class="note">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
 <section class="card" aria-labelledby="visitors-title"><div class="card-head"><h2 id="visitors-title">${t('site.visitors')}</h2>
 ${
     site.visitors.length > 0
@@ -428,6 +428,8 @@ const eventText = (i: I18n, event: ActivityEvent): Safe => {
             return th('event.testAlertOk', { host: label });
         case 'test_alert_failed':
             return th('event.testAlertFailed', { host: label });
+        case 'traffic_reset':
+            return th('event.trafficReset');
     }
 };
 
@@ -522,7 +524,7 @@ ${timeline(
     now,
     t('visitor.noEvents'),
 )}
-<p class="note">${t('visitor.eventsNote')}</p></section>`,
+<p class="note">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
         );
         res.locals.logger.info('Viewed a visitor.');
     };
@@ -573,7 +575,7 @@ export const keysPage =
             t('nav.keys'),
             '/admin/keys',
             h`<h1>${t('nav.keys')}</h1>
-<p class="note">${t('keys.note')}</p>
+<p class="note">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
 ${
     withKeys.length === 0
         ? h`<p class="note card">${t('keys.empty')}</p>`
@@ -604,8 +606,8 @@ export const activityPage =
             t('nav.activity'),
             '/admin/activity',
             h`<h1>${t('nav.activity')}</h1>
-<p class="note">${t('activity.note', { count: ctx.activity.size })}</p>
-<section class="card">${timeline(i, ctx.activity.recent(), snapshot.now, t('activity.empty'))}</section>`,
+<p class="note">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
+<section class="card">${timeline(i, ctx.activity.recent(), snapshot.now, t(ctx.persistent ? 'activity.empty.kept' : 'activity.empty'))}</section>`,
         );
         res.locals.logger.info('Viewed the activity.');
     };

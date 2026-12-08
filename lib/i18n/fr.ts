@@ -544,6 +544,28 @@ export const fr: Messages = {
     'status.state.entries': 'Entrées de liste blanche',
     'status.state.failing':
         'La dernière écriture a échoué ; {product} réessaie chaque seconde. Le journal en donne la raison.',
+    'site.chartsNote.kept': "Les graphiques sont conservés dans le fichier d'état et survivent à un redémarrage.",
+    'visitor.eventsNote.kept': "Les événements sont conservés 90 jours dans le fichier d'état.",
+    'activity.note.kept':
+        "Événements de sécurité, les plus récents en premier. 500 au plus sont affichés ; le fichier d'état les conserve 90 jours.",
+    'activity.empty.kept': "Il ne s'est encore rien passé.",
+    'keys.note.kept':
+        "Les clés sont désignées par leur libellé, jamais affichées en entier. Les totaux comptent depuis le début de l'historique du trafic. Une clé sans libellé est affichée sous la forme « clé #N », avec ses premiers et derniers caractères.",
+    'event.trafficReset': "L'historique du trafic et les totaux ont été supprimés depuis les pages d'administration",
+    'status.state.memory': 'en mémoire',
+    'status.state.schema': 'Version du schéma',
+    'status.state.lastFlush': 'Dernier enregistrement du trafic',
+    'status.state.rows': 'Lignes par table',
+    'status.state.oldest': 'Données de trafic les plus anciennes',
+    'status.reset.button': 'Réinitialiser les données de trafic',
+    'status.reset.note':
+        "Supprime l'historique du trafic et les totaux, après une confirmation. Les personnes autorisées et les invitations sont conservées.",
+    'status.reset.title': 'Réinitialiser les données de trafic ?',
+    'status.reset.warning':
+        "Cette action supprime tout l'historique du trafic et tous les totaux. Les personnes autorisées et les invitations sont conservées.",
+    'status.reset.confirm': 'Supprimer les données de trafic',
+    'status.reset.cancel': 'Annuler',
+    'status.reset.done': "L'historique du trafic et les totaux ont été supprimés.",
     'status.alerts': 'Alertes',
     'status.offUnset': "Désactivé ({variable} n'est pas défini).",
     'status.stateLabel': 'État',

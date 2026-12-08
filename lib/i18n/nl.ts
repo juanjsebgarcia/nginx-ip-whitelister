@@ -547,6 +547,28 @@ export const nl: Messages = {
     'status.state.entries': 'Vermeldingen op de whitelist',
     'status.state.failing':
         'De laatste schrijfactie is mislukt; {product} probeert het elke seconde opnieuw. In het log staat waarom.',
+    'site.chartsNote.kept': 'Grafieken staan in het statusbestand en blijven bewaard na een herstart.',
+    'visitor.eventsNote.kept': 'Gebeurtenissen worden 90 dagen in het statusbestand bewaard.',
+    'activity.note.kept':
+        'Beveiligingsgebeurtenissen, de nieuwste eerst. Er worden er hooguit 500 getoond; het statusbestand bewaart ze 90 dagen.',
+    'activity.empty.kept': 'Er is nog niets gebeurd.',
+    'keys.note.kept':
+        'Sleutels worden met hun label getoond, nooit volledig. Totalen tellen vanaf het begin van de verkeersgeschiedenis. Een sleutel zonder label verschijnt als “sleutel #N” met het eerste en laatste teken.',
+    'event.trafficReset': "De verkeersgeschiedenis en de totalen zijn via de beheerpagina's gewist",
+    'status.state.memory': 'in het geheugen',
+    'status.state.schema': 'Schemaversie',
+    'status.state.lastFlush': 'Verkeer laatst opgeslagen',
+    'status.state.rows': 'Rijen per tabel',
+    'status.state.oldest': 'Oudste verkeersgegevens',
+    'status.reset.button': 'Verkeersgegevens wissen',
+    'status.reset.note':
+        'Wist de verkeersgeschiedenis en de totalen, na een extra bevestiging. Wie is toegelaten en de uitnodigingen blijven bewaard.',
+    'status.reset.title': 'Verkeersgegevens wissen?',
+    'status.reset.warning':
+        'Hiermee worden de hele verkeersgeschiedenis en alle totalen gewist. Wie is toegelaten en de uitnodigingen blijven bewaard.',
+    'status.reset.confirm': 'Ja, verkeersgegevens wissen',
+    'status.reset.cancel': 'Annuleren',
+    'status.reset.done': 'De verkeersgeschiedenis en de totalen zijn gewist.',
     'status.alerts': 'Meldingen',
     'status.offUnset': 'Uit ({variable} is niet ingesteld).',
     'status.stateLabel': 'Status',

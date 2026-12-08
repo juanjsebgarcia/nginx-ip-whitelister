@@ -1,22 +1,37 @@
 import { test } from 'node:test';
-import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { parseRange } from '../lib/cidr.ts';
+import { MIGRATIONS, openDatabase } from '../lib/db.ts';
 import { KeyHasher, hashKey } from '../lib/keys.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
 import { parseInterval } from '../lib/time.ts';
-import { adminToken, send, startApp, visit, ADMIN_AUTH, IPV4_ONE, IPV4_TWO } from './helpers.ts';
+import {
+    adminToken,
+    dumpDatabase,
+    legacyState,
+    queryDatabase,
+    send,
+    startApp,
+    tempDir,
+    visit,
+    ADMIN_AUTH,
+    IPV4_ONE,
+    IPV4_TWO,
+    LEGACY_SALT,
+} from './helpers.ts';
+
+// Who is let in survives a restart: the whitelists in the state database.
+// What else the database holds is in store.test.ts.
 
 const MUM_KEY = 'mums-secret-key-0123456789';
 const TV_KEY = 'daves-tv-secret-9876543210';
 const OTHER_KEY = 'other-site-secret-1122334455';
-const SALT = Buffer.alloc(16, 7).toString('base64');
+const SALT = LEGACY_SALT.toString('base64');
 const MINUTE = 60 * 1000;
 
 const sites = (config: Record<string, unknown>) =>
@@ -24,14 +39,6 @@ const sites = (config: Record<string, unknown>) =>
 const CONFIG = {
     default: { keys: [{ label: 'Mum', key: MUM_KEY }, TV_KEY], fixedTimeout: '2h', slidingTimeout: '30m' },
     other: { keys: [OTHER_KEY] },
-};
-
-const tempDir = (t: TestContext): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-state-'));
-    t.after(() => {
-        fs.rmSync(dir, { recursive: true, force: true });
-    });
-    return dir;
 };
 
 const captureLogs = async (action: () => unknown): Promise<string> => {
@@ -46,20 +53,28 @@ const captureLogs = async (action: () => unknown): Promise<string> => {
     return lines.join('\n');
 };
 
-interface Saved {
-    version: number;
-    salt: string;
-    whitelists: Record<string, Record<string, Record<string, unknown>>>;
-}
-const readSaved = (file: string): Saved => JSON.parse(fs.readFileSync(file, 'utf8')) as Saved;
+// site -> the addresses in its whitelist, as the database has them
+const savedEntries = (file: string): Record<string, string[]> => {
+    const result: Record<string, string[]> = {};
+    for (const row of queryDatabase(file, 'SELECT site, ip FROM whitelist_entries ORDER BY site, ip')) {
+        (result[String(row['site'])] ??= []).push(String(row['ip']));
+    }
+    return result;
+};
+
+const savedSalt = (file: string): Buffer => {
+    const value = queryDatabase(file, "SELECT value FROM meta WHERE name = 'salt'")[0]?.['value'];
+    assert.ok(value instanceof Uint8Array, 'the database has no salt');
+    return Buffer.from(value);
+};
 
 test('a restart keeps whitelisted IPs, their label and key isolation', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+    const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const first = await startApp(t, { policy: sites(CONFIG), now: () => clock.now, stateFile: file });
     await visit(first, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
     await visit(first, '/verify?other', IPV4_TWO, `/?${OTHER_KEY}`).expect(200);
-    first.app.persistence?.flush();
+    first.app.persistence.flush();
 
     // the restart: a new app on the same file, a few minutes later
     clock.now += 2 * MINUTE;
@@ -72,49 +87,67 @@ test('a restart keeps whitelisted IPs, their label and key isolation', async (t)
     assert.ok(page.includes('Mum'), 'the label came back from the policy');
 });
 
-test('the file holds a hash of each key, never a key, and is private to its owner', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+test('the database holds a hash of each key, never a key, and is private to its owner', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
     const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
     await visit(R, '/verify?other', IPV4_TWO, `/?${OTHER_KEY}`).expect(200);
-    R.app.persistence?.start();
-    R.app.persistence?.flush();
+    R.app.persistence.start();
+    R.app.persistence.flush();
 
-    const text = fs.readFileSync(file, 'utf8');
-    for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(key), 'a key is in the state file');
-    assert.ok(!text.includes('Mum'), 'the label is not stored either');
+    const text = dumpDatabase(file);
+    for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(key), 'a key is in the database');
     // no plain SHA-256 of any key, and not the key as such
     for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(hashKey(key)), 'a plain hash is stored');
-    const saved = readSaved(file);
-    assert.equal(saved.version, 3);
-    const salt = Buffer.from(saved.salt, 'base64');
+    const salt = savedSalt(file);
     assert.equal(salt.length, 16, 'a 16 byte salt is stored');
     // what is stored is scrypt(key, salt)
     const hasher = new KeyHasher();
     hasher.setSalt(salt);
-    assert.ok(text.includes(hasher.hash(MUM_KEY)) && text.includes(hasher.hash(OTHER_KEY)), 'the hashes are stored');
-    assert.equal(hasher.hash(MUM_KEY).length, 64);
-    if (process.platform !== 'win32') {
-        assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-        // a file that already exists with looser permissions is tightened
-        fs.chmodSync(file, 0o644);
-        await visit(R, '/verify', '9.9.9.9', `/?${TV_KEY}`).expect(200);
-        R.app.persistence?.flush();
-        assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-    }
     assert.deepEqual(
-        fs.readdirSync(path.dirname(file)),
-        ['state.json'],
-        'no temporary file is left next to the state file',
+        queryDatabase(file, 'SELECT key_hash FROM whitelist_entries ORDER BY site').map((row) => row['key_hash']),
+        [hasher.hash(MUM_KEY), hasher.hash(OTHER_KEY)],
+        'the hashes are stored',
     );
+    assert.equal(hasher.hash(MUM_KEY).length, 64);
+    const files = fs.readdirSync(path.dirname(file)).sort();
+    assert.deepEqual(files, ['state.db', 'state.db-shm', 'state.db-wal'], 'only the database and its two WAL files');
+    if (process.platform !== 'win32') {
+        for (const name of files) {
+            assert.equal(fs.statSync(path.join(path.dirname(file), name)).mode & 0o777, 0o600, name);
+        }
+        // files that were loosened are tightened at the next write
+        for (const name of files) fs.chmodSync(path.join(path.dirname(file), name), 0o644);
+        await visit(R, '/verify', '9.9.9.9', `/?${TV_KEY}`).expect(200);
+        R.app.persistence.flush();
+        for (const name of files) {
+            assert.equal(fs.statSync(path.join(path.dirname(file), name)).mode & 0o777, 0o600, name);
+        }
+    }
 });
 
+test(
+    'a database is private from the moment it is made, whatever the umask',
+    { skip: process.platform === 'win32' },
+    async (t) => {
+        const file = path.join(tempDir(t), 'state.db');
+        const before = process.umask(0o000);
+        t.after(() => process.umask(before));
+        const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
+        await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+        R.app.persistence.start();
+        for (const name of fs.readdirSync(path.dirname(file))) {
+            assert.equal(fs.statSync(path.join(path.dirname(file), name)).mode & 0o777, 0o600, name);
+        }
+    },
+);
+
 test('entries that expired while NIW was stopped are ignored, with a warning', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+    const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const first = await startApp(t, { policy: sites(CONFIG), now: () => clock.now, stateFile: file });
     await visit(first, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
-    first.app.persistence?.flush();
+    first.app.persistence.flush();
 
     clock.now += 31 * MINUTE; // past the 30 minute sliding timeout
     const logs = await captureLogs(async () => {
@@ -130,7 +163,7 @@ test('entries that expired while NIW was stopped are ignored, with a warning', a
 });
 
 test('entries of removed sites, removed keys and expired keys are dropped, with a notice', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+    const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const before = sites({
         default: {
@@ -147,7 +180,7 @@ test('entries of removed sites, removed keys and expired keys are dropped, with 
     await visit(first, '/verify', IPV4_TWO, `/?${TV_KEY}`).expect(200);
     await visit(first, '/verify', '9.9.9.9', '/?a-third-key-0123456789abc').expect(200);
     await visit(first, '/verify?other', '8.8.4.4', `/?${OTHER_KEY}`).expect(200);
-    first.app.persistence?.flush();
+    first.app.persistence.flush();
 
     // "other" is gone, the third key is gone, and "Temp" has expired by now
     clock.now = Date.UTC(2027, 0, 5, 19);
@@ -167,7 +200,7 @@ test('entries of removed sites, removed keys and expired keys are dropped, with 
         await visit(second, '/verify', IPV4_TWO, '/').expect(403);
         await visit(second, '/verify', '9.9.9.9', '/').expect(403);
         await visit(second, '/verify?other', '8.8.4.4', '/').expect(403);
-        second.app.persistence?.flush();
+        second.app.persistence.flush();
     });
     assert.match(logs, /Temp\\"? \(1\)/, 'the expired key is named by label');
     assert.ok(logs.includes('no longer in the config file'), 'removed keys and sites are mentioned');
@@ -175,22 +208,14 @@ test('entries of removed sites, removed keys and expired keys are dropped, with 
     for (const key of [MUM_KEY, TV_KEY, OTHER_KEY, 'a-third-key-0123456789abc']) {
         assert.ok(!logs.includes(key), 'a key was logged');
     }
-    const saved = readSaved(file);
-    assert.deepEqual(Object.keys(saved.whitelists), ['default']);
-    assert.deepEqual(Object.keys(saved.whitelists['default'] ?? {}), [IPV4_ONE]);
+    assert.deepEqual(savedEntries(file), { default: [IPV4_ONE] });
 });
 
 test('a file that cannot be understood stops the start, and is left alone', async (t) => {
     const dir = tempDir(t);
-    const goodEntry = {
-        createdAt: 1,
-        lastModifiedAt: 1,
-        keyHash: hashKey(MUM_KEY), // any 64 hex digits will do here
-        countryCode: '',
-    };
-    const bad: Record<string, string> = {
+    const bad: Record<string, string | Buffer> = {
         'not json': '{"version":2,',
-        'empty file': '',
+        'some text': 'garbage',
         'an array': '[]',
         'no version': JSON.stringify({ whitelists: {} }),
         'unknown version': JSON.stringify({ version: 4, salt: SALT, whitelists: {} }),
@@ -199,79 +224,91 @@ test('a file that cannot be understood stops the start, and is left alone', asyn
         'short salt': JSON.stringify({ version: 2, salt: 'AAAA', whitelists: {} }),
         'no whitelists': JSON.stringify({ version: 2, salt: SALT }),
         'bad site name': JSON.stringify({ version: 2, salt: SALT, whitelists: { 'a-b': {} } }),
-        'bad ip': JSON.stringify({ version: 2, salt: SALT, whitelists: { default: { nonsense: goodEntry } } }),
-        'a key instead of a hash': JSON.stringify({
-            version: 2,
-            salt: SALT,
-            whitelists: { default: { [IPV4_ONE]: { ...goodEntry, keyHash: MUM_KEY } } },
-        }),
-        'bad time': JSON.stringify({
-            version: 2,
-            salt: SALT,
-            whitelists: { default: { [IPV4_ONE]: { ...goodEntry, createdAt: 'yesterday' } } },
-        }),
+        'bad ip': legacyState({ default: { nonsense: { key: MUM_KEY, at: 1 } } }),
+        'a key instead of a hash': legacyState({ default: { [IPV4_ONE]: { key: MUM_KEY, at: 1, keyHash: MUM_KEY } } }),
+        'bad time': legacyState({ default: { [IPV4_ONE]: { key: MUM_KEY, at: 1, createdAt: 'yesterday' } } }),
+        // the 16 bytes every SQLite database starts with, and then nothing that makes sense
+        'a damaged database': Buffer.concat([Buffer.from('SQLite format 3\0', 'latin1'), Buffer.alloc(5000, 0x5a)]),
     };
     for (const [name, content] of Object.entries(bad)) {
-        const file = path.join(dir, `${name.replaceAll(' ', '-')}.json`);
-        fs.writeFileSync(file, content);
-        let thrown: unknown;
-        try {
-            await startApp(t, { policy: sites(CONFIG), stateFile: file });
-        } catch (e) {
-            thrown = e;
+        // under a name of each kind: neither is trusted to say what the file is
+        for (const extension of ['json', 'db']) {
+            const file = path.join(dir, `${name.replaceAll(' ', '-')}.${extension}`);
+            fs.writeFileSync(file, content);
+            const names = fs.readdirSync(dir).sort();
+            let thrown: unknown;
+            try {
+                await startApp(t, { policy: sites(CONFIG), stateFile: file });
+            } catch (e) {
+                thrown = e;
+            }
+            assert.ok(thrown instanceof Error, `${name}: the app started`);
+            assert.match(thrown.message, /move the file aside/, `${name}: the message tells the operator what to do`);
+            assert.ok(Buffer.from(content).equals(fs.readFileSync(file)), `${name}: the file was changed`);
+            assert.deepEqual(fs.readdirSync(dir).sort(), names, `${name}: something was made next to the file`);
         }
-        assert.ok(thrown instanceof Error, `${name}: the app started`);
-        assert.match(thrown.message, /move the file aside/, `${name}: the message tells the operator what to do`);
-        assert.equal(fs.readFileSync(file, 'utf8'), content, `${name}: the file was changed`);
     }
 });
 
-test('every state file gets its own random salt, and keeps it', async (t) => {
+test('an empty file is an empty database', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    fs.writeFileSync(file, '');
+    const first = await startApp(t, { policy: sites(CONFIG), stateFile: file });
+    await visit(first, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    first.app.persistence.flush();
+    const second = await startApp(t, { policy: sites(CONFIG), stateFile: file });
+    await visit(second, '/verify', IPV4_ONE, '/').expect(200);
+});
+
+test('every state database gets its own random salt, and keeps it', async (t) => {
     const dir = tempDir(t);
     const salts = new Set<string>();
-    for (const name of ['a.json', 'b.json', 'c.json']) {
+    for (const name of ['a.db', 'b.db', 'c.db']) {
         const file = path.join(dir, name);
-        const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
-        R.app.persistence?.start();
-        salts.add(readSaved(file).salt);
+        await startApp(t, { policy: sites(CONFIG), stateFile: file });
+        salts.add(savedSalt(file).toString('hex'));
     }
-    assert.equal(salts.size, 3, 'two files share a salt');
+    assert.equal(salts.size, 3, 'two databases share a salt');
 
     // a restart reads the salt back and does not make a new one
-    const file = path.join(dir, 'a.json');
-    const before = readSaved(file).salt;
+    const file = path.join(dir, 'a.db');
+    const before = savedSalt(file);
     const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
-    R.app.persistence?.flush();
-    assert.equal(readSaved(file).salt, before);
+    R.app.persistence.flush();
+    assert.ok(savedSalt(file).equals(before));
 });
 
-test('a missing file is a first run; the first write creates it', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
-    const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
-    assert.ok(!fs.existsSync(file));
-    R.app.persistence?.start();
-    assert.ok(fs.existsSync(file), 'start() writes the file at once');
-    assert.deepEqual(readSaved(file).whitelists, {});
+test('a missing file is a first run: the database is made at once', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const logs = await captureLogs(async () => {
+        const R = await startApp(t, { logLevel: 'notice', policy: sites(CONFIG), stateFile: file });
+        assert.ok(fs.existsSync(file), 'the database is there before the first request');
+        R.app.persistence.start();
+    });
+    assert.match(logs, /is new; starting with empty whitelists/);
+    assert.deepEqual(savedEntries(file), {});
+    assert.equal(queryDatabase(file, 'SELECT MAX(version) AS version FROM schema_version')[0]?.['version'], 1);
 });
 
-test('a state file in a directory that cannot be written stops the start', async (t) => {
-    const file = path.join(tempDir(t), 'missing-directory', 'state.json');
-    const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
-    assert.throws(() => R.app.persistence?.start(), /ENOENT/);
+test('a state database in a directory that cannot be written stops the start', async (t) => {
+    const file = path.join(tempDir(t), 'missing-directory', 'state.db');
+    await assert.rejects(
+        startApp(t, { policy: sites(CONFIG), stateFile: file }),
+        /Cannot write STATE_FILE .*missing-directory.*ENOENT/,
+    );
 });
 
 test('logout, admin deletes and expiry purges are saved', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+    const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const R = await startApp(t, {
         policy: sites({ default: { keys: [MUM_KEY, TV_KEY, OTHER_KEY], slidingTimeout: '5m', fixedTimeout: '2h' } }),
         now: () => clock.now,
         stateFile: file,
     });
-    const ips = () => Object.keys(readSaved(file).whitelists['default'] ?? {});
+    const ips = () => savedEntries(file)['default'] ?? [];
     const persistence = R.app.persistence;
-    assert.ok(persistence);
 
     for (const [ip, key] of [
         ['1.1.1.1', MUM_KEY],
@@ -281,11 +318,11 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
         await visit(R, '/verify', ip, `/?${key}`).expect(200);
     }
     persistence.flush();
-    assert.deepEqual(ips().sort(), ['1.1.1.1', '2.2.2.2', '3.3.3.3']);
+    assert.deepEqual(ips(), ['1.1.1.1', '2.2.2.2', '3.3.3.3']);
 
     await visit(R, '/verify', '1.1.1.1', '/?LOGOUT').expect(403);
     persistence.flush();
-    assert.deepEqual(ips().sort(), ['2.2.2.2', '3.3.3.3'], 'logout');
+    assert.deepEqual(ips(), ['2.2.2.2', '3.3.3.3'], 'logout');
 
     const token = await adminToken(R);
     await R.admin
@@ -306,42 +343,44 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     persistence.flush();
-    assert.deepEqual(readSaved(file).whitelists, {}, 'reset of a whole whitelist');
+    assert.deepEqual(savedEntries(file), {}, 'reset of a whole whitelist');
 });
 
-test('the timer writes changes, but request after request only moves lastModifiedAt lazily', async (t) => {
-    const file = path.join(tempDir(t), 'state.json');
+test('the timer writes a login at once, and what moves with every request only once a minute', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const R = await startApp(t, { policy: sites(CONFIG), now: () => clock.now, stateFile: file });
     const persistence = R.app.persistence;
-    assert.ok(persistence);
-    persistence.start();
-    const writes: string[] = [];
-    const written = () => {
-        const text = fs.readFileSync(file, 'utf8');
-        if (writes.at(-1) !== text) writes.push(text);
-        return writes.length;
-    };
-    assert.equal(written(), 1);
+    const row = () =>
+        queryDatabase(file, 'SELECT last_seen_at, fixed_timeout_ms FROM whitelist_entries WHERE ip = ?', IPV4_ONE)[0];
+    const traffic = () => queryDatabase(file, 'SELECT SUM(requests) AS requests FROM traffic_5min')[0]?.['requests'];
+    const started = clock.now;
 
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    assert.equal(row(), undefined, 'nothing is written while a request is answered');
     persistence.tick();
-    assert.equal(written(), 2, 'a login is written at the next tick');
+    assert.equal(row()?.['last_seen_at'], started, 'a login is written at the next tick');
+    assert.equal(row()?.['fixed_timeout_ms'], null);
     await visit(R, '/verify', IPV4_ONE, '/').expect(200); // records the policy's timeouts
     persistence.tick();
-    assert.equal(written(), 3);
+    assert.equal(row()?.['fixed_timeout_ms'], 2 * 60 * MINUTE, 'and so is any other change to who is let in');
 
     clock.now += 5 * 1000;
     await visit(R, '/verify', IPV4_ONE, '/').expect(200);
     persistence.tick();
-    assert.equal(written(), 3, 'a refresh of the sliding timeout alone is not written at once');
+    assert.equal(row()?.['last_seen_at'], started, 'a refresh of the sliding timeout alone is not written at once');
+    assert.equal(traffic(), null, 'and neither are the request counters');
 
-    clock.now += 31 * 1000;
+    clock.now += 56 * 1000;
     await visit(R, '/verify', IPV4_ONE, '/').expect(200);
     persistence.tick();
-    assert.equal(written(), 4, 'but it is written once enough time has passed');
+    assert.equal(row()?.['last_seen_at'], clock.now, 'but they are written once a minute has passed');
+    assert.equal(traffic(), 4);
+    const written = persistence.status().lastWriteAt;
+    clock.now += 61 * 1000;
     persistence.tick();
-    assert.equal(written(), 4, 'and nothing is written when nothing changed');
+    assert.equal(persistence.status().lastWriteAt, written, 'and nothing is written when nothing changed');
+    assert.equal(persistence.status().lastFlushAt, clock.now);
 });
 
 test('settings: STATE_FILE is read, and is off when empty', () => {
@@ -349,7 +388,7 @@ test('settings: STATE_FILE is read, and is off when empty', () => {
         readSettings({ CONFIG_FILE: '/x', ...env }, () => JSON.stringify({ sites: CONFIG }), parseInterval, parseRange);
     assert.equal(read({}).stateFile, null);
     assert.equal(read({ STATE_FILE: '  ' }).stateFile, null);
-    assert.equal(read({ STATE_FILE: ' /state/niw-state.json ' }).stateFile, '/state/niw-state.json');
+    assert.equal(read({ STATE_FILE: ' /state/state.db ' }).stateFile, '/state/state.db');
 });
 
 // ---- the real process ----
@@ -401,10 +440,10 @@ const waitUntilUp = async (port: number): Promise<void> => {
     throw new Error('the process did not start answering');
 };
 
-test('SIGTERM saves the whitelists and the process exits at once', async (t) => {
+test('SIGTERM writes the whitelists and the counters, and the process exits at once', async (t) => {
     const dir = tempDir(t);
     const configFile = path.join(dir, 'niw.json');
-    const stateFile = path.join(dir, 'state.json');
+    const stateFile = path.join(dir, 'state.db');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     const port = await freePort();
     const env = { CONFIG_FILE: configFile, STATE_FILE: stateFile, PORT: String(port) };
@@ -418,15 +457,24 @@ test('SIGTERM saves the whitelists and the process exits at once', async (t) => 
         headers: { 'x-forwarded-for': IPV4_ONE, 'x-original-uri': `/?${MUM_KEY}` },
     });
     assert.equal(login.status, 200);
-    // far less than the one-second timer: only the shutdown flush can have written it
+    // far less than the one-second timer, let alone the minute between two
+    // flushes of the counters: only the shutdown can have written them
     first.child.kill('SIGTERM');
     const started = Date.now();
     const result = await first.exited;
     assert.ok(Date.now() - started < 5000, 'the process took too long to exit');
     assert.equal(result.code, 0, first.output());
-    const saved = readSaved(stateFile);
-    assert.deepEqual(Object.keys(saved.whitelists['default'] ?? {}), [IPV4_ONE]);
-    assert.ok(!fs.readFileSync(stateFile, 'utf8').includes(MUM_KEY));
+    assert.ok(!first.output().includes('Warning'), first.output());
+    // the write-ahead log was folded into the database, which was closed
+    // (looked at first: reading the database below makes a new log)
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['niw.json', 'state.db']);
+    assert.deepEqual(savedEntries(stateFile), { default: [IPV4_ONE] });
+    assert.deepEqual(
+        queryDatabase(stateFile, 'SELECT site, key_label, ip, requests FROM traffic_day').map((row) => ({ ...row })),
+        [{ site: 'default', key_label: 'Mum', ip: IPV4_ONE, requests: 1 }],
+        'the request that was counted in memory was flushed',
+    );
+    assert.ok(!dumpDatabase(stateFile).includes(MUM_KEY));
 
     // and the next process lets the same visitor in without a key
     const second = startProcess(env);
@@ -440,12 +488,30 @@ test('SIGTERM saves the whitelists and the process exits at once', async (t) => 
     assert.equal(reply.status, 200);
     second.child.kill('SIGINT');
     assert.equal((await second.exited).code, 0);
+    assert.equal(
+        queryDatabase(stateFile, 'SELECT SUM(requests) AS requests FROM traffic_day')[0]?.['requests'],
+        2,
+        'SIGINT flushes as well',
+    );
+});
+
+test('without STATE_FILE the process still stops at once on SIGTERM, and writes no file', async (t) => {
+    const dir = tempDir(t);
+    const configFile = path.join(dir, 'niw.json');
+    fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
+    const port = await freePort();
+    const proc = startProcess({ CONFIG_FILE: configFile, PORT: String(port) });
+    t.after(() => proc.child.kill('SIGKILL'));
+    await waitUntilUp(port);
+    proc.child.kill('SIGTERM');
+    assert.equal((await proc.exited).code, 0, proc.output());
+    assert.deepEqual(fs.readdirSync(dir), ['niw.json']);
 });
 
 test('a corrupt state file makes the process exit 1 with one crit line', async (t) => {
     const dir = tempDir(t);
     const configFile = path.join(dir, 'niw.json');
-    const stateFile = path.join(dir, 'state.json');
+    const stateFile = path.join(dir, 'state.db');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     fs.writeFileSync(stateFile, 'garbage');
     const proc = startProcess({ CONFIG_FILE: configFile, STATE_FILE: stateFile, PORT: String(await freePort()) });
@@ -459,4 +525,34 @@ test('a corrupt state file makes the process exit 1 with one crit line', async (
     assert.equal(crit.length, 1);
     assert.ok(crit[0]?.includes('move the file aside'));
     assert.equal(fs.readFileSync(stateFile, 'utf8'), 'garbage');
+});
+
+test('a database written by a newer NIW makes the process exit 1 with one crit line, and is left alone', async (t) => {
+    const dir = tempDir(t);
+    const configFile = path.join(dir, 'niw.json');
+    const stateFile = path.join(dir, 'state.db');
+    fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
+    // what a later version would leave: one more migration than this one knows
+    openDatabase(stateFile, Date.now, [
+        ...MIGRATIONS,
+        (db) => {
+            db.exec('CREATE TABLE later (x)');
+        },
+    ]).close();
+    const before = fs.readFileSync(stateFile);
+
+    await assert.rejects(
+        startApp(t, { policy: sites(CONFIG), stateFile }),
+        /written by a newer NIW \(schema version 2; this NIW knows up to 1\)\. Update NIW, or move the file aside/,
+    );
+    const proc = startProcess({ CONFIG_FILE: configFile, STATE_FILE: stateFile, PORT: String(await freePort()) });
+    t.after(() => proc.child.kill('SIGKILL'));
+    assert.equal((await proc.exited).code, 1);
+    const crit = proc
+        .output()
+        .split('\n')
+        .filter((line) => line.includes('"level":"crit"'));
+    assert.equal(crit.length, 1);
+    assert.ok(crit[0]?.includes('newer NIW'));
+    assert.ok(fs.readFileSync(stateFile).equals(before), 'the database was changed');
 });

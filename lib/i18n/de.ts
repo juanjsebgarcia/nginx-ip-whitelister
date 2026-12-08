@@ -552,6 +552,28 @@ export const de: Messages = {
     'status.state.entries': 'Whitelist-Einträge',
     'status.state.failing':
         'Der letzte Schreibvorgang ist fehlgeschlagen; {product} versucht es jede Sekunde erneut. Im Log steht der Grund.',
+    'site.chartsNote.kept': 'Diagramme werden in der Zustandsdatei gespeichert und überstehen einen Neustart.',
+    'visitor.eventsNote.kept': 'Ereignisse werden 90 Tage lang in der Zustandsdatei aufbewahrt.',
+    'activity.note.kept':
+        'Sicherheitsereignisse, die neuesten zuerst. Angezeigt werden höchstens 500; die Zustandsdatei bewahrt sie 90 Tage lang auf.',
+    'activity.empty.kept': 'Bisher ist nichts passiert.',
+    'keys.note.kept':
+        'Schlüssel werden mit ihrer Bezeichnung angezeigt, nie vollständig. Summen zählen seit Beginn des Datenverkehrsverlaufs. Ein Schlüssel ohne Bezeichnung erscheint als „Schlüssel #N“ mit seinem ersten und letzten Zeichen.',
+    'event.trafficReset': 'Der Datenverkehrsverlauf und die Summen wurden über die Admin-Seiten gelöscht',
+    'status.state.memory': 'im Arbeitsspeicher',
+    'status.state.schema': 'Schemaversion',
+    'status.state.lastFlush': 'Letzte Speicherung des Datenverkehrs',
+    'status.state.rows': 'Zeilen je Tabelle',
+    'status.state.oldest': 'Älteste Datenverkehrsdaten',
+    'status.reset.button': 'Datenverkehrsdaten zurücksetzen',
+    'status.reset.note':
+        'Löscht nach einer Rückfrage den Datenverkehrsverlauf und die Summen. Wer zugelassen ist und die Einladungen bleiben erhalten.',
+    'status.reset.title': 'Datenverkehrsdaten zurücksetzen?',
+    'status.reset.warning':
+        'Dies löscht den gesamten Datenverkehrsverlauf und alle Summen. Wer zugelassen ist und die Einladungen bleiben erhalten.',
+    'status.reset.confirm': 'Datenverkehrsdaten löschen',
+    'status.reset.cancel': 'Abbrechen',
+    'status.reset.done': 'Der Datenverkehrsverlauf und die Summen wurden gelöscht.',
     'status.alerts': 'Alarme',
     'status.offUnset': 'Aus ({variable} ist nicht gesetzt).',
     'status.stateLabel': 'Zustand',
