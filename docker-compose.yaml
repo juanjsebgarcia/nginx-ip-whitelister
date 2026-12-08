@@ -1,6 +1,6 @@
 services:
   niw:
-    image: ghcr.io/zuavra/nginx-ip-whitelister:latest
+    image: ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
     container_name: proxy-niw # runtime container name
     hostname: niw # name to be found as on docker networks
     init: true # docker init to handle signals and reap processes
@@ -18,5 +18,5 @@ services:
       - TZ=Europe/Paris # change to your timezone; required for correct timekeeping
       - PORT=3000 # also change ports: if you change this
       - HOST=0.0.0.0 # can leave blank to attempt all IPv4/IPv6
-      - DEBUG=yes # if you want to log all connections
+      - LOG_LEVEL=info # set to debug if you want to log all connections
     restart: always
