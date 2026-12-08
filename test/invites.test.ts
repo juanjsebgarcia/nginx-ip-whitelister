@@ -12,6 +12,7 @@ import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
 import { ADMIN_AUTH, adminToken, IPV4_ONE, IPV4_TWO, IPV4_US, TOTP_SECRET, startApp, visit } from './helpers.ts';
 import type { Client } from './helpers.ts';
+import { decodeQr, svgModules } from './qr_decode.ts';
 
 const MUM_KEY = 'mums-secret-key-0123456789';
 const TOTP_KEY = 'totp-site-secret-key-0123456';
@@ -183,6 +184,78 @@ test('without a publicUrl the link is shown from the slash, with a note', async 
     const { text, token } = await create({ site: 'plain' });
     assert.ok(text.includes(`<code id="invite-link">/?${token}</code>`));
     assert.match(text, /no <code>publicUrl<\/code> setting/);
+    assert.ok(!text.includes('<svg class="qr"'), 'half a link is not worth a QR code');
+    assert.ok(!text.includes('id="qr-refused"'));
+});
+
+// ---- the QR code of the link ----
+
+const qrOf = (page: string): string => /<svg class="qr"[\s\S]*?<\/svg>/.exec(page)?.[0] ?? '';
+
+test('the page that shows the link also shows a QR code of exactly that link', async (t) => {
+    const { create, overview } = await rig(t);
+    const { status, text, token } = await create();
+    assert.equal(status, 200);
+    const svg = qrOf(text);
+    assert.ok(svg, 'the page has a QR code');
+    assert.equal(decodeQr(svgModules(svg)).text, `https://media.example.com/?${token}`);
+    assert.match(
+        text,
+        /<figure class="qr-frame"><svg class="qr"[^>]*>.*<\/svg><figcaption>[^<]+<\/figcaption><\/figure>/,
+    );
+
+    // named for a screen reader without the secret
+    assert.ok(svg.includes('role="img" aria-label="QR code of the invite link"'));
+    assert.equal(text.split(token).length - 1, 1, 'the token is on the page once, as the link itself');
+    // drawn dark on light whatever the theme, and sized by the style sheet only
+    assert.ok(svg.includes('fill="#ffffff"') && svg.includes('fill="#000000"'));
+    assert.ok(!/\sstyle=/.test(text), 'no inline style attributes, which the CSP would block');
+    assert.match(text, /\.qr \{[^}]*width:/);
+
+    assert.ok(!(await overview()).includes('<svg class="qr"'), 'the list has no QR code');
+});
+
+test('the QR code is the same in every theme', async (t) => {
+    const { R, csrf } = await rig(t);
+    for (const theme of ['light', 'dark']) {
+        const reply = await R.admin
+            .post('/admin/invites/create')
+            .set('authorization', ADMIN_AUTH)
+            .set('cookie', `admin_theme=${theme}`)
+            .form({ token: await csrf(), site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' })
+            .expect(200);
+        assert.ok(reply.text.includes(`data-theme="${theme}"`), theme);
+        const svg = qrOf(reply.text);
+        assert.ok(svg.includes('<rect width="'), theme);
+        assert.ok(svg.includes('fill="#ffffff"/><path fill="#000000"'), theme);
+        assert.match(String(reply.headers['cache-control']), /no-store/);
+    }
+});
+
+test('the longest link that fits has a QR code; a longer one has none, and the page says why', async (t) => {
+    // a link is the publicUrl, "/?" and 43 characters: 213 bytes with a publicUrl of 168
+    const url = (length: number) => `https://media.example.com/${'a'.repeat(length - 26)}`;
+    const policy = sites({
+        default: { keys: [MUM_KEY], publicUrl: url(168) },
+        long: { keys: ['long-site-secret-key-0123456789'], publicUrl: url(169) },
+    });
+    const { create } = await rig(t, { policy });
+
+    const fits = await create();
+    assert.equal(fits.status, 200);
+    const decoded = decodeQr(svgModules(qrOf(fits.text)));
+    assert.equal(decoded.text, `${url(168)}/?${fits.token}`);
+    assert.equal(decoded.text.length, 213);
+    assert.equal(decoded.version, 10);
+
+    const tooLong = await create({ site: 'long' });
+    assert.equal(tooLong.status, 200, 'the invite is still made');
+    assert.ok(tooLong.text.includes(`<code id="invite-link">${url(169)}/?${tooLong.token}</code>`), 'with its link');
+    assert.ok(!tooLong.text.includes('<svg class="qr"'), 'no broken code');
+    assert.match(
+        tooLong.text,
+        /<p class="note" id="qr-refused">No QR code is shown: the link is longer than the 213 bytes/,
+    );
 });
 
 test('an invite label follows the rules of key labels', async (t) => {

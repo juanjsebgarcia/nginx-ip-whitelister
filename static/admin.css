@@ -940,6 +940,37 @@ td button {
     flex: 1 1 100%;
 }
 
+/* The frame and the caption follow the theme. The code itself is always
+   black on white (set in the SVG), because a scanner needs the contrast. */
+.qr-frame {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    margin: 4px 0 14px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+}
+
+.qr {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 4px;
+}
+
+.qr-frame figcaption {
+    max-width: 240px;
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+}
+
 /* ---- proxy setup: snippets and the setup check ---- */
 
 .setup h3 {
