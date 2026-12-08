@@ -62,6 +62,24 @@ test('config file: mistakes are refused at load', () => {
         'bad country': '{"sites":{"default":{"keys":["k"],"geoAllow":["Germany"]}}}',
         'bad range': '{"sites":{"default":{"keys":["k"],"ipExclude":["everyone"]}}}',
         'bad totp': '{"sites":{"default":{"keys":["k"],"totp":["not base32!"]}}}',
+        'label without key': '{"sites":{"default":{"keys":[{"label":"Mum"}]}}}',
+        'key without label': '{"sites":{"default":{"keys":[{"key":"k"}]}}}',
+        'empty label': '{"sites":{"default":{"keys":[{"label":"","key":"k"}]}}}',
+        'blank label': '{"sites":{"default":{"keys":[{"label":"  ","key":"k"}]}}}',
+        'long label': JSON.stringify({ sites: { default: { keys: [{ label: 'x'.repeat(65), key: 'k' }] } } }),
+        'control character in label': '{"sites":{"default":{"keys":[{"label":"Mu\\u0007m","key":"k"}]}}}',
+        'newline in label': '{"sites":{"default":{"keys":[{"label":"Mu\\nm","key":"k"}]}}}',
+        'invisible character in label': '{"sites":{"default":{"keys":[{"label":"Mu\\u200bm","key":"k"}]}}}',
+        'non-string label': '{"sites":{"default":{"keys":[{"label":5,"key":"k"}]}}}',
+        'duplicate label': '{"sites":{"default":{"keys":[{"label":"Mum","key":"a"},{"label":"Mum","key":"b"}]}}}',
+        'duplicate label, other case':
+            '{"sites":{"default":{"keys":[{"label":"Mum","key":"a"},{"label":"MUM","key":"b"}]}}}',
+        'unknown property in a key': '{"sites":{"default":{"keys":[{"label":"Mum","key":"k","admin":true}]}}}',
+        'labelled key with colon': '{"sites":{"default":{"keys":[{"label":"Mum","key":"a:b"}]}}}',
+        'labelled key is logout': '{"sites":{"default":{"keys":[{"label":"Mum","key":"logout"}]}}}',
+        'blank labelled key': '{"sites":{"default":{"keys":[{"label":"Mum","key":""}]}}}',
+        'label equal to a key': '{"sites":{"default":{"keys":[{"label":"secret","key":"secret"}]}}}',
+        'key of a bad type': '{"sites":{"default":{"keys":[5]}}}',
         'bad isolation': '{"sites":{"default":{"keys":["k"],"keyIsolation":"disabled"}}}',
     };
     for (const [what, text] of Object.entries(bad)) {
@@ -73,4 +91,25 @@ test('config file: mistakes are refused at load', () => {
         parseRange,
     );
     assert.equal(warnings.length, 2, `expected 2 warnings, got ${warnings.length}`);
+});
+
+test('config file: labelled and plain keys can be mixed, and the same label may be reused across sites', () => {
+    const { sites } = parseConfig(
+        JSON.stringify({
+            sites: {
+                default: {
+                    keys: [{ label: ' Mum ', key: 'key-one' }, 'key-two', { label: "Dave's TV", key: 'key-three' }],
+                },
+                other: { keys: [{ label: 'mum', key: 'key-four' }] },
+            },
+        }),
+        parseInterval,
+        parseRange,
+    );
+    assert.deepEqual(sites.get('default')?.accessKeys, [
+        { key: 'key-one', label: 'Mum' },
+        { key: 'key-two' },
+        { key: 'key-three', label: "Dave's TV" },
+    ]);
+    assert.deepEqual(sites.get('other')?.accessKeys, [{ key: 'key-four', label: 'mum' }]);
 });

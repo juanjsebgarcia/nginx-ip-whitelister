@@ -12,7 +12,7 @@ export const verifyKey =
             logger.queue('No keys defined.');
             return;
         }
-        const locatedKey = visitorKey ? policy.accessKeys.indexOf(visitorKey) : -1;
+        const locatedKey = visitorKey ? policy.accessKeys.findIndex(({ key }) => key === visitorKey) : -1;
         if (locatedKey !== -1) {
             // Entries are otherwise only removed when their own IP comes back,
             // so drop the expired ones here: they must not keep a key locked
@@ -37,7 +37,15 @@ export const verifyKey =
                 }
             }
             logger.elevate('notice');
-            logger.queue(`Matched key #${locatedKey}.`);
+            const label = policy.accessKeys[locatedKey]?.label;
+            if (label === undefined) {
+                logger.queue(`Matched key #${locatedKey}.`);
+            } else {
+                // scrubbed like every other value, in case a label repeats a key
+                logger.addMeta('key_label', label, true);
+                logger.queue('Matched key.');
+                res.locals.keyLabel = label;
+            }
             return;
         }
         res.statusCode = 403;

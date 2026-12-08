@@ -7,12 +7,13 @@ export const verifyAddWhitelist =
     (_req, res) => {
         if (policyOf(res).accessKeys.length === 0) return;
 
-        const { logger, forwardedIP, visitorKey, ipCountryCode } = res.locals;
+        const { logger, forwardedIP, visitorKey, keyLabel, ipCountryCode } = res.locals;
         const nowMs = now();
         whitelistOf(res).set(forwardedIP, {
             createdAt: nowMs,
             lastModifiedAt: nowMs,
             usedKey: visitorKey,
+            ...(keyLabel === undefined ? {} : { label: keyLabel }),
             countryCode: ipCountryCode,
         });
         logger.elevate('notice');
