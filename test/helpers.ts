@@ -45,12 +45,14 @@ export const send = ({
     method = 'GET',
     path = '/',
     headers = {},
+    body,
     timeout = 5000,
 }: {
     port: number;
     method?: string;
     path?: string;
     headers?: Record<string, HeaderValue>;
+    body?: string;
     timeout?: number;
 }) =>
     new Promise<Reply>((resolve, reject) => {
@@ -71,7 +73,7 @@ export const send = ({
             reject(new Error(`${method} ${path} hung for ${timeout} ms`));
         });
         req.on('error', reject);
-        req.end();
+        req.end(body);
     });
 
 interface ClientState {
@@ -86,6 +88,7 @@ class Call implements PromiseLike<Reply> {
     readonly path: string;
     readonly headers: Record<string, HeaderValue> = {};
     readonly expectations: { status: number; body: string | undefined }[] = [];
+    body: string | undefined;
 
     constructor(client: Client, method: string, path: string) {
         this.client = client;
@@ -96,6 +99,13 @@ class Call implements PromiseLike<Reply> {
     // setting a header again replaces it; an array value is sent as repeated lines
     set(name: string, value: HeaderValue): this {
         this.headers[name.toLowerCase()] = value;
+        return this;
+    }
+
+    // a form submission, as a browser sends it
+    form(fields: Record<string, string>): this {
+        this.body = new URLSearchParams(fields).toString();
+        this.headers['content-type'] = 'application/x-www-form-urlencoded';
         return this;
     }
 
@@ -112,6 +122,7 @@ class Call implements PromiseLike<Reply> {
             method: this.method,
             path: this.path,
             headers: this.headers,
+            ...(this.body === undefined ? {} : { body: this.body }),
         });
         for (const { status, body } of this.expectations) {
             assert.equal(res.status, status, `${label}: expected status ${status}, got ${res.status}`);

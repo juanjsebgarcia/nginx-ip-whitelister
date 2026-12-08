@@ -1,0 +1,754 @@
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createAlerter } from '../lib/alerts.ts';
+import type { DeliveryRequest } from '../lib/alerts.ts';
+import { parseRange } from '../lib/cidr.ts';
+import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, hashToken } from '../lib/invites.ts';
+import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
+import { parseInterval } from '../lib/time.ts';
+import { ADMIN_AUTH, adminToken, IPV4_ONE, IPV4_TWO, IPV4_US, TOTP_SECRET, startApp, visit } from './helpers.ts';
+import type { Client } from './helpers.ts';
+
+const MUM_KEY = 'mums-secret-key-0123456789';
+const TOTP_KEY = 'totp-site-secret-key-0123456';
+const GEO_KEY = 'geo-site-secret-key-01234567';
+const GB_IP = '81.2.69.142';
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const MINUTE = 60 * 1000;
+
+const CONFIG = {
+    default: {
+        keys: [{ label: 'Mum', key: MUM_KEY }],
+        fixedTimeout: '2h',
+        slidingTimeout: '30m',
+        publicUrl: 'https://media.example.com/',
+    },
+    plain: { keys: ['plain-site-secret-key-012345678'] },
+    totp: { keys: [TOTP_KEY], totp: [TOTP_SECRET] },
+    geo: { keys: [GEO_KEY], geoAllow: ['GB'] },
+    nokeys: { geoAllow: ['GB'] },
+};
+
+const sites = (config: Record<string, unknown> = CONFIG) =>
+    filePolicyProvider(parseConfig(JSON.stringify({ sites: config }), parseInterval, parseRange).sites);
+
+const tempFile = (t: TestContext, name = 'state.json'): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-invites-'));
+    t.after(() => {
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
+    return path.join(dir, name);
+};
+
+const captureLogs = async (action: () => unknown): Promise<string> => {
+    const lines: string[] = [];
+    const original = console.log;
+    console.log = (line) => lines.push(String(line));
+    try {
+        await action();
+    } finally {
+        console.log = original;
+    }
+    return lines.join('\n');
+};
+
+interface Rig {
+    R: Awaited<ReturnType<typeof startApp>>;
+    clock: { now: number };
+    // webhook documents and ntfy requests, as they were sent
+    hooks: Record<string, unknown>[];
+    ntfy: DeliveryRequest[];
+    settle: () => Promise<void>;
+    csrf: () => Promise<string>;
+    create: (fields?: Record<string, string>) => Promise<{ status: number; text: string; token: string }>;
+    revoke: (id: string, token?: string) => { expect: (status: number) => Promise<void> };
+    overview: () => Promise<string>;
+}
+
+// An app with invites, a clock the test moves and recording alert transports.
+const rig = async (
+    t: TestContext,
+    {
+        policy = sites(),
+        stateFile,
+        clock = { now: Date.UTC(2030, 0, 1, 12) },
+    }: Partial<Parameters<typeof startApp>[1]> & {
+        clock?: { now: number };
+    } = {},
+): Promise<Rig> => {
+    const hooks: Record<string, unknown>[] = [];
+    const ntfy: DeliveryRequest[] = [];
+    const alerts = createAlerter(
+        { webhookUrl: 'https://hooks.example.com/niw', ntfyUrl: 'https://ntfy.example.com/niw' },
+        {
+            now: () => clock.now,
+            sender: (request) => {
+                if (request.destination === 'webhook') hooks.push(JSON.parse(request.body) as Record<string, unknown>);
+                else ntfy.push(request);
+                return Promise.resolve();
+            },
+            countryOf: (ip) => (ip.startsWith('81.2.69.') ? 'GB' : ip.startsWith('8.8.8.') ? 'US' : undefined),
+        },
+    );
+    const R = await startApp(t, {
+        logLevel: 'debug',
+        policy,
+        now: () => clock.now,
+        alerts,
+        ...(stateFile === undefined ? {} : { stateFile }),
+    });
+    const auth = { authorization: ADMIN_AUTH };
+    const overview = async () =>
+        (await R.admin.get('/admin/whitelist').set('authorization', auth.authorization).expect(200)).text;
+    const csrf = async () => {
+        const match = /name="token" value="([\w-]+)"/.exec(await overview());
+        assert.ok(match?.[1], 'the page carries a token in its forms');
+        return match[1];
+    };
+    return {
+        R,
+        clock,
+        hooks,
+        ntfy,
+        settle: () => new Promise<void>((resolve) => setImmediate(resolve)),
+        csrf,
+        overview,
+        create: async (fields = {}) => {
+            const token = await csrf();
+            const reply = await R.admin
+                .post('/admin/invites/create')
+                .set('authorization', auth.authorization)
+                .form({
+                    token,
+                    site: 'default',
+                    label: "Dave's TV",
+                    redeem: '48h',
+                    access: '24h',
+                    idle: 'default',
+                    ...fields,
+                });
+            const link = /<code id="invite-link">([^<]*)<\/code>/.exec(reply.text)?.[1] ?? '';
+            return { status: reply.status, text: reply.text, token: /\?([\w-]{43})$/.exec(link)?.[1] ?? '' };
+        },
+        revoke: (id, token) => ({
+            expect: async (status) => {
+                const reply = await R.admin
+                    .post('/admin/invites/revoke')
+                    .set('authorization', auth.authorization)
+                    .form({ token: token ?? (await csrf()), id });
+                assert.equal(reply.status, status, `revoke answered ${reply.status}`);
+            },
+        }),
+    };
+};
+
+// the id of the nth invite of the overview page (newest first)
+const inviteIds = (page: string): string[] =>
+    [...page.matchAll(/name="id" value="([0-9a-f]{16})"/g)].map((m) => m[1] ?? '');
+
+const only = <T>(list: T[]): T => {
+    const [item] = list;
+    assert.ok(item !== undefined);
+    return item;
+};
+
+const redeem = (R: Client, token: string, ip: string, site = '/verify') => visit(R, site, ip, `/?${token}`);
+const plain = (R: Client, ip: string, site = '/verify') => visit(R, site, ip, '/');
+
+// ---- creating ----
+
+test('creating an invite shows the link once, with the public URL, and the list never shows it again', async (t) => {
+    const { create, overview } = await rig(t);
+    const { status, text, token } = await create();
+    assert.equal(status, 200);
+    assert.equal(token.length, 43, 'a token is 32 random bytes in base64url');
+    assert.ok(text.includes(`<code id="invite-link">https://media.example.com/?${token}</code>`), 'the full link');
+    assert.ok(text.includes('This link is shown only once'));
+    assert.ok(text.includes('id="copy-link"'), 'a copy button');
+    assert.match(text, /<script nonce="[\w-]+">/);
+    const page = await overview();
+    assert.ok(!page.includes(token), 'the token is on the overview page');
+    assert.ok(page.includes('Dave&#39;s TV'), 'the label is listed');
+    assert.ok(page.includes('pending until'));
+    assert.ok(page.includes('revoke'));
+});
+
+test('without a publicUrl the link is shown from the slash, with a note', async (t) => {
+    const { create } = await rig(t);
+    const { text, token } = await create({ site: 'plain' });
+    assert.ok(text.includes(`<code id="invite-link">/?${token}</code>`));
+    assert.match(text, /no <code>publicUrl<\/code> setting/);
+});
+
+test('an invite label follows the rules of key labels', async (t) => {
+    const { create, overview } = await rig(t);
+    for (const label of ['', '   ', 'x'.repeat(65), 'tab\there', 'zero​width', 'line\nbreak']) {
+        const { status, text } = await create({ label });
+        assert.equal(status, 400, JSON.stringify(label));
+        assert.ok(!text.includes('<code id="invite-link">'));
+    }
+    assert.equal((await create({ label: 'x'.repeat(64) })).status, 200, 'exactly 64 is fine');
+    assert.equal((await create({ label: '  Mum  ' })).status, 200);
+    assert.ok((await overview()).includes('>Mum<'), 'trimmed');
+});
+
+test('the times must be among the offered choices, and the site must have keys', async (t) => {
+    const { create, overview } = await rig(t);
+    for (const bad of [
+        { redeem: '5m' },
+        { redeem: '' },
+        { access: '1d' },
+        { access: '4H' },
+        { idle: '5m' },
+        { idle: 'never' },
+        { site: 'nokeys' },
+        { site: 'missing' },
+        { site: '' },
+    ]) {
+        assert.equal((await create(bad)).status, 400, JSON.stringify(bad));
+    }
+    for (const redeem of ['1h', '24h', '48h', '7d']) assert.equal((await create({ redeem })).status, 200, redeem);
+    for (const access of ['4h', '24h', '3d', '7d', '14d']) assert.equal((await create({ access })).status, 200, access);
+    for (const idle of ['default', '1h', '12h', 'none']) assert.equal((await create({ idle })).status, 200, idle);
+    assert.ok((await overview()).includes('has no keys'), 'the keyless site says why it has no form');
+});
+
+test('there is a limit of 50 live invites per site; ended ones do not count', async (t) => {
+    const { create, revoke, overview, clock } = await rig(t);
+    for (let i = 0; i < MAX_LIVE_INVITES; i++) assert.equal((await create({ label: `guest ${i}` })).status, 200);
+    const refusedCreate = await create({ label: 'one too many' });
+    assert.equal(refusedCreate.status, 409);
+    assert.match(refusedCreate.text, /limit/);
+    // another site has its own limit
+    assert.equal((await create({ site: 'plain' })).status, 200);
+    // revoking one makes room
+    const [id] = inviteIds(await overview());
+    assert.ok(id);
+    await revoke(id).expect(303);
+    assert.equal((await create({ label: 'now it fits' })).status, 200);
+    assert.equal((await create({ label: 'but not another' })).status, 409);
+    // all of them run out: room again
+    clock.now += 3 * DAY;
+    assert.equal((await create({ label: 'after expiry' })).status, 200);
+});
+
+// ---- redeeming ----
+
+test('opening the link lets the visitor in, and only that address; the invite is bound to it', async (t) => {
+    const { R, create, overview, hooks, settle } = await rig(t);
+    const { token } = await create();
+    await plain(R, IPV4_ONE).expect(403);
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    await plain(R, IPV4_TWO).expect(403);
+    const page = await overview();
+    assert.match(page, new RegExp(`redeemed by ${IPV4_ONE.replaceAll('.', '\\.')} at`));
+    assert.ok(page.includes('Dave&#39;s TV (invite)'), 'the whitelist shows who it is');
+    await settle();
+    const redeemed = hooks.filter((h) => h['event'] === 'invite_redeemed');
+    assert.equal(redeemed.length, 1);
+    assert.equal(only(redeemed)['label'], "Dave's TV");
+    assert.equal(only(redeemed)['site'], 'default');
+    assert.equal(only(redeemed)['ip'], IPV4_ONE);
+    assert.ok(typeof only(redeemed)['accessEndsAt'] === 'string');
+});
+
+test('an invite works on the site it was made for and on no other', async (t) => {
+    const { R, create } = await rig(t);
+    const { token } = await create({ site: 'plain' });
+    await redeem(R, token, IPV4_ONE).expect(403); // the default site
+    await redeem(R, token, IPV4_ONE, '/verify?totp').expect(403);
+    await redeem(R, token, IPV4_ONE, '/verify?plain').expect(200);
+    await plain(R, IPV4_ONE).expect(403);
+    await plain(R, IPV4_ONE, '/verify?plain').expect(200);
+});
+
+test('the default site is the same site for /verify and /verify?default, and a revoke clears either', async (t) => {
+    const { R, create, overview, revoke } = await rig(t);
+    const { token } = await create();
+    await redeem(R, token, IPV4_ONE, '/verify?default').expect(200);
+    await plain(R, IPV4_ONE, '/verify?default').expect(200);
+    const [id] = inviteIds(await overview());
+    assert.ok(id);
+    await revoke(id).expect(303);
+    await plain(R, IPV4_ONE, '/verify?default').expect(403);
+});
+
+test('redeeming skips TOTP and key isolation, but not the geo rules', async (t) => {
+    const { R, create } = await rig(t);
+    // a TOTP site: the key alone is not enough, the invite is
+    await visit(R, '/verify?totp', IPV4_TWO, `/?${TOTP_KEY}`).expect(403);
+    const guest = await create({ site: 'totp' });
+    await redeem(R, guest.token, IPV4_ONE, '/verify?totp').expect(200);
+    await plain(R, IPV4_ONE, '/verify?totp').expect(200);
+
+    // a geo site: the wrong country is refused and does not use the invite up
+    const abroad = await create({ site: 'geo' });
+    await redeem(R, abroad.token, IPV4_US, '/verify?geo').expect(403);
+    await plain(R, IPV4_US, '/verify?geo').expect(403);
+    await redeem(R, abroad.token, GB_IP, '/verify?geo').expect(200);
+    await plain(R, GB_IP, '/verify?geo').expect(200);
+});
+
+test('a second address opening a redeemed link is refused and raises invite_reuse; the first still works', async (t) => {
+    const { R, create, hooks, ntfy, settle } = await rig(t);
+    const { token } = await create();
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await redeem(R, token, IPV4_TWO).expect(403);
+    await plain(R, IPV4_TWO).expect(403);
+    await redeem(R, token, IPV4_TWO).expect(403);
+    await settle();
+    const reuse = hooks.filter((h) => h['event'] === 'invite_reuse');
+    assert.equal(reuse.length, 1, 'one alert for the same invite and address, however often it is tried');
+    assert.deepEqual(
+        { label: reuse[0]?.['label'], boundIp: reuse[0]?.['boundIp'], ip: reuse[0]?.['ip'], site: reuse[0]?.['site'] },
+        { label: "Dave's TV", boundIp: IPV4_ONE, ip: IPV4_TWO, site: 'default' },
+    );
+    const sent = ntfy.find((request) => request.headers['Title'] === 'NIW: invite used from another network');
+    assert.equal(sent?.headers['Priority'], 'high');
+    // the bound address is not affected
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    // a different address is a new alert
+    await redeem(R, token, GB_IP).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse').length, 2);
+});
+
+test('wrong attempts at a forwarded link count as failed attempts for that address', async (t) => {
+    const { R, create, hooks, settle } = await rig(t);
+    const { token } = await create();
+    await redeem(R, token, IPV4_ONE).expect(200);
+    for (let attempt = 0; attempt < 10; attempt++) await redeem(R, token, IPV4_TWO).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'failures').length, 1, 'ten failures raise the failures alert');
+});
+
+test('a link that is not redeemed in its window is refused like a wrong key, without an alert', async (t) => {
+    const { R, create, clock, hooks, settle, overview } = await rig(t);
+    const { token } = await create({ redeem: '1h' });
+    clock.now += HOUR - MINUTE;
+    // just inside the window, from a visitor who then does not come
+    clock.now += 2 * MINUTE;
+    await redeem(R, token, IPV4_ONE).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse' || h['event'] === 'invite_redeemed').length, 0);
+    assert.match(await overview(), /expired at .*never used/);
+    // the exact end of the window is outside it
+    const exact = await create({ redeem: '1h', label: 'exact' });
+    clock.now += HOUR;
+    await redeem(R, exact.token, IPV4_ONE).expect(403);
+});
+
+test('access ends at the fixed duration, whatever the visitor does', async (t) => {
+    const { R, create, clock, overview } = await rig(t);
+    const { token } = await create({ access: '4h', idle: '1h' });
+    await redeem(R, token, IPV4_ONE).expect(200);
+    for (let hours = 0; hours < 3; hours++) {
+        clock.now += 50 * MINUTE; // always within the idle timeout
+        await plain(R, IPV4_ONE).expect(200);
+    }
+    clock.now += 50 * MINUTE; // 3h20 in
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 41 * MINUTE; // past 4h
+    await plain(R, IPV4_ONE).expect(403);
+    await redeem(R, token, IPV4_ONE).expect(403);
+    assert.match(await overview(), /expired at/);
+});
+
+test('the idle timeout is the site default, a chosen one, or none', async (t) => {
+    const { R, create, clock } = await rig(t);
+    // site default: 30m on the default site
+    const byDefault = await create({ idle: 'default', access: '7d', label: 'default idle' });
+    await redeem(R, byDefault.token, IPV4_ONE).expect(200);
+    clock.now += 29 * MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 31 * MINUTE;
+    await plain(R, IPV4_ONE).expect(403);
+    // once idle for too long the link is spent: even the same address cannot use it again
+    await redeem(R, byDefault.token, IPV4_ONE).expect(403);
+
+    // 12 hours: far beyond the site's 30 minutes, within its own
+    const twelve = await create({ idle: '12h', access: '7d', label: 'twelve' });
+    await redeem(R, twelve.token, IPV4_TWO).expect(200);
+    clock.now += 11 * HOUR;
+    await plain(R, IPV4_TWO).expect(200);
+    clock.now += 13 * HOUR;
+    await plain(R, IPV4_TWO).expect(403);
+
+    // none: only the access duration ends it
+    const none = await create({ idle: 'none', access: '3d', label: 'none' });
+    await redeem(R, none.token, GB_IP).expect(200);
+    clock.now += 2 * DAY + 23 * HOUR;
+    await plain(R, GB_IP).expect(200);
+    clock.now += 2 * HOUR;
+    await plain(R, GB_IP).expect(403);
+});
+
+test('an invite works whatever the policy timeouts are, and key entries are unaffected next to it', async (t) => {
+    const { R, create, clock } = await rig(t);
+    const { token } = await create({ idle: 'none', access: '24h' });
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await visit(R, '/verify', IPV4_TWO, `/?${MUM_KEY}`).expect(200);
+    // a key login purges expired entries; the invite's entry must survive it
+    clock.now += 3 * HOUR;
+    await plain(R, IPV4_TWO).expect(403); // Mum's entry: fixed 2h
+    await visit(R, '/verify', IPV4_TWO, `/?${MUM_KEY}`).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+});
+
+// ---- revoking ----
+
+test('revoking a pending invite makes its link worthless', async (t) => {
+    const { R, create, revoke, overview, hooks, settle } = await rig(t);
+    const { token } = await create();
+    const [id] = inviteIds(await overview());
+    assert.ok(id);
+    await revoke(id).expect(303);
+    await redeem(R, token, IPV4_ONE).expect(403);
+    await plain(R, IPV4_ONE).expect(403);
+    const page = await overview();
+    assert.match(page, /revoked at/);
+    assert.ok(!page.includes('name="id"'), 'a revoked invite has no revoke button');
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse').length, 0, 'revoked links are not "forwarded"');
+    // revoking again, or something that does not exist
+    await revoke(id).expect(409);
+    await revoke('0123456789abcdef').expect(404);
+});
+
+test('revoking a redeemed invite also removes the whitelist entry it made', async (t) => {
+    const { R, create, revoke, overview } = await rig(t);
+    const { token } = await create();
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await visit(R, '/verify', IPV4_TWO, `/?${MUM_KEY}`).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    const [id] = inviteIds(await overview());
+    assert.ok(id);
+    await revoke(id).expect(303);
+    await plain(R, IPV4_ONE).expect(403);
+    await redeem(R, token, IPV4_ONE).expect(403);
+    await plain(R, IPV4_TWO).expect(200); // somebody else's entry stays
+    assert.ok(!(await overview()).includes(`>${IPV4_ONE}<`), 'the address is gone from the whitelist');
+});
+
+test('removing an invite visitor from the whitelist ends the invite; the link cannot be used again', async (t) => {
+    const { R, create, overview } = await rig(t);
+    const { token } = await create();
+    await redeem(R, token, IPV4_ONE).expect(200);
+    const token2 = await adminToken(R);
+    await R.admin
+        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=&token=${token2}`)
+        .set('authorization', ADMIN_AUTH)
+        .expect(303);
+    await plain(R, IPV4_ONE).expect(403);
+    await redeem(R, token, IPV4_ONE).expect(403);
+    assert.match(await overview(), /access ended early/);
+});
+
+test('expired and revoked invites stay listed for 7 days, then are purged', async (t) => {
+    const { create, revoke, overview, clock } = await rig(t);
+    await create({ label: 'unused', redeem: '1h' });
+    await create({ label: 'to revoke' });
+    const ids = inviteIds(await overview());
+    const revokeId = ids[0];
+    assert.ok(revokeId);
+    await revoke(revokeId).expect(303);
+    clock.now += 2 * HOUR; // "unused" has now expired
+    let page = await overview();
+    assert.ok(page.includes('unused') && page.includes('to revoke'));
+    clock.now += KEEP_AFTER_END_MS - 3 * HOUR; // 7 days after the revoke, less one hour... still kept
+    page = await overview();
+    assert.ok(page.includes('to revoke'), 'kept for the full 7 days');
+    clock.now += 2 * HOUR;
+    page = await overview();
+    assert.ok(!page.includes('to revoke') && !page.includes('unused'), 'purged after 7 days');
+    assert.ok(page.includes('No invites.'));
+});
+
+// ---- who may do it ----
+
+test('creating and revoking need the token, a POST, and the admin password', async (t) => {
+    const { R, create, overview, csrf } = await rig(t);
+    const { token } = await create();
+    const [id] = inviteIds(await overview());
+    assert.ok(id);
+    const good = await csrf();
+    const fields = { site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' };
+    const post = (url: string) => R.admin.post(url).set('authorization', ADMIN_AUTH);
+    for (const url of ['/admin/invites/create', '/admin/invites/revoke']) {
+        await post(url)
+            .form({ ...fields, id })
+            .expect(403); // no token
+        await post(url)
+            .form({ ...fields, id, token: 'wrong' })
+            .expect(403);
+        // in the URL is not enough: it would end up in logs
+        await post(`${url}?token=${good}`)
+            .form({ ...fields, id })
+            .expect(403);
+        await R.admin.get(url).set('authorization', ADMIN_AUTH).expect(405);
+        await R.admin
+            .post(url)
+            .form({ ...fields, id, token: good })
+            .expect(401); // no password
+    }
+    assert.match(await overview(), /pending until/, 'nothing was revoked');
+    assert.equal((await create({ label: 'only counted once' })).status, 200);
+    await redeem(R, token, IPV4_ONE).expect(200);
+    // a body that is too large is refused, not read for ever
+    await post('/admin/invites/create')
+        .form({ ...fields, token: good, label: 'x'.repeat(10_000) })
+        .expect(413);
+});
+
+test('in the header modes invites are unavailable: the page says so and the routes refuse', async (t) => {
+    const R = await startApp(t);
+    const page = (await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.match(page, /Invites are not available/);
+    assert.ok(!page.includes('/admin/invites/create'), 'no form');
+    const fields = { token: 'anything', site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' };
+    await R.admin.post('/admin/invites/create').set('authorization', ADMIN_AUTH).form(fields).expect(403);
+    await R.admin
+        .post('/admin/invites/revoke')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token: 'x', id: '0123456789abcdef' })
+        .expect(403);
+    // and a 43 character key is just a key
+    await visit(R, '/verify', IPV4_ONE, `/?${'a'.repeat(43)}`)
+        .set('x-nipw-key', 'GoodKey1')
+        .expect(403);
+});
+
+test('labels are escaped on every page', async (t) => {
+    const { create, overview } = await rig(t);
+    const label = `<img src=x onerror=alert(1)> "quoted" 'single' &amp;`;
+    const created = await create({ label });
+    assert.equal(created.status, 200);
+    for (const html of [created.text, await overview()]) {
+        assert.ok(!html.includes('<img src=x'), 'a tag from the label came through');
+        assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt; &quot;quoted&quot; &#39;single&#39; &amp;amp;'));
+    }
+});
+
+test('the page that shows a link is not cached and has a strict CSP', async (t) => {
+    const { R, csrf } = await rig(t);
+    const reply = await R.admin
+        .post('/admin/invites/create')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token: await csrf(), site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' })
+        .expect(200);
+    assert.match(String(reply.headers['content-security-policy']), /script-src 'nonce-[\w-]+'; style-src 'nonce-/);
+    assert.match(String(reply.headers['cache-control']), /no-store/);
+    const nonce = /script-src 'nonce-([\w-]+)'/.exec(String(reply.headers['content-security-policy']))?.[1];
+    assert.ok(reply.text.includes(`<script nonce="${nonce}">`), 'the copy script runs under the nonce');
+    assert.ok(!reply.text.includes('onclick'), 'no inline handlers, which the CSP would block');
+});
+
+// ---- the token is never kept or logged ----
+
+test('the token is never stored, written or logged; only its hash is', async (t) => {
+    const file = tempFile(t);
+    let token = '';
+    let r: Rig | undefined;
+    const logs = await captureLogs(async () => {
+        r = await rig(t, { stateFile: file });
+        const created = await r.create();
+        token = created.token;
+        await redeem(r.R, token, IPV4_ONE).expect(200);
+        await redeem(r.R, token, IPV4_TWO).expect(403);
+        await plain(r.R, IPV4_ONE).expect(200);
+        await r.settle();
+        r.R.app.persistence?.flush();
+    });
+    assert.ok(r);
+    assert.equal(token.length, 43);
+    assert.ok(!logs.includes(token), 'the token is in the log');
+    assert.ok(logs.includes('Invite created'), 'the creation is logged, without the token');
+    assert.ok(logs.includes('Invite redeemed'));
+    const saved = fs.readFileSync(file, 'utf8');
+    assert.ok(!saved.includes(token), 'the token is in the state file');
+    assert.ok(saved.includes(hashToken(token)), 'its hash is');
+    assert.ok(!JSON.stringify(r.hooks).includes(token), 'the token was sent in a webhook');
+    assert.ok(!JSON.stringify(r.ntfy).includes(token), 'the token was sent to ntfy');
+    assert.ok(!(await r.overview()).includes(token));
+});
+
+// ---- alerts ----
+
+test('invite_created is a low priority alert without the token', async (t) => {
+    const { create, hooks, ntfy, settle } = await rig(t);
+    const { token } = await create({ redeem: '24h' });
+    await settle();
+    const created = hooks.filter((h) => h['event'] === 'invite_created');
+    assert.equal(created.length, 1);
+    assert.equal(only(created)['label'], "Dave's TV");
+    assert.equal(only(created)['site'], 'default');
+    assert.equal(only(created)['redeemBy'], new Date(Date.UTC(2030, 0, 2, 12)).toISOString());
+    assert.ok(!JSON.stringify([hooks, ntfy]).includes(token));
+    assert.equal(ntfy.find((r) => r.headers['Title'] === 'NIW: invite created')?.headers['Priority'], 'low');
+});
+
+// ---- persistence ----
+
+test('a restart keeps pending and redeemed invites, their binding, and revocations', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const used = await first.create({ label: 'used', access: '7d', idle: 'none' });
+    const waiting = await first.create({ label: 'waiting' });
+    const dropped = await first.create({ label: 'dropped' });
+    await redeem(first.R, used.token, IPV4_ONE).expect(200);
+    const ids = inviteIds(await first.overview());
+    assert.equal(ids.length, 3);
+    // newest first: dropped, waiting, used
+    await first.revoke(ids[0] ?? '').expect(303);
+    first.R.app.persistence?.flush();
+
+    clock.now += 5 * HOUR;
+    const second = await rig(t, { stateFile: file, clock });
+    await plain(second.R, IPV4_ONE).expect(200); // the whitelist entry came back, with no idle timeout
+    await redeem(second.R, used.token, IPV4_TWO).expect(403); // still bound
+    await redeem(second.R, dropped.token, IPV4_TWO).expect(403); // still revoked
+    await redeem(second.R, waiting.token, IPV4_TWO).expect(200); // still pending
+    const page = await second.overview();
+    assert.match(page, /redeemed by 1\.2\.3\.4/);
+    assert.match(page, /revoked at/);
+    assert.ok(page.includes('Dave&#39;s TV') || page.includes('waiting'));
+    // and the list does not carry the "memory only" note
+    assert.ok(!page.includes('lost when NIW restarts'));
+});
+
+test('without STATE_FILE the page warns that invites will be lost on restart', async (t) => {
+    const { overview } = await rig(t);
+    assert.match(await overview(), /kept in memory only and will be lost when NIW restarts/);
+});
+
+test('a revoked invite does not bring its whitelist entry back after a restart', async (t) => {
+    const file = tempFile(t);
+    const first = await rig(t, { stateFile: file });
+    const { token } = await first.create();
+    await redeem(first.R, token, IPV4_ONE).expect(200);
+    first.R.app.persistence?.flush();
+    // the entry is in the file; the invite is then revoked and the file edited back, as a crash would leave it
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { invites: { revokedAt?: number }[] };
+    saved.invites[0] = { ...saved.invites[0], revokedAt: Date.now() };
+    fs.writeFileSync(file, JSON.stringify(saved));
+    const second = await rig(t, { stateFile: file });
+    await plain(second.R, IPV4_ONE).expect(403);
+});
+
+test('a version 2 state file is read, and rewritten as version 3 with an empty invites section', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    await visit(first.R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    first.R.app.persistence?.flush();
+    // what the previous release wrote: the same document at version 2, without the section
+    const document = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+    delete document['invites'];
+    document['version'] = 2;
+    fs.writeFileSync(file, JSON.stringify(document));
+
+    clock.now += MINUTE;
+    const second = await rig(t, { stateFile: file, clock });
+    await plain(second.R, IPV4_ONE).expect(200);
+    second.R.app.persistence?.start();
+    const migrated = JSON.parse(fs.readFileSync(file, 'utf8')) as { version: number; invites: unknown[] };
+    assert.equal(migrated.version, 3);
+    assert.deepEqual(migrated.invites, []);
+    assert.equal((await second.create()).status, 200, 'and invites work from then on');
+});
+
+test('a state file of an unknown or newer version is still refused, and so is a damaged invites section', async (t) => {
+    const salt = Buffer.alloc(16, 7).toString('base64');
+    const goodInvite = {
+        id: '0123456789abcdef',
+        tokenHash: 'a'.repeat(64),
+        site: 'default',
+        label: 'x',
+        createdAt: 1,
+        redeemBy: 2,
+        accessMs: 3,
+        idle: 'default',
+    };
+    const bad: Record<string, unknown> = {
+        'a newer version': { version: 4, salt, whitelists: {}, invites: [] },
+        'no invites section': { version: 3, salt, whitelists: {} },
+        'invites that are not a list': { version: 3, salt, whitelists: {}, invites: {} },
+        'an invite that is not an object': { version: 3, salt, whitelists: {}, invites: ['x'] },
+        'an invite with a bad hash': { version: 3, salt, whitelists: {}, invites: [{ ...goodInvite, tokenHash: 'x' }] },
+        'an invite with a bad idle': { version: 3, salt, whitelists: {}, invites: [{ ...goodInvite, idle: '5m' }] },
+        'an invite bound but not redeemed': {
+            version: 3,
+            salt,
+            whitelists: {},
+            invites: [{ ...goodInvite, boundIp: IPV4_ONE }],
+        },
+        'a redeemed invite with a bad address': {
+            version: 3,
+            salt,
+            whitelists: {},
+            invites: [{ ...goodInvite, redeemedAt: 1, boundIp: 'nope', accessEndsAt: 5 }],
+        },
+    };
+    for (const [name, content] of Object.entries(bad)) {
+        const file = tempFile(t);
+        fs.writeFileSync(file, JSON.stringify(content));
+        await assert.rejects(startApp(t, { policy: sites(), stateFile: file }), /move the file aside/, name);
+        assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify(content), `${name}: the file was changed`);
+    }
+});
+
+test('invites of sites that are gone from the config are dropped on start, with a notice', async (t) => {
+    const file = tempFile(t);
+    const first = await rig(t, { stateFile: file });
+    const { token } = await first.create({ site: 'plain' });
+    await redeem(first.R, token, IPV4_ONE, '/verify?plain').expect(200);
+    first.R.app.persistence?.flush();
+    const logs = await captureLogs(async () => {
+        const second = await rig(t, { stateFile: file, policy: sites({ default: CONFIG.default }) });
+        await plain(second.R, IPV4_ONE, '/verify?plain').expect(403);
+        assert.ok(!(await second.overview()).includes('Dave&#39;s TV'));
+    });
+    assert.match(logs, /Dropped 1 invite/);
+});
+
+// ---- publicUrl ----
+
+test('publicUrl must be an absolute https URL without a query, fragment or credentials', () => {
+    const parse = (publicUrl: unknown) =>
+        parseConfig(
+            JSON.stringify({ sites: { a: { keys: ['k'.repeat(20)], publicUrl } } }),
+            parseInterval,
+            parseRange,
+        ).sites.get('a')?.publicUrl;
+    assert.equal(parse('https://media.example.com'), 'https://media.example.com');
+    assert.equal(parse('https://media.example.com/'), 'https://media.example.com');
+    assert.equal(parse('https://media.example.com/jelly/'), 'https://media.example.com/jelly');
+    assert.equal(parse('https://media.example.com:8443'), 'https://media.example.com:8443');
+    for (const bad of [
+        'http://media.example.com',
+        'media.example.com',
+        '/relative',
+        'https://media.example.com/?x=1',
+        'https://media.example.com/?',
+        'https://media.example.com/#top',
+        'https://media.example.com/#',
+        'https://user:pass@media.example.com',
+        'https://',
+        'ftp://media.example.com',
+        'https://media example.com',
+        '',
+        42,
+        null,
+    ]) {
+        assert.throws(() => parse(bad), /"publicUrl" must be/, JSON.stringify(bad));
+    }
+    assert.equal(parse(undefined), undefined, 'optional');
+});

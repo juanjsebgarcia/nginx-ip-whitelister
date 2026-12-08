@@ -23,7 +23,13 @@ export const verifyCheckWhitelist =
         const fixedTimeout = policy.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
         const slidingTimeout = policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
         if (!entryExpired(entry, nowMs, fixedTimeout, slidingTimeout)) {
-            whitelist.set(forwardedIP, { ...entry, lastModifiedAt: nowMs, fixedTimeout, slidingTimeout });
+            // an entry made by an invite keeps the timeouts it was given
+            whitelist.set(
+                forwardedIP,
+                entry.inviteId === undefined
+                    ? { ...entry, lastModifiedAt: nowMs, fixedTimeout, slidingTimeout }
+                    : { ...entry, lastModifiedAt: nowMs },
+            );
 
             res.statusCode = 200;
             logger.debug('IP found. Allowed.');

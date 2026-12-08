@@ -49,6 +49,7 @@ const addConfirmations = (className, message) => {
 addEventListener('DOMContentLoaded', () => {
     addConfirmations('del', 'Are you sure you want to delete this entry?');
     addConfirmations('kill', 'Are you sure you want to clear this entire whitelist?');
+    addConfirmations('revoke', 'Revoke this invite? Its link stops working, and its IP is removed if it was used.');
 
     const expCells = document.getElementsByClassName('expiration');
     Array.prototype.map.call(expCells, (cell) => setupTimer(cell));
