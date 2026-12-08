@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { createApp } from './lib/app.ts';
 import { parseRange } from './lib/cidr.ts';
+import { loadDotEnv } from './lib/env.ts';
 import { readSettings } from './lib/settings.ts';
 import type { Settings } from './lib/settings.ts';
 import { StructLogger } from './lib/structLogger.ts';
@@ -15,15 +16,7 @@ process.on('uncaughtException', (e) => {
     process.exit(1);
 });
 
-// Optional .env file. Variables already in the environment keep priority over
-// the file. No file is the normal case (Docker), so that is not an error.
-try {
-    process.loadEnvFile();
-} catch (e) {
-    if (!(e instanceof Error && 'code' in e && e.code === 'ENOENT')) {
-        console.error('Could not read the .env file:', e instanceof Error ? e.message : e);
-    }
-}
+loadDotEnv();
 const logLevel = (process.env['LOG_LEVEL'] ?? '').toLowerCase();
 
 const globalLogger = new StructLogger(logLevel, () => formatTimestamp(Date.now()));

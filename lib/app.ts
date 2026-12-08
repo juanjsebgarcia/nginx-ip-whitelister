@@ -113,6 +113,14 @@ export const createApp = (logLevel: string, policyProvider: PolicyProvider, admi
     addCommonHandlers(app);
     app.use(null, rejectOtherMethods());
 
+    // liveness probe for the container health check: bare on purpose, and
+    // logged at debug only because Docker polls it every few seconds
+    app.use(/^\/healthz$/, (_req, res) => {
+        res.locals.logger.debug('Health check.');
+        res.statusCode = 200;
+        res.end('OK');
+    });
+
     // explicit approve/reject routes, for reference/testing
     app.use(/^\/approve\/?$/, (_req, res) => {
         res.locals.logger.info('Explicit approve.');
