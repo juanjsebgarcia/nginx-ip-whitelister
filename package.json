@@ -35,7 +35,8 @@
   "author": "zuavra.net",
   "license": "MIT",
   "dependencies": {
-    "mmdb-lib": "=3.0.2"
+    "mmdb-lib": "=3.0.2",
+    "qrcode-generator": "=2.0.4"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
