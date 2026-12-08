@@ -421,7 +421,7 @@ test('the theme hooks: one per moving theme, stopped on a change of theme, and s
     assert.ok(
         !/matrix|neo\b|morpheus|linksys|netgear|d-link|ceefax|oracle|\bbbc\b|award|phoenix|\bami\b/i.test(script),
     );
-    assert.ok(!/setAttribute\('style'|cssText|\.style\b(?!\.left)/.test(script));
+    assert.ok(!/setAttribute\('style'|cssText|\.style\b(?!\.left|\.top)/.test(script));
 });
 
 test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) => {

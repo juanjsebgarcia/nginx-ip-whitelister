@@ -14,6 +14,7 @@ import {
     who,
 } from '../lib/admin_html.ts';
 import type { Section } from '../lib/admin_html.ts';
+import { MAP_EXPANDED_HREF, networkMap, siteHref, visitorHref } from '../lib/admin_map.ts';
 import { buildSnapshot, liveId, siteByName } from '../lib/admin_model.ts';
 import type { AdminContext, KeyView, SiteView, Snapshot, VisitorView } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
@@ -29,9 +30,6 @@ import { lastRequest, setupSection } from './admin_setup.ts';
 // and sends it. Nothing here changes any state.
 
 const DELETE_ROUTE = '/admin/delete';
-const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
-const visitorHref = (site: string, ip: string): string =>
-    `/admin/visitor?site=${encodeURIComponent(site)}&ip=${encodeURIComponent(ip)}`;
 
 interface Frame {
     ctx: AdminContext;
@@ -152,16 +150,20 @@ export const overviewPage =
         const frame = frameOf(ctx, req, res);
         const { snapshot } = frame;
         const visitors = snapshot.sites.reduce((sum, site) => sum + site.visitors.length, 0);
+        // "?map=all" draws the idle visitors of a busy map one by one; the page
+        // keeps that address, so the theme form and the Live view come back to it
+        const expanded = res.locals.url.searchParams.get('map') === 'all';
         send(
             frame,
             'overview',
             'Overview',
-            '/admin/',
+            expanded ? MAP_EXPANDED_HREF : '/admin/',
             h`<h1>Overview</h1>
 ${
     snapshot.sites.length === 0
         ? h`<p class="note card">No site has been used yet. Sites appear here as soon as a visitor reaches one.</p>`
         : h`<p class="lead">${visitors} ${visitors === 1 ? 'visitor is' : 'visitors are'} let in across ${snapshot.sites.length} ${snapshot.sites.length === 1 ? 'site' : 'sites'}.</p>
+${networkMap(snapshot, expanded)}
 <div class="grid">${snapshot.sites.map((site) => siteCard(snapshot, site))}</div>`
 }`,
         );

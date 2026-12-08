@@ -1,6 +1,6 @@
 // Small enhancements for the admin pages. Everything works without this
 // script; it adds confirmations, copy buttons, the theme switch, chart
-// tooltips and the Live view.
+// tooltips, the highlight and cards of the network map, and the Live view.
 const root = document.documentElement;
 root.classList.add('js');
 
@@ -356,6 +356,291 @@ const onPointer = (event) => {
 document.addEventListener('pointermove', onPointer);
 document.addEventListener('pointerdown', onPointer);
 
+// ---- the network map of the Overview ----
+// The map is whole as the server draws it (lib/admin_map.ts). Here: pointing
+// at a node, or moving the focus to it, picks out its lines and shows its
+// card; a tap pins that (a second tap follows the link). When the Live view
+// replaces the content, the new map glides in from the old one: see
+// mapBefore and mapArrived, which swap() calls on either side of the change.
+const MAP_GLIDE_MS = 520;
+const MAP_ENTER_MS = 1000;
+const MAP_LEAVE_MS = 600;
+const MAP_LIFT = 2.3;
+const narrowScreen = matchMedia('(max-width: 720px)');
+const mapOf = () => main?.querySelector('[data-map]') ?? null;
+const keyOf = (node) => node?.getAttribute('data-key') ?? null;
+let mapHover = null;
+let mapFocus = null;
+let mapPinned = null;
+let mapFrame = 0;
+let lastPointer = 'mouse';
+
+// the animations of the map all run on the page's clock, so that dots do not
+// jump when a line is drawn again
+const syncMap = () => {
+    const now = document.timeline.currentTime;
+    const map = mapOf();
+    if (reducedMotion || !map || now === null) return;
+    for (const element of map.querySelectorAll('.dots, .float')) {
+        for (const animation of element.getAnimations()) animation.currentTime = now;
+    }
+};
+
+const placeCard = (map, card, key) => {
+    // on a narrow screen the style sheet docks the card at the bottom
+    if (narrowScreen.matches) return;
+    const node = Array.from(map.querySelectorAll('.nm-node')).find(
+        (candidate) => keyOf(candidate) === key && candidate.getClientRects().length > 0,
+    );
+    const frame = node?.querySelector('.fr');
+    if (!frame) return;
+    const at = frame.getBoundingClientRect();
+    const within = map.getBoundingClientRect();
+    const x = Math.min(
+        Math.max(at.left - within.left + at.width / 2 - card.offsetWidth / 2, 6),
+        Math.max(6, within.width - card.offsetWidth - 6),
+    );
+    let y = at.bottom - within.top + 8;
+    const above = at.top - within.top - card.offsetHeight - 8;
+    if (y + card.offsetHeight > within.height - 4 && above > 0) y = above;
+    card.style.left = `${Math.round(x)}px`;
+    card.style.top = `${Math.round(y)}px`;
+};
+
+// Shows the map as its state says: one node picked out, with its lines and the
+// nodes at their other ends, and its card; or nothing picked out.
+const paintMap = () => {
+    const map = mapOf();
+    if (!map) return;
+    const nodes = Array.from(map.querySelectorAll('.nm-node'));
+    const known = (key) => key !== null && nodes.some((node) => keyOf(node) === key);
+    if (!known(mapPinned)) mapPinned = null;
+    const key = [mapHover, mapFocus, mapPinned].find(known) ?? null;
+    const lit = new Set(key === null ? [] : [key]);
+    let raised = false;
+    for (const link of map.querySelectorAll('.nm-link')) {
+        const from = link.getAttribute('data-from');
+        const to = link.getAttribute('data-to');
+        const on = key !== null && (from === key || to === key);
+        if (on) lit.add(from).add(to);
+        if (on === link.classList.contains('hl')) continue;
+        link.classList.toggle('hl', on);
+        const width = Number(link.getAttribute('data-w')) + (on ? MAP_LIFT : 0);
+        link.querySelector('.base')?.setAttribute('stroke-width', String(width));
+        if (on) {
+            // drawn last, so that it lies over the others
+            link.parentNode?.append(link);
+            raised = true;
+        }
+    }
+    for (const node of nodes) node.classList.toggle('hl', lit.has(keyOf(node)));
+    map.classList.toggle('has-hl', key !== null);
+    for (const card of map.querySelectorAll('.nm-card')) {
+        const show = card.getAttribute('data-card') === key;
+        card.hidden = !show;
+        card.classList.toggle('pinned', show && mapPinned === key);
+        if (show) placeCard(map, card, key);
+    }
+    if (raised) syncMap();
+};
+
+const mapNodeOf = (event) => (event.target instanceof Element ? event.target.closest('.nm-node') : null);
+
+document.addEventListener('pointerdown', (event) => {
+    lastPointer = event.pointerType;
+});
+document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    const key = keyOf(mapNodeOf(event));
+    if (key === mapHover) return;
+    mapHover = key;
+    paintMap();
+});
+document.addEventListener('focusin', (event) => {
+    const node = mapNodeOf(event);
+    const key = node?.matches(':focus-visible') ? keyOf(node) : null;
+    if (key === mapFocus) return;
+    mapFocus = key;
+    paintMap();
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || (mapPinned === null && mapFocus === null && mapHover === null)) return;
+    mapPinned = null;
+    mapFocus = null;
+    mapHover = null;
+    paintMap();
+});
+
+// Folding and unfolding the idle visitors is a link to another address of the
+// Overview. With scripts the page moves to it without a reload, so that the
+// map glides from one shape to the other.
+const mapNavigate = async (href) => {
+    try {
+        history.replaceState(null, '', href);
+        const doc = await fetchPage();
+        if (!doc || !swap(doc)) throw new Error('no page');
+        // the theme form comes back to the address the page is on now
+        const next = document.querySelector('form.theme input[name="next"]');
+        const freshNext = doc.querySelector('form.theme input[name="next"]');
+        if (next && freshNext) next.value = freshNext.value;
+        themeHook?.page?.(doc, true);
+    } catch {
+        location.assign(href);
+    }
+};
+
+document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest('[data-map]')) {
+        if (mapPinned !== null) {
+            mapPinned = null;
+            paintMap();
+        }
+        return;
+    }
+    const node = target.closest('.nm-node');
+    // a finger cannot point without pressing: the first tap shows the card, the second follows the link
+    if (lastPointer === 'touch' && !target.closest('.nm-card')) {
+        const key = keyOf(node);
+        if (key !== mapPinned) {
+            if (key !== null) event.preventDefault();
+            mapPinned = key;
+            paintMap();
+            if (key !== null) return;
+        }
+    }
+    const nav = target.closest('a[data-map-nav]');
+    if (nav && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
+        event.preventDefault();
+        void mapNavigate(nav.getAttribute('href') ?? location.href);
+    }
+});
+
+const stagesOf = (map) =>
+    new Map(
+        Array.from(map.querySelectorAll('.nm-stage'), (stage) => [
+            stage.classList.contains('nm-narrow') ? 'narrow' : 'wide',
+            {
+                stage,
+                nodes: new Map(Array.from(stage.querySelectorAll('.nm-node'), (node) => [keyOf(node), node])),
+                links: new Map(
+                    Array.from(stage.querySelectorAll('.nm-link'), (link) => [
+                        `${link.getAttribute('data-from')} ${link.getAttribute('data-to')}`,
+                        link,
+                    ]),
+                ),
+            },
+        ]),
+    );
+
+// What swap() remembers of the map it is about to replace: which node had the
+// focus, and where everything was.
+const mapBefore = () => {
+    const map = mapOf();
+    if (!map) return null;
+    const focused = document.activeElement instanceof Element ? document.activeElement.closest('.nm-node') : null;
+    return { focus: map.contains(focused) ? keyOf(focused) : null, stages: reducedMotion ? null : stagesOf(map) };
+};
+
+const numbersOf = (element, names) => names.map((name) => Number(element.getAttribute(name)));
+
+// Called when the content has been replaced. Every node and line is the same
+// one as before when it has the same key: those glide from where they were,
+// new ones fade in, and the ones that are gone are kept a moment to fade out.
+// With reduced motion nothing moves: the new map is simply there.
+const mapArrived = (before) => {
+    cancelAnimationFrame(mapFrame);
+    const map = mapOf();
+    if (!map) return;
+    paintMap();
+    if (before?.focus) {
+        Array.from(map.querySelectorAll('.nm-node'))
+            .find((node) => keyOf(node) === before.focus && node.getClientRects().length > 0)
+            ?.focus({ preventScroll: true });
+    }
+    if (!before?.stages) return;
+    const moves = [];
+    const entered = [];
+    for (const [name, now] of stagesOf(map)) {
+        const was = before.stages.get(name);
+        if (!was) continue;
+        for (const [key, node] of now.nodes) {
+            const old = was.nodes.get(key);
+            if (!old) {
+                node.classList.add('enter');
+                entered.push(node);
+                continue;
+            }
+            const from = numbersOf(old, ['data-x', 'data-y']);
+            const to = numbersOf(node, ['data-x', 'data-y']);
+            if (from[0] !== to[0] || from[1] !== to[1]) moves.push({ node, from, to });
+        }
+        for (const [key, link] of now.links) {
+            const old = was.links.get(key);
+            if (!old) {
+                link.classList.add('enter');
+                entered.push(link);
+                continue;
+            }
+            const from = numbersOf(old, ['data-a', 'data-b', 'data-w']);
+            const to = numbersOf(link, ['data-a', 'data-b', 'data-w']);
+            if (from.some((value, i) => value !== to[i])) moves.push({ link, from, to });
+        }
+        // the ones that left: the old elements, put back where they were, fading
+        const ghosts = [];
+        for (const [key, old] of [...was.nodes, ...was.links]) {
+            if (now.nodes.has(key) || now.links.has(key)) continue;
+            const layer = now.stage.querySelector(
+                old.classList.contains('nm-link')
+                    ? '.nm-links'
+                    : old.classList.contains('site')
+                      ? '.nm-sites'
+                      : '.nm-visitors',
+            );
+            if (!layer) continue;
+            old.classList.remove('hl', 'enter');
+            old.classList.add('leaving');
+            old.removeAttribute('href');
+            old.removeAttribute('data-key');
+            old.setAttribute('aria-hidden', 'true');
+            layer.prepend(old);
+            ghosts.push(old);
+        }
+        if (ghosts.length > 0) {
+            setTimeout(() => {
+                for (const ghost of ghosts) ghost.remove();
+            }, MAP_LEAVE_MS);
+        }
+    }
+    // the mark comes off again, so that nothing can make the fade play twice
+    if (entered.length > 0) {
+        setTimeout(() => {
+            for (const element of entered) element.classList.remove('enter');
+        }, MAP_ENTER_MS);
+    }
+    const started = performance.now();
+    const mix = (from, to, t) => Math.round((from + (to - from) * t) * 10) / 10;
+    const draw = (time) => {
+        const linear = Math.min(1, (time - started) / MAP_GLIDE_MS);
+        const t = 1 - (1 - linear) ** 3;
+        for (const { node, link, from, to } of moves) {
+            if (node) {
+                node.setAttribute('transform', `translate(${mix(from[0], to[0], t)},${mix(from[1], to[1], t)})`);
+                continue;
+            }
+            const a = mix(from[0], to[0], t);
+            const b = mix(from[1], to[1], t);
+            for (const path of link.querySelectorAll('path'))
+                path.setAttribute('d', `M0 ${a}C50 ${a} 62 ${b} 100 ${b}`);
+            const lift = link.classList.contains('hl') ? MAP_LIFT : 0;
+            link.querySelector('.base')?.setAttribute('stroke-width', String(mix(from[2], to[2], t) + lift));
+        }
+        if (linear < 1) mapFrame = requestAnimationFrame(draw);
+    };
+    if (moves.length > 0) draw(started);
+    syncMap();
+};
+
 // ---- the Live view ----
 // The toolbar is in the page from the start but hidden; showing it is what
 // switches the feature on. Every few seconds the script fetches the page it is
@@ -439,7 +724,10 @@ const swap = (doc) => {
     const { scrollX, scrollY } = window;
     // a section the reader has opened or closed stays that way
     const opened = new Map(Array.from(main.querySelectorAll('details[id]'), (box) => [box.id, box.open]));
+    // the network map is not swapped abruptly: it moves from the old one to the new
+    const oldMap = mapBefore();
     main.replaceChildren(...document.importNode(fresh, true).childNodes);
+    mapArrived(oldMap);
     for (const box of main.querySelectorAll('details[id]')) {
         if (opened.has(box.id)) box.open = opened.get(box.id);
     }
