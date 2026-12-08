@@ -35,7 +35,7 @@ const loginMarks = (doc) => {
 // What a page says about each site it shows: whether anybody is let in, and
 // the counters that move when the site has traffic. The ids are those of
 // liveId in lib/admin_model.ts: kind|site|...|field.
-const TRAFFIC_FIELDS = ['requests', 'requests-today', 'data', 'data-today'];
+const TRAFFIC_FIELDS = ['requests', 'requests-today', 'data', 'data-today', 'data-up', 'up-today'];
 const siteSigns = (doc) => {
     const sites = new Map();
     const signsOf = (name) => {

@@ -1305,6 +1305,8 @@ td button {
 :root[data-theme='hackerman'] .top {
     background: linear-gradient(to bottom, #12052a 0%, #2a0d55 55%, #6b1a7a 100%);
     border-bottom: 2px solid var(--accent);
+    /* a strip under the words where the grid shows */
+    padding-bottom: 30px;
     overflow: hidden;
     isolation: isolate;
 }
@@ -1317,7 +1319,7 @@ td button {
     left: -50%;
     right: -50%;
     bottom: 0;
-    height: 75%;
+    height: 44px;
     background:
         repeating-linear-gradient(90deg, rgb(94 242 255 / 45%) 0 1px, transparent 1px 48px),
         repeating-linear-gradient(0deg, rgb(255 43 214 / 55%) 0 1px, transparent 1px 14px);
@@ -1786,8 +1788,24 @@ td button {
         min-height: 40px;
     }
 
+    :root[data-theme='router'] button:not(.dot),
+    :root[data-theme='router'] .button {
+        padding: 9px 12px;
+    }
+
     :root[data-theme='teletext'] h1 {
         font-size: 34px;
+    }
+
+    /* monospace is wide: the five sections and the toolbar still fit on one line each */
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav a {
+        padding: 10px 5px;
+        font-size: 13px;
+    }
+
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .toolbar {
+        gap: 8px 10px;
+        font-size: 13px;
     }
 
     :root[data-theme='bios'] .deco-foot {
