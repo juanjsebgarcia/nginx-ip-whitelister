@@ -78,6 +78,11 @@ Everything is held in memory. Restarting NIW empties every whitelist.
      proxy_set_header Content-Length "";
      proxy_set_header X-Original-URI $request_uri;
      proxy_set_header X-Forwarded-For $remote_addr;
+
+     # if NIW is down or stuck, refuse after seconds, not after nginx's 60
+     proxy_connect_timeout 5s;
+     proxy_read_timeout 10s;
+
      proxy_pass http://niw:3000/verify?jellyfin;
    }
    ```
@@ -214,12 +219,16 @@ location = /__auth {
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $remote_addr;
 
+  # if NIW is down or stuck, refuse after seconds, not after nginx's 60
+  proxy_connect_timeout 5s;
+  proxy_read_timeout 10s;
+
   # "jellyfin" selects the site; replace niw:3000 with NIW's address
   proxy_pass http://niw:3000/verify?jellyfin;
 }
 ```
 
-Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter includes whatever the visitor sent and is refused. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`. When the visitor sends no `X-Forwarded-For` of their own, Nginx passes on just their address and NIW accepts it; when they do send one, Nginx appends to it, NIW sees a comma-separated list and refuses the request. So that setting works for most visitors and fails for some. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
 
 ### Caddy
 
@@ -232,6 +241,11 @@ forward_auth http://niw:3000 {
   header_up X-Forwarded-For {http.request.remote.host}
   header_up X-Original-URI {http.request.uri}
   header_up Content-Length ""
+
+  # if NIW is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
+  transport http {
+    response_header_timeout 10s
+  }
 }
 ```
 
@@ -317,7 +331,7 @@ The bundled country database is refreshed from DB-IP on the 3rd of each month by
 
 1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
 2. **Change the keys**, then start NIW again. Restarting empties every whitelist.
-3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys are redacted. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
+3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys and TOTP secrets are redacted, and the query string of the visited URL (where keys and codes travel) is not logged at all: a line carries `orig_path` and `has_query` instead. With `CONFIG_FILE` every key of every site is redacted everywhere, so a key tried on the wrong site is not logged either. In the header modes NIW only learns a site's keys from the request itself, so it cannot redact other sites' keys; they stay out of the logs because the query string does, but a key typed into the URL path (not the query) would show up there. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
 
 ## Migrating from upstream
 

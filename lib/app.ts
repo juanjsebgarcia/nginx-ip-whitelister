@@ -46,7 +46,9 @@ export type App = AppRouter & { admin?: AppRouter };
 export const createApp = (logLevel: string, policyProvider: PolicyProvider, adminPassword?: string): App => {
     const whitelistStore: WhitelistStore = new Map();
     const totpThrottle = new Throttle(now);
-    const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()));
+    // The one place where the provider's known secrets reach the logger, so
+    // every logger of every request (verify, admin, bad request) hides them.
+    const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()), policyProvider.secrets);
 
     // stuff common to all routes of both apps
     const addCommonHandlers = (app: AppRouter) => {
@@ -85,14 +87,14 @@ export const createApp = (logLevel: string, policyProvider: PolicyProvider, admi
     // fallback handlers for unknown routes and uncaught errors
     const addFallbackHandlers = (app: AppRouter) => {
         app.use(null, (req, res) => {
-            res.locals.logger.addMeta('path', req.url, true);
+            res.locals.logger.addMeta('path', res.locals.url.pathname, true);
             res.locals.logger.error('Route not found.');
             res.statusCode = 404;
             res.end('NOT FOUND');
         });
         // (handlers with three parameters are the error handlers)
         app.use(null, (_error: unknown, req: IncomingMessage, res: AppResponse) => {
-            res.locals.logger.addMeta('path', req.url, true);
+            res.locals.logger.addMeta('path', res.locals.url.pathname, true);
             res.locals.logger.crit('Server error.');
             res.statusCode = 500;
             res.end('FATAL ERROR');

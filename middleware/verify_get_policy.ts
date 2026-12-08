@@ -1,4 +1,5 @@
 import type { AppHandler } from '../lib/context.ts';
+import { secretsOf } from '../lib/policy.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
 
 const WHITELIST_NAME = /^[a-zA-Z0-9]+$/;
@@ -29,14 +30,20 @@ export const verifyGetPolicy =
         }
         res.locals.policy = policy;
 
-        // keys must be known to the logger before anything that may contain them is logged
-        policy.accessKeys.forEach(({ key }) => {
-            logger.addScrubString(key);
+        // The provider already told the logger every secret it knows up front.
+        // Secrets that only arrive with this request (header modes) are added
+        // here, before anything that may contain them is logged.
+        secretsOf(policy).forEach((secret) => {
+            logger.addScrubString(secret);
         });
-        logger.addMeta('orig_uri', res.locals.originalURI, true);
+
+        // The query string is where keys and TOTP codes travel, so only the
+        // path is logged, with a flag saying that something was presented.
+        const originalURL = new URL(res.locals.originalURI, 'http://ignore.this');
+        logger.addMeta('orig_path', originalURL.pathname, true);
+        logger.addMeta('has_query', originalURL.search.length > 1);
 
         // extract query string values in format ?key:totp
-        const originalURL = new URL(res.locals.originalURI, 'http://ignore.this');
         const params = /^\?([^:]*)(?::([^:]+))?/.exec(originalURL.search);
         res.locals.visitorKey = params?.[1] ?? '';
         res.locals.visitorTOTP = params?.[2] ?? '';
