@@ -176,6 +176,13 @@
     --font: var(--mono);
     --rain: #00ff66;
     --rain-opacity: 0.2;
+    /* the wordmark in the header */
+    --logo-start: #b4ffcd;
+    --logo-end: #00d455;
+    --logo-stripe-1: #4dff88;
+    --logo-stripe-2: #35d06c;
+    --logo-stripe-3: #1fa84f;
+    --logo-bar: #00ff66;
 }
 
 /* Hackerman: synthwave purple with neon magenta and cyan */
@@ -203,6 +210,13 @@
     --chart-2: #5ef2ff;
     --shadow: 0 0 0 1px rgb(255 43 214 / 25%), 0 0 18px rgb(255 43 214 / 18%);
     --radius: 4px;
+    /* the wordmark in the header */
+    --logo-start: #5ef2ff;
+    --logo-end: #ff5ce0;
+    --logo-stripe-1: #5ef2ff;
+    --logo-stripe-2: #ff5ce0;
+    --logo-stripe-3: #ffd866;
+    --logo-bar: #ff5ce0;
 }
 
 /* Router, 2004: pale blue and grey, small sans-serif, bevelled controls */
@@ -231,6 +245,13 @@
     --shadow: none;
     --radius: 0;
     --font: Verdana, Tahoma, Geneva, 'DejaVu Sans', sans-serif;
+    /* the wordmark in the header */
+    --logo-start: #ffffff;
+    --logo-end: #cfe0f5;
+    --logo-stripe-1: #ffffff;
+    --logo-stripe-2: #cfe0f5;
+    --logo-stripe-3: #b9d3f2;
+    --logo-bar: #ffffff;
 }
 
 /* BIOS setup: white and yellow on royal blue */
@@ -259,6 +280,13 @@
     --shadow: none;
     --radius: 0;
     --font: var(--mono);
+    /* the wordmark in the header */
+    --logo-start: #ffff55;
+    --logo-end: #ffffff;
+    --logo-stripe-1: #ffffff;
+    --logo-stripe-2: #ffff55;
+    --logo-stripe-3: #b8b8b8;
+    --logo-bar: #ffff55;
 }
 
 /* Teletext: primary colours on black, chunky monospace */
@@ -287,6 +315,13 @@
     --shadow: none;
     --radius: 0;
     --font: var(--mono);
+    /* the wordmark in the header */
+    --logo-start: #ffff00;
+    --logo-end: #00ffff;
+    --logo-stripe-1: #ff0000;
+    --logo-stripe-2: #00ff00;
+    --logo-stripe-3: #ff00ff;
+    --logo-bar: #ffffff;
 }
 
 /* the dark ones draw the key colours in the shades of the dark theme */
@@ -1762,8 +1797,7 @@ p.ok {
 }
 
 :root[data-theme='bios'] .top {
-    background: #b8b8b8;
-    border-bottom: 0;
+    border-bottom: 2px solid #b8b8b8;
 }
 
 :root[data-theme='bios'] .brand {
@@ -1772,17 +1806,13 @@ p.ok {
 }
 
 :root[data-theme='bios'] .top nav a {
-    color: #0000aa;
     border-bottom: 0;
 }
 
+/* the chosen entry of the menu is the grey bar */
 :root[data-theme='bios'] .top nav a:hover,
 :root[data-theme='bios'] .top nav a[aria-current='page'] {
-    background: #0000aa;
-    color: #ffffff;
-}
-
-:root[data-theme='bios'] .theme label {
+    background: #b8b8b8;
     color: #0000aa;
 }
 
