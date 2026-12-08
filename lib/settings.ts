@@ -1,3 +1,5 @@
+import { readAlertSettings } from './alerts.ts';
+import type { AlertSettings } from './alerts.ts';
 import type { Clock } from './time.ts';
 import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
@@ -23,6 +25,8 @@ export interface Settings {
     admin: AdminSettings | null;
     // where the whitelists are kept across restarts; null keeps them in memory only
     stateFile: string | null;
+    // where notifications go; null when alerts are off
+    alerts: AlertSettings | null;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -89,6 +93,7 @@ export const readSettings = (
         policyProvider,
         admin: readAdminSettings(env, port, host),
         stateFile: (env['STATE_FILE'] ?? '').trim() || null,
+        alerts: readAlertSettings(env),
     };
 };
 

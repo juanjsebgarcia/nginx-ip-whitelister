@@ -31,9 +31,23 @@ services:
       # test-only password; the admin port is not published
       - ADMIN_PORT=3001
       - ADMIN_PASSWORD=e2e-admin-password-not-a-secret
+      # alerts go to the receiver below (http is fine: its name has no dots)
+      - ALERT_WEBHOOK_URL=http://webhook:8080/hook
     networks:
       e2e:
         ipv4_address: 172.29.250.3
+
+  # Collects the alert webhooks; the tests read them back with GET /received.
+  webhook:
+    image: node:24-alpine
+    init: true
+    read_only: true
+    volumes:
+      - ./webhook-receiver.ts:/app/receiver.ts:ro
+    command: ['node', '/app/receiver.ts']
+    networks:
+      e2e:
+        ipv4_address: 172.29.250.5
 
   nginx:
     # nginx 1.30.8 when these tests were written

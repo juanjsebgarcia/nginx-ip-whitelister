@@ -13,6 +13,8 @@ import { verifyKey } from '../middleware/verify_key.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
 import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
 import { verifyTOTP } from '../middleware/verify_totp.ts';
+import { noAlerts } from './alerts.ts';
+import type { Alerter } from './alerts.ts';
 import type { AppResponse, WhitelistStore } from './context.ts';
 import { parseRange } from './cidr.ts';
 import { createCountryLookup } from './geo.ts';
@@ -43,11 +45,14 @@ export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 // /verify request is judged by (see lib/policy.ts). When `adminPassword` is
 // given, the admin pages are built as a second app in `app.admin`, to be
 // served on their own port; otherwise there are no admin pages at all.
+// `alerts` receives the events worth a notification (lib/alerts.ts); the
+// default does nothing.
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
     adminPassword?: string,
     now: Clock = Date.now,
+    alerts: Alerter = noAlerts(),
     stateFile?: string,
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
@@ -83,6 +88,7 @@ export const createApp = (
                 logger,
                 remoteIP,
                 whitelistStore,
+                alerts,
                 forwardedIP: '',
                 originalURI: '',
                 storeName: '',

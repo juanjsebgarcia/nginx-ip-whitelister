@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import type { Alerter } from './alerts.ts';
 import type { Policy } from './policy.ts';
 import type { Handler } from './router.ts';
 import type { StructLogger } from './structLogger.ts';
@@ -36,6 +37,8 @@ export interface RequestContext {
     logger: StructLogger;
     remoteIP: string | undefined;
     whitelistStore: WhitelistStore;
+    // notifications for security-relevant events; does nothing when alerts are off
+    alerts: Alerter;
 
     // /verify: what the proxy tells us about the visitor
     forwardedIP: string;
@@ -49,6 +52,8 @@ export interface RequestContext {
     // the hash of that key (see KeyHasher)
     keyHash?: string;
     keyLabel?: string;
+    // the position of the matched key in the site's key list
+    keyIndex?: number;
     // when that key expires, if it has an expiry
     keyExpiresAt?: number;
     ipCountryCode: string;
