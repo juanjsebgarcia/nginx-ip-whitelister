@@ -22,7 +22,12 @@ const css = fs.readFileSync('./static/admin.css', 'utf8');
 // What the logo sits on is the header, which is --surface unless a theme
 // paints its header differently; such a theme is listed here with the
 // lightest and darkest colours behind the logo.
-const HEADER_BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {};
+const HEADER_BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
+    rain: ['#010c05'],
+    // the logo is in the upper part of a gradient that ends lighter, below it
+    hackerman: ['#12052a', '#2a0d55'],
+    router: ['#3f6dab', '#274f87'],
+};
 
 // The custom properties set in the block that `selector` opens.
 const block = (selector: string): Map<string, string> => {

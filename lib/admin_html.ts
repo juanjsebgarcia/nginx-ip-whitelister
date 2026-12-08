@@ -19,7 +19,11 @@ export const THEMES = [
     { value: 'light', text: 'Light' },
     { value: 'dark', text: 'Dark' },
     { value: 'contrast', text: 'High contrast' },
-    { value: 'paper', text: 'Paper' },
+    { value: 'rain', text: 'Digital rain' },
+    { value: 'hackerman', text: 'Hackerman' },
+    { value: 'router', text: 'Router, 2004' },
+    { value: 'bios', text: 'BIOS setup' },
+    { value: 'teletext', text: 'Teletext' },
 ] as const;
 export type Theme = (typeof THEMES)[number]['value'];
 export const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme.value === value);
@@ -99,6 +103,13 @@ const toolbar = (here: string, now: number): Safe =>
 <button type="button" class="dot" data-live-dot data-state="idle" title="No new data" hidden><span class="visually-hidden" data-dot-text>No new data</span></button>
 </div>`;
 
+// Two empty places that a theme may decorate, in the header and under the
+// content. They say nothing to a screen reader and are not shown unless a
+// theme's CSS shows them. The clock is the time the page was made; a theme's
+// script may make it tick.
+const decoration = (now: number): Safe =>
+    h`<span class="deco deco-head" aria-hidden="true"><span class="deco-clock" data-clock>${clockTime(now)}</span></span>`;
+
 // Sends a whole page. The CSP lets the page run nothing but its own nonce'd
 // style and script, and talk to nothing but this server.
 export const sendPage = (res: AppResponse, options: PageOptions): void => {
@@ -148,10 +159,12 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                                 )}
                             </ul>
                         </nav>
+                        ${decoration(live?.now ?? Date.now())}
                         ${themeForm(options.csrfToken, options.theme, options.here)}
                     </header>
                     ${live ? toolbar(options.here, live.now) : ''}
                     <main id="main">${options.body}</main>
+                    <div class="deco deco-foot" aria-hidden="true"></div>
                     <script nonce="${nonce}">
                         ${raw(js)}
                     </script>

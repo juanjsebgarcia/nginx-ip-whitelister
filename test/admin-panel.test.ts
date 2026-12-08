@@ -312,6 +312,116 @@ test('the theme is set by a POST, kept in a cookie and read back; unknown values
     await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: '"><x>' }).expect(403);
     const page = await get(R, '/admin/').set('cookie', 'admin_theme="><script>').expect(200);
     assert.ok(!page.text.includes('<html lang="en" data-theme'));
+    // "paper" was a theme once: its cookie is ignored and it cannot be chosen again
+    const paper = await get(R, '/admin/').set('cookie', 'admin_theme=paper').expect(200);
+    assert.ok(!paper.text.includes('<html lang="en" data-theme'), 'a paper cookie falls back to automatic');
+    assert.ok(!paper.text.includes('value="paper"'));
+    await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: 'paper' }).expect(403);
+});
+
+test('the themes: the sensible four and the silly five, by name and label', () => {
+    assert.deepEqual(
+        THEMES.map((theme) => [theme.value, theme.text]),
+        [
+            ['auto', 'Automatic (follow the device)'],
+            ['light', 'Light'],
+            ['dark', 'Dark'],
+            ['contrast', 'High contrast'],
+            ['rain', 'Digital rain'],
+            ['hackerman', 'Hackerman'],
+            ['router', 'Router, 2004'],
+            ['bios', 'BIOS setup'],
+            ['teletext', 'Teletext'],
+        ],
+    );
+});
+
+test('every page renders in every theme, strict, with the places for decoration empty and hidden from screen readers', async (t) => {
+    const { R, token } = await busyApp(t);
+    const created = (theme: string) =>
+        R.admin
+            .post('/admin/invites/create')
+            .set('authorization', ADMIN_AUTH)
+            .set('cookie', `admin_theme=${theme}`)
+            .form({ token, site: 'default', label: `For ${theme}`, redeem: '48h', access: '24h', idle: 'default' })
+            .expect(200);
+    for (const { value, text } of THEMES) {
+        const pages = [...PAGES, '/admin/status', `/admin/visitor?site=default&ip=${IPV4_ONE}`];
+        for (const path of pages) {
+            const page = await get(R, path).set('cookie', `admin_theme=${value}`).expect(200);
+            assertStrict(page, `${value} ${path}`);
+            assert.equal(page.text.includes(`<html lang="en" data-theme="${value}">`), value !== 'auto');
+            assert.ok(page.text.includes(`<option value="${value}"  selected>${text}</option>`), `${value} ${path}`);
+            assert.match(
+                page.text,
+                /<span class="deco deco-head" aria-hidden="true"><span class="deco-clock" data-clock>\d\d:\d\d:\d\d<\/span><\/span>/,
+            );
+            assert.ok(page.text.includes('<div class="deco deco-foot" aria-hidden="true"></div>'));
+        }
+        // the page that shows a link once, and the error pages
+        const once = await created(value);
+        assertStrict(once, `${value} show-once`);
+        assert.ok(once.text.includes('id="invite-link"') && once.text.includes('deco-foot'));
+        for (const path of ['/admin/sites/nope', '/admin/visitor?site=default&ip=203.0.113.200']) {
+            const missing = await get(R, path).set('cookie', `admin_theme=${value}`).expect(404);
+            assertStrict(missing, `${value} ${path}`);
+            assert.equal(missing.text.includes(`data-theme="${value}"`), value !== 'auto');
+        }
+        const refused = await R.admin
+            .post('/admin/invites/create')
+            .set('authorization', ADMIN_AUTH)
+            .set('cookie', `admin_theme=${value}`)
+            .form({ token: 'wrong' })
+            .expect(403);
+        assertStrict(refused, `${value} refused`);
+    }
+    // what the hooks look for is on the pages
+    const overview = (await get(R, '/admin/').expect(200)).text;
+    assert.match(overview, /<time class="when" data-login datetime="/);
+    assert.match((await get(R, '/admin/activity').expect(200)).text, /<li class="sev-info" data-kind="login">/);
+});
+
+test('the theme hooks: one per moving theme, stopped on a change of theme, and still under reduced motion', () => {
+    const script = fs.readFileSync('./static/admin.js', 'utf8');
+    const start = script.indexOf('const themeHooks = {');
+    const end = script.indexOf('\n};', start);
+    assert.ok(start > 0 && end > start);
+    const hooks = script.slice(start, end);
+    const names = [...hooks.matchAll(/^ {4}(\w+): \(\{ reducedMotion \}\) => \{$/gm)].map((m) => m[1] ?? '');
+    assert.deepEqual(names, ['rain', 'hackerman', 'router', 'teletext']);
+    for (const name of names)
+        assert.ok(
+            THEMES.some((theme) => theme.value === name),
+            name,
+        );
+    const body = (name: string) => {
+        const from = hooks.indexOf(`    ${name}: (`);
+        const to = hooks.indexOf('\n    },', from);
+        return hooks.slice(from, to);
+    };
+    for (const name of names) {
+        const code = body(name);
+        assert.match(code, /stop\(\) \{/, `${name} can be stopped`);
+        assert.match(code, /reducedMotion \|\||reducedMotion\)|reducedMotion \?/, `${name} asks about motion`);
+    }
+    // the moving parts are behind the question, and are taken away again
+    assert.match(body('rain'), /if \(reducedMotion\) return undefined;\s+const GLYPHS/);
+    assert.ok(body('rain').includes('cancelAnimationFrame(frame)') && body('rain').includes('canvas.remove()'));
+    assert.ok(body('rain').includes("removeEventListener('resize'") && body('rain').includes('visibilitychange'));
+    assert.match(body('teletext'), /if \(reducedMotion \|\|[^\n]+return undefined;[^]*setInterval/);
+    assert.ok(body('teletext').includes('clearInterval(timer)'));
+    assert.ok(body('hackerman').includes("setAttribute('role', 'status')") && body('hackerman').includes("I'm in."));
+    assert.ok(body('hackerman').includes('clearTimeout(timer)') && body('hackerman').includes('toast.remove()'));
+    assert.match(body('router'), /if \(!reducedMotion\) \{[^]*busy\.add/);
+    assert.ok(body('router').includes('clearTimeout(timer)') && body('router').includes('lamp.remove()'));
+    // a change of theme stops the hook that was running
+    assert.match(script, /themeHook\?\.stop\?\.\(\);\s+themeHook = themeHooks\[/);
+    assert.ok(script.includes("attributeFilter: ['data-theme']"));
+    // nothing here names a film, a maker or a broadcaster, or writes a style attribute
+    assert.ok(
+        !/matrix|neo\b|morpheus|linksys|netgear|d-link|ceefax|oracle|\bbbc\b|award|phoenix|\bami\b/i.test(script),
+    );
+    assert.ok(!/setAttribute\('style'|cssText|\.style\b(?!\.left)/.test(script));
 });
 
 test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) => {
@@ -319,8 +429,15 @@ test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) 
     const read = (extra: Record<string, string>) =>
         readSettings({ ...env, ...extra }, () => JSON.stringify({ sites: defaultSites() }), parseInterval, parseRange);
     assert.equal(read({}).admin?.theme, 'auto');
-    assert.equal(read({ ADMIN_THEME: 'Paper' }).admin?.theme, 'paper');
+    assert.equal(read({ ADMIN_THEME: 'Contrast' }).admin?.theme, 'contrast');
+    assert.equal(read({ ADMIN_THEME: ' Teletext ' }).admin?.theme, 'teletext');
+    for (const { value } of THEMES) assert.equal(read({ ADMIN_THEME: value }).admin?.theme, value);
     assert.throws(() => read({ ADMIN_THEME: 'neon' }), /ADMIN_THEME must be one of/);
+    // "paper" has been removed and is refused like any other unknown name
+    assert.throws(
+        () => read({ ADMIN_THEME: 'paper' }),
+        /ADMIN_THEME must be one of auto, light, dark, contrast, rain, hackerman, router, bios, teletext\./,
+    );
     const { createApp } = await import('../lib/app.ts');
     const app = createApp(
         'crit',
@@ -424,11 +541,32 @@ test('the html builder escapes every interpolated string and nothing else', () =
     assert.equal(String(h`${null}${undefined}${false}${3}`), '3');
 });
 
-test('the style sheet has a narrow-screen layout and a dark, a high contrast and a paper theme', () => {
+test('the style sheet has a narrow-screen layout and a block of colours for every theme, and no paper', () => {
     const css = fs.readFileSync('./static/admin.css', 'utf8');
     assert.match(css, /@media \(max-width: \d+px\)/);
     assert.match(css, /prefers-color-scheme: dark/);
-    for (const name of ['dark', 'contrast', 'paper']) assert.ok(css.includes(`[data-theme='${name}']`), name);
+    for (const { value } of THEMES) {
+        if (value === 'auto' || value === 'light') continue;
+        assert.match(css, new RegExp(`^:root\\[data-theme='${value}'\\] \\{\\n    color-scheme: `, 'm'), value);
+    }
+    // every theme named in the style sheet's rules is one that can be chosen
+    const rules = css.slice(0, css.indexOf('/* ---- adding a theme ----'));
+    for (const [, name] of rules.matchAll(/data-theme='(\w+)'/g)) {
+        assert.ok(
+            THEMES.some((theme) => theme.value === name),
+            name,
+        );
+    }
+    assert.ok(!/paper/i.test(css));
+    // the silly themes use the fonts of the device, and move only when motion is welcome
+    assert.ok(!css.includes('@font-face'));
+    const still = css
+        .replace(/\/\*[^]*?\*\//g, '')
+        .replace(/@media \(prefers-reduced-motion: no-preference\) \{[^]*?\n\}\n/g, '');
+    assert.ok(!/animation|transition|@keyframes/.test(still), 'animation outside the reduced-motion guard');
+    assert.match(css, /\.deco \{\n {4}display: none;/);
+    assert.ok(css.includes("content: 'F1 Help  Esc Exit  F10 Save and Exit'"));
+    assert.ok(css.includes("content: 'P100'"));
     assert.ok(css.includes('--accent: #81d4b8'), 'mint accent in the light theme');
     assert.ok(
         css.indexOf('#81d4b8') !== css.lastIndexOf('#81d4b8') || css.includes('--accent'),

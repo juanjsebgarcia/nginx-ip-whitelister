@@ -71,7 +71,7 @@ const send = (
 // the label of whoever logged in last, and under it, smaller, when
 const latestLogin = (site: SiteView, nowMs: number): Safe =>
     site.lastLogin
-        ? h`<span class="who-line">${site.lastLogin.who}</span><time class="when" datetime="${isoTime(site.lastLogin.at)}" title="${formatTimestamp(site.lastLogin.at)}">${ago(site.lastLogin.at, nowMs)}</time>`
+        ? h`<span class="who-line">${site.lastLogin.who}</span><time class="when" data-login datetime="${isoTime(site.lastLogin.at)}" title="${formatTimestamp(site.lastLogin.at)}">${ago(site.lastLogin.at, nowMs)}</time>`
         : h`none yet`;
 
 const stat = (label: string, value: Safe): Safe => h`<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -391,7 +391,7 @@ const timeline = (events: readonly ActivityEvent[], nowMs: number, empty: string
         : h`<ol class="feed">${events.map(
               (
                   event,
-              ) => h`<li class="sev-${event.severity}"><time datetime="${isoTime(event.at)}" title="${formatTimestamp(event.at)}">${stamp(event.at, nowMs)}</time>
+              ) => h`<li class="sev-${event.severity}" data-kind="${event.kind}"><time datetime="${isoTime(event.at)}" title="${formatTimestamp(event.at)}">${stamp(event.at, nowMs)}</time>
 <span class="badge sv-${event.severity}">${SEVERITY_TEXT[event.severity]}</span> <span class="what">${eventText(event)}</span></li>`,
           )}</ol>`;
 
