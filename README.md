@@ -8,6 +8,8 @@ The app, the tests and the documentation are entirely hand-written (no AI-writte
 
 > ℹ️ Note: it has "Nginx" in the name because it started out as an Nginx companion app but nowadays more proxies are supported and you can find configuration examples below. If you make it work with other reverse proxies you are welcome to open an enhancement suggestion and describe your configuration.
 
+> 🔱 **This is a hardened fork** of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister). See [Changes in this fork](#9-changes-in-this-fork) for what differs, and read the [header injection warning](#60-warning-clients-can-send-x-nipw--headers-too) before copying a proxy config.
+
 <!-- TOC depthfrom:2 -->
 
 - [1. Security warning](#1-security-warning)
@@ -45,6 +47,7 @@ The app, the tests and the documentation are entirely hand-written (no AI-writte
     - [7.2.4. Condition headers](#724-condition-headers)
   - [7.3. Validation logic](#73-validation-logic)
 - [8. Credits](#8-credits)
+- [9. Changes in this fork](#9-changes-in-this-fork)
 
 <!-- /TOC -->
 
@@ -254,6 +257,26 @@ This will build the image and publish it to your machine's local image repositor
 
 ## 6. How to configure the reverse proxy 
 
+### 6.0. Warning: clients can send `x-nipw-*` headers too
+
+NIW takes its whole policy from `x-nipw-*` request headers. Reverse proxies forward the visitor's own request headers to the auth backend unless the config overrides each one by name. A visitor who sends `x-nipw-ip-exclude: 0.0.0.0/0` therefore gets in without a key, unless your proxy config clears that header.
+
+**Every `x-nipw-*` header you do not set must be explicitly cleared.** In Nginx an empty value stops the header being passed on:
+
+```
+proxy_set_header x-nipw-ip-exclude "";
+proxy_set_header x-nipw-key-isolation "";
+proxy_set_header x-nipw-fixed-timeout "";
+proxy_set_header x-nipw-sliding-timeout "";
+proxy_set_header x-nipw-geoip-allow "";
+proxy_set_header x-nipw-geoip-deny "";
+proxy_set_header x-nipw-totp "";
+```
+
+Leave out the lines for headers you do set yourself; `proxy_set_header` already replaces whatever the visitor sent for those.
+
+In Caddy, `header_up +name value` *appends* to whatever the visitor sent, so a visitor can add their own `x-nipw-key` and then present it. Until this fork stops reading policy from request headers, prefer `header_up name value` (without the plus, which replaces) wherever a single value is enough, and check with a test request that headers you send yourself do not reach NIW.
+
 ### 6.1. Nginx / Nginx Proxy Manager
 
 In order to use NIW with Nginx you need to use the `auth_request` and `proxy_pass` directives.
@@ -278,6 +301,15 @@ location = /__auth {
   proxy_set_header X-Forwarded-For $remote_addr;
   proxy_pass http://niw:3000/verify;
   proxy_set_header x-nipw-key "AVeryLongStringToBeUsedAsSecretKey";
+
+  # clear every policy header you don't set, or visitors can set them (see 6.0)
+  proxy_set_header x-nipw-ip-exclude "";
+  proxy_set_header x-nipw-key-isolation "";
+  proxy_set_header x-nipw-fixed-timeout "";
+  proxy_set_header x-nipw-sliding-timeout "";
+  proxy_set_header x-nipw-geoip-allow "";
+  proxy_set_header x-nipw-geoip-deny "";
+  proxy_set_header x-nipw-totp "";
 }
 ```
 
@@ -308,6 +340,11 @@ location = /__auth {
   proxy_set_header x-nipw-geoip-allow "DE";
   proxy_set_header x-nipw-key "AVeryLongStringToBeUsedAsSecretKey";
   proxy_set_header x-nipw-key "AnotherLongStringToBeUsedAsSecretKey";
+
+  # clear every policy header you don't set, or visitors can set them (see 6.0)
+  proxy_set_header x-nipw-ip-exclude "";
+  proxy_set_header x-nipw-geoip-deny "";
+  proxy_set_header x-nipw-totp "";
 }
 
 ```
@@ -383,7 +420,7 @@ You can use `/approve` to always unconditionally pass the check, and `/reject` t
 
 #### 7.1.3. Management endpoints
 
-Use `/admin/whitelist` directly to see the current whitelist state. It provides links to `/admin/delete` that allow you to kick out individual addresses or wipe out a whitelist completely. Your own current IP is indicated in red if present.
+Use `/admin/whitelist` directly to see the current whitelist state. It provides buttons that allow you to kick out individual addresses or wipe out a whitelist completely. These send a `POST` to `/admin/delete` carrying a token embedded in the page, so other web pages cannot trigger them. Your own current IP is indicated in red if present.
 
 ![Admin overview](https://github.com/zuavra/nginx-ip-whitelister/blob/master/admin_overview.png?raw=true)
 
@@ -447,8 +484,8 @@ The header names are case insensitive. Most of these headers can be used multipl
   - This header is only processed once (duplicates are ignored).
   - When key isolation is enabled it prevents keys from being used by multiple IPs at the same time within the same whitelist; once an IP has been added to a whitelist the key it used can't be used again until the IP exits that particular whitelist.
 * `x-nipw-geoip-allow`: Specify a [two-letter ISO-3166-2 country code](https://en.wikipedia.org/wiki/ISO_3166-2) to **allow**.
-  - Multiple such headers can be provided.
-  - An IP that doesn't match any allow countries will be rejected.
+  - Multiple such headers can be provided. Codes are case-insensitive.
+  - An IP that doesn't match any allow countries will be rejected, and so will an IP whose country is unknown.
   - [Private IPs](https://en.wikipedia.org/wiki/Private_network) always pass this check.
 * `x-nipw-geoip-deny`: Specify a [two-letter ISO-3166-2 country code](https://en.wikipedia.org/wiki/ISO_3166-2) to **deny**.
   - Multiple such headers can be provided.
@@ -459,6 +496,8 @@ The header names are case insensitive. Most of these headers can be used multipl
   - Multiple such headers can be provided.
   - If any `-totp` header is defined, the visitor will have to append a valid TOTP code matching one of the secrets to the URL key, separated by a colon. Examples: `/?accesskey:123456` (both key and TOTP are provided) or `/?:123456` (TOTP is provided but key isn't).
   - If none of the secrets have been matched the request will be rejected.
+  - The code is only needed when logging in; an IP that is already whitelisted is not asked again.
+  - After 10 wrong codes within 10 minutes an IP (or IPv6 /64) is refused until the 10 minutes are up, even with a correct code.
 
 ℹ️ Please understand that GeoIP matching is far from perfect. This project uses a "lite" GeoIP database which is not super-accurate, but even the larger databases can make mistakes. Accept the fact that occasionally you will end up blocking (or allowing) an IP that shouldn't be.
 
@@ -468,13 +507,15 @@ The logic works in the following order:
 
 * If NIW cannot be reached by the reverse proxy or returns any status code other than 200 (including 500 if it malfunctions), request is rejected.
 * _If any legacy config headers `x-nipw-netmask-allow` or `x-nipw-netmask-deny` have been defined, regardless of their content, request is rejected. (In version 1.7.0 these headers were deprecated in favor of more powerful IP filters implemented in the reverse proxy or firewall. To be safe, this rejection will prevent access through NIW instances that haven't updated their config.)_
+* If `X-Forwarded-For` is missing or is not a single valid IP address, request is rejected. (An IPv4-mapped IPv6 address such as `::ffff:1.2.3.4` is treated as `1.2.3.4`.)
 * If any exclusion IP range is defined and the IP matches any of them, request is approved.
-* If any GeoIP-allow countries are defined and the IP is not private and doesn't match any of them, request is rejected.
+* If any GeoIP-allow countries are defined and the IP is not private and doesn't match any of them (or its country is unknown), request is rejected.
 * If any GeoIP-deny countries are defined and the IP is not private and matches any of them, request is rejected.
-* If any TOTP secrets are defined and the visitor's URL TOTP code doesn't match any of them, request is rejected.
 * If any keys have been defined:
   * If visitor key is "LOGOUT" their IP is removed from the whitelist, request is rejected.
   * If the IP is found in the whitelist and has not expired (subject to both sliding and fixed timeout), request is approved.
+* If any TOTP secrets are defined and the visitor's URL TOTP code doesn't match any of them, or the IP has made too many wrong attempts, request is rejected.
+* If any keys have been defined:
   * If the visitor's URL key doesn't match any of the defined keys, request is rejected.
   * If key isolation is in effect and the visitor's key was already used by another IP in the whitelist, request is rejected.
   * The IP is added to the whitelist, request is approved.
@@ -487,3 +528,20 @@ The logic works in the following order:
 ## 8. Credits
 
 This project uses [IP Geolocation by DB-IP](https://db-ip.com). Please note that the `dbip-country-lite.mmdb` file is licensed under [Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/).
+
+## 9. Changes in this fork
+
+Compared to upstream 1.7.0:
+
+* A request without a valid `X-Forwarded-For` is rejected. Upstream filed every such visitor under one shared whitelist entry, so one login let everybody in.
+* Access keys are really scrubbed from the logs. Upstream logged the key in `orig_uri` in plain text.
+* The admin page escapes everything it prints, sends a strict Content-Security-Policy, and never shows part of a key shorter than 16 characters.
+* Admin deletions need a `POST` with a per-process token; upstream used plain `GET` links that any web page could trigger.
+* GeoIP: IPv4-mapped, 6to4, Teredo and NAT64 addresses no longer skip the country check, and an allow-list rejects addresses whose country is unknown.
+* TOTP is checked when logging in rather than on every request (upstream rejected the very next request from a freshly whitelisted IP), and wrong codes are rate-limited per IP.
+* Expired whitelist entries no longer keep their key locked under key isolation, and are removed instead of accumulating.
+* A request with an unparsable URL or `Host` header gets a 400 instead of a connection that never answers.
+* Country codes in the allow/deny headers are case-insensitive.
+* The container image runs as an unprivileged user by default, and is built and published by GitHub Actions on every merge to `master`.
+
+Still open: NIW reads its policy from request headers that a visitor can also send. See [the warning in section 6.0](#60-warning-clients-can-send-x-nipw--headers-too).

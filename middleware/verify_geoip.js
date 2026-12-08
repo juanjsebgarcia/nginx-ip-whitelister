@@ -35,5 +35,11 @@ export default
                 }
             }
         }
+        else if (allow.length) {
+            // an allow-list must not admit addresses we cannot place
+            res.statusCode = 403;
+            res.local.logger.warn('Country unknown and an allow-list is set. Rejected.');
+            return res.end();
+        }
     }
 };

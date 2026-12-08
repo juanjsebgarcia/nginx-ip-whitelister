@@ -7,7 +7,8 @@ export default
         return res.end();
     }
 
-    const exclusions = res.local.excludeRanges;
+    // a blank value is how a proxy config explicitly clears this header
+    const exclusions = res.local.excludeRanges.filter(range => range.trim() !== '');
     if (exclusions.length) {
         for (let i = 0; i < exclusions.length; i++) {
             const netmask = exclusions[i];

@@ -56,7 +56,14 @@ td.you {
     color: red;
 }
 
-table a {
+table form {
+    display: inline;
+    margin: 0;
+}
+
+table button {
+    border: 0;
+    cursor: pointer;
     text-decoration: none;
     display: inline-block;
     border-radius: 5px;
@@ -64,17 +71,17 @@ table a {
     box-shadow: 2px 2px 0 0 #ccc;
 }
 
-table a.kill {
+table button.kill {
     background: red;
     color: #fff;
 }
 
-table a.del {
+table button.del {
     background: #fFcA28;
     color: #000;
 }
 
-table a:hover {
+table button:hover {
     background: black;
     color: white;
 }

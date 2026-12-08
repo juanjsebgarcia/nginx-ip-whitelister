@@ -1,7 +1,21 @@
 export default
-(mapFactory) =>
-(_, res) => {
+(mapFactory, isValidToken) =>
+(req, res) => {
     res.local.logger.addMeta('ADMIN', 'DELETE');
+
+    // State changes must be a POST carrying the token embedded in the admin
+    // page, so that other web pages cannot trigger them (CSRF).
+    if ('POST' !== req.method) {
+        res.statusCode = 405;
+        res.setHeader('Allow', 'POST');
+        res.local.logger.warn(`Delete attempted with method ${req.method}.`);
+        return res.end('METHOD NOT ALLOWED');
+    }
+    if (!isValidToken(res.local.URL.searchParams.get('token') || '')) {
+        res.statusCode = 403;
+        res.local.logger.warn('Delete attempted with a missing or wrong token.');
+        return res.end('BAD TOKEN');
+    }
 
     const name = res.local.URL.searchParams.get('whitelist') || '';
     if (!res.local.whitelistStore.has(name)) {
