@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- Draft of the repository profile Community Applications asks for. It has to
+     be named ca_profile.xml and sit in the ROOT of the repository that is
+     submitted, with a non-empty Profile, so it is only a draft while it lives in unraid/. -->
+<CommunityApplications>
+  <Profile>
+    Templates by juanjsebgarcia. Nginx Pinhole lets a TV or an app that cannot use a VPN or a login page through Nginx Proxy Manager by its IP address, for a while, after someone opens a link with a secret key. Support is in the forum thread; bugs and feature requests go to the project's GitHub issues.
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/icon.png</Icon>
+  <WebPage>https://github.com/juanjsebgarcia/nginx-pinhole</WebPage>
+  <!-- REPLACE with the real support thread before submitting -->
+  <Forum>https://forums.unraid.net/topic/REPLACE-WITH-SUPPORT-THREAD/</Forum>
+</CommunityApplications>
