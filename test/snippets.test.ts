@@ -38,6 +38,14 @@ const indent = (text: string, spaces: number): string =>
         .map((line) => (line === '' ? '' : ' '.repeat(spaces) + line))
         .join('\n');
 
+const escapeHtml = (text: string): string =>
+    text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+
 const unescape = (html: string): string =>
     html
         .replaceAll('&lt;', '<')
@@ -176,33 +184,66 @@ test('PROXY_UPSTREAM is an http(s) origin and nothing else', () => {
     assert.throws(() => read({ PROXY_UPSTREAM: 'http://niw:3000/verify' }), /PROXY_UPSTREAM must be/);
 });
 
-test('a site page shows the generated snippets, escaped, and no secret of any kind', async (t) => {
+test('the Setup page shows the generated snippets and the checker for every site, escaped, and no secret of any kind', async (t) => {
     const facts: ProxyFacts = { upstream: null, port: 3000, trafficPort: 5514 };
     const R = await startApp(t, { policy: policy(), proxy: facts });
     const token = await adminToken(R);
+    const page = await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200);
+    assert.match(page.text, /<h1>Setup<\/h1>/);
+    assert.match(page.text, /href="\/admin\/setup"\s+aria-current="page"/);
+    const csp = String(page.headers['content-security-policy'] ?? '');
+    assert.match(csp, /default-src 'none'/);
+    assert.ok(!/unsafe-inline|unsafe-eval/.test(csp));
+    const body = page.text.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+    assert.ok(!/<[^>]*\sstyle=/i.test(body), 'inline style attribute');
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), 'inline event handler');
+
+    const shown = snippetsOn(page.text);
+    const wanted: Record<string, string | null> = { 'snippet-npm-http': NGINX_LOG_FORMAT };
     for (const site of ['default', 'films']) {
-        const page = await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200);
         const expected = snippetsFor(site, facts);
-        assert.deepEqual(snippetsOn(page.text), {
-            'snippet-npm': expected.npmAdvanced,
-            'snippet-npm-http': expected.npmHttpTop,
-            'snippet-nginx': expected.nginx,
-            'snippet-caddy': expected.caddy,
-        });
-        // the quotes of the snippets are escaped in the markup
-        assert.ok(page.text.includes('proxy_set_header Content-Length &quot;&quot;;'));
-        for (const id of ['snippet-npm', 'snippet-npm-http', 'snippet-nginx', 'snippet-caddy']) {
-            assert.ok(page.text.includes(`data-copy="${id}"`), `no copy button for ${id}`);
-        }
-        assert.ok(page.text.includes(NPM_HTTP_TOP_FILE));
-        assert.match(page.text, /Caddy \(untested\)/);
-        // unset PROXY_UPSTREAM: the page says what "niw" is and how to change it
-        assert.match(page.text, /is the name of NIW's container on the Docker network/);
-        assert.match(page.text, /PROXY_UPSTREAM=http:\/\/192\.168\.1\.10:3000/);
-        for (const secret of SECRETS) assert.ok(!page.text.includes(secret), `${site}: a secret is on the page`);
-        for (const text of Object.values(snippetsOn(page.text))) {
-            assert.ok(!text.includes(token), 'the form token is in a snippet');
-        }
+        wanted[`snippet-npm-${site}`] = expected.npmAdvanced;
+        wanted[`snippet-nginx-${site}`] = expected.nginx;
+        wanted[`snippet-caddy-${site}`] = expected.caddy;
+        // each site has its own section, with its own "Check setup" button
+        const section = new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page.text);
+        assert.ok(section, `no section for ${site}`);
+        assert.match(
+            section[0],
+            new RegExp(
+                `<form method="post" action="/admin/setup-check">[^]*?name="site" value="${site}"[^]*?>Check setup</button>`,
+            ),
+        );
+        assert.match(section[0], /Last request from the proxy/);
+        assert.match(section[0], /Caddy \(untested\)/);
+    }
+    assert.deepEqual(shown, wanted);
+    // the line for the whole proxy is there once, above the sites
+    assert.equal(
+        page.text.split(escapeHtml(NGINX_LOG_FORMAT)).length - 1,
+        1 + 2,
+        'log_format: once on its own, once in each plain nginx text',
+    );
+    assert.ok(page.text.indexOf('id="snippet-npm-http"') < page.text.indexOf('id="setup-default"'));
+    assert.equal(page.text.split(NPM_HTTP_TOP_FILE).length - 1, 1);
+    // the quotes of the snippets are escaped in the markup
+    assert.ok(page.text.includes('proxy_set_header Content-Length &quot;&quot;;'));
+    for (const id of Object.keys(wanted)) {
+        assert.ok(page.text.includes(`data-copy="${id}"`), `no copy button for ${id}`);
+    }
+    // unset PROXY_UPSTREAM: the page says what "niw" is and how to change it
+    assert.match(page.text, /is the name of NIW's container on the Docker network/);
+    assert.match(page.text, /PROXY_UPSTREAM=http:\/\/192\.168\.1\.10:3000/);
+    for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
+    for (const text of Object.values(shown)) {
+        assert.ok(!text.includes(token), 'the form token is in a snippet');
+    }
+    // a site's own page points here instead of repeating it all
+    for (const site of ['default', 'films']) {
+        const own = await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200);
+        assert.ok(own.text.includes(`<a href="/admin/setup#setup-${site}">Setup page</a>`));
+        assert.deepEqual(snippetsOn(own.text), {});
+        assert.ok(!own.text.includes('action="/admin/setup-check"'));
     }
     // every generated text, in every mode, against every secret
     for (const site of Object.keys(SITES)) {
@@ -219,10 +260,14 @@ test('a site page shows the generated snippets, escaped, and no secret of any ki
 test('with PROXY_UPSTREAM set and traffic accounting off, the page uses the address and drops the extras', async (t) => {
     const facts: ProxyFacts = { upstream: 'http://192.168.1.10:3000', port: 3000, trafficPort: null };
     const R = await startApp(t, { policy: policy(), proxy: facts });
-    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200);
     const shown = snippetsOn(page.text);
-    assert.deepEqual(Object.keys(shown), ['snippet-npm', 'snippet-nginx', 'snippet-caddy']);
-    assert.match(shown['snippet-npm'] ?? '', /proxy_pass http:\/\/192\.168\.1\.10:3000\/verify\?films;/);
+    assert.deepEqual(
+        Object.keys(shown).filter((id) => id.endsWith('-films')),
+        ['snippet-npm-films', 'snippet-nginx-films', 'snippet-caddy-films'],
+    );
+    assert.ok(!('snippet-npm-http' in shown));
+    assert.match(shown['snippet-npm-films'] ?? '', /proxy_pass http:\/\/192\.168\.1\.10:3000\/verify\?films;/);
     assert.match(page.text, /comes from <code>PROXY_UPSTREAM<\/code>/);
     assert.ok(!page.text.includes("is the name of NIW's container"));
     assert.ok(!page.text.includes('http_top.conf'));
@@ -235,12 +280,10 @@ test('header modes: the page reminds of the policy headers and shows neither the
     // sites of the header modes exist once somebody is on them
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).set(`${prefix}key`, MUM_KEY).expect(200);
     await visit(R, '/verify?films', IPV4_ONE, `/?${FILMS_KEY}`).set(`${prefix}key`, FILMS_KEY).expect(200);
-    const unnamed = await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200);
-    assert.match(snippetsOn(unnamed.text)['snippet-npm'] ?? '', /proxy_pass http:\/\/niw:3000\/verify;/);
-    const films = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
-    assert.match(snippetsOn(films.text)['snippet-npm'] ?? '', /proxy_pass http:\/\/niw:3000\/verify\?films;/);
-    for (const page of [unnamed, films]) {
-        assert.match(page.text, /They hold your keys, so they are never shown here/);
-        for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
-    }
+    const page = await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200);
+    const shown = snippetsOn(page.text);
+    assert.match(shown['snippet-npm-default'] ?? '', /proxy_pass http:\/\/niw:3000\/verify;/);
+    assert.match(shown['snippet-npm-films'] ?? '', /proxy_pass http:\/\/niw:3000\/verify\?films;/);
+    assert.match(page.text, /They hold your keys, so they are never shown here/);
+    for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
 });

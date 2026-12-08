@@ -23,7 +23,7 @@ import type { Safe } from '../lib/html.ts';
 import { formatTimestamp, humanInterval } from '../lib/time.ts';
 import { formatBytes } from '../lib/traffic.ts';
 import { hiddenFields, invitesPage, siteInvitesSection } from './admin_invites.ts';
-import { lastRequest, setupSection } from './admin_setup.ts';
+import { lastRequest, setupPointer } from './admin_setup.ts';
 
 // The read-only admin pages. Each handler takes a snapshot of the live state
 // (lib/admin_model.ts), turns it into markup with the escaping `h` builder
@@ -342,7 +342,7 @@ ${
 }</section>
 ${byKeySection(snapshot, site)}
 ${siteInvitesSection(ctx, res, site.name)}
-${setupSection(ctx, site.name, snapshot.now)}`,
+${setupPointer(ctx, site.name, snapshot.now)}`,
         );
         res.locals.logger.info('Viewed a site.');
     };

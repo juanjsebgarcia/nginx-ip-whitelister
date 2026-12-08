@@ -18,7 +18,8 @@ import { createApp } from '../lib/app.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, headerPolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
-import { monthsSince, readCommit, readGeoipMonth } from '../lib/status.ts';
+import { readCommit, readGeoipMonth } from '../lib/status.ts';
+import { inWords } from '../middleware/admin_status.ts';
 import type { StatusInfo } from '../lib/status.ts';
 import { parseInterval } from '../lib/time.ts';
 import { TrafficCounter } from '../lib/traffic.ts';
@@ -144,6 +145,11 @@ test('status: the page renders for a minimal instance and is the last item of th
 
     assert.match(page, /<h1>Status<\/h1>/);
     const nav = [...page.matchAll(/<a\s+href="(\/admin\/[a-z]*)"[^>]*>\s*([A-Za-z]+)\s*<\/a\s*>\s*<\/li>/g)];
+    assert.deepEqual(
+        nav.map((item) => item[2]),
+        ['Overview', 'Sites', 'Keys', 'Invites', 'Setup', 'Activity', 'Status'],
+    );
+    assert.equal(nav.find((item) => item[2] === 'Setup')?.[1], '/admin/setup');
     assert.equal(nav.at(-1)?.[2], 'Status');
     assert.equal(nav.at(-1)?.[1], '/admin/status');
     assert.match(page, /href="\/admin\/status"\s+aria-current="page"/);
@@ -215,38 +221,49 @@ test('status: a busy instance shows its version, policy, features and checklist'
         /<dt>Built from commit<\/dt><dd><code title="0123456789abcdef0123456789abcdef01234567">0123456789ab<\/code>/,
     );
     assert.match(page, /\(up 1h 30m\)/);
-    // GeoIP
-    assert.match(page, /<dt>Month<\/dt><dd>2030-05<\/dd>/);
-    assert.match(page, /<dt>Age<\/dt><dd>1 month<\/dd>/);
-    // policy
-    assert.ok(page.includes(`config file <code>${configFile}</code>`));
-    const row = (name: string) =>
-        new RegExp(`<tr>\\s*<td data-label="Site"><a href="/admin/sites/${name}">${name}</a></td>[^]*?</tr>`).exec(
-            page,
-        )?.[0] ?? '';
-    const main = row('default');
-    assert.match(main, /data-label="Public URL">https:\/\/media\.example\.com</);
+    // GeoIP: one line of the version section, and no section of its own
+    const version = /<section class="card" aria-labelledby="version-title">[^]*?<\/section>/.exec(page)?.[0] ?? '';
+    assert.match(version, /<dt>GeoIP database<\/dt><dd>2030-05<\/dd>/);
+    assert.ok(!page.includes('geoip-title'));
+    assert.ok(!page.includes('<dt>Age</dt>'));
+    // policy: the source on a line, then a card per site with labelled lines, and no table
+    assert.ok(page.includes(`<p class="policy-source">Policy source: config file <code>${configFile}</code></p>`));
+    const policy = /<section class="card" aria-labelledby="policy-title">[^]*?<\/section>/.exec(page)?.[0] ?? '';
+    assert.ok(!policy.includes('<table'), 'the policy is a table again');
+    assert.ok(!page.includes('<table'), 'a table on the Status page');
+    assert.equal(policy.match(/<article class="status-site"/g)?.length, 3);
+    const card = (name: string) =>
+        new RegExp(`<article class="status-site" data-site="${name}">[^]*?</article>`).exec(policy)?.[0] ?? '';
+    const fact = (text: string, label: string) =>
+        new RegExp(`<dt>${label}</dt><dd>([^]*?)</dd>`).exec(text)?.[1]?.replace(/<[^>]+>/g, '');
+    const main = card('default');
     assert.match(
         main,
-        /data-label="Keys">5 <span class="detail">\(4 labelled, 1 unlabelled, 1 expiring within 7 days, 1 expired\)</,
+        /<h3><a href="\/admin\/sites\/default">default<\/a> <span class="site-url">https:\/\/media\.example\.com<\/span><\/h3>/,
     );
-    assert.match(main, /data-label="One-time codes">on</);
-    assert.match(main, /data-label="Countries allowed">GB, IE</);
-    assert.match(main, /data-label="Countries denied">KP</);
-    assert.match(main, /data-label="Excluded ranges">192\.168\.7\.0\/24</);
-    assert.match(main, /data-label="Fixed timeout">7d</);
-    assert.match(main, /data-label="Sliding timeout">3h</);
-    assert.match(main, /data-label="Live invites">0</);
-    const films = row('films');
-    assert.match(films, /data-label="Keys">1 <span class="detail">\(0 labelled, 1 unlabelled\)</);
-    assert.match(films, /data-label="One-time codes">off</);
-    assert.match(films, /data-label="Countries allowed">none</);
-    assert.match(films, /data-label="Fixed timeout">2h</);
-    assert.match(films, /data-label="Sliding timeout">5m</);
-    assert.match(films, /data-label="Live invites">2</);
-    const open = row('open');
-    assert.match(open, /data-label="Keys">none/);
-    assert.match(open, /data-label="Live invites">-</);
+    assert.equal(fact(main, 'Keys'), '5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days; 1 expired');
+    assert.equal(fact(main, 'One-time codes'), 'on');
+    assert.equal(fact(main, 'Countries'), 'allowed: GB, IE; denied: KP');
+    assert.equal(fact(main, 'Always let in'), '192.168.7.0/24');
+    assert.equal(fact(main, 'Access lasts'), '7 days');
+    assert.equal(fact(main, 'Ends after idle'), '3 hours');
+    assert.equal(fact(main, 'Live invites'), '0');
+    const films = card('films');
+    assert.match(films, /<h3><a href="\/admin\/sites\/films">films<\/a><\/h3>/);
+    assert.equal(fact(films, 'Keys'), '1 key: 1 unlabelled');
+    assert.equal(fact(films, 'One-time codes'), 'off');
+    assert.equal(fact(films, 'Countries'), 'any');
+    assert.equal(fact(films, 'Always let in'), 'none');
+    assert.equal(fact(films, 'Access lasts'), '2 hours');
+    assert.equal(fact(films, 'Ends after idle'), '5 minutes');
+    assert.equal(fact(films, 'Live invites'), '2');
+    const open = card('open');
+    assert.match(fact(open, 'Keys') ?? '', /^none \(everyone/);
+    assert.equal(fact(open, 'Live invites'), 'not available');
+    // no setting names stand in for words
+    for (const jargon of ['Fixed timeout', 'Sliding timeout', 'Excluded ranges']) {
+        assert.ok(!page.includes(jargon), jargon);
+    }
     // state file
     assert.ok(page.includes(`<dt>Path</dt><dd><code>${stateFile}</code>`));
     assert.match(page, /<dt>Last successful write<\/dt><dd><time datetime="2030-06-15T12:00:00\.000Z"/);
@@ -394,27 +411,28 @@ test('status: the commit comes from NIW_COMMIT and is "unknown" without it', asy
 
 // ---- GeoIP ----
 
-test('status: the GeoIP database is flagged when it is more than 2 months old', async (t) => {
-    assert.equal(monthsSince('2030-05', Date.UTC(2030, 4, 31)), 0);
-    assert.equal(monthsSince('2030-05', Date.UTC(2030, 6, 31, 23)), 2);
-    assert.equal(monthsSince('2030-05', Date.UTC(2030, 7, 1)), 3);
-    assert.equal(monthsSince('2029-11', Date.UTC(2030, 1, 1)), 3);
-
-    const clock = { ms: Date.UTC(2030, 6, 31, 12) };
+test('status: the GeoIP database is one line with its month, whatever its age', async (t) => {
+    const clock = { ms: Date.UTC(2031, 7, 1, 12) };
     const R = await startApp(t, { now: () => clock.ms, status: { geoipMonth: '2030-05' } });
-    const fresh = await statusPage(R);
-    assert.match(fresh, /<dt>Age<\/dt><dd>2 months<\/dd>/);
-    assert.ok(!fresh.includes('months old'), 'warned at two months');
-    clock.ms = Date.UTC(2030, 7, 1, 12);
-    const stale = await statusPage(R);
-    assert.match(stale, /<dt>Age<\/dt><dd>3 months<\/dd>/);
-    assert.match(stale, /<p class="note warn">The country database is more than 2 months old/);
+    const old = await statusPage(R);
+    assert.match(old, /<dt>GeoIP database<\/dt><dd>2030-05<\/dd>/);
+    assert.ok(!old.includes('months old'), 'an age warning');
+    assert.ok(!old.includes('class="note warn"'), 'a warning');
+    assert.ok(!/<dt>(Age|Month)<\/dt>/.test(old));
 
     // without an override the month is the one of the bundled database
     const bundled = fs.readFileSync('./dbip-country-lite.version', 'utf8').trim();
     assert.equal(readGeoipMonth(), bundled);
-    assert.ok((await statusPage(await startApp(t))).includes(`<dt>Month</dt><dd>${bundled}</dd>`));
+    assert.ok((await statusPage(await startApp(t))).includes(`<dt>GeoIP database</dt><dd>${bundled}</dd>`));
     assert.equal(readGeoipMonth(path.join(tempDir(t), 'missing')), undefined);
+});
+
+test('status: lengths of time are said in words', () => {
+    assert.equal(inWords(2 * 3600 * 1000), '2 hours');
+    assert.equal(inWords(5 * 60 * 1000), '5 minutes');
+    assert.equal(inWords(3600 * 1000), '1 hour');
+    assert.equal(inWords(36 * 3600 * 1000), '1 day 12 hours');
+    assert.equal(inWords(90 * 1000), '1 minute 30 seconds');
 });
 
 // ---- the checklist ----

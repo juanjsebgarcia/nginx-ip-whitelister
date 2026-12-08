@@ -603,6 +603,19 @@ test('creating and revoking need the token, a POST, and the admin password', asy
         .expect(413);
 });
 
+test('the Invites page says next to each form that the link and QR code are shown once, and what a site without publicUrl misses', async (t) => {
+    const R = await startApp(t, { policy: sites() });
+    const page = (await R.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const section = (name: string) =>
+        new RegExp(`<section class="card invites" aria-labelledby="inv-${name}">[^]*?</section>`).exec(page)?.[0] ?? '';
+    const once = 'After you create an invite, its link and a QR code are shown once.';
+    const hint = 'Set <code>publicUrl</code> for this site in the config file to get a full link and QR code.';
+    assert.ok(section('default').includes(`</form>\n<p class="note invite-hint">${once}</p>`));
+    assert.ok(section('plain').includes(`</form>\n<p class="note invite-hint">${once} ${hint}</p>`));
+    // a site that cannot have invites has no form, so nothing to explain
+    assert.ok(!section('nokeys').includes('invite-hint'));
+});
+
 test('in the header modes invites are unavailable: the page says so and the routes refuse', async (t) => {
     const R = await startApp(t);
     const page = (await R.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;

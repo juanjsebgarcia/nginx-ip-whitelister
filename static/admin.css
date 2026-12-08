@@ -1420,6 +1420,73 @@ p.ok {
     margin-top: 12px;
 }
 
+/* labelled lines: one fact per line, the label beside its value */
+.detail-list.lines {
+    grid-template-columns: 1fr;
+    gap: 6px;
+}
+
+.detail-list.lines > div {
+    display: grid;
+    grid-template-columns: 11em 1fr;
+    gap: 0 14px;
+    align-items: baseline;
+}
+
+.policy-source {
+    overflow-wrap: anywhere;
+    margin: 0 0 12px;
+}
+
+.status-sites {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    margin-bottom: 12px;
+}
+
+.status-site {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    min-width: 0;
+}
+
+.status-site h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.site-url {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+/* the Setup page: the way to each site's section */
+.jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0 0 14px;
+}
+
+.jump span {
+    color: var(--muted);
+}
+
+.setup-pointer p {
+    margin: 12px 0 0;
+}
+
+@media (max-width: 720px) {
+    .detail-list.lines > div {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* ---- the network map of the Overview ----
    Drawn by lib/admin_map.ts. Each layout is three drawings side by side: the
    sites, the visitors, and behind them the lines, stretched over the space
@@ -1904,8 +1971,15 @@ p.ok {
         font-size: 23px;
     }
 
+    /* seven sections do not fit on one line: they take two, four and three, and none is hidden */
+    .top nav ul {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        justify-content: start;
+    }
+
     .top nav a {
-        padding: 10px 7px;
+        padding: 8px 9px;
         font-size: 15px;
     }
 
@@ -2678,13 +2752,8 @@ p.ok {
 }
 
 @media (max-width: 720px) {
-    :root[data-theme='router'] .top nav ul {
-        gap: 2px;
-    }
-
     :root[data-theme='router'] .top nav a {
-        padding: 10px 6px;
-        font-size: 11px;
+        padding: 9px 10px;
     }
 
     :root[data-theme='router'] button:not(.dot),
@@ -2703,28 +2772,15 @@ p.ok {
         font-size: 34px;
     }
 
-    :root[data-theme='hackerman'] .top nav ul {
-        gap: 2px;
-    }
-
-    :root[data-theme='hackerman'] .top nav a {
-        padding: 10px 5px;
-        font-size: 13px;
-    }
-
     /* a long value in a stacked row breaks rather than run out of its card */
     :root:is([data-theme='rain'], [data-theme='teletext']) table.cards td {
         overflow-wrap: anywhere;
     }
 
-    /* monospace is wide: the sections and the toolbar still fit on one line each */
-    :root:is([data-theme='rain'], [data-theme='teletext']) .top nav ul {
-        gap: 2px;
-    }
-
+    /* monospace is wide: four sections still fit on a line, and the toolbar on one */
     :root:is([data-theme='rain'], [data-theme='teletext']) .top nav a {
-        padding: 10px 4px;
-        font-size: 12px;
+        padding: 8px 7px;
+        font-size: 14px;
     }
 
     :root:is([data-theme='rain'], [data-theme='teletext']) .toolbar {
@@ -2742,16 +2798,6 @@ p.ok {
         border-width: 0;
         border-radius: 0;
         box-shadow: none;
-    }
-
-    /* the six sections fit on one line */
-    :root[data-theme='console'] .top nav ul {
-        gap: 2px;
-    }
-
-    :root[data-theme='console'] .top nav a {
-        padding: 10px 5px;
-        font-size: 14px;
     }
 }
 

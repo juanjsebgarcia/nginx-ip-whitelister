@@ -12,7 +12,7 @@ import {
     visitorPage,
     invitesRoute,
 } from '../middleware/admin_pages.ts';
-import { SETUP_CHECK_ROUTE, adminSetupCheck } from '../middleware/admin_setup.ts';
+import { SETUP_CHECK_ROUTE, SETUP_ROUTE, adminSetupCheck, setupPage } from '../middleware/admin_setup.ts';
 import { TEST_ALERT_ROUTE, adminTestAlert, statusPage } from '../middleware/admin_status.ts';
 import { adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
@@ -322,6 +322,7 @@ export const createApp = (
         admin.use(new RegExp(`^${TEST_ALERT_ROUTE}/?$`), adminTestAlert(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
+        admin.use(new RegExp(`^${SETUP_ROUTE}/?$`), setupPage(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));

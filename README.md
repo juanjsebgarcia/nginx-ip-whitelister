@@ -93,7 +93,7 @@ By default everything is held in memory, and restarting NIW empties every whitel
 
 4. Open `https://your.domain/?paste-a-long-random-key-here`. Your IP is now whitelisted.
 
-With the [admin pages](#admin-pages) on, each site's page shows this text with the site's own name filled in, ready to copy, and has a ["Check setup" button](#checking-the-setup) that tells you whether the proxy is wired correctly.
+With the [admin pages](#admin-pages) on, the **Setup** page (`/admin/setup`, in the navigation) shows this text for every site with the site's own name filled in, ready to copy, and has a ["Check setup" button](#checking-the-setup) for each site that tells you whether the proxy is wired correctly.
 
 ## Configuration
 
@@ -285,9 +285,9 @@ Use `$remote_addr`, not `$proxy_add_x_forwarded_for`. When the visitor sends no 
 
 ### Snippets on the admin pages
 
-With the [admin pages](#admin-pages) on, every site's page has a "Proxy setup" section with the text above made for that site, each with a copy button (the text can also be selected and copied without scripts):
+With the [admin pages](#admin-pages) on, the Setup page (`/admin/setup`, "Setup" in the navigation) lists every site with the text above made for that site, each with a copy button (the text can also be selected and copied without scripts). A site's own page has a short "Proxy setup" section that says when the proxy last asked about the site and links to the site's part of the Setup page. For each site:
 
-- **Nginx Proxy Manager:** what to paste into the proxy host's "Advanced" tab. With [traffic accounting](#traffic-accounting-optional) on it includes the site's `set $niw_site` and `access_log` lines with the right port, and the page also shows the one `log_format` line that goes in `/data/nginx/custom/http_top.conf`.
+- **Nginx Proxy Manager:** what to paste into the proxy host's "Advanced" tab. With [traffic accounting](#traffic-accounting-optional) on it includes the site's `set $niw_site` and `access_log` lines with the right port, and the page shows the one `log_format` line that goes in `/data/nginx/custom/http_top.conf` once, at the top, above the sites.
 - **Plain nginx:** the same lines, with comments saying which block each part belongs in.
 - **Caddy:** the block below, marked untested.
 
@@ -297,11 +297,11 @@ The snippets hold only site names, NIW's address, ports and timeouts: never a ke
 
 ### Checking the setup
 
-The same section has a **Check setup** button, which proves whether the proxy is wired correctly instead of leaving you to guess:
+On the Setup page every site has a **Check setup** button, which proves whether the proxy is wired correctly instead of leaving you to guess:
 
-1. Press "Check setup" on the site's page. The page shows a link, `<publicUrl>/?niw-probe=<token>` (or `/?niw-probe=<token>` to put after the site's address when the site has no [`publicUrl`](#policy-in-a-config-file)).
+1. Press "Check setup" for the site on the Setup page. The page shows a link, `<publicUrl>/?niw-probe=<token>` (or `/?niw-probe=<token>` to put after the site's address when the site has no [`publicUrl`](#policy-in-a-config-file)).
 2. Open the link on a phone that is using mobile data, with Wi-Fi off, so that the request comes from outside your home network. The phone will most likely show "403 Forbidden", which is expected: **the link lets nobody in**. It only lets NIW see what the proxy sends.
-3. Press Refresh on the site's page (or switch Live on). It shows a checklist, and for everything that is wrong, what to change:
+3. Press Refresh on the Setup page (or switch Live on). It shows a checklist, and for everything that is wrong, what to change:
 
 | Check | What a problem looks like |
 |---|---|
@@ -363,12 +363,13 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 ![Admin overview](admin_overview.png)
 
-**Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards.
+**Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards and the navigation takes two lines.
 
 - **Overview** (`/admin/`): a network map, then one card per site (below). The map has the sites on the left, in their configured order, and the visitors (the addresses let in right now) on the right, with one line for every site a visitor is let in to; a visitor let in to two sites has two lines. Visitors are placed opposite the sites they use, so that few lines cross. A solid ring is a visitor seen in the last five minutes, a dashed ring an idle one, and a "!" marks access that ends within five minutes. With traffic accounting a line is wider the more data it has carried in the last few minutes (the rate comes from the 5-minute totals per key, so two addresses sharing one key share its rate), small dots drift along it in the direction most of the data is going (towards the site only with `TRAFFIC_UPLOAD`, when more is going up than coming down), and an idle line is dashed; without it every line is plain. Pointing at a site or a visitor, moving the keyboard focus to it or tapping it picks out its lines and shows a card with the details: label, address, country, time left per site and the data. Each node is a link to the site's or the visitor's page (on a touch screen the first tap shows the card and the second follows the link). Above ten visitors the idle ones are folded into one "N idle" node; selecting it draws them all (`/admin/?map=all`). The map draws at most 30 sites and 30 visitors. The picture on a node (television, phone, tablet, computer, app) and the small count beside it are a guess from the `User-Agent` headers the proxy passes on with each check: NIW keeps only which of those five kinds an address has shown, in memory, never the header. Screen readers get the same information as a list. Without scripts the map is a still picture with working links. Under it, one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting). With `TRAFFIC_UPLOAD`, data is shown everywhere as two amounts, ↓ down and ↑ up, and the upload has a chart of its own.
-- **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), the site's [invites](#invites), and a "Proxy setup" section with the [text to paste into the reverse proxy](#snippets-on-the-admin-pages), the ["Check setup" button](#checking-the-setup) and when the proxy last asked about the site. An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
+- **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), the site's [invites](#invites), and a short "Proxy setup" section that says when the proxy last asked about the site and links to the Setup page. An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
 - **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
-- **Invites** (`/admin/invites`): the [invites](#invites) of every site.
+- **Invites** (`/admin/invites`): the [invites](#invites) of every site. Next to each form the page says that the link and its QR code are shown once after the invite is made, and, for a site without a `publicUrl`, that setting one gives a full link and a QR code.
+- **Setup** (`/admin/setup`): for every site, the [text to paste into the reverse proxy](#snippets-on-the-admin-pages), the ["Check setup" button](#checking-the-setup) with its results, and when the proxy last asked about the site. With traffic accounting the one line for `http_top.conf` is shown once at the top.
 - **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, wrong admin passwords, and test alerts. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
 - **Status** (`/admin/status`): how this instance is set up and whether its parts work. See [Status page](#status-page).
 
@@ -396,7 +397,7 @@ Light and dark use the mint green `#81d4b8` as their accent. The choice is a for
 
 The Status page (`/admin/status`) is read-only, apart from its "Send test alert" buttons. It shows no secret: no key, one-time code secret, password, token or `HEADER_SECRET`, and of an alert URL only the scheme and host. It has:
 
-- **Version:** the version of NIW, the git commit the image was built from (the published images carry it; it says "unknown" when NIW runs from source or the image was built without `--build-arg NIW_COMMIT=...`), the Node.js version, and when NIW started.
+- **Version:** the version of NIW, the git commit the image was built from (the published images carry it; it says "unknown" when NIW runs from source or the image was built without `--build-arg NIW_COMMIT=...`), the Node.js version, when NIW started, and the month of the bundled GeoIP country database (for example `2026-12`; it is refreshed every month).
 - **Security checklist:** each line says OK, Check (with what to do) or Note (does not apply, or cannot be told):
   - the admin password has at least 12 characters;
   - the admin pages listen on a loopback or private address. It says Check when they listen on every interface (`ADMIN_HOST` and `HOST` unset, or `0.0.0.0`) or on a public address. Inside a container listening on every interface is usual, and is fine as long as the admin port is not published, or is published on a loopback or private address only (`127.0.0.1:3001:3001`); NIW cannot see how the port is published, so the line stays on Check;
@@ -404,8 +405,7 @@ The Status page (`/admin/status`) is read-only, apart from its "Send test alert"
   - the state file has permissions `0600`;
   - every alert destination uses HTTPS;
   - the lockout numbers (10 wrong guesses in 10 minutes, for logins and for the admin sign-in; they are fixed).
-- **GeoIP database:** the month of the bundled country database, with a warning when it is more than 2 months old (pull a newer image).
-- **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one row per site: its `publicUrl`, how many keys it has (labelled and unlabelled, expiring within 7 days, expired), whether one-time codes are on, the countries allowed and denied, the excluded ranges, the fixed and sliding timeouts, and the number of live invites.
+- **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one card per site, headed by the site's name and `publicUrl`, with a few labelled lines in plain words: "Keys" (for example "5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days"), "One-time codes" (on or off), "Countries" (those allowed and denied, or "any"), "Always let in" (the `ipExclude` ranges, or "none"), "Access lasts" (the fixed timeout, such as "2 hours"), "Ends after idle" (the sliding timeout, such as "5 minutes") and "Live invites".
 - **State file:** its path, the time of the last successful write, its size, and how many whitelist entries and invites there are.
 - **Alerts:** for the webhook and for ntfy, whether it is on, the scheme and host it goes to, how the latest delivery and the latest test went and when, and the "Send test alert" button (see [Alerts](#alerts)).
 - **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since NIW started.
