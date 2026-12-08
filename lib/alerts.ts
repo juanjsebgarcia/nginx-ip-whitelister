@@ -378,7 +378,7 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             return {
                 destination: 'webhook',
                 url: destination.url,
-                headers: { 'Content-Type': 'application/json', 'User-Agent': 'nginx-ip-whitelister' },
+                headers: { 'Content-Type': 'application/json', 'User-Agent': 'nginx-pinhole' },
                 body: JSON.stringify({
                     version: WEBHOOK_SCHEMA_VERSION,
                     event: notification.event,
@@ -392,8 +392,8 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             url: destination.url,
             headers: {
                 'Content-Type': 'text/plain; charset=utf-8',
-                'User-Agent': 'nginx-ip-whitelister',
-                Title: `NIW: ${notification.title}`,
+                'User-Agent': 'nginx-pinhole',
+                Title: `Nginx Pinhole: ${notification.title}`,
                 Priority: notification.priority,
                 Tags: notification.tags.join(','),
                 ...(destination.token ? { Authorization: `Bearer ${destination.token}` } : {}),
@@ -568,7 +568,7 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             const network = networkOf(alert.ip);
             const country = alert.country || (countryOf && !isPrivateIP(alert.ip) ? (countryOf(alert.ip) ?? '') : '');
             const known = rememberKey(hashOf(alert.site, alert.key));
-            // The first login of a key since NIW started has nothing to be
+            // The first login of a key since Nginx Pinhole started has nothing to be
             // compared with, so it is not called a new network.
             const firstUse = known.networks.size === 0;
             const newNetwork = !firstUse && !known.networks.has(network);

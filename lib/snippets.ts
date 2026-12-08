@@ -3,13 +3,13 @@
 // that the README holds exactly what these functions return), so the two
 // cannot drift apart.
 //
-// Nothing in a snippet is a secret: a snippet holds a site name, NIW's address
+// Nothing in a snippet is a secret: a snippet holds a site name, Nginx Pinhole's address
 // as the proxy reaches it, ports and timeouts. Policy headers (the header
 // modes) carry keys, so they are never generated here.
 
-// What NIW knows about how the proxy reaches it.
+// What Nginx Pinhole knows about how the proxy reaches it.
 export interface ProxyFacts {
-    // PROXY_UPSTREAM: an origin such as "http://niw:3000". null when unset,
+    // PROXY_UPSTREAM: an origin such as "http://nginx-pinhole:3000". null when unset,
     // and then the snippets fall back to the compose example's name.
     upstream: string | null;
     // PORT, for that fallback
@@ -20,8 +20,8 @@ export interface ProxyFacts {
 
 export const DEFAULT_PROXY_FACTS: ProxyFacts = { upstream: null, port: 3000, trafficPort: null };
 
-// The name NIW has on the Docker network in docker-compose.yaml (`hostname: niw`).
-export const DEFAULT_UPSTREAM_HOST = 'niw';
+// The name Nginx Pinhole has on the Docker network in docker-compose.yaml (`hostname: nginx-pinhole`).
+export const DEFAULT_UPSTREAM_HOST = 'nginx-pinhole';
 
 // Where Nginx Proxy Manager reads http-level configuration from. Its
 // documentation lists `/data/nginx/custom/http_top.conf` as "Included at the
@@ -39,13 +39,13 @@ const SITE_NAME = /^[a-zA-Z0-9]+$/;
 const HOST_NAME = /^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/i;
 const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/i;
 
-// PROXY_UPSTREAM: where the proxy finds NIW, as an origin. It is pasted into
+// PROXY_UPSTREAM: where the proxy finds Nginx Pinhole, as an origin. It is pasted into
 // proxy configuration, so beyond being a URL it may hold nothing that means
 // something there: a plain host name or IP address, and an optional port.
 export const parseProxyUpstream = (value: string): string => {
     const bad = () =>
         new Error(
-            'PROXY_UPSTREAM must be the address the proxy reaches NIW at, such as http://niw:3000: http or https, a host name or IP address, an optional port, and nothing after it.',
+            'PROXY_UPSTREAM must be the address the proxy reaches Nginx Pinhole at, such as http://nginx-pinhole:3000: http or https, a host name or IP address, an optional port, and nothing after it.',
         );
     const text = value.trim();
     if (/[\s?#@\\]/.test(text)) throw bad();
@@ -90,23 +90,23 @@ location = /__auth {
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $remote_addr;
 
-  # if NIW is down or stuck, refuse after seconds, not after nginx's 60
+  # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
   proxy_read_timeout 10s;
 
-  # "${checked(site)}" selects the site${explicit ? '' : `; replace ${host} with NIW's address`}
+  # "${checked(site)}" selects the site${explicit ? '' : `; replace ${host} with Nginx Pinhole's address`}
   proxy_pass ${upstream}${verifyPath};
 }`;
 };
 
 // Traffic accounting, once for the whole of nginx: `http` level only. "up" is
 // only read with TRAFFIC_UPLOAD and is harmless without it, so it is always there.
-export const NGINX_LOG_FORMAT = `log_format niw_traffic escape=json '{"site":"$niw_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';`;
+export const NGINX_LOG_FORMAT = `log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';`;
 
 // Traffic accounting, per protected `server` block (or proxy host).
 export const nginxTrafficLines = (site: string, upstream: string, trafficPort: number): string =>
-    `set $niw_site ${checked(site)};
-access_log syslog:server=${new URL(upstream).hostname}:${trafficPort},tag=niw,nohostname niw_traffic;`;
+    `set $pinhole_site ${checked(site)};
+access_log syslog:server=${new URL(upstream).hostname}:${trafficPort},tag=pinhole,nohostname pinhole_traffic;`;
 
 export const caddySnippet = (site: string, upstream: string, verifyPath = `/verify?${checked(site)}`): string =>
     `forward_auth ${upstream} {
@@ -116,7 +116,7 @@ export const caddySnippet = (site: string, upstream: string, verifyPath = `/veri
   header_up X-Original-URI {http.request.uri}
   header_up Content-Length ""
 
-  # if NIW is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
+  # if Nginx Pinhole is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
   transport http {
     response_header_timeout 10s
   }

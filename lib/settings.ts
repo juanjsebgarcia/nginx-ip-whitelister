@@ -42,7 +42,7 @@ export interface Settings {
     alerts: AlertSettings | null;
     // where nginx's access log arrives; null when traffic accounting is off
     traffic: TrafficSettings | null;
-    // the address the proxy reaches NIW at, for the snippets of the admin pages; null when not given
+    // the address the proxy reaches Nginx Pinhole at, for the snippets of the admin pages; null when not given
     proxyUpstream: string | null;
 }
 

@@ -148,14 +148,14 @@ export const schemaVersionOf = (db: DatabaseSync): number => {
     return typeof version === 'number' ? version : 0;
 };
 
-// Brings the schema up to the newest version this NIW knows, one version and
+// Brings the schema up to the newest version this version knows, one version and
 // one transaction at a time. An older database is never refused. A newer one
-// is: this NIW cannot know what its tables mean.
+// is: this version cannot know what its tables mean.
 export const migrate = (db: DatabaseSync, now: Clock, migrations: readonly Migration[] = MIGRATIONS): number => {
     const found = schemaVersionOf(db);
     if (found > migrations.length) {
         throw new Error(
-            `it was written by a newer NIW (schema version ${found}; this NIW knows up to ${migrations.length}). Update NIW, or`,
+            `it was written by a newer version of Nginx Pinhole (schema version ${found}; this one knows up to ${migrations.length}). Update Nginx Pinhole, or`,
         );
     }
     for (let version = found + 1; version <= migrations.length; version++) {
@@ -205,7 +205,7 @@ const kindOf = (file: string): FileKind => {
 // The files SQLite keeps next to a database in WAL mode.
 export const filesOf = (file: string): string[] => [file, `${file}-wal`, `${file}-shm`];
 
-// The database lists visitors' addresses, so only NIW's user may read it.
+// The database lists visitors' addresses, so only Nginx Pinhole's user may read it.
 // SQLite gives the -wal and -shm files the mode of the database itself; this
 // also tightens a database that was made, or loosened, by someone else.
 export const makePrivate = (file: string): void => {
@@ -229,7 +229,7 @@ const PRAGMAS = `
 const notUsable = (file: string, reason: string, cause?: unknown): Error =>
     new Error(
         `STATE_FILE "${file}" is not usable: ${reason} ` +
-            `move the file aside (for example to ${file}.bad) and start NIW again with an empty one. NIW will not replace it.`,
+            `move the file aside (for example to ${file}.bad) and start Nginx Pinhole again with an empty one. Nginx Pinhole will not replace it.`,
         { cause },
     );
 
@@ -379,7 +379,7 @@ const importJson = (file: string, text: string, target: string, now: Clock): { e
 // - nothing, but a database from such an import is next to it: STATE_FILE was
 //   not updated after the import, so that database is used.
 //
-// Anything else is refused, so that a file NIW does not understand is never
+// Anything else is refused, so that a file Nginx Pinhole does not understand is never
 // replaced by an empty database.
 export const resolveStateFile = (file: string, now: Clock, logger: StructLogger): string => {
     const kind = kindOf(file);
@@ -411,7 +411,7 @@ export const resolveStateFile = (file: string, now: Clock, logger: StructLogger)
             throw notUsable(file, reasonOf(e), e);
         }
         throw new Error(
-            `STATE_FILE "${file}" is a JSON state file of an earlier NIW, and ${target}, where it would be imported, already exists. ` +
+            `STATE_FILE "${file}" is a JSON state file of an earlier version of Nginx Pinhole, and ${target}, where it would be imported, already exists. ` +
                 `Set STATE_FILE=${target} to use that database, or move the file aside that you do not want.`,
         );
     }

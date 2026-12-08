@@ -87,7 +87,7 @@ export type App = AppRouter & { admin?: AppRouter; persistence: Store };
 // per visitor and key, and the admin page shows them (lib/traffic.ts).
 // `statusInfo` is what the admin Status page shows and only the entry point
 // knows (lib/status.ts). `proxy` is what is known about how the proxy reaches
-// NIW, for the snippets the admin pages offer (lib/snippets.ts). `stateFile` is
+// Nginx Pinhole, for the snippets the admin pages offer (lib/snippets.ts). `stateFile` is
 // where the state database is kept (lib/store.ts); without it the database is
 // in memory and a restart loses everything.
 export const createApp = (

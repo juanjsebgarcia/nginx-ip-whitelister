@@ -21,7 +21,7 @@ const provider = () =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites: CONFIG }), parseInterval, parseRange).sites);
 
 const tempFile = (t: TestContext): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-default-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinhole-default-'));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
     });

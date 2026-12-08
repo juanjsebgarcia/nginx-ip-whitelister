@@ -24,7 +24,7 @@ export const verifyGetPolicy =
         if (!policy) {
             res.statusCode = 403;
             logger.error(
-                `No policy found for ${requested ? `whitelist "${requested}"` : 'the default whitelist'}. Check the NIW and proxy config. Rejected.`,
+                `No policy found for ${requested ? `whitelist "${requested}"` : 'the default whitelist'}. Check the Nginx Pinhole and proxy config. Rejected.`,
             );
             res.end();
             return;

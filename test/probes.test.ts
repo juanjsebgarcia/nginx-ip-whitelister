@@ -57,9 +57,9 @@ const startCheck = async (R: Started, site: string): Promise<{ link: string; tok
     assert.equal(started.headers.location, `/admin/setup#setup-${site}`);
     const link =
         new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(R, site))?.[1] ?? '';
-    const token = /\/\?niw-probe=([\w-]{43})$/.exec(link)?.[1];
+    const token = /\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
-    return { link, token, uri: `/?niw-probe=${token}` };
+    return { link, token, uri: `/?pinhole-probe=${token}` };
 };
 
 const checksOf = (page: string): Record<string, string> =>
@@ -101,18 +101,18 @@ test('probe lifecycle: made, matched, recorded once, expired', () => {
     assert.equal(store.forSite('films'), probe);
 
     // only the whole token, in the query, under its name
-    assert.equal(store.match(`/?niw-probe=${token}`), probe);
-    assert.equal(store.match(`/some/page?a=1&niw-probe=${token}&b=2`), probe);
+    assert.equal(store.match(`/?pinhole-probe=${token}`), probe);
+    assert.equal(store.match(`/some/page?a=1&pinhole-probe=${token}&b=2`), probe);
     for (const uri of [
         '',
         '/',
         `/?${token}`,
-        `/niw-probe=${token}`,
-        `/?niw-probe=${token.slice(0, -1)}`,
-        `/?niw-probe=${token}x`,
-        `/?niw-probe=`,
+        `/pinhole-probe=${token}`,
+        `/?pinhole-probe=${token.slice(0, -1)}`,
+        `/?pinhole-probe=${token}x`,
+        `/?pinhole-probe=`,
         `/?other=${token}`,
-        '/?niw-probe=%',
+        '/?pinhole-probe=%',
     ]) {
         assert.equal(store.match(uri), undefined, uri);
     }
@@ -125,12 +125,12 @@ test('probe lifecycle: made, matched, recorded once, expired', () => {
     assert.equal(probe.seen, first);
     assert.equal(probeState(probe, clock.now), 'seen');
     // still recognised until its time is up, so that a reload is not taken for a wrong key
-    assert.equal(store.match(`/?niw-probe=${token}`), probe);
+    assert.equal(store.match(`/?pinhole-probe=${token}`), probe);
 
     clock.now += PROBE_TTL_MS - 1;
-    assert.equal(store.match(`/?niw-probe=${token}`), probe);
+    assert.equal(store.match(`/?pinhole-probe=${token}`), probe);
     clock.now += 1;
-    assert.equal(store.match(`/?niw-probe=${token}`), undefined);
+    assert.equal(store.match(`/?pinhole-probe=${token}`), undefined);
     assert.equal(store.liveCount, 0);
     assert.equal(probeState(probe, clock.now), 'seen');
 
@@ -138,7 +138,7 @@ test('probe lifecycle: made, matched, recorded once, expired', () => {
     const unused = store.create('films');
     assert.ok(unused);
     clock.now += PROBE_TTL_MS;
-    assert.equal(store.match(`/?niw-probe=${unused.token}`), undefined);
+    assert.equal(store.match(`/?pinhole-probe=${unused.token}`), undefined);
     assert.equal(probeState(unused.probe, clock.now), 'expired');
     assert.equal(store.forSite('films')?.token, undefined);
 });
@@ -161,11 +161,11 @@ test('probes are bounded: 20 live at most, one per site', () => {
     const again = store.create('site3');
     assert.ok(again);
     assert.equal(store.liveCount, 20);
-    assert.equal(store.match(`/?niw-probe=${tokens[3] ?? ''}`), undefined);
-    assert.equal(store.match(`/?niw-probe=${again.token}`)?.site, 'site3');
+    assert.equal(store.match(`/?pinhole-probe=${tokens[3] ?? ''}`), undefined);
+    assert.equal(store.match(`/?pinhole-probe=${again.token}`)?.site, 'site3');
 
     // a used one still holds its place until it expires; then there is room again
-    const used = store.match(`/?niw-probe=${tokens[0] ?? ''}`);
+    const used = store.match(`/?pinhole-probe=${tokens[0] ?? ''}`);
     assert.ok(used);
     store.record(used, observation({}));
     assert.equal(store.create('onemore'), null);
@@ -285,12 +285,15 @@ test('checklist: the wrong site name is spelled out', () => {
     assert.equal(other('site').state, 'fail');
     assert.match(
         other('site').detail,
-        /^Request reached NIW as \/verify\?default, which is the default site, but this is the jellyfin site\. Change the end of the proxy_pass line to \/verify\?jellyfin\./,
+        /^Request reached Nginx Pinhole as \/verify\?default, which is the default site, but this is the jellyfin site\. Change the end of the proxy_pass line to \/verify\?jellyfin\./,
     );
     const plain = seen({ requestedName: '', requestedSite: 'default' });
-    assert.match(plain('site').detail, /^Request reached NIW as \/verify, which is the default site/);
+    assert.match(plain('site').detail, /^Request reached Nginx Pinhole as \/verify, which is the default site/);
     const unknown = seen({ requestedName: 'jelyfin', requestedSite: 'jelyfin', siteKnown: false });
-    assert.match(unknown('site').detail, /\/verify\?jelyfin, which is not a site NIW knows, but this is the jellyfin/);
+    assert.match(
+        unknown('site').detail,
+        /\/verify\?jelyfin, which is not a site Nginx Pinhole knows, but this is the jellyfin/,
+    );
     const impossible = seen({ requestedName: 'jelly fin', requestedSite: null, siteKnown: false });
     assert.equal(impossible('site').state, 'fail');
     assert.match(impossible('site').detail, /not a possible site name/);
@@ -385,7 +388,7 @@ test('a correct request passes every check on the site page, and the link lets n
 
     const { link, token, uri } = await startCheck(R, 'default');
     // the site has a publicUrl, so the link is whole
-    assert.equal(link, `https://media.example.com/?niw-probe=${token}`);
+    assert.equal(link, `https://media.example.com/?pinhole-probe=${token}`);
     const waiting = await sitePage(R, 'default');
     assert.match(waiting, /data-probe="waiting"/);
     assert.match(waiting, /mobile data, with Wi-Fi off/);
@@ -410,7 +413,7 @@ test('a correct request passes every check on the site page, and the link lets n
     });
     assert.ok(page.includes(`${IPV4_US} (US)`));
     assert.ok(page.includes('from Chrome on Android'));
-    assert.ok(page.includes('NIW answered 403'));
+    assert.ok(page.includes('Nginx Pinhole answered 403'));
     assert.ok(!page.includes(token), 'the token is still shown after use');
     assert.ok(!page.includes(PHONE_UA), 'the raw User-Agent is shown');
     assert.match(page, /data-last-request>.*Looked right/);
@@ -438,7 +441,7 @@ const whitelists = async (R: Started): Promise<Map<string, string[]>> => {
 test('a site without publicUrl shows the end of the link and says what to put in front', async (t) => {
     const R = await startApp(t, { policy: policy() });
     const { link, token } = await startCheck(R, 'films');
-    assert.equal(link, `/?niw-probe=${token}`);
+    assert.equal(link, `/?pinhole-probe=${token}`);
     assert.match(await sitePage(R, 'films'), /has no <code>publicUrl<\/code> setting/);
 });
 
@@ -457,13 +460,13 @@ test('the probe never admits: with it, every kind of site answers as it would wi
     const { uri } = await startCheck(R, 'films');
     await visit(R, '/verify?films', IPV4_ONE, uri).expect(200);
     await visit(R, '/verify?films', IPV4_US, uri).expect(403);
-    assert.match(await sitePage(R, 'films'), /NIW answered 200/);
+    assert.match(await sitePage(R, 'films'), /Nginx Pinhole answered 200/);
     assert.deepEqual((await whitelists(R)).get('films'), [IPV4_ONE]);
 
     // a key next to the token does not log in either: the request presents nothing
     const mixed = await startCheck(R, 'default');
-    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}&niw-probe=${mixed.token}`).expect(403);
-    await visit(R, '/verify', IPV4_US, `/?niw-probe=${mixed.token}&${MUM_KEY}`).expect(403);
+    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}&pinhole-probe=${mixed.token}`).expect(403);
+    await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${mixed.token}&${MUM_KEY}`).expect(403);
     assert.deepEqual((await whitelists(R)).get('default'), []);
 
     // a site without keys lets everyone in already, and does so with or without the link
@@ -507,7 +510,7 @@ test('the probe is not a wrong secret: no count towards the lockout, no alert, n
         assert.deepEqual(calls, [], 'the probe raised an alert');
         const activity = (await R.admin.get('/admin/activity').set('authorization', ADMIN_AUTH).expect(200)).text;
         assert.ok(!activity.includes('A wrong key or code was tried'), 'the probe is in the feed as a wrong key');
-        assert.match(activity, /Nothing has happened since NIW started/);
+        assert.match(activity, /Nothing has happened since Nginx Pinhole started/);
         assert.ok(key);
     }
     assert.equal(calls.filter((call) => call.startsWith('failure')).length, 0);
@@ -522,7 +525,7 @@ test('a token that is not live is a wrong key like any other', async (t) => {
     const { uri } = await startCheck(R, 'default');
     clock.now += PROBE_TTL_MS;
     // unknown
-    await visit(R, '/verify', IPV4_US, `/?niw-probe=${'A'.repeat(43)}`).expect(403);
+    await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${'A'.repeat(43)}`).expect(403);
     assert.equal(calls.filter((call) => call.startsWith('failure')).length, 1);
     // expired
     for (let i = 0; i < 9; i++) await visit(R, '/verify', IPV4_US, uri).expect(403);
@@ -542,7 +545,7 @@ test('a token that is not live is a wrong key like any other', async (t) => {
 });
 
 const tempDir = (t: TestContext): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-probe-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinhole-probe-'));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
     });
@@ -592,7 +595,7 @@ test('the token is in no log line, state file, alert or activity event', async (
         assert.ok(!saved.includes(token), 'a probe token is in the state file');
         assert.ok(!calls.join('\n').includes(token), 'a probe token is in an alert');
     }
-    for (const text of [logs, saved, calls.join('\n')]) assert.ok(!text.includes('niw-probe'));
+    for (const text of [logs, saved, calls.join('\n')]) assert.ok(!text.includes('pinhole-probe'));
     // a probe that is waiting is on its own site's page only (that is where the link is shown)
     assert.ok((await sitePage(R, 'films')).includes(tokens[1] ?? '-'));
     assert.ok(!(await sitePage(R, 'default')).includes(tokens[1] ?? '-'));
@@ -636,19 +639,22 @@ test('what the proxy got wrong shows on the page, with the fix', async (t) => {
     // a private address: a warning
     page = await check('default', (uri) => visit(R, '/verify', '192.168.1.20', uri).expect(403));
     assert.equal(checksOf(page)['visitor-address'], 'warn');
-    assert.match(page, /The proxy reaches NIW, with 1 warning/);
+    assert.match(page, /The proxy reaches Nginx Pinhole, with 1 warning/);
 
     // the wrong site name, a name that is not in the file, and one that cannot be a name
     page = await check('films', (uri) => visit(R, '/verify?default', IPV4_US, uri).expect(403));
     assert.equal(checksOf(page)['site'], 'fail');
     assert.match(
         page,
-        /Request reached NIW as \/verify\?default, which is the default site, but this is the films site/,
+        /Request reached Nginx Pinhole as \/verify\?default, which is the default site, but this is the films site/,
     );
     page = await check('films', (uri) => visit(R, '/verify', IPV4_US, uri).expect(403));
-    assert.match(page, /Request reached NIW as \/verify, which is the default site, but this is the films site/);
+    assert.match(
+        page,
+        /Request reached Nginx Pinhole as \/verify, which is the default site, but this is the films site/,
+    );
     page = await check('films', (uri) => visit(R, '/verify?filmz', IPV4_US, uri).expect(403));
-    assert.match(page, /\/verify\?filmz, which is not a site NIW knows/);
+    assert.match(page, /\/verify\?filmz, which is not a site Nginx Pinhole knows/);
     page = await check('films', (uri) => visit(R, '/verify?<i>', IPV4_US, uri).expect(403));
     assert.match(page, /not a possible site name/);
     assert.ok(!page.includes('<i>'));
@@ -679,7 +685,7 @@ test('what the proxy got wrong shows on the page, with the fix', async (t) => {
     await visit(R, '/verify?films', IPV4_US, '/').expect(403);
     page = await sitePage(R, 'films');
     assert.deepEqual(checksOf(page), { reached: 'wait', 'other-requests': 'info' });
-    assert.match(page, /2 requests for this site have reached NIW since the check started/);
+    assert.match(page, /2 requests for this site have reached Nginx Pinhole since the check started/);
 });
 
 test('header modes: the check works for a whitelist in use, and counts headers without naming them', async (t) => {
@@ -761,7 +767,7 @@ test('without admin pages there is no checker: the parameter is an ordinary wron
     assert.ok(address !== null && typeof address !== 'string');
     const { clientFor } = await import('./helpers.ts');
     const R = clientFor(address.port);
-    for (let i = 0; i < 10; i++) await visit(R, '/verify', IPV4_US, `/?niw-probe=${'A'.repeat(43)}`).expect(403);
+    for (let i = 0; i < 10; i++) await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${'A'.repeat(43)}`).expect(403);
     await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(403);
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
 });

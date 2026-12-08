@@ -6,12 +6,12 @@ import { normaliseIP } from './ip.ts';
 import { isPrivateIP } from './private_ip.ts';
 import type { RangeParser } from './policy.ts';
 
-// Optional traffic accounting (see "Traffic accounting" in the README). NIW
+// Optional traffic accounting (see "Traffic accounting" in the README). Nginx Pinhole
 // only sees nginx's auth subrequests, so the byte counts come from nginx's
-// access log, which nginx can send to NIW as syslog over UDP. "bytes" is what
+// access log, which nginx can send to Nginx Pinhole as syslog over UDP. "bytes" is what
 // nginx sent to the visitor; "up", counted only on request, is what it
 // received from the visitor. UDP can be
-// spoofed, so these numbers are for information only: nothing in NIW decides
+// spoofed, so these numbers are for information only: nothing in Nginx Pinhole decides
 // anything by them.
 
 const MINUTE = 60 * 1000;

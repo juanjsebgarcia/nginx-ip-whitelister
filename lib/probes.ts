@@ -8,7 +8,7 @@ import { isPrivateIP } from './private_ip.ts';
 import type { Clock } from './time.ts';
 
 // The setup checker of the admin pages. "Check setup" on a site's page makes a
-// probe: a random token that the owner opens as `https://site/?niw-probe=<token>`
+// probe: a random token that the owner opens as `https://site/?pinhole-probe=<token>`
 // from outside. When the proxy asks /verify about that request, what the proxy
 // sent is written down (middleware/verify_probe.ts) and the site's page turns
 // it into a checklist. Separately, the look of the latest ordinary request is
@@ -19,7 +19,7 @@ import type { Clock } from './time.ts';
 // The token is kept only while the link is waiting to be opened (the page
 // shows it), and is in no log line, alert, activity event or state file.
 
-export const PROBE_PARAM = 'niw-probe';
+export const PROBE_PARAM = 'pinhole-probe';
 export const PROBE_TTL_MS = 10 * 60 * 1000;
 export const MAX_LIVE_PROBES = 20;
 // sites whose latest probe or latest request is remembered
@@ -52,7 +52,7 @@ export interface Observation {
     // how many x-nipw-* headers came with it
     policyHeaders: number;
     browser: string;
-    // the answer NIW gave, once it has been sent
+    // the answer Nginx Pinhole gave, once it has been sent
     status?: number;
 }
 

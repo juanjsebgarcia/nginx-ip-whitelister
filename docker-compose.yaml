@@ -1,21 +1,21 @@
 services:
-  niw:
-    image: ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
-    container_name: proxy-niw # runtime container name
-    hostname: niw # name to be found as on docker networks
+  nginx-pinhole:
+    image: ghcr.io/juanjsebgarcia/nginx-pinhole:latest
+    container_name: nginx-pinhole # runtime container name
+    hostname: nginx-pinhole # name to be found as on docker networks
     init: true # docker init to handle signals and reap processes
-    user: "1000:1000" # replace with your own non-privileged UID:GID (must be able to read niw.json)
+    user: "1000:1000" # replace with your own non-privileged UID:GID (must be able to read pinhole.json)
     cap_drop:
       - ALL # does not need any system capabilities
     security_opt:
       - no-new-privileges # forbid container from elevating privileges
     read_only: true # read-only filesystem
     volumes:
-      - ./niw.json:/config/niw.json:ro # the policy file; see niw.example.json
+      - ./pinhole.json:/config/pinhole.json:ro # the policy file; see pinhole.example.json
       # where the whitelists are kept across restarts (the root filesystem is read-only);
       # a bind mount would have to be writable by the user above, see the README
-      - niw-state:/state
-    # Port mapping is only needed if the reverse proxy cannot reach NIW over a
+      - pinhole-state:/state
+    # Port mapping is only needed if the reverse proxy cannot reach Nginx Pinhole over a
     # docker network (strongly recommended). Never publish these to the internet.
     #ports:
     #  - "127.0.0.1:3000:3000/tcp" # /verify, for a proxy running on the host
@@ -25,15 +25,15 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - LOG_LEVEL=info # set to debug if you want to log all connections
-      - CONFIG_FILE=/config/niw.json
+      - CONFIG_FILE=/config/pinhole.json
       - STATE_FILE=/state/state.db # remove to keep everything in memory only
       # uncomment both to enable the admin pages on their own port
       #- ADMIN_PORT=3001
       #- ADMIN_PASSWORD=replace-with-a-long-password
-      # the address the proxy reaches NIW at, for the snippets the admin pages show (default: http://niw:<PORT>)
-      #- PROXY_UPSTREAM=http://niw:3000
+      # the address the proxy reaches Nginx Pinhole at, for the snippets the admin pages show (default: http://nginx-pinhole:<PORT>)
+      #- PROXY_UPSTREAM=http://nginx-pinhole:3000
       # uncomment either or both to get alerts about logins and failed attempts (see the README)
-      #- ALERT_WEBHOOK_URL=https://hooks.example.com/niw?token=replace-me
+      #- ALERT_WEBHOOK_URL=https://hooks.example.com/pinhole?token=replace-me
       #- ALERT_NTFY_URL=https://ntfy.sh/replace-with-a-long-random-topic
       #- ALERT_NTFY_TOKEN=tk_only_for_a_protected_topic
       # uncomment to count traffic per visitor and key from nginx's syslog access log (see the README);
@@ -45,4 +45,4 @@ services:
     restart: always
 
 volumes:
-  niw-state:
+  pinhole-state:

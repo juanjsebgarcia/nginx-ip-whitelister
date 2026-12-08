@@ -24,7 +24,7 @@ const MUM_KEY = 'mums-secret-key-0123456789';
 const DAVE_KEY = 'daves-tv-secret-9876543210';
 const PLAIN_KEY = 'a-plain-key-that-is-long-enough';
 const KEYS = [MUM_KEY, DAVE_KEY, PLAIN_KEY];
-const WEBHOOK = 'https://hooks.example.com/niw?token=hook-secret-1';
+const WEBHOOK = 'https://hooks.example.com/pinhole?token=hook-secret-1';
 const NTFY = 'https://ntfy.example.com/my-secret-topic';
 const TOKEN = 'tk_ntfytokensecret';
 const ALL_SETTINGS: AlertSettings = { webhookUrl: WEBHOOK, ntfyUrl: NTFY, ntfyToken: TOKEN };
@@ -178,7 +178,7 @@ test('login: webhook document and ntfy request', async () => {
     assert.ok(ntfy);
     assert.equal(ntfy.url, NTFY);
     assert.ok(ntfy.body.startsWith('Mum logged in on default from 81.2.69.160 (GB)\n'), ntfy.body);
-    assert.equal(ntfy.headers['Title'], 'NIW: login');
+    assert.equal(ntfy.headers['Title'], 'Nginx Pinhole: login');
     assert.equal(ntfy.headers['Priority'], 'default');
     assert.equal(ntfy.headers['Tags'], 'key');
     assert.equal(ntfy.headers['Authorization'], `Bearer ${TOKEN}`);
@@ -423,14 +423,14 @@ test('fetchSender: posts the body and headers, rejects on an error status and ne
     const request = (path: string): DeliveryRequest => ({
         destination: 'ntfy',
         url: base + path,
-        headers: { Title: 'NIW: login', Authorization: 'Bearer abc' },
+        headers: { Title: 'Nginx Pinhole: login', Authorization: 'Bearer abc' },
         body: 'Mum logged in',
     });
 
     await fetchSender(request('/ok'));
     assert.equal(received[0]?.method, 'POST');
     assert.equal(received[0].body, 'Mum logged in');
-    assert.equal(received[0].headers['title'], 'NIW: login');
+    assert.equal(received[0].headers['title'], 'Nginx Pinhole: login');
     assert.equal(received[0].headers['authorization'], 'Bearer abc');
     await assert.rejects(fetchSender(request('/fail')), /HTTP 500/);
     await assert.rejects(fetchSender(request('/redirect')));

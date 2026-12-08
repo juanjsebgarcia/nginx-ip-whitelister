@@ -82,7 +82,7 @@ const filePolicy = (sites: unknown) =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites }), parseInterval, parseRange).sites);
 
 const tempDir = (t: TestContext): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-status-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pinhole-status-'));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
     });
@@ -175,8 +175,8 @@ test('status: the page renders for a minimal instance and is the last item of th
 const startBusy = async (t: TestContext) => {
     const rig = alertRig();
     const dir = tempDir(t);
-    const stateFile = path.join(dir, 'niw-state.db');
-    const configFile = path.join(dir, 'niw.json');
+    const stateFile = path.join(dir, 'pinhole-state.db');
+    const configFile = path.join(dir, 'pinhole.json');
     const traffic = new TrafficCounter({ now: () => rig.clock.ms, upload: true });
     const info: StatusInfo = {
         commit: COMMIT,
@@ -375,12 +375,12 @@ test('status: HEADER_SECRET is never shown, and legacy headers carry their warni
     assert.equal(check(legacyPage, 'Policy source is not legacy headers'), 'warn');
 
     const file = readSettings(
-        { CONFIG_FILE: '/etc/niw/niw.json' },
+        { CONFIG_FILE: '/etc/nginx-pinhole/pinhole.json' },
         () => JSON.stringify({ sites: busySites(START) }),
         parseInterval,
         parseRange,
     );
-    assert.deepEqual(file.policyOrigin, { kind: 'file', path: '/etc/niw/niw.json' });
+    assert.deepEqual(file.policyOrigin, { kind: 'file', path: '/etc/nginx-pinhole/pinhole.json' });
 });
 
 test('status: traffic accounting without upload counting says so', async (t) => {
@@ -396,14 +396,14 @@ test('status: traffic accounting without upload counting says so', async (t) => 
 
 // ---- version and commit ----
 
-test('status: the commit comes from NIW_COMMIT and is "unknown" without it', async (t) => {
+test('status: the commit comes from PINHOLE_COMMIT and is "unknown" without it', async (t) => {
     assert.equal(readCommit({}), undefined);
-    assert.equal(readCommit({ NIW_COMMIT: '' }), undefined);
-    assert.equal(readCommit({ NIW_COMMIT: ` ${COMMIT.toUpperCase()}\n` }), COMMIT);
-    assert.equal(readCommit({ NIW_COMMIT: 'abc1234' }), 'abc1234');
+    assert.equal(readCommit({ PINHOLE_COMMIT: '' }), undefined);
+    assert.equal(readCommit({ PINHOLE_COMMIT: ` ${COMMIT.toUpperCase()}\n` }), COMMIT);
+    assert.equal(readCommit({ PINHOLE_COMMIT: 'abc1234' }), 'abc1234');
     // anything that is not a commit id is not shown at all
-    assert.equal(readCommit({ NIW_COMMIT: '<script>alert(1)</script>' }), undefined);
-    assert.equal(readCommit({ NIW_COMMIT: 'main' }), undefined);
+    assert.equal(readCommit({ PINHOLE_COMMIT: '<script>alert(1)</script>' }), undefined);
+    assert.equal(readCommit({ PINHOLE_COMMIT: 'main' }), undefined);
 
     const without = await statusPage(await startApp(t));
     assert.match(without, /<dt>Built from commit<\/dt><dd>unknown <span class="muted">\(not set/);
@@ -479,7 +479,7 @@ test('status: the checklist warns about an open admin port, legacy headers, loos
     assert.equal(await bind('::1'), 'ok');
     assert.equal(await bind('192.168.1.10'), 'ok');
     assert.equal(await bind('localhost'), 'ok');
-    assert.equal(await bind('niw.internal'), 'info');
+    assert.equal(await bind('pinhole.internal'), 'info');
     // what the entry point did not say is not guessed
     const bare = await statusPage(await startApp(t));
     assert.equal(check(bare, 'Admin pages on a loopback or private address'), 'info');
@@ -534,7 +534,7 @@ test('test alert: one marked notification per press, through the normal sender, 
     assert.ok(ntfy);
     assert.equal(ntfy.destination, 'ntfy');
     assert.equal(ntfy.url, NTFY);
-    assert.equal(ntfy.headers['Title'], 'NIW: test alert');
+    assert.equal(ntfy.headers['Title'], 'Nginx Pinhole: test alert');
     assert.equal(ntfy.headers['Priority'], 'low');
     assert.equal(ntfy.headers['Authorization'], `Bearer ${NTFY_TOKEN}`);
     assert.match(ntfy.body, /^This is a test from the admin panel at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.$/);

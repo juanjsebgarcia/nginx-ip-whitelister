@@ -123,7 +123,7 @@ const USED_INVITE = {
 
 test('a version 3 JSON state file is imported once into a database next to it, and kept under another name', async (t) => {
     const dir = tempDir(t);
-    const file = path.join(dir, 'niw-state.json');
+    const file = path.join(dir, 'pinhole-state.json');
     const json = legacyState(
         {
             default: {
@@ -149,20 +149,20 @@ test('a version 3 JSON state file is imported once into a database next to it, a
         first = await startApp(t, { logLevel: 'notice', policy: sites(), now: () => clock.now, stateFile: file });
     });
     assert.ok(first);
-    const database = path.join(dir, 'niw-state.db');
+    const database = path.join(dir, 'pinhole-state.db');
     const day = new Date(START);
-    const kept = `niw-state.json.imported-${day.getFullYear()}-06-15`;
+    const kept = `pinhole-state.json.imported-${day.getFullYear()}-06-15`;
     assert.deepEqual(
         fs
             .readdirSync(dir)
             .filter((name) => !/-(wal|shm)$/.test(name))
             .sort(),
-        ['niw-state.db', kept],
+        ['pinhole-state.db', kept],
     );
     assert.equal(fs.readFileSync(path.join(dir, kept), 'utf8'), json, 'the JSON file is kept as it was');
     assert.equal(first.app.persistence.file, database);
     // the log says what happened and what to do
-    assert.match(logs, /Imported the JSON state file .*niw-state\.json into the database .*niw-state\.db/);
+    assert.match(logs, /Imported the JSON state file .*pinhole-state\.json into the database .*pinhole-state\.db/);
     assert.match(logs, /3 whitelist entries, 2 invites/);
     assert.ok(logs.includes(`Set STATE_FILE=${database}`));
     assert.ok(logs.includes(kept));
@@ -190,7 +190,7 @@ test('a version 3 JSON state file is imported once into a database next to it, a
         second = await startApp(t, { logLevel: 'notice', policy: sites(), now: () => clock.now, stateFile: file });
     });
     assert.ok(second);
-    assert.match(again, /does not exist, but the database .*niw-state\.db that was made from it does: using that/);
+    assert.match(again, /does not exist, but the database .*pinhole-state\.db that was made from it does: using that/);
     assert.ok(again.includes(`Set STATE_FILE=${database}`));
     assert.ok(!again.includes('Imported'), 'it was imported a second time');
     await visit(second, '/verify', IPV4_ONE, '/').expect(200);
@@ -699,7 +699,10 @@ test('without STATE_FILE the same code runs on a database in memory, and nothing
     const html = await page(R, '/admin/status');
     assert.match(html, /Off: whitelists and invites are kept in memory only/);
     assert.match(html, /<dt>Path<\/dt><dd><span class="muted">in memory<\/span><\/dd>/);
-    assert.match(await page(R, '/admin/sites/default'), /Charts are kept in memory and start again when NIW restarts/);
+    assert.match(
+        await page(R, '/admin/sites/default'),
+        /Charts are kept in memory and start again when Nginx Pinhole restarts/,
+    );
     assert.match(await page(R, '/admin/activity'), /kept in memory only/);
 
     // a new app is a restart: nothing is left

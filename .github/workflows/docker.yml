@@ -141,9 +141,9 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: niw-smoke:pr
+          tags: pinhole-smoke:pr
           build-args: |
-            NIW_COMMIT=${{ steps.commit.outputs.sha }}
+            PINHOLE_COMMIT=${{ steps.commit.outputs.sha }}
           cache-from: type=gha
 
       - name: Smoke test the image
@@ -153,26 +153,26 @@ jobs:
         run: |
           set -eu
           # the commit reached the image, where the admin Status page reads it
-          if ! docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' niw-smoke:pr \
-            | grep --quiet --line-regexp "NIW_COMMIT=$COMMIT"; then
-            echo "the image does not carry NIW_COMMIT=$COMMIT"
+          if ! docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' pinhole-smoke:pr \
+            | grep --quiet --line-regexp "PINHOLE_COMMIT=$COMMIT"; then
+            echo "the image does not carry PINHOLE_COMMIT=$COMMIT"
             exit 1
           fi
           # as the compose example runs it: a read-only root filesystem, and the
           # state database on a volume
-          docker run --detach --name niw-smoke --publish 127.0.0.1:3000:3000 \
+          docker run --detach --name pinhole-smoke --publish 127.0.0.1:3000:3000 \
             --read-only \
-            --volume "$PWD/niw.example.json:/etc/niw/niw.json:ro" \
-            --volume niw-smoke-state:/state \
-            --env CONFIG_FILE=/etc/niw/niw.json \
+            --volume "$PWD/pinhole.example.json:/etc/nginx-pinhole/pinhole.json:ro" \
+            --volume pinhole-smoke-state:/state \
+            --env CONFIG_FILE=/etc/nginx-pinhole/pinhole.json \
             --env STATE_FILE=/state/state.db \
-            niw-smoke:pr
-          trap 'status=$?; if [ "$status" -ne 0 ]; then docker logs niw-smoke || true; fi; docker rm --force niw-smoke > /dev/null 2>&1 || true; docker volume rm niw-smoke-state > /dev/null 2>&1 || true' EXIT
+            pinhole-smoke:pr
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker logs pinhole-smoke || true; fi; docker rm --force pinhole-smoke > /dev/null 2>&1 || true; docker volume rm pinhole-smoke-state > /dev/null 2>&1 || true' EXIT
 
           wait_for_answer() {
             for attempt in $(seq 1 30); do
               if curl --silent --fail --output /dev/null http://127.0.0.1:3000/approve; then break; fi
-              if [ "$(docker inspect --format '{{.State.Running}}' niw-smoke)" != "true" ]; then
+              if [ "$(docker inspect --format '{{.State.Running}}' pinhole-smoke)" != "true" ]; then
                 echo "the container exited"
                 exit 1
               fi
@@ -187,7 +187,7 @@ jobs:
 
           # the image's own HEALTHCHECK (a Node script, as the image has no shell)
           for attempt in $(seq 1 60); do
-            health="$(docker inspect --format '{{.State.Health.Status}}' niw-smoke)"
+            health="$(docker inspect --format '{{.State.Health.Status}}' pinhole-smoke)"
             if [ "$health" = "healthy" ]; then break; fi
             if [ "$attempt" -eq 60 ]; then
               echo "the container health status is '$health' after 60 seconds"
@@ -218,16 +218,16 @@ jobs:
           # the login is in the state database, which only its owner can read,
           # and it survives a restart of the container
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
-          mode="$(docker exec niw-smoke /nodejs/bin/node --eval "console.log((process.getBuiltinModule('node:fs').statSync('/state/state.db').mode & 0o777).toString(8))")"
+          mode="$(docker exec pinhole-smoke /nodejs/bin/node --eval "console.log((process.getBuiltinModule('node:fs').statSync('/state/state.db').mode & 0o777).toString(8))")"
           if [ "$mode" != "600" ]; then
             echo "the state database has mode '$mode', expected 600"
             exit 1
           fi
-          docker restart niw-smoke > /dev/null
+          docker restart pinhole-smoke > /dev/null
           wait_for_answer
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
           expect 403 --header 'X-Forwarded-For: 8.8.4.4' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
-          if ! docker logs niw-smoke 2>&1 | grep --quiet 'state saved, exiting'; then
+          if ! docker logs pinhole-smoke 2>&1 | grep --quiet 'state saved, exiting'; then
             echo "the container did not save its state when it was stopped"
             exit 1
           fi
@@ -239,7 +239,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: anchore/sbom-action@v0
         with:
-          image: niw-smoke:pr
+          image: pinhole-smoke:pr
           format: spdx-json
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.spdx.json
           upload-release-assets: false
@@ -247,7 +247,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: anchore/sbom-action@v0
         with:
-          image: niw-smoke:pr
+          image: pinhole-smoke:pr
           format: cyclonedx-json
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.cdx.json
           upload-release-assets: false
@@ -271,7 +271,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            NIW_COMMIT=${{ steps.commit.outputs.sha }}
+            PINHOLE_COMMIT=${{ steps.commit.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

@@ -18,14 +18,14 @@ import type { Clock } from './time.ts';
 import type { TrafficCounter } from './traffic.ts';
 
 // The one writer of the state database (see lib/db.ts for its schema and the
-// README for what is in it). Everything NIW keeps lives in memory, where the
+// README for what is in it). Everything Nginx Pinhole keeps lives in memory, where the
 // requests are judged and the pages are drawn; this file loads it from the
 // database at the start and writes what has changed back:
 //
 // - who is let in, the invites and the activity feed within a second of a
 //   change, in one transaction per second at most;
 // - the traffic counters, the "last seen" times and the other numbers that
-//   move with every request once a minute, in one transaction, and when NIW
+//   move with every request once a minute, in one transaction, and when Nginx Pinhole
 //   is told to stop.
 //
 // Nothing is ever written while a request is being answered. Without
@@ -400,7 +400,7 @@ export class Store {
         logger.notice(`Restored ${restored} whitelist ${restored === 1 ? 'entry' : 'entries'} from ${file}.`);
         if (expiredEntries > 0) {
             logger.warn(
-                `Ignored ${expiredEntries} whitelist ${expiredEntries === 1 ? 'entry' : 'entries'} that expired while NIW was stopped.`,
+                `Ignored ${expiredEntries} whitelist ${expiredEntries === 1 ? 'entry' : 'entries'} that expired while Nginx Pinhole was stopped.`,
             );
         }
         if (expiredKeys.size > 0) {

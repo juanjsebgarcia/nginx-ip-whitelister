@@ -22,7 +22,7 @@ const COMMIT = /^[0-9a-f]{7,64}$/i;
 // What only the entry point knows (index.ts), handed to createApp. Everything
 // is optional: what is missing is shown as "unknown".
 export interface StatusInfo {
-    // the git commit the image was built from (NIW_COMMIT)
+    // the git commit the image was built from (PINHOLE_COMMIT)
     commit?: string;
     policy?: PolicyOrigin;
     admin?: { port: number; host: string };
@@ -34,7 +34,7 @@ export interface StatusInfo {
 
 // The commit from the environment, when it looks like one.
 export const readCommit = (env: Readonly<Record<string, string | undefined>>): string | undefined => {
-    const value = (env['NIW_COMMIT'] ?? '').trim();
+    const value = (env['PINHOLE_COMMIT'] ?? '').trim();
     return COMMIT.test(value) ? value.toLowerCase() : undefined;
 };
 
