@@ -7,6 +7,7 @@ import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
+import type { TrafficCounter } from '../lib/traffic.ts';
 import { headerPolicyProvider } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
 
@@ -183,6 +184,7 @@ interface StartOptions {
     logLevel?: string;
     policy?: PolicyProvider;
     alerts?: Alerter;
+    traffic?: TrafficCounter;
     // the clock the app judges expiry by; tests move it instead of sleeping
     now?: () => number;
 }
@@ -192,9 +194,9 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, traffic);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];

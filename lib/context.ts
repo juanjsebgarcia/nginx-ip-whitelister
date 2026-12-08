@@ -4,6 +4,14 @@ import type { Policy } from './policy.ts';
 import type { Handler } from './router.ts';
 import type { StructLogger } from './structLogger.ts';
 
+// What nginx's access log said was sent to one visitor or key (lib/traffic.ts).
+export interface TrafficTotals {
+    bytes: number;
+    requests: number;
+    firstSeen: number;
+    lastSeen: number;
+}
+
 // One IP that has been let in. The timeouts are only filled in once the
 // policy that applies has been seen on a later request.
 export interface WhitelistEntry {
@@ -17,6 +25,8 @@ export interface WhitelistEntry {
     keyExpiresAt?: number;
     fixedTimeout?: number;
     slidingTimeout?: number;
+    // only filled in when traffic accounting is on
+    traffic?: TrafficTotals;
 }
 
 // IP address to entry.

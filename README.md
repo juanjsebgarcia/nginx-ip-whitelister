@@ -107,6 +107,9 @@ Everything is held in memory. Restarting NIW empties every whitelist.
 | `ALERT_WEBHOOK_URL` | | Send a JSON document per [alert](#alerts) to this URL. |
 | `ALERT_NTFY_URL` | | Send alerts to this [ntfy](https://ntfy.sh) topic URL, for example `https://ntfy.sh/my-secret-topic`. |
 | `ALERT_NTFY_TOKEN` | | Access token for a protected ntfy topic. Needs `ALERT_NTFY_URL`. |
+| `TRAFFIC_SYSLOG_PORT` | | UDP port to receive nginx's access log on, for [traffic accounting](#traffic-accounting-optional). Unset: the feature is off. |
+| `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address the traffic listener binds to. |
+| `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IPs or CIDR ranges that may send traffic logs. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
@@ -338,6 +341,45 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
 - `suppressed`: `suppressed` (the number of events held back) and `windowSeconds`.
 
 Privacy: alerts contain visitor IP addresses, countries, site names and key labels, so they go to whoever runs the receiving service. They never contain an access key, the wrong keys or codes that visitors typed, or any password.
+
+## Traffic accounting (optional)
+
+NIW only sees nginx's authentication requests, never the responses, so it cannot count bytes itself. Nginx can, and can send its access log to NIW over syslog (UDP). With that, the admin page shows how much data each whitelisted visitor, and each key, has received. It is off unless `TRAFFIC_SYSLOG_PORT` is set.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TRAFFIC_SYSLOG_PORT` | | UDP port to listen on. NIW refuses to start if it cannot bind it. |
+| `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address to bind to. |
+| `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IP addresses or CIDR ranges. Datagrams from any other source address are ignored. |
+
+Keep the UDP port on the Docker network (see the commented lines in [`docker-compose.yaml`](docker-compose.yaml)); never publish it.
+
+On the nginx side, define the log format once at `http` level, then log to NIW inside each protected `server` (or `location`). Write the site name (the name after `/verify?`, or `""` for the default whitelist) into the format yourself:
+
+```nginx
+# http level
+log_format niw_traffic escape=json '{"site":"jellyfin","ip":"$remote_addr","bytes":$bytes_sent,"status":$status}';
+
+# in the protected server or location
+access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
+```
+
+- `log_format` is only allowed at `http` level, so with several sites you need one format per site name (`niw_traffic_jellyfin`, `niw_traffic_emby`, ...), each naming its own site. `access_log` with a `syslog:` target is allowed wherever `access_log` is (`http`, `server`, `location`); an `access_log` here is added to any other `access_log` the block already has.
+- `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `ip` must be `$remote_addr`, the same address you pass NIW in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
+- `tag` is free text and `nohostname` (nginx 1.9.7 and later) leaves the hostname out; NIW reads both forms. Over UDP nginx sends one datagram per request, such as `<190>Dec  8 19:45:42 niw: {"site":"jellyfin",...}` (priority, time, optional hostname, tag, message). NIW also reads the RFC 5424 layout. Anything else is ignored; ignored datagrams are counted and logged at debug level at most once a minute.
+- Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If NIW may be unreachable by name at that moment, use its IP address.
+
+**Nginx Proxy Manager.** The `access_log` line goes in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` lines in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and reload NPM. This was checked against the documentation only, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
+
+What is shown, on the [admin pages](#admin-pages):
+
+- Per whitelist entry: "Data" (bytes sent to that address since it was whitelisted, such as `1.2 GB`), "Requests" and "Last seen". When an entry is removed or expires, its numbers go with it; a visitor who logs in again starts from zero.
+- Per whitelist, a "By key" table: each key label's total data and requests since NIW started, with a small bar relative to the biggest, and how many IPs are on that key now. A key's total survives its addresses coming and going. Keys without a label are added together as "(no label)". Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
+- With the feature off the page has none of these columns.
+
+The totals live in memory: they are bounded (the oldest labels and sites are dropped first) and start from zero when NIW restarts.
+
+**These numbers are informational, not a security control.** UDP can be spoofed, so anyone who can send datagrams to the port from an allowed address can add to the counters. That is why the default allows only private and loopback addresses. NIW never decides anything from these numbers.
 
 ## How a request is judged
 

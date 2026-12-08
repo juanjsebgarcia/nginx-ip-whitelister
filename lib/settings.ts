@@ -1,5 +1,7 @@
 import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
+import { readTrafficSettings } from './traffic.ts';
+import type { TrafficSettings } from './traffic.ts';
 import type { Clock } from './time.ts';
 import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
@@ -25,6 +27,8 @@ export interface Settings {
     admin: AdminSettings | null;
     // where notifications go; null when alerts are off
     alerts: AlertSettings | null;
+    // where nginx's access log arrives; null when traffic accounting is off
+    traffic: TrafficSettings | null;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -91,6 +95,7 @@ export const readSettings = (
         policyProvider,
         admin: readAdminSettings(env, port, host),
         alerts: readAlertSettings(env),
+        traffic: readTrafficSettings(env, parseRange, host),
     };
 };
 

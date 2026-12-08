@@ -1,0 +1,279 @@
+import dgram from 'node:dgram';
+import net from 'node:net';
+import type { IPRange } from './cidr.ts';
+import type { TrafficTotals, WhitelistStore } from './context.ts';
+import { normaliseIP } from './ip.ts';
+import { isPrivateIP } from './private_ip.ts';
+import type { RangeParser } from './policy.ts';
+
+// Optional traffic accounting (see "Traffic accounting" in the README). NIW
+// only sees nginx's auth subrequests, so the byte counts come from nginx's
+// access log, which nginx can send to NIW as syslog over UDP. UDP can be
+// spoofed, so these numbers are for information only: nothing in NIW decides
+// anything by them.
+
+const MINUTE = 60 * 1000;
+// A datagram that is longer than this is not one of ours.
+const MAX_MESSAGE_LENGTH = 2048;
+// bounds, so that spoofed or misconfigured senders cannot grow memory
+const MAX_SITES = 100;
+const MAX_LABELS = 1000;
+// the same alphabet as a whitelist name (see verify_get_policy), '' allowed for the default one
+const SITE_NAME = /^[a-zA-Z0-9]{0,64}$/;
+// shown for entries made with a key that has no label
+export const NO_LABEL = '(no label)';
+
+// ---- settings ----
+
+export interface TrafficSettings {
+    port: number;
+    host: string;
+    // null: private and loopback addresses only
+    allow: IPRange[] | null;
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+// Returns null when the feature is off. Throws a message for the operator on a
+// malformed value, so the app refuses to start.
+export const readTrafficSettings = (env: Env, parseRange: RangeParser, defaultHost: string): TrafficSettings | null => {
+    const portText = (env['TRAFFIC_SYSLOG_PORT'] ?? '').trim();
+    const hostText = (env['TRAFFIC_SYSLOG_HOST'] ?? '').trim();
+    const allowText = (env['TRAFFIC_SYSLOG_ALLOW'] ?? '').trim();
+    if (!portText) {
+        if (hostText || allowText) {
+            throw new Error('TRAFFIC_SYSLOG_HOST and TRAFFIC_SYSLOG_ALLOW need TRAFFIC_SYSLOG_PORT to be set too.');
+        }
+        return null;
+    }
+    const port = /^\d{1,5}$/.test(portText) ? Number(portText) : 0;
+    if (port < 1 || port > 65535) throw new Error('TRAFFIC_SYSLOG_PORT must be a port number from 1 to 65535.');
+    if (/\s/.test(hostText)) throw new Error('TRAFFIC_SYSLOG_HOST must be an address or a host name.');
+
+    let allow: IPRange[] | null = null;
+    if (allowText) {
+        allow = allowText.split(',').map((item) => {
+            try {
+                return parseRange(item.trim());
+            } catch (e) {
+                throw new Error(
+                    `TRAFFIC_SYSLOG_ALLOW: ${e instanceof Error ? e.message : String(e)}. Use a comma-separated list of IP addresses or CIDR ranges.`,
+                    { cause: e },
+                );
+            }
+        });
+    }
+    return { port, host: hostText || defaultHost, allow };
+};
+
+// ---- syslog and message parsing ----
+
+export interface TrafficMessage {
+    site: string;
+    ip: string;
+    bytes: number;
+}
+
+// <PRI> then, as nginx sends it (RFC 3164): "Mmm dd hh:mm:ss [hostname ]tag: message"
+const PRIORITY = /^<(\d{1,3})>/;
+const RFC3164 = /^[A-Z][a-z]{2} [ 0-9]\d \d\d:\d\d:\d\d (.*)$/s;
+// RFC 5424: "VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID STRUCTURED-DATA [MSG]"
+const RFC5424 = /^[1-9]\d? \S+ \S+ \S+ \S+ \S+ (?:-|(?:\[(?:[^\]\\]|\\.)*\])+)(?: (.*))?$/s;
+// the hostname is optional (nginx's `nohostname`); try without it first
+const TAGGED = /^(?:\S+ )??[^\s:]+(?:\[\d+\])?: (.*)$/s;
+
+// The message part of one syslog datagram, or null when it is not syslog.
+export const parseSyslog = (datagram: string): string | null => {
+    const text = datagram.replace(/[\r\n\0]+$/, '');
+    const priority = PRIORITY.exec(text);
+    if (!priority || Number(priority[1]) > 191) return null;
+    const rest = text.slice(priority[0].length);
+
+    const v5424 = RFC5424.exec(rest);
+    if (v5424) return (v5424[1] ?? '').replace(/^\uFEFF/, '');
+    const header = RFC3164.exec(rest);
+    if (!header) return null;
+    return TAGGED.exec(header[1] ?? '')?.[1] ?? null;
+};
+
+// The JSON document the nginx log_format writes, checked strictly: anything
+// else is ignored.
+export const parseTrafficMessage = (message: string): TrafficMessage | null => {
+    let data: unknown;
+    try {
+        data = JSON.parse(message);
+    } catch {
+        return null;
+    }
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+    const { site, ip, bytes } = data as Record<string, unknown>;
+    if (typeof site !== 'string' || !SITE_NAME.test(site)) return null;
+    if (typeof ip !== 'string') return null;
+    const normalised = normaliseIP(ip);
+    if (normalised === null) return null;
+    if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0) return null;
+    return { site, ip: normalised, bytes };
+};
+
+// ---- formatting ----
+
+const UNITS = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'];
+
+// Decimal units, one decimal place: 1234567 is "1.2 MB".
+export const formatBytes = (bytes: number): string => {
+    if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+    let value = bytes;
+    let unit = 0;
+    while ((value >= 999.95 || (unit === 0 && value >= 1000)) && unit < UNITS.length - 1) {
+        value /= 1000;
+        unit++;
+    }
+    return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${UNITS[unit] ?? ''}`;
+};
+
+// ---- counting ----
+
+export type Totals = TrafficTotals;
+
+export type Outcome = 'recorded' | 'rejected-source' | 'unparsable';
+
+export interface TrafficCounterOptions {
+    now: () => number;
+    // where the (rate limited) debug messages go
+    debug?: (message: string) => void;
+    // overridable so tests can use small bounds
+    maxSites?: number;
+    maxLabels?: number;
+}
+
+const add = (totals: Totals | undefined, bytes: number, nowMs: number): Totals => ({
+    bytes: (totals?.bytes ?? 0) + bytes,
+    requests: (totals?.requests ?? 0) + 1,
+    firstSeen: totals?.firstSeen ?? nowMs,
+    lastSeen: nowMs,
+});
+
+// Moves a key to the end of the map's order, so the first key is the one
+// least recently updated.
+const touch = <V>(map: Map<string, V>, key: string, value: V, max: number): void => {
+    map.delete(key);
+    map.set(key, value);
+    while (map.size > max) {
+        const oldest = map.keys().next();
+        if (oldest.done) break;
+        map.delete(oldest.value);
+    }
+};
+
+export class TrafficCounter {
+    readonly #now: () => number;
+    readonly #debug: (message: string) => void;
+    readonly #maxSites: number;
+    readonly #maxLabels: number;
+    #store: WhitelistStore = new Map();
+    // site -> label -> totals, for the life of the process (not tied to an IP)
+    readonly #labels = new Map<string, Map<string, Totals>>();
+    // site -> traffic of addresses that have no whitelist entry
+    readonly #unattributed = new Map<string, Totals>();
+    #lastDebug = -Infinity;
+    #ignored = 0;
+
+    constructor({ now, debug = () => undefined, maxSites = MAX_SITES, maxLabels = MAX_LABELS }: TrafficCounterOptions) {
+        this.#now = now;
+        this.#debug = debug;
+        this.#maxSites = maxSites;
+        this.#maxLabels = maxLabels;
+    }
+
+    // The whitelists that traffic is attributed to. createApp calls this.
+    attach(store: WhitelistStore): void {
+        this.#store = store;
+    }
+
+    // Messages that were thrown away since the process started.
+    get ignored(): number {
+        return this.#ignored;
+    }
+
+    // One datagram from `source`: checks the sender against `allow` (null:
+    // private and loopback addresses), parses it and counts it.
+    ingest(datagram: string, source: string, allow: IPRange[] | null): Outcome {
+        const from = normaliseIP(source) ?? source;
+        const permitted = allow ? allow.some((range) => range.contains(from)) : isPrivateIP(from);
+        if (!permitted)
+            return this.#reject('rejected-source', `Traffic message from ${from} is not in the allow-list.`);
+        const message = datagram.length > MAX_MESSAGE_LENGTH ? null : parseTrafficMessage(parseSyslog(datagram) ?? '');
+        if (!message) return this.#reject('unparsable', `Traffic message from ${from} could not be read.`);
+        this.record(message);
+        return 'recorded';
+    }
+
+    #reject(outcome: 'rejected-source' | 'unparsable', description: string): Outcome {
+        this.#ignored++;
+        const nowMs = this.#now();
+        if (nowMs - this.#lastDebug >= MINUTE) {
+            this.#lastDebug = nowMs;
+            this.#debug(`${description} (${this.#ignored} ignored so far; shown once a minute.)`);
+        }
+        return outcome;
+    }
+
+    // Counts the bytes for the whitelist entry of (site, ip), and for its key's
+    // label; without an entry they go to the site's "unattributed" total.
+    record({ site, ip, bytes }: TrafficMessage): void {
+        const nowMs = this.#now();
+        const entry = this.#store.get(site)?.get(ip);
+        if (!entry) {
+            touch(this.#unattributed, site, add(this.#unattributed.get(site), bytes, nowMs), this.#maxSites);
+            return;
+        }
+        entry.traffic = add(entry.traffic, bytes, nowMs);
+
+        const labels = this.#labels.get(site) ?? new Map<string, Totals>();
+        const label = entry.label ?? NO_LABEL;
+        touch(labels, label, add(labels.get(label), bytes, nowMs), this.#maxLabels);
+        touch(this.#labels, site, labels, this.#maxSites);
+        // the label cap is for all sites together
+        let total = 0;
+        for (const perSite of this.#labels.values()) total += perSite.size;
+        while (total > this.#maxLabels) {
+            const [firstSite, perSite] = this.#labels.entries().next().value ?? [];
+            if (firstSite === undefined || perSite === undefined) break;
+            const oldest = perSite.keys().next();
+            if (!oldest.done) perSite.delete(oldest.value);
+            if (perSite.size === 0) this.#labels.delete(firstSite);
+            total--;
+        }
+    }
+
+    // label -> totals for one site, biggest first
+    labelsOf(site: string): [string, Totals][] {
+        return [...(this.#labels.get(site)?.entries() ?? [])].sort(([, a], [, b]) => b.bytes - a.bytes);
+    }
+
+    unattributedOf(site: string): Totals | undefined {
+        return this.#unattributed.get(site);
+    }
+}
+
+// ---- the UDP listener ----
+
+// Starts listening. `onError` gets bind failures (the caller decides whether
+// that is fatal) and anything that goes wrong while handling a datagram.
+export const startTrafficListener = (
+    settings: TrafficSettings,
+    counter: TrafficCounter,
+    onError: (error: Error) => void,
+): dgram.Socket => {
+    const socket = dgram.createSocket(net.isIPv6(settings.host) ? 'udp6' : 'udp4');
+    socket.on('message', (data, remote) => {
+        try {
+            counter.ingest(data.toString('utf8'), remote.address, settings.allow);
+        } catch (e) {
+            onError(e instanceof Error ? e : new Error(String(e)));
+        }
+    });
+    socket.on('error', onError);
+    socket.bind(settings.port, settings.host || undefined);
+    return socket;
+};

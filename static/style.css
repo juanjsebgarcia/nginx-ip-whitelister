@@ -88,3 +88,9 @@ table button:hover {
     background: black;
     color: white;
 }
+
+table.by-key progress {
+    width: 8em;
+    height: 0.8em;
+    vertical-align: middle;
+}

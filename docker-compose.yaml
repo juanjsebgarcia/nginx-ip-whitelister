@@ -30,5 +30,9 @@ services:
       #- ALERT_WEBHOOK_URL=https://hooks.example.com/niw?token=replace-me
       #- ALERT_NTFY_URL=https://ntfy.sh/replace-with-a-long-random-topic
       #- ALERT_NTFY_TOKEN=tk_only_for_a_protected_topic
+      # uncomment to count traffic per visitor and key from nginx's syslog access log (see the README);
+      # the UDP port is only used on the docker network, never publish it
+      #- TRAFFIC_SYSLOG_PORT=5514
+      #- TRAFFIC_SYSLOG_ALLOW=172.16.0.0/12 # default: private and loopback addresses
     # the image has a built-in health check (shown by `docker ps`); nothing to add here
     restart: always
