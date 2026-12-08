@@ -543,7 +543,7 @@ test("the charts, the totals, data today and each visitor's numbers survive a re
         assert.ok(chart(before, field), `no ${field} chart`);
         assert.equal(chart(after, field), chart(before, field), `the ${field} chart changed over the restart`);
     }
-    assert.match(after, /Charts are kept in the state database and survive a restart/);
+    assert.match(after, /Charts are kept in the state file and survive a restart/);
     for (const id of [
         `v|default|${IPV4_ONE}|requests`,
         `v|default|${IPV4_ONE}|data`,
@@ -651,7 +651,7 @@ test("the activity feed survives a restart, with its repeats counted and the key
     assert.match(after[0] ?? '', /logged out/);
     assert.match(after[1] ?? '', /\(3 times\)/);
     assert.match(after[2] ?? '', /<strong>Mum<\/strong> logged in on default from 1\.2\.3\.4/);
-    assert.match(activity, /the state database keeps them for 90 days/);
+    assert.match(activity, /the state file keeps them for 90 days/);
     // "last used" on the Keys page comes from the feed
     assert.notEqual(liveValue(await page(second, '/admin/keys'), 'k|default|0|last'), 'not since start');
     assert.equal(liveValue(await page(second, '/admin/keys'), 'k|default|1|last'), 'not since start');
@@ -734,7 +734,7 @@ test('status: the page shows the database, its size, its rows and when it was wr
     clock.now += 30 * 1000;
     const html = await page(R, '/admin/status');
     const section = /<section class="card" aria-labelledby="state-title">[^]*?<\/section>/.exec(html)?.[0] ?? '';
-    assert.match(section, /<h2 id="state-title">State database<\/h2>/);
+    assert.match(section, /<h2 id="state-title">State file<\/h2>/);
     assert.ok(section.includes(`<dt>Path</dt><dd><code>${file}</code></dd>`));
     assert.match(section, /<dt>Schema version<\/dt><dd>1<\/dd>/);
     const flushed = new Date(START + MINUTE).toISOString().replace('.', '\\.');
@@ -743,7 +743,7 @@ test('status: the page shows the database, its size, its rows and when it was wr
     assert.match(section, /<dt>Size<\/dt><dd>[\d.]+ kB<\/dd>/);
     assert.match(
         section,
-        /<dt>Rows<\/dt><dd>whitelist_entries 1, invites 0, traffic_5min 1, traffic_hour 1, traffic_day 1, activity 1<\/dd>/,
+        /<dt>Rows per table<\/dt><dd><code>whitelist_entries 1, invites 0, traffic_5min 1, traffic_hour 1, traffic_day 1, activity 1<\/code><\/dd>/,
     );
     assert.match(section, /<dt>Oldest traffic data<\/dt><dd>2030-06-15<\/dd>/);
     assert.match(section, /<form method="post" action="\/admin\/status\/reset-traffic">/);

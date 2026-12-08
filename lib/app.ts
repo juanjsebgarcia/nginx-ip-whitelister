@@ -22,11 +22,13 @@ import {
     adminTestAlert,
     statusPage,
 } from '../middleware/admin_status.ts';
-import { adminTheme } from '../middleware/admin_theme.ts';
+import { adminLanguage, adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
 import type { AdminContext } from './admin_model.ts';
+import { DEFAULT_LOCALE } from './i18n.ts';
+import type { Locale } from './i18n.ts';
 import { History } from './history.ts';
 import { verifyAddWhitelist } from '../middleware/verify_add_whitelist.ts';
 import { verifyCheckWhitelist } from '../middleware/verify_check_whitelist.ts';
@@ -99,6 +101,7 @@ export const createApp = (
     defaultTheme: Theme = 'auto',
     statusInfo: StatusInfo = {},
     proxy: ProxyFacts = DEFAULT_PROXY_FACTS,
+    defaultLanguage: Locale = DEFAULT_LOCALE,
 ): App => {
     const startedAt = now();
     const whitelistStore: WhitelistStore = new Map();
@@ -291,7 +294,7 @@ export const createApp = (
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
         const postRoutes =
-            /^\/admin\/(delete|theme|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
+            /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
@@ -309,6 +312,7 @@ export const createApp = (
             csrfToken,
             isValidToken,
             defaultTheme,
+            defaultLanguage,
             alerts,
             persistence,
             status: {
@@ -341,6 +345,7 @@ export const createApp = (
         admin.use(new RegExp(`^${RESET_TRAFFIC_ROUTE}/?$`), adminResetTraffic(ctx));
         admin.use(new RegExp(`^${RESET_TRAFFIC_CONFIRM_ROUTE}/?$`), adminResetTrafficConfirm(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
+        admin.use(/^\/admin\/language\/?$/, adminLanguage(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
         admin.use(new RegExp(`^${SETUP_ROUTE}/?$`), setupPage(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));

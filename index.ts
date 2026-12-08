@@ -94,6 +94,7 @@ try {
             port: settings.port,
             trafficPort: settings.traffic?.port ?? null,
         },
+        settings.admin?.language,
     );
     // writes to the database once, so one that cannot be written stops the start
     app.persistence.start();

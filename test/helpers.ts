@@ -10,6 +10,7 @@ import type { TestContext } from 'node:test';
 import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
+import type { Locale } from '../lib/i18n.ts';
 import { KeyHasher } from '../lib/keys.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
 import type { ProxyFacts } from '../lib/snippets.ts';
@@ -38,7 +39,7 @@ export const sleep = (ms: number) =>
 
 type HeaderValue = string | string[];
 
-interface Reply {
+export interface Reply {
     status: number;
     headers: http.IncomingHttpHeaders;
     text: string;
@@ -211,6 +212,8 @@ interface StartOptions {
     proxy?: ProxyFacts;
     // what the entry point tells the Status page
     status?: StatusInfo;
+    // the language of the admin pages when a browser asks for none (ADMIN_LANGUAGE)
+    language?: Locale;
 }
 
 // Starts the app, with its admin pages, on ephemeral ports and closes it when
@@ -218,9 +221,31 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic, stateFile, status, proxy }: StartOptions = {},
+    {
+        logLevel = 'crit',
+        policy = LEGACY_HEADERS,
+        now,
+        alerts,
+        traffic,
+        stateFile,
+        status,
+        proxy,
+        language,
+    }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile, traffic, undefined, status, proxy);
+    const app = createApp(
+        logLevel,
+        policy,
+        ADMIN_PASSWORD,
+        now,
+        alerts,
+        stateFile,
+        traffic,
+        undefined,
+        status,
+        proxy,
+        language,
+    );
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];

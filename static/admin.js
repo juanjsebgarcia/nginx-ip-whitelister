@@ -4,6 +4,39 @@
 const root = document.documentElement;
 root.classList.add('js');
 
+// ---- words ----
+// This script holds no words of its own. The page hands them over in its own
+// language (lib/i18n.ts, scriptMessages) and says which language that is, so
+// that numbers and times are written its way too.
+const words = (() => {
+    try {
+        return JSON.parse(document.body.getAttribute('data-words') ?? '{}');
+    } catch {
+        return {};
+    }
+})();
+const say = (name) => (typeof words[name] === 'string' ? words[name] : '');
+const language = (() => {
+    try {
+        return Intl.getCanonicalLocales(root.lang)[0] ?? 'en-GB';
+    } catch {
+        return 'en-GB';
+    }
+})();
+const wholeNumbers = new Intl.NumberFormat(language);
+const oneDecimal = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pluralRules = new Intl.PluralRules(language);
+// the 24-hour clock, like every time on these pages
+const clockFormat = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// A counted message: the form the language asks for, with the number put in.
+const counted = (name, count) => {
+    const forms = words[name] ?? {};
+    return String(forms[pluralRules.select(count)] ?? forms.other ?? '{count}').replace(
+        '{count}',
+        wholeNumbers.format(count),
+    );
+};
+
 // ---- theme hooks ----
 // A theme may run a little code for decorative effects. Add one under the
 // theme's name (see THEMES in lib/admin_html.ts). It runs when the page loads
@@ -152,7 +185,7 @@ const themeHooks = {
                 const fresh = [...marks].some((mark) => !seen.has(mark));
                 seen = marks;
                 if (!fresh) return;
-                toast.textContent = "I'm in.";
+                toast.textContent = say('imIn');
                 clearTimeout(timer);
                 timer = setTimeout(() => {
                     toast.textContent = '';
@@ -179,7 +212,7 @@ const themeHooks = {
         let timer = 0;
         const paint = (sites, busy) => {
             for (const lamp of lamps.splice(0)) lamp.remove();
-            const rows = [['Power', 'on']];
+            const rows = [[say('power'), 'on']];
             for (const [name, signs] of [...sites].slice(0, MAX_LAMPS)) {
                 rows.push([name, busy.has(name) ? 'traffic' : signs.up ? 'on' : 'off']);
             }
@@ -268,7 +301,7 @@ document.addEventListener(
     (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const confirming = target?.closest('[data-confirm]');
-        if (confirming && !confirm(confirming.getAttribute('data-confirm') ?? 'Are you sure?')) {
+        if (confirming && !confirm(confirming.getAttribute('data-confirm') ?? say('confirm'))) {
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -287,7 +320,7 @@ document.addEventListener(
 const copy = async (button, text, source) => {
     try {
         await navigator.clipboard.writeText(text);
-        button.textContent = 'Copied';
+        button.textContent = say('copied');
     } catch {
         if (source) {
             const range = document.createRange();
@@ -295,22 +328,18 @@ const copy = async (button, text, source) => {
             getSelection().removeAllRanges();
             getSelection().addRange(range);
         }
-        button.textContent = 'Press Ctrl+C or long-press to copy';
+        button.textContent = say('copyManual');
     }
 };
 
-// the theme form posts as soon as a theme is chosen (its button is for no-script use)
+// the theme and language forms post as soon as something is chosen (their buttons are for no-script use)
 for (const select of document.querySelectorAll('select[data-autosubmit]')) {
     select.addEventListener('change', () => {
         select.form?.submit();
     });
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-const clock = (ms) => {
-    const d = new Date(ms);
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const clock = (ms) => clockFormat.format(ms);
 const formatBytes = (bytes) => {
     const units = ['B', 'kB', 'MB', 'GB', 'TB'];
     let value = bytes;
@@ -319,7 +348,7 @@ const formatBytes = (bytes) => {
         value /= 1000;
         unit++;
     }
-    return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${units[unit]}`;
+    return unit === 0 ? `${Math.round(value)} B` : `${oneDecimal.format(value)} ${units[unit]}`;
 };
 
 let tip = null;
@@ -336,9 +365,7 @@ const showTip = (svg, event) => {
     const x = Math.min(Math.max(event.clientX - box.left, 0), box.width);
     const i = Math.min(values.length - 1, Math.floor((x / box.width) * values.length));
     const value = values[i];
-    const label = svg.classList.contains('bytes')
-        ? formatBytes(value)
-        : `${value.toLocaleString('en-GB')} ${value === 1 ? 'request' : 'requests'}`;
+    const label = svg.classList.contains('bytes') ? formatBytes(value) : counted('requests', value);
     if (!tip) {
         tip = document.createElement('div');
         tip.className = 'tip';
@@ -479,10 +506,11 @@ const mapNavigate = async (href) => {
         history.replaceState(null, '', href);
         const doc = await fetchPage();
         if (!doc || !swap(doc)) throw new Error('no page');
-        // the theme form comes back to the address the page is on now
-        const next = document.querySelector('form.theme input[name="next"]');
-        const freshNext = doc.querySelector('form.theme input[name="next"]');
-        if (next && freshNext) next.value = freshNext.value;
+        // the forms of the header come back to the address the page is on now
+        const freshNext = doc.querySelector('form.pick input[name="next"]');
+        for (const next of document.querySelectorAll('form.pick input[name="next"]')) {
+            if (freshNext) next.value = freshNext.value;
+        }
         themeHook?.page?.(doc, true);
     } catch {
         location.assign(href);
@@ -667,8 +695,8 @@ let dotTimer = 0;
 const setDot = (state) => {
     if (!dot) return;
     dot.setAttribute('data-state', state);
-    const text = state === 'idle' ? 'No new data' : 'New data';
-    dot.title = state === 'new' ? 'New data: click to refresh' : text;
+    const text = state === 'idle' ? say('noNew') : say('newData');
+    dot.title = state === 'new' ? say('newClick') : text;
     const label = dot.querySelector('[data-dot-text]');
     if (label) label.textContent = dot.title;
 };

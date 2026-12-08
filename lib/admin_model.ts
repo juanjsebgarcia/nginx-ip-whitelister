@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import type { ActivityLog } from './activity.ts';
 import { siteOf } from './activity.ts';
-import { approx, ago, count, stamp, timeLeft } from './admin_format.ts';
 import { colourFromText, resolveColours } from './colours.ts';
 import type { Colour } from './colours.ts';
 import type { WhitelistEntry, WhitelistStore } from './context.ts';
@@ -18,15 +17,16 @@ import type { AccessKey, Policy, PolicyProvider } from './policy.ts';
 import type { ProbeStore } from './probes.ts';
 import type { ProxyFacts } from './snippets.ts';
 import type { Clock } from './time.ts';
-import { NO_LABEL, formatBytes } from './traffic.ts';
+import { NO_LABEL } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
 import type { Theme } from './admin_html.ts';
+import type { I18n, Locale } from './i18n.ts';
 import type { Alerter } from './alerts.ts';
 import type { Store } from './store.ts';
 import type { StatusInfo } from './status.ts';
 
 // Everything the admin pages show, worked out once per request from the live
-// state, so that the pages and the live-refresh data cannot disagree. It reads
+// state, in the language of that request (`i`). It reads
 // the policy's keys only to tell which whitelist entries they made (by hash);
 // no key or invite token leaves this file.
 
@@ -67,6 +67,8 @@ export interface AdminContext extends AdminDeps {
     csrfToken: string;
     isValidToken: (given: string) => boolean;
     defaultTheme: Theme;
+    // the language of a browser that asks for none of ours
+    defaultLanguage: Locale;
 }
 
 export interface ChartData {
@@ -84,8 +86,10 @@ export interface VisitorView {
     store: string;
     ip: string;
     entry: WhitelistEntry;
-    // the key label, or what is shown of an unlabelled key
+    // the key label, or what is shown of an unlabelled key, as the page says it
     who: string;
+    // the same as it is kept, which is what the counters are filed under
+    whoKey: string;
     colour: Colour;
     isInvite: boolean;
     keyIndex: number | undefined;
@@ -252,7 +256,7 @@ const siteNames = (deps: AdminDeps): string[] => {
 const lookupPolicy = (deps: AdminDeps, site: string): Policy | undefined =>
     deps.policyProvider.lookup?.(site) ?? undefined;
 
-export const buildSnapshot = (deps: AdminDeps): Snapshot => {
+export const buildSnapshot = (deps: AdminDeps, i: I18n): Snapshot => {
     const nowMs = deps.now();
     deps.invites?.purge();
     const values = new Map<string, string>();
@@ -278,7 +282,8 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                 if (entryExpired(entry, nowMs, entryFixed, entrySliding)) continue;
                 const isInvite = entry.inviteId !== undefined;
                 const keyIndex = isInvite ? -1 : hashes.indexOf(entry.keyHash);
-                const who = entry.label ?? entry.keyHint ?? '(hidden)';
+                const whoKey = entry.label ?? entry.keyHint ?? '(hidden)';
+                const who = i.who(whoKey);
                 const idle = isInvite ? (entry.slidingTimeout ?? Infinity) : entrySliding;
                 let country = entry.countryCode;
                 if (!country) {
@@ -294,7 +299,8 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                     ip,
                     entry,
                     who,
-                    colour: isInvite ? 'slate' : (colours[keyIndex] ?? colourFromText(who)),
+                    whoKey,
+                    colour: isInvite ? 'slate' : (colours[keyIndex] ?? colourFromText(whoKey)),
                     isInvite,
                     keyIndex: keyIndex === -1 ? undefined : keyIndex,
                     country,
@@ -335,7 +341,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                 site: name,
                 index,
                 label,
-                name: label ?? `key #${index}`,
+                name: label ?? i.t('label.keyN', { n: index }),
                 hint,
                 colour: colours[index] ?? 'slate',
                 expiresAt: accessKey.expiresAt,
@@ -361,19 +367,20 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         const known = new Set(keys.map((key) => key.label ?? key.hint ?? NO_LABEL));
         const extra = new Set([
             ...deps.history.labelsOf(name),
-            ...visitors.filter((visitor) => visitor.keyIndex === undefined).map((visitor) => visitor.who),
+            ...visitors.filter((visitor) => visitor.keyIndex === undefined).map((visitor) => visitor.whoKey),
         ]);
         for (const label of extra) {
             if (known.has(label)) continue;
             const series = deps.history.key(name, label);
             const isInvite = label.endsWith(' (invite)');
             byKey.push({
-                name: label,
+                name: i.who(label),
                 colour: isInvite ? 'slate' : colourFromText(label),
                 requests: series?.totalRequests ?? 0,
                 bytes: series?.totalBytes ?? 0,
                 up: series?.totalUp ?? 0,
-                activeIps: visitors.filter((visitor) => visitor.keyIndex === undefined && visitor.who === label).length,
+                activeIps: visitors.filter((visitor) => visitor.keyIndex === undefined && visitor.whoKey === label)
+                    .length,
                 isInvite,
             });
         }
@@ -419,7 +426,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         if (newest && (!logged || newest.entry.createdAt > logged.at)) {
             lastLogin = { at: newest.entry.createdAt, who: newest.who };
         } else if (logged) {
-            lastLogin = { at: logged.at, who: logged.label ?? logged.ip ?? '' };
+            lastLogin = { at: logged.at, who: i.who(logged.label ?? logged.ip ?? '') };
         }
 
         const view: SiteView = {
@@ -448,7 +455,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         );
         structure.push(`p:${name}:${deps.probes.revision(name)}`);
         structure.push(`s:${name}:${visitors.map((visitor) => `${visitor.store}/${visitor.ip}`).join(',')}`);
-        putSiteValues(values, view, nowMs, deps.traffic !== undefined, uploadOn);
+        putSiteValues(values, view, nowMs, deps.traffic !== undefined, uploadOn, i);
     }
 
     return {
@@ -469,30 +476,31 @@ const putSiteValues = (
     nowMs: number,
     trafficOn: boolean,
     uploadOn: boolean,
+    i: I18n,
 ): void => {
     const set = (id: string, text: string) => values.set(id, text);
     set(liveId.site(site.name, 'visitors'), String(site.visitors.length));
-    set(liveId.site(site.name, 'requests-today'), count(site.requestsToday));
-    set(liveId.site(site.name, 'data-today'), formatBytes(site.bytesToday));
-    if (uploadOn) set(liveId.site(site.name, 'up-today'), formatBytes(site.upToday));
+    set(liveId.site(site.name, 'requests-today'), i.number(site.requestsToday));
+    set(liveId.site(site.name, 'data-today'), i.bytes(site.bytesToday));
+    if (uploadOn) set(liveId.site(site.name, 'up-today'), i.bytes(site.upToday));
     set(liveId.site(site.name, 'pending'), String(site.pendingInvites));
     for (const visitor of site.visitors) {
         const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
-        set(id('seen'), ago(visitor.lastSeen, nowMs));
-        set(id('fixed'), timeLeft(visitor.fixedLeft));
-        set(id('idle'), visitor.idleLeft === undefined ? 'none' : timeLeft(visitor.idleLeft));
-        set(id('requests'), visitor.requests === undefined ? '-' : count(visitor.requests));
-        set(id('data'), visitor.bytes === undefined ? '-' : formatBytes(visitor.bytes));
-        if (uploadOn) set(id('data-up'), visitor.up === undefined ? '-' : formatBytes(visitor.up));
-        set(id('since'), approx(nowMs - visitor.entry.createdAt));
+        set(id('seen'), i.ago(visitor.lastSeen, nowMs));
+        set(id('fixed'), i.timeLeft(visitor.fixedLeft));
+        set(id('idle'), visitor.idleLeft === undefined ? i.t('common.none') : i.timeLeft(visitor.idleLeft));
+        set(id('requests'), visitor.requests === undefined ? '-' : i.number(visitor.requests));
+        set(id('data'), visitor.bytes === undefined ? '-' : i.bytes(visitor.bytes));
+        if (uploadOn) set(id('data-up'), visitor.up === undefined ? '-' : i.bytes(visitor.up));
+        set(id('since'), i.approx(nowMs - visitor.entry.createdAt));
     }
     for (const key of site.keys) {
         const id = (field: string) => liveId.key(site.name, key.index, field);
         set(id('active'), String(key.activeIps));
-        set(id('last'), key.lastUsed === undefined ? 'not since start' : stamp(key.lastUsed, nowMs));
-        set(id('requests'), count(key.requests));
-        set(id('data'), trafficOn ? formatBytes(key.bytes) : '-');
-        if (uploadOn) set(id('data-up'), formatBytes(key.up));
+        set(id('last'), key.lastUsed === undefined ? i.t('site.notSinceStart') : i.stamp(key.lastUsed, nowMs));
+        set(id('requests'), i.number(key.requests));
+        set(id('data'), trafficOn ? i.bytes(key.bytes) : '-');
+        if (uploadOn) set(id('data-up'), i.bytes(key.up));
     }
 };
 
