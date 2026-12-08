@@ -17,6 +17,7 @@ This is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuav
 - [Reverse proxy setup](#reverse-proxy-setup)
 - [Using it](#using-it)
 - [Admin pages](#admin-pages)
+- [Invites](#invites)
 - [How a request is judged](#how-a-request-is-judged)
 - [Running and building](#running-and-building)
 - [If you suspect trouble](#if-you-suspect-trouble)
@@ -155,6 +156,7 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
 | `ipExclude` | list of IPs or CIDR ranges | none | These addresses skip every other check. IPv4 and IPv6. |
 | `fixedTimeout` | `30s`, `15m`, `2h`, `1d` | `2h` | An entry is removed this long after it was created, whatever happens. |
 | `slidingTimeout` | same format | `5m` | An entry is removed after this long without a request. |
+| `publicUrl` | absolute `https://` URL | none | Where visitors reach the site, for example `https://media.example.com`. No query, no fragment, no user name. Only used to show a complete [invite](#invites) link. |
 
 Notes:
 
@@ -179,10 +181,10 @@ With `STATE_FILE` set (the compose example uses `/state/niw-state.json`), NIW sa
 - **On start**, the file is loaded if it exists. A missing file is a normal first run. Entries that have expired in the meantime are ignored, with a warning. With `CONFIG_FILE`, entries of sites that are no longer in the file, and entries whose key is no longer in the file or has expired, are dropped too, with a notice that names counts and labels. With the header modes the keys are not known in advance, so entries are restored as they are and checked when their visitor next comes.
 - **A file that cannot be understood** (not JSON, unknown version, malformed entries) stops NIW from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `niw-state.json.bad`) to start with empty whitelists. NIW also refuses to start if it cannot write the file.
 - **Keys are never written.** An entry stores `scrypt(key, salt)` (N=2^15, r=8, p=1, 32 bytes, hex), where the salt is 16 random bytes made when the file is first created and kept in the file (`salt`, base64). A short or guessable key therefore cannot be recovered cheaply from a leaked file. Making one hash takes about 40 ms on a laptop (more on a small server) and 32 MiB of memory; NIW makes the hash of every key in the config file once at start-up, so start-up takes that long per key, and never hashes on the request path (in the header modes a key is hashed the first time it logs in, then cached). The label and the key's expiry are not stored: they are looked up again from the config file when the file is loaded, so editing either takes effect at the next restart.
-- **Version:** the file says `"version": 2`. A file from an older NIW (version 1 stored a plain SHA-256 of the key) is refused with a message; delete it or move it aside, and visitors log in again.
+- **Version:** the file says `"version": 3`. A version 2 file (the release before [invites](#invites)) is read as it is, with no invites, and is written as version 3 from then on; so going back to that release afterwards means starting from an empty file. A file from an older NIW (version 1 stored a plain SHA-256 of the key), or from a newer one, is refused with a message; delete it or move it aside, and visitors log in again.
 - **The file is still sensitive**: it lists the IP addresses of your visitors and when they logged in. NIW creates it with mode `0600` and writes it atomically (a temporary file in the same directory, flushed, then renamed over it), so a crash never leaves half a file. Do not put it anywhere other users can read.
 - **When it is written:** a login, logout, delete or expiry is written within a second. The "last accessed" time moves with nearly every request, so it is saved at most every 30 seconds: after a crash a visitor may lose a few seconds of sliding timeout, which does not matter. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW saves at once and exits.
-- The file is a versioned JSON document with named sections (`whitelists` today), so that other kinds of state can be added later. The default whitelist is stored under the empty name `""`.
+- The file is a versioned JSON document with named sections (`whitelists` and `invites`), so that other kinds of state can be added later. The default whitelist is stored under the empty name `""`.
 
 In Docker the container's filesystem is read-only, so the file goes on a volume. The image has a `/state` directory that anyone can write to, which a named volume copies, so this works whatever `user:` you run as:
 
@@ -307,7 +309,38 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the first "(expires in)" column never shows more than that.
 
+When the policy is in a config file, the page ends with an [Invites](#invites) section for each site.
+
 ![Admin overview](admin_overview.png)
+
+## Invites
+
+An invite is a link for a one-off guest, such as a TV in a holiday let or a friend's flat. A long-lived key is the wrong tool for that. You make the invite on the admin page (from your phone, say) and send the link. The first network that opens it gets access for the time you chose; the link is then bound to that network, and is worthless if forwarded.
+
+Invites need `CONFIG_FILE`. With the header modes the admin page says they are unavailable and the invite routes refuse. A site without keys has none either, as it lets everyone in already.
+
+**Making one.** In the site's "Invites" section give a label (the same rules as a key label: 1 to 64 printable characters; it is shown on the admin page, in the logs and in alerts), then choose:
+
+| Setting | Choices | Default |
+|---|---|---|
+| Link works for | how long the link can be opened for the first time: 1h, 24h, 48h, 7d | 48h |
+| Access lasts | how long access lasts once it is open, whatever the guest does: 4h, 24h, 3d, 7d, 14d | 24h |
+| Idle timeout | the sliding timeout of that access: the site's own, 1h, 12h, or none | site default |
+
+The next page shows the link once, with a copy button. NIW does not keep the token (32 random bytes, 43 characters, with no prefix so that the service is hard to recognise), only its SHA-256, so the link cannot be shown again; make another invite if you lose it. The link is `<publicUrl>/?<token>` when the site has a [`publicUrl`](#policy-in-a-config-file); without it the page shows `/?<token>` and you add the site's address in front. The form and the Revoke buttons carry the same per-process token as the delete buttons, in the request body.
+
+**Opening it.** In [the order a request is judged](#how-a-request-is-judged), an invite link is looked at after the whitelist check and before the TOTP and key checks:
+
+- A visitor who opens a pending link is let in: the address is whitelisted as `<label> (invite)` with the invite's access duration as its fixed timeout and its idle timeout as its sliding one (no sliding timeout at all for "none"; "site default" is the site's value at that moment). The invite is now bound to that address.
+- **Not checked:** the one-time code (`totp`), because a guest has no authenticator app and the invite is itself the one-time secret; and key isolation, because an invite is not a key. **Still checked:** the geo rules and `ipExclude`, as for everyone. A refusal for the country does not use the invite up.
+- The same address opening the link again while its access lasts is simply already whitelisted. A different address opening it while the access lasts is refused (403), counted as a failed key attempt for that address, and raises the high priority `invite_reuse` alert: the link was forwarded or intercepted.
+- A link that was not opened in time, was revoked, or whose access has ended is refused like a key that does not exist. This includes access that ended early because the guest was idle for longer than the idle timeout, or was removed with "delete" on the overview: the link is spent, make a new one. An address that is already whitelisted by other means is let in as usual and never reaches the invite.
+
+**Managing them.** Each site lists its invites with the label, a status (`pending until <time>`, `redeemed by <ip> at <time>, access ends <time>`, expired, revoked), the creation time and a Revoke button. Revoking a redeemed invite also removes the whitelist entry it made. Expired and revoked invites stay in the list for 7 days, then are purged. A site can have at most 50 live (pending or in use) invites; creating more is refused.
+
+**Alerts.** With [alerts](#alerts) on: `invite_created` (low), `invite_redeemed` (default) and `invite_reuse` (high). None of them contains the token. `invite_reuse` is sent once per invite and address (IPv6 by /64) per 10 minutes, however often the link is tried.
+
+**Persistence.** With [`STATE_FILE`](#keeping-whitelists-across-restarts) set, invites (token hash, label, site, times, status, bound address, settings) are kept in the state file and survive a restart, together with the whitelist entries they made. Invites of a site that is no longer in the config file are dropped at start, with a notice. Without `STATE_FILE` they live in memory only, and the admin page says that they will be lost on restart.
 
 ## Alerts
 
@@ -319,6 +352,9 @@ NIW can tell you when keys are used, so you can spot misuse and see whose key wa
 | `failures` | One IP (IPv6 by /64) made 10 wrong key or TOTP attempts within 10 minutes. One alert per IP per window. A visit without a key is not an attempt. | high |
 | `admin_lockout` | The admin sign-in locked an address out. | high |
 | `logout` | A visitor used `?LOGOUT` and was removed. | low |
+| `invite_created` | An [invite](#invites) was made on the admin page. | low |
+| `invite_redeemed` | An invite link was opened for the first time and its address was let in. | default |
+| `invite_reuse` | A redeemed invite link was opened from another address. One alert per invite and address per 10 minutes. | high |
 
 Requests that are already whitelisted, `/healthz`, `/approve` and `/reject` never alert. The first login of a key after NIW starts has nothing to be compared with, so it is not called a new network (the webhook says `firstUseSinceStart`). The memory of known networks lives in the process: it is bounded and starts empty after a restart.
 
@@ -364,6 +400,9 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
 - `failures`: `site`, `ip`, `network`, `attempts` (10) and `windowSeconds` (600).
 - `admin_lockout`: `ip`, `attempts` and `windowSeconds`.
 - `logout`: `site`, `label` (`null` for a key without one) and `ip`.
+- `invite_created`: `site`, `label` and `redeemBy` (the last moment the link can be opened for the first time).
+- `invite_redeemed`: `site`, `label` (the invite's, without " (invite)"), `ip`, `network`, `country` and `accessEndsAt`.
+- `invite_reuse`: `site`, `label`, `boundIp` (the address the invite is bound to), `ip` (the one that tried) and `country`.
 - `suppressed`: `suppressed` (the number of events held back) and `windowSeconds`.
 
 Privacy: alerts contain visitor IP addresses, countries, site names and key labels, so they go to whoever runs the receiving service. They never contain an access key, the wrong keys or codes that visitors typed, or any password.
@@ -420,6 +459,7 @@ In this order; the first rule that applies decides.
 5. The site has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
 6. The key in the URL is `LOGOUT`: the IP is removed from the whitelist and **refused**.
 7. The IP is in the whitelist, has not timed out and the key it logged in with has not expired: **allowed**.
+   - The key in the URL is a pending [invite](#invites) of the site: the IP is added to the whitelist and **allowed**, with no TOTP and no key isolation. A redeemed invite opened from another IP is **refused**.
 8. `totp` is set and the code in the URL is wrong or missing, or the IP has made too many wrong attempts: **refused**.
 9. The key in the URL is not one of the site's keys, or is a key that has expired: **refused**.
 10. `keyIsolation` is on and another IP is currently using that key: **refused**.

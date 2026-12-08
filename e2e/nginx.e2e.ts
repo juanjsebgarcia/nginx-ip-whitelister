@@ -295,6 +295,62 @@ test('an address inside ipExclude passes without a key; one outside does not', a
     refused(await keyless(freshIp(), 'exclsite'));
 });
 
+// ---- invites ----
+
+test('an invite made on the admin page lets one network in; a second network is refused and alerted', async () => {
+    const [guest, forwarded] = [freshIp(), freshIp()];
+    const admin = (...args: string[]) =>
+        inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
+
+    const overview = await admin('http://niw:3001/admin/whitelist');
+    const csrf = /name="token" value="([\w-]+)"/.exec(overview.stdout)?.[1];
+    assert.ok(csrf, 'the admin page has forms with a token');
+    const created = await admin(
+        '--data-urlencode',
+        `token=${csrf}`,
+        '--data-urlencode',
+        'site=invitesite',
+        '--data-urlencode',
+        'label=Holiday TV',
+        '--data-urlencode',
+        'redeem=1h',
+        '--data-urlencode',
+        'access=4h',
+        '--data-urlencode',
+        'idle=default',
+        'http://niw:3001/admin/invites/create',
+    );
+    assert.ok(created.stdout.includes('This link is shown only once'), created.stdout);
+    const link = /<code id="invite-link">([^<]*)<\/code>/.exec(created.stdout)?.[1] ?? '';
+    const token = /\?([\w-]{43})$/.exec(link)?.[1];
+    assert.ok(token, `no token in the link ${link}`);
+
+    refused(await keyless(guest, 'invitesite'));
+    allowed(await login(guest, 'invitesite', token), 'invitesite');
+    allowed(await keyless(guest, 'invitesite'), 'invitesite');
+    const second = await login(forwarded, 'invitesite', token);
+    assert.equal(second.status, 403);
+    refused(await keyless(forwarded, 'invitesite'));
+
+    const fetchAlerts = async () => (await inVisitor(['curl', '-sS', 'http://webhook:8080/received'])).stdout;
+    const eventsOf = (raw: string, event: string, ip: string) =>
+        (JSON.parse(raw) as Record<string, unknown>[]).filter((a) => a['event'] === event && a['ip'] === ip);
+    let raw = '';
+    for (let attempt = 0; attempt < 20; attempt++) {
+        raw = await fetchAlerts();
+        if (eventsOf(raw, 'invite_redeemed', guest).length > 0 && eventsOf(raw, 'invite_reuse', forwarded).length > 0)
+            break;
+        await sleep(250);
+    }
+    assert.equal(eventsOf(raw, 'invite_redeemed', guest).length, 1, raw);
+    const [reuse] = eventsOf(raw, 'invite_reuse', forwarded);
+    assert.equal(reuse['boundIp'], guest);
+    assert.equal(reuse['label'], 'Holiday TV');
+    assert.ok(!raw.includes(token), 'the token was sent in an alert');
+    const logs = await compose('logs', 'niw', '--no-color');
+    assert.ok(!logs.stdout.includes(token), 'the token appears in the NIW log');
+});
+
 // ---- malformed input ----
 
 const rawRequest = (payload: string): Promise<string> =>
