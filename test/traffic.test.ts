@@ -3,6 +3,7 @@ import dgram from 'node:dgram';
 import { test } from 'node:test';
 import { parseRange } from '../lib/cidr.ts';
 import type { WhitelistEntry, WhitelistStore } from '../lib/context.ts';
+import { BUCKET_COUNT, BUCKET_MS, History, sumSince } from '../lib/history.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
 import {
@@ -111,6 +112,7 @@ test('settings: off by default, validated when on', () => {
         port: 5514,
         host: '0.0.0.0',
         allow: null,
+        upload: false,
     });
     const set = readTrafficSettings(
         { TRAFFIC_SYSLOG_PORT: '5514', TRAFFIC_SYSLOG_HOST: '10.0.0.5', TRAFFIC_SYSLOG_ALLOW: '10.0.0.0/8, ::1' },
@@ -295,7 +297,9 @@ test('the listener receives a datagram and counts it', async (t) => {
     const R = await startApp(t, { policy: policy(), traffic: counter });
     await login(R, IPV4_ONE, MUM);
     const errors: Error[] = [];
-    const listener = startTrafficListener({ port: 0, host: '127.0.0.1', allow: null }, counter, (e) => errors.push(e));
+    const listener = startTrafficListener({ port: 0, host: '127.0.0.1', allow: null, upload: false }, counter, (e) =>
+        errors.push(e),
+    );
     t.after(() => {
         listener.close();
     });
@@ -329,4 +333,274 @@ test('the default whitelist is "default" or an empty site; a whitelist really na
     named.attach(new Map([['default', new Map([[IPV4_ONE, entry]])]]));
     named.record({ site: 'default', ip: IPV4_ONE, bytes: 7 });
     assert.equal(named.labelsOf('default')[0]?.[1].bytes, 7);
+});
+
+// ---- upload counting (TRAFFIC_UPLOAD) ----
+
+const UP_LINE = '{"site":"films","ip":"1.2.3.4","bytes":1500,"up":700,"status":200}';
+
+const uploadRig = () => {
+    const clock = { ms: 1_000_000 };
+    return { counter: new TrafficCounter({ now: () => clock.ms, upload: true }), clock };
+};
+
+const adminGet = (R: Awaited<ReturnType<typeof startApp>>, path: string) =>
+    R.admin.get(path).set('authorization', ADMIN_AUTH).expect(200);
+
+// the page without its style sheet and script
+const bodyOf = (html: string) =>
+    html.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+
+const UPLOAD_MARKS = /data-up"|up-today|\|up"|[↑↓]|Data up|Data down|dir-key|barpair|class="[^"]*\bup\b/;
+
+test('settings: TRAFFIC_UPLOAD is off by default, needs the listener, and takes only true or false', () => {
+    const read = (env: Record<string, string>) => readTrafficSettings(env, parseRange, '');
+    assert.equal(read({ TRAFFIC_SYSLOG_PORT: '5514' })?.upload, false);
+    for (const off of ['', 'false', 'no', '0', 'off', ' False ']) {
+        assert.equal(read({ TRAFFIC_SYSLOG_PORT: '5514', TRAFFIC_UPLOAD: off })?.upload, false, off);
+    }
+    for (const on of ['true', 'TRUE', 'yes', '1', 'on', ' true ']) {
+        assert.equal(read({ TRAFFIC_SYSLOG_PORT: '5514', TRAFFIC_UPLOAD: on })?.upload, true, on);
+    }
+    assert.equal(read({ TRAFFIC_UPLOAD: 'false' }), null);
+    assert.throws(() => read({ TRAFFIC_UPLOAD: 'true' }), /TRAFFIC_UPLOAD needs TRAFFIC_SYSLOG_PORT/);
+    assert.throws(() => read({ TRAFFIC_SYSLOG_PORT: '5514', TRAFFIC_UPLOAD: 'maybe' }), /must be true or false/);
+});
+
+test('the "up" field: optional, read only when upload counting is on, strict then', () => {
+    // on: with the field, and an old line without it
+    assert.deepEqual(parseTrafficMessage(UP_LINE, true), { site: 'films', ip: '1.2.3.4', bytes: 1500, up: 700 });
+    assert.deepEqual(parseTrafficMessage(JSON_LINE, true), { site: 'films', ip: '1.2.3.4', bytes: 1500 });
+    assert.equal(parseTrafficMessage('{"site":"films","ip":"1.2.3.4","bytes":1,"up":0}', true)?.up, 0);
+    for (const bad of ['-1', '1.5', '"7"', '1e300', 'null', '[]', 'true']) {
+        const line = `{"site":"films","ip":"1.2.3.4","bytes":1,"up":${bad}}`;
+        assert.equal(parseTrafficMessage(line, true), null, bad);
+        // off: the field is not looked at, whatever it holds
+        assert.deepEqual(parseTrafficMessage(line), { site: 'films', ip: '1.2.3.4', bytes: 1 }, bad);
+    }
+    assert.deepEqual(parseTrafficMessage(UP_LINE), { site: 'films', ip: '1.2.3.4', bytes: 1500 });
+    assert.deepEqual(parseTrafficMessage(UP_LINE, false), { site: 'films', ip: '1.2.3.4', bytes: 1500 });
+});
+
+test('upload off: "up" in a log line or a record changes nothing', async (t) => {
+    const { counter } = counterRig();
+    assert.equal(counter.upload, false);
+    const R = await startApp(t, { policy: policy(), traffic: counter });
+    await login(R, IPV4_ONE, MUM);
+    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
+    counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1, up: 999 });
+    counter.record({ site: 'films', ip: '9.9.9.9', bytes: 1, up: 999 });
+    const totals = counter.labelsOf('films')[0]?.[1];
+    assert.equal(totals?.bytes, 1501);
+    assert.ok(!('up' in totals));
+    const unattributed = counter.unattributedOf('films');
+    assert.ok(unattributed && !('up' in unattributed));
+});
+
+test('upload on: up bytes go to the visitor, its key and the unattributed total; old lines count download only', async (t) => {
+    const { counter } = uploadRig();
+    assert.equal(counter.upload, true);
+    const R = await startApp(t, { policy: policy(), traffic: counter });
+    await login(R, IPV4_ONE, MUM);
+    await login(R, IPV4_TWO, PLAIN);
+    assert.equal(counter.ingest(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, '127.0.0.1', null), 'recorded');
+    // a line from a log_format without the field
+    assert.equal(counter.ingest(NGINX_NOHOST, '127.0.0.1', null), 'recorded');
+    assert.equal(
+        counter.ingest(
+            '<190>Dec  8 19:45:42 niw: {"site":"films","ip":"1.2.3.4","bytes":1,"up":-5}',
+            '127.0.0.1',
+            null,
+        ),
+        'unparsable',
+    );
+    counter.record({ site: 'films', ip: IPV4_ONE, bytes: 0, up: 300 });
+    counter.record({ site: 'films', ip: IPV4_TWO, bytes: 7, up: 2_000_000 });
+    counter.record({ site: 'films', ip: '9.9.9.9', bytes: 40, up: 60 });
+
+    assert.deepEqual(
+        counter.labelsOf('films').map(([label, totals]) => [label, totals.bytes, totals.up, totals.requests]),
+        [
+            ['Mum', 3000, 1000, 3],
+            ['a-p..ugh', 7, 2_000_000, 1],
+        ],
+    );
+    assert.deepEqual(counter.unattributedOf('films'), {
+        bytes: 40,
+        up: 60,
+        requests: 1,
+        firstSeen: 1_000_000,
+        lastSeen: 1_000_000,
+    });
+
+    const page = (await adminGet(R, '/admin/sites/films')).text;
+    assert.match(page, /data-live="v\|films\|1\.2\.3\.4\|data">3\.0 kB</);
+    assert.match(page, /data-live="v\|films\|1\.2\.3\.4\|data-up">1\.0 kB</);
+    assert.match(page, /data-live="v\|films\|5\.6\.7\.8\|data-up">2\.0 MB</);
+});
+
+test('upload on: every page shows down and up apart, with arrows and words', async (t) => {
+    const { counter } = uploadRig();
+    const R = await startApp(t, { policy: policy(), traffic: counter });
+    await login(R, IPV4_ONE, MUM);
+    await login(R, IPV4_TWO, PLAIN);
+    counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1_200_000_000, up: 34_000_000 });
+    counter.record({ site: 'films', ip: '9.9.9.9', bytes: 2000, up: 500 });
+    const downThenUp = (down: string, up: string) =>
+        new RegExp(
+            `<span class="arrow" aria-hidden="true">↓</span><span class="visually-hidden">down </span><span data-live="${down}</span></span> ` +
+                `<span class="dir up"><span class="arrow" aria-hidden="true">↑</span><span class="visually-hidden">up </span><span data-live="${up}</span>`,
+        );
+    const mumDown = 'v\\|films\\|1\\.2\\.3\\.4\\|data">1\\.2 GB';
+    const mumUp = 'v\\|films\\|1\\.2\\.3\\.4\\|data-up">34\\.0 MB';
+
+    const site = (await adminGet(R, '/admin/sites/films')).text;
+    // visitor rows
+    assert.match(site, /<th scope="col">Requests<\/th><th scope="col">Data <span class="dir-key">/);
+    assert.match(site, /class="dir-key">[^]*?↓<\/span>down [^]*?↑<\/span>up<\/span>/);
+    assert.match(site, downThenUp(mumDown, mumUp));
+    assert.match(site, /data-live="v\|films\|5\.6\.7\.8\|data-up">-</, 'a visitor without traffic');
+    // by key: two bars per row on one scale, and a sentence that says which is which
+    assert.match(
+        site,
+        /Mum<\/span><\/span><\/td>\s*<td data-label="Data"><span class="barpair"><span class="barcell">[^]*?<span class="barvalue">1\.2 GB<[^]*?<span class="barvalue up">34\.0 MB</,
+    );
+    assert.match(site, /class="bar-fill c-\w+ " width="100\.0"/, 'the biggest amount fills its bar');
+    assert.match(site, /class="bar-fill c-\w+ up" width="2\.8"/, 'the up bar is on the same scale');
+    assert.match(site, /\(unattributed\)[^]*?<span class="barvalue">2\.0 kB<[^]*?<span class="barvalue up">500 B</);
+    assert.match(site, /the upper bar, [^]*?down, is what was sent to its visitors[^]*?up, what they sent/);
+    // charts: a series each
+    assert.match(site, /↓<\/span>Data down, last 24 hours<\/figcaption>/);
+    assert.match(site, /↑<\/span>Data up, last 24 hours<\/figcaption>/);
+    assert.match(
+        site,
+        /class="spark bytes up"[^>]*aria-label="Last 24 hours: 34\.0 MB received from visitors in total/,
+    );
+    assert.match(site, /aria-label="Last 24 hours: 1\.2 GB sent to visitors in total/);
+    assert.match(site, /data-chart="c\|films\|up"\s+data-values="[\d,]*34000500"/);
+    assert.ok(!/<[^>]*\sstyle=/i.test(bodyOf(site)), 'no inline style attributes (CSP)');
+
+    const visitor = (await adminGet(R, `/admin/visitor?site=films&ip=${IPV4_ONE}`)).text;
+    assert.match(visitor, /<dt>Data<\/dt><dd><span class="updown">/);
+    assert.match(visitor, downThenUp(mumDown, mumUp));
+
+    const overview = (await adminGet(R, '/admin/')).text;
+    assert.match(overview, /<dt>Data today<\/dt><dd><span class="updown">/);
+    assert.match(overview, downThenUp('s\\|films\\|data-today">1\\.2 GB', 's\\|films\\|up-today">34\\.0 MB'));
+    assert.ok(overview.includes('data-chart="c|films|bytes"') && overview.includes('data-chart="c|films|up"'));
+
+    const keys = (await adminGet(R, '/admin/keys')).text;
+    assert.match(keys, /<th scope="col">Data <span class="dir-key">/);
+    assert.match(keys, downThenUp('k\\|films\\|0\\|data">1\\.2 GB', 'k\\|films\\|0\\|data-up">34\\.0 MB'));
+    assert.match(keys, downThenUp('k\\|films\\|1\\|data">0 B', 'k\\|films\\|1\\|data-up">0 B'));
+
+    for (const path of ['/admin/sites', '/admin/activity', '/admin/invites']) await adminGet(R, path);
+});
+
+test('upload off: nothing about uploads on any page, with or without traffic accounting', async (t) => {
+    for (const withTraffic of [true, false]) {
+        const { counter } = counterRig();
+        const R = await startApp(t, { policy: policy(), ...(withTraffic ? { traffic: counter } : {}) });
+        await login(R, IPV4_ONE, MUM);
+        if (withTraffic) {
+            counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1000, up: 5000 });
+            counter.record({ site: 'films', ip: '9.9.9.9', bytes: 10, up: 5000 });
+        }
+        for (const path of [
+            '/admin/',
+            '/admin/sites',
+            '/admin/sites/films',
+            `/admin/visitor?site=films&ip=${IPV4_ONE}`,
+            '/admin/keys',
+            '/admin/invites',
+            '/admin/activity',
+        ]) {
+            const body = bodyOf((await adminGet(R, path)).text);
+            const found = UPLOAD_MARKS.exec(body)?.[0] ?? '';
+            assert.equal(found, '', `${path} (traffic ${withTraffic ? 'on' : 'off'})`);
+        }
+        if (withTraffic) {
+            const site = (await adminGet(R, '/admin/sites/films')).text;
+            assert.match(site, /<th scope="col">Requests<\/th><th scope="col">Data<\/th>/);
+            assert.match(site, /<figcaption>Data, last 24 hours<\/figcaption>/);
+            assert.match(site, /Since NIW started, by data sent\./);
+            assert.match(site, /data-live="v\|films\|1\.2\.3\.4\|data">1\.0 kB</);
+        }
+    }
+});
+
+test('history: an upload series only when asked for, in the same buckets and under the same caps', () => {
+    const DAY = 24 * 3600 * 1000;
+    const clock = { now: 10 * DAY };
+    const plain = new History(() => clock.now);
+    plain.add('a', 'Mum', 1, 100, 55);
+    const without = plain.site('a');
+    assert.ok(without && !('up' in without), 'no third array when upload is off');
+    assert.equal(without.totalUp, 0);
+    assert.equal(sumSince(without, 0).up, 0);
+
+    const history = new History(() => clock.now, { maxSites: 3, maxKeys: 4, upload: true });
+    history.add('a', 'Mum', 1, 100, 40);
+    history.add('a', undefined, 1, 0, 2);
+    const first = history.site('a');
+    assert.equal(first?.up?.length, BUCKET_COUNT);
+    assert.equal(first.up.at(-1), 42);
+    assert.equal(first.bytes.at(-1), 100);
+    assert.equal(history.key('a', 'Mum')?.up?.at(-1), 40);
+    clock.now += 3 * BUCKET_MS;
+    history.add('a', 'Mum', 1, 5, 8);
+    const later = history.site('a');
+    assert.equal(later?.up?.at(-1), 8);
+    assert.equal(later.up.at(-4), 42);
+    assert.deepEqual(sumSince(later, clock.now - BUCKET_MS), { requests: 1, bytes: 5, up: 8 });
+    assert.equal(sumSince(later, 0).up, 50);
+    // a day later the buckets have been emptied, the total has not
+    clock.now += DAY;
+    const old = history.site('a');
+    assert.equal(
+        old?.up?.reduce((a, b) => a + b, 0),
+        0,
+    );
+    assert.equal(old.totalUp, 50);
+    // the caps count series, whatever a series holds
+    for (let i = 0; i < 10; i++) history.add(`s${i}`, `L${i}`, 1, 1, 1);
+    assert.deepEqual(history.size, { sites: 3, keys: 4 });
+});
+
+test('memory stays bounded with upload on: oldest sites and labels are dropped', () => {
+    const counter = new TrafficCounter({ now: () => 0, maxSites: 3, maxLabels: 4, upload: true });
+    for (let i = 0; i < 10; i++) counter.record({ site: `s${i}`, ip: '1.1.1.1', bytes: 1, up: 1 });
+    assert.equal(counter.unattributedOf('s0'), undefined);
+    assert.equal(counter.unattributedOf('s9')?.up, 1);
+    const whitelist = new Map<string, WhitelistEntry>();
+    counter.attach(new Map([['films', whitelist]]));
+    for (let i = 0; i < 10; i++) {
+        whitelist.set(`1.1.1.${i}`, { createdAt: 0, lastModifiedAt: 0, keyHash: 'k', label: `L${i}`, countryCode: '' });
+        counter.record({ site: 'films', ip: `1.1.1.${i}`, bytes: 1, up: 1 });
+    }
+    assert.equal(counter.labelsOf('films').length, 4);
+});
+
+test('the listener counts the up field of a real datagram when upload is on', async (t) => {
+    const { counter } = uploadRig();
+    const R = await startApp(t, { policy: policy(), traffic: counter });
+    await login(R, IPV4_ONE, MUM);
+    const errors: Error[] = [];
+    const settings = { port: 0, host: '127.0.0.1', allow: null, upload: true };
+    const listener = startTrafficListener(settings, counter, (e) => errors.push(e));
+    t.after(() => {
+        listener.close();
+    });
+    await new Promise<void>((resolve) => listener.once('listening', resolve));
+    const client = dgram.createSocket('udp4');
+    t.after(() => {
+        client.close();
+    });
+    client.send(`<190>Dec  8 19:45:42 niw: ${UP_LINE}`, listener.address().port, '127.0.0.1');
+    for (let i = 0; i < 50 && counter.labelsOf('films').length === 0; i++) await sleep(20);
+    assert.deepEqual(
+        counter.labelsOf('films').map(([, totals]) => [totals.bytes, totals.up]),
+        [[1500, 700]],
+    );
+    assert.deepEqual(errors, []);
 });

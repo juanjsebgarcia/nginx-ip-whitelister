@@ -8,7 +8,9 @@ import type { RangeParser } from './policy.ts';
 
 // Optional traffic accounting (see "Traffic accounting" in the README). NIW
 // only sees nginx's auth subrequests, so the byte counts come from nginx's
-// access log, which nginx can send to NIW as syslog over UDP. UDP can be
+// access log, which nginx can send to NIW as syslog over UDP. "bytes" is what
+// nginx sent to the visitor; "up", counted only on request, is what it
+// received from the visitor. UDP can be
 // spoofed, so these numbers are for information only: nothing in NIW decides
 // anything by them.
 
@@ -30,7 +32,12 @@ export interface TrafficSettings {
     host: string;
     // null: private and loopback addresses only
     allow: IPRange[] | null;
+    // also count what visitors send (TRAFFIC_UPLOAD)
+    upload: boolean;
 }
+
+const ON = ['true', 'yes', '1', 'on'];
+const OFF = ['', 'false', 'no', '0', 'off'];
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -40,10 +47,16 @@ export const readTrafficSettings = (env: Env, parseRange: RangeParser, defaultHo
     const portText = (env['TRAFFIC_SYSLOG_PORT'] ?? '').trim();
     const hostText = (env['TRAFFIC_SYSLOG_HOST'] ?? '').trim();
     const allowText = (env['TRAFFIC_SYSLOG_ALLOW'] ?? '').trim();
+    const uploadText = (env['TRAFFIC_UPLOAD'] ?? '').trim().toLowerCase();
+    if (!ON.includes(uploadText) && !OFF.includes(uploadText)) {
+        throw new Error('TRAFFIC_UPLOAD must be true or false.');
+    }
+    const upload = ON.includes(uploadText);
     if (!portText) {
         if (hostText || allowText) {
             throw new Error('TRAFFIC_SYSLOG_HOST and TRAFFIC_SYSLOG_ALLOW need TRAFFIC_SYSLOG_PORT to be set too.');
         }
+        if (upload) throw new Error('TRAFFIC_UPLOAD needs TRAFFIC_SYSLOG_PORT to be set too.');
         return null;
     }
     const port = /^\d{1,5}$/.test(portText) ? Number(portText) : 0;
@@ -63,7 +76,7 @@ export const readTrafficSettings = (env: Env, parseRange: RangeParser, defaultHo
             }
         });
     }
-    return { port, host: hostText || defaultHost, allow };
+    return { port, host: hostText || defaultHost, allow, upload };
 };
 
 // ---- syslog and message parsing ----
@@ -72,6 +85,8 @@ export interface TrafficMessage {
     site: string;
     ip: string;
     bytes: number;
+    // what the visitor sent; only read when upload counting is on
+    up?: number;
 }
 
 // <PRI> then, as nginx sends it (RFC 3164): "Mmm dd hh:mm:ss [hostname ]tag: message"
@@ -97,8 +112,9 @@ export const parseSyslog = (datagram: string): string | null => {
 };
 
 // The JSON document the nginx log_format writes, checked strictly: anything
-// else is ignored.
-export const parseTrafficMessage = (message: string): TrafficMessage | null => {
+// else is ignored. The "up" field is optional, so that a log_format from before
+// it existed keeps working, and is not looked at unless `upload` is set.
+export const parseTrafficMessage = (message: string, upload = false): TrafficMessage | null => {
     let data: unknown;
     try {
         data = JSON.parse(message);
@@ -106,13 +122,15 @@ export const parseTrafficMessage = (message: string): TrafficMessage | null => {
         return null;
     }
     if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
-    const { site, ip, bytes } = data as Record<string, unknown>;
+    const { site, ip, bytes, up } = data as Record<string, unknown>;
     if (typeof site !== 'string' || !SITE_NAME.test(site)) return null;
     if (typeof ip !== 'string') return null;
     const normalised = normaliseIP(ip);
     if (normalised === null) return null;
     if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0) return null;
-    return { site, ip: normalised, bytes };
+    if (!upload || up === undefined) return { site, ip: normalised, bytes };
+    if (typeof up !== 'number' || !Number.isSafeInteger(up) || up < 0) return null;
+    return { site, ip: normalised, bytes, up };
 };
 
 // ---- formatting ----
@@ -147,14 +165,19 @@ export interface TrafficCounterOptions {
     // The whitelist name for a site as nginx logs it (see
     // PolicyProvider.canonicalName); without it the header-mode rule applies.
     canonicalSite?: (site: string) => string;
+    // also count what visitors send (the "up" field); off by default
+    upload?: boolean;
 }
 
 // Told about every counted message: the whitelist name ('' is the default
-// one), the key label (none for an address without an entry) and the bytes.
-export type RecordListener = (site: string, label: string | undefined, bytes: number) => void;
+// one), the key label (none for an address without an entry), the bytes sent
+// to the visitor and the bytes it sent (0 unless upload counting is on).
+export type RecordListener = (site: string, label: string | undefined, bytes: number, up: number) => void;
 
-const add = (totals: Totals | undefined, bytes: number, nowMs: number): Totals => ({
+// `up` is undefined when upload counting is off, and the totals then have no "up".
+const add = (totals: Totals | undefined, bytes: number, up: number | undefined, nowMs: number): Totals => ({
     bytes: (totals?.bytes ?? 0) + bytes,
+    ...(up === undefined ? {} : { up: (totals?.up ?? 0) + up }),
     requests: (totals?.requests ?? 0) + 1,
     firstSeen: totals?.firstSeen ?? nowMs,
     lastSeen: nowMs,
@@ -177,6 +200,7 @@ export class TrafficCounter {
     readonly #debug: (message: string) => void;
     readonly #maxSites: number;
     readonly #maxLabels: number;
+    readonly #upload: boolean;
     #onRecord: RecordListener | undefined;
     readonly #canonicalSite: ((site: string) => string) | undefined;
     #store: WhitelistStore = new Map();
@@ -194,7 +218,9 @@ export class TrafficCounter {
         maxSites = MAX_SITES,
         maxLabels = MAX_LABELS,
         canonicalSite,
+        upload = false,
     }: TrafficCounterOptions) {
+        this.#upload = upload;
         this.#canonicalSite = canonicalSite;
         this.#now = now;
         this.#debug = debug;
@@ -207,6 +233,11 @@ export class TrafficCounter {
     attach(store: WhitelistStore, onRecord?: RecordListener): void {
         this.#store = store;
         this.#onRecord = onRecord;
+    }
+
+    // Whether what visitors send is counted as well.
+    get upload(): boolean {
+        return this.#upload;
     }
 
     // Messages that were thrown away since the process started.
@@ -226,7 +257,10 @@ export class TrafficCounter {
         const permitted = allow ? allow.some((range) => range.contains(from)) : isPrivateIP(from);
         if (!permitted)
             return this.#reject('rejected-source', `Traffic message from ${from} is not in the allow-list.`);
-        const message = datagram.length > MAX_MESSAGE_LENGTH ? null : parseTrafficMessage(parseSyslog(datagram) ?? '');
+        const message =
+            datagram.length > MAX_MESSAGE_LENGTH
+                ? null
+                : parseTrafficMessage(parseSyslog(datagram) ?? '', this.#upload);
         if (!message) return this.#reject('unparsable', `Traffic message from ${from} could not be read.`);
         this.#accepted++;
         this.record(message);
@@ -245,7 +279,8 @@ export class TrafficCounter {
 
     // Counts the bytes for the whitelist entry of (site, ip), and for its key's
     // label; without an entry they go to the site's "unattributed" total.
-    record({ site: named, ip, bytes }: TrafficMessage): void {
+    record({ site: named, ip, bytes, up: sent }: TrafficMessage): void {
+        const up = this.#upload ? (sent ?? 0) : undefined;
         // "" is what an unset nginx variable logs, and means the default site.
         // With a config file that site's whitelist is "default". In the header
         // modes the name is only a label, so "default" counts for the plain
@@ -258,16 +293,16 @@ export class TrafficCounter {
         const nowMs = this.#now();
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {
-            this.#onRecord?.(site, undefined, bytes);
-            touch(this.#unattributed, site, add(this.#unattributed.get(site), bytes, nowMs), this.#maxSites);
+            this.#onRecord?.(site, undefined, bytes, up ?? 0);
+            touch(this.#unattributed, site, add(this.#unattributed.get(site), bytes, up, nowMs), this.#maxSites);
             return;
         }
-        entry.traffic = add(entry.traffic, bytes, nowMs);
+        entry.traffic = add(entry.traffic, bytes, up, nowMs);
 
         const labels = this.#labels.get(site) ?? new Map<string, Totals>();
         const label = entry.label ?? entry.keyHint ?? NO_LABEL;
-        this.#onRecord?.(site, label, bytes);
-        touch(labels, label, add(labels.get(label), bytes, nowMs), this.#maxLabels);
+        this.#onRecord?.(site, label, bytes, up ?? 0);
+        touch(labels, label, add(labels.get(label), bytes, up, nowMs), this.#maxLabels);
         touch(this.#labels, site, labels, this.#maxSites);
         // the label cap is for all sites together
         let total = 0;

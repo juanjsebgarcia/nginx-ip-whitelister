@@ -113,6 +113,7 @@ By default everything is held in memory, and restarting NIW empties every whitel
 | `TRAFFIC_SYSLOG_PORT` | | UDP port to receive nginx's access log on, for [traffic accounting](#traffic-accounting-optional). Unset: the feature is off. |
 | `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address the traffic listener binds to. |
 | `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IPs or CIDR ranges that may send traffic logs. |
+| `TRAFFIC_UPLOAD` | `false` | `true` also counts what visitors send (uploads), shown as "up" next to "down". Needs `TRAFFIC_SYSLOG_PORT`. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
@@ -315,7 +316,7 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 **Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards.
 
-- **Overview** (`/admin/`): one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting).
+- **Overview** (`/admin/`): one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting). With `TRAFFIC_UPLOAD`, data is shown everywhere as two amounts, ↓ down and ↑ up, and the upload has a chart of its own.
 - **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), and the site's [invites](#invites). An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
 - **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
 - **Invites** (`/admin/invites`): the [invites](#invites) of every site.
@@ -328,7 +329,7 @@ The "Who" column shows the label of the key an address logged in with. A key wit
 
 **Live view.** Without scripts, "Refresh" reloads the page. With scripts, the toolbar also has a "Live" switch (off by default, remembered in the browser) and an activity dot. The page checks itself against the server every 15 seconds; with Live off the dot turns green and pulses when there is something new (press it to refresh in place), and with Live on the page content is replaced every 5 seconds without a reload, keeping the scroll position. Nothing is replaced while a form control is being used or has been edited, while text is selected or while an invite link is on show, and nothing is fetched while the tab is hidden. The script only takes content from the same server, from the page it is on. Animation stops when the device asks for reduced motion.
 
-**What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
+**What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, or three with `TRAFFIC_UPLOAD`, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
 
 **Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke, and the test alert.
 
@@ -450,13 +451,14 @@ Privacy: alerts contain visitor IP addresses, countries, site names and key labe
 
 ## Traffic accounting (optional)
 
-NIW only sees nginx's authentication requests, never the responses, so it cannot count bytes itself. Nginx can, and can send its access log to NIW over syslog (UDP). With that, the admin page shows how much data each whitelisted visitor, and each key, has received. It is off unless `TRAFFIC_SYSLOG_PORT` is set.
+NIW only sees nginx's authentication requests, never the responses, so it cannot count bytes itself. Nginx can, and can send its access log to NIW over syslog (UDP). With that, the admin page shows how much data each whitelisted visitor, and each key, has received and, if you ask for it with `TRAFFIC_UPLOAD`, has sent (for example photos backed up into a photo library). It is off unless `TRAFFIC_SYSLOG_PORT` is set.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `TRAFFIC_SYSLOG_PORT` | | UDP port to listen on. NIW refuses to start if it cannot bind it. |
 | `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address to bind to. |
 | `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IP addresses or CIDR ranges. Datagrams from any other source address are ignored. |
+| `TRAFFIC_UPLOAD` | `false` | `true` also counts the bytes visitors send, from the `up` field of the log format below. When it is off the field is ignored and nothing about uploads is shown. NIW refuses to start if it is set without `TRAFFIC_SYSLOG_PORT`, or to anything but `true` or `false`. |
 
 Keep the UDP port on the Docker network (see the commented lines in [`docker-compose.yaml`](docker-compose.yaml)); never publish it.
 
@@ -464,7 +466,7 @@ On the nginx side, define the log format once at `http` level. Then, in each pro
 
 ```nginx
 # http level, once
-log_format niw_traffic escape=json '{"site":"$niw_site","ip":"$remote_addr","bytes":$bytes_sent,"status":$status}';
+log_format niw_traffic escape=json '{"site":"$niw_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';
 
 # in each protected server or location: the name after /verify? (or default)
 set $niw_site jellyfin;
@@ -473,8 +475,9 @@ access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
 
 - `site` is the name you pass NIW after `/verify?`. For the default whitelist (plain `/verify`) write `default`; an empty `site` also means the default whitelist. This matters because a server block that forgets its `set` logs an empty string (checked with nginx 1.30), so its traffic is counted for the default whitelist, usually as "(unattributed)", rather than lost. If no block sets `$niw_site` at all, nginx refuses the `log_format` ("unknown variable"). Site names are letters and digits only.
 - `log_format` is only allowed at `http` level, and `set` is allowed in `server` and `location`, so one format serves every site. `access_log` with a `syslog:` target is allowed wherever `access_log` is (`http`, `server`, `location`); an `access_log` here is added to any other `access_log` the block already has.
-- `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `ip` must be `$remote_addr`, the same address you pass NIW in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
+- `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `$request_length` is the number of bytes of the request that nginx read from the client: the request line, the headers and the body (see "up" below). `ip` must be `$remote_addr`, the same address you pass NIW in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
 - `tag` is free text and `nohostname` (nginx 1.9.7 and later) leaves the hostname out; NIW reads both forms. Over UDP nginx sends one datagram per request, such as `<190>Dec  8 19:45:42 niw: {"site":"jellyfin",...}` (priority, time, optional hostname, tag, message). NIW also reads the RFC 5424 layout. Anything else is ignored; ignored datagrams are counted and logged at debug level at most once a minute.
+- `up` is optional. A `log_format` from before it existed, without `"up":$request_length`, keeps working: its lines count as download only. With `TRAFFIC_UPLOAD` off NIW does not look at the field at all, so the format above is safe to use either way.
 - Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If NIW may be unreachable by name at that moment, use its IP address.
 
 **Nginx Proxy Manager.** The `set` and `access_log` lines go in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` line in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and reload NPM. This was checked against the documentation only, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
@@ -485,6 +488,10 @@ What is shown, on the [admin pages](#admin-pages):
 - On a site's page, a "By key" section: each key label's total data and requests since NIW started, with a bar relative to the biggest in the key's colour, and how many IPs are on that key now. A key's total survives its addresses coming and going. A key without a label is listed by the same short hint as in the "Who" column. Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
 - The Overview shows "Data today" and a chart of the bytes over 24 hours, and the Keys page the totals per key.
 - With the feature off these are left out; the charts and bars then count requests.
+
+**Down and up.** With `TRAFFIC_UPLOAD=true`, every place above shows two amounts: "↓ down", what nginx sent to the visitor, and "↑ up", what the visitor sent. The visitor rows, the visitor page, the Keys page and "Data today" on the Overview show the pair, such as `↓ 1.2 GB ↑ 34.0 MB`. "By key" draws two bars per key, down above and a paler up bar below, both on one scale so they can be compared (rows are ordered by the sum). The charts gain a third one, "Data up", with a dashed line. Screen readers hear the words "down" and "up" instead of the arrows.
+
+What "up" counts is nginx's `$request_length`: the whole request as nginx read it, which is the request line and the request headers as well as the body. Stock nginx has no variable for the body alone that is fit for this: `$content_length` is only what the client claims in a header and is empty for chunked uploads, and `$upstream_bytes_sent` is a list when several upstreams are tried and includes the headers nginx adds. So a visitor who uploads nothing still shows a few hundred bytes "up" per request (more with large cookies), and an upload shows its size plus that. A body that nginx never reads (a request refused before its body arrived, or one over `client_max_body_size`) is not counted. If nginx itself terminates TLS, neither direction includes the TLS overhead.
 
 The totals live in memory: they are bounded (the oldest labels and sites are dropped first) and start from zero when NIW restarts.
 

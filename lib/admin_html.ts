@@ -207,13 +207,29 @@ export const sparkline = (id: string, chart: ChartData, describe: (value: number
     </svg>`;
 
 // A horizontal bar, `fraction` (0 to 1) of the width, in a key's colour.
-export const bar = (fraction: number, colour: Colour): Safe => {
+// `variant` "up" draws it paler, for the upload bar under a download bar.
+export const bar = (fraction: number, colour: Colour, variant: '' | 'up' = ''): Safe => {
     const width = Math.max(0, Math.min(1, fraction)) * 100;
     return h`<svg class="bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
         <rect class="bar-bg" width="100" height="8" />
-        <rect class="bar-fill c-${colour}" width="${width.toFixed(1)}" height="8" />
+        <rect class="bar-fill c-${colour} ${variant}" width="${width.toFixed(1)}" height="8" />
     </svg>`;
 };
+
+// The mark in front of an amount of data: an arrow for the eye and the word
+// for a screen reader. "down" is what visitors received, "up" what they sent.
+export const direction = (way: 'down' | 'up'): Safe => h`${arrow(way)}<span class="visually-hidden">${way} </span>`;
+
+// The arrow alone, for next to text that already says the word.
+export const arrow = (way: 'down' | 'up'): Safe =>
+    h`<span class="arrow" aria-hidden="true">${way === 'down' ? '↓' : '↑'}</span>`;
+
+// Two amounts side by side: down, then up.
+export const downUp = (down: Safe, up: Safe): Safe =>
+    h`<span class="updown"><span class="dir down">${direction('down')}${down}</span> <span class="dir up">${direction('up')}${up}</span></span>`;
+
+// What goes after "Data" in a column heading when both directions are shown.
+export const directionKey = (): Safe => h` <span class="dir-key">${arrow('down')}down ${arrow('up')}up</span>`;
 
 // A number that the live refresh keeps up to date.
 export const live = (values: ReadonlyMap<string, string>, id: string): Safe =>
