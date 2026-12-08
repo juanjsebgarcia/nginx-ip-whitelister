@@ -63,7 +63,7 @@ export const adminWhitelist =
             res.write('<table class="store-list">');
             res.write(`<caption>${name ? `Whitelist "${e(name)}"` : 'Default whitelist'}</caption>`);
             res.write(
-                '<thead><tr><th>IP<th>Key<th>Country<th>Created<th>(expires in)<th>Last accessed<th>(expires in)',
+                '<thead><tr><th>IP<th>Who<th>Country<th>Created<th>(expires in)<th>Last accessed<th>(expires in)',
             );
             if (whitelist.size === 0) res.write('<th>&nbsp;');
             else res.write(`<th>${form(name, 'all', 'kill', 'kill all', 'clear this whitelist')}`);
@@ -72,7 +72,7 @@ export const adminWhitelist =
                 const fixedTimeout = entry.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
                 const slidingTimeout = entry.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
                 res.write(`<tr><td class="${ip === remoteIP ? 'you' : ''}">${e(ip)}`);
-                res.write(`<td>${e(keyHint(entry.usedKey))}`);
+                res.write(`<td>${e(entry.label ?? keyHint(entry.usedKey))}`);
                 res.write(`<td>${e(country(ip) ?? '') || '&mdash;'}`);
 
                 res.write(`<td>${formatTimestamp(entry.createdAt)}`);

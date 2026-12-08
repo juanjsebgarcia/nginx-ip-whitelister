@@ -4,8 +4,15 @@ import type { IPRange } from './cidr.ts';
 // A "policy" is the set of rules a /verify request is judged by. It can come
 // from a config file (one policy per whitelist name) or from request headers
 // set by the reverse proxy. Both sources produce the same object shape.
+// One access key. The label (config file only) says who it was given to; it is
+// shown on the admin page and in logs, and never takes part in any comparison.
+export interface AccessKey {
+    key: string;
+    label?: string;
+}
+
 export interface Policy {
-    accessKeys: string[];
+    accessKeys: AccessKey[];
     keyIsolation: boolean;
     totpSecrets: string[];
     goodCountries: string[];
@@ -48,6 +55,9 @@ const KNOWN_FIELDS = [
     'fixedTimeout',
     'slidingTimeout',
 ];
+const MAX_LABEL_LENGTH = 64;
+// control, format (zero-width, bidi) and line/paragraph separator characters
+const NON_PRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const BASE32 = /^[A-Z2-7]+=*$/i;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,6 +76,45 @@ const stringList = (site: string, field: string, value: unknown): string[] => {
         throw new Error(`site "${site}": "${field}" must be a list of non-empty strings`);
     }
     return value as string[];
+};
+
+// "keys" holds plain strings and {"label": "...", "key": "..."} objects, mixed.
+const accessKeyList = (site: string, value: unknown): AccessKey[] => {
+    if (value === undefined) return [];
+    const bad = () =>
+        new Error(`site "${site}": "keys" must be a list of non-empty strings or {"label", "key"} objects`);
+    if (!Array.isArray(value)) throw bad();
+    const keys: AccessKey[] = [];
+    const seenLabels = new Set<string>();
+    for (const item of value as unknown[]) {
+        if (typeof item === 'string') {
+            if (item.trim() === '') throw bad();
+            keys.push({ key: item });
+            continue;
+        }
+        if (!isRecord(item)) throw bad();
+        for (const field of Object.keys(item)) {
+            if (field !== 'label' && field !== 'key')
+                throw new Error(`site "${site}": unknown setting "${field}" in a key`);
+        }
+        const { label, key } = item;
+        if (typeof key !== 'string' || key.trim() === '') throw bad();
+        if (typeof label !== 'string' || label.trim() === '') {
+            throw new Error(`site "${site}": a key's "label" must be a non-empty string`);
+        }
+        const trimmed = label.trim();
+        if (Array.from(trimmed).length > MAX_LABEL_LENGTH) {
+            throw new Error(`site "${site}": a key's "label" is longer than ${MAX_LABEL_LENGTH} characters`);
+        }
+        if (NON_PRINTABLE.test(trimmed)) {
+            throw new Error(`site "${site}": a key's "label" contains a control or invisible character`);
+        }
+        const folded = trimmed.toLowerCase();
+        if (seenLabels.has(folded)) throw new Error(`site "${site}": the label "${trimmed}" is used twice`);
+        seenLabels.add(folded);
+        keys.push({ key, label: trimmed });
+    }
+    return keys;
 };
 
 const interval = (site: string, field: string, value: unknown, parseInterval: IntervalParser): number | null => {
@@ -92,7 +141,7 @@ export const parseSite = (
     }
 
     const policy: Policy = {
-        accessKeys: stringList(site, 'keys', raw['keys']),
+        accessKeys: accessKeyList(site, raw['keys']),
         keyIsolation: raw['keyIsolation'] !== false,
         totpSecrets: stringList(site, 'totp', raw['totp']),
         goodCountries: stringList(site, 'geoAllow', raw['geoAllow']).map((code) => code.trim().toUpperCase()),
@@ -103,7 +152,10 @@ export const parseSite = (
         slidingTimeout: interval(site, 'slidingTimeout', raw['slidingTimeout'], parseInterval),
     };
 
-    for (const key of policy.accessKeys) {
+    for (const { key, label } of policy.accessKeys) {
+        if (label !== undefined && policy.accessKeys.some((other) => other.key === label)) {
+            throw new Error(`site "${site}": a label may not be the same as an access key`);
+        }
         if (key.includes(':')) {
             throw new Error(`site "${site}": keys cannot contain ":" (it separates the key from the TOTP code)`);
         }
@@ -156,7 +208,7 @@ export const parseConfig = (text: string, parseInterval: IntervalParser, parseRa
         if (policy.accessKeys.length === 0) {
             warnings.push(`Site "${name}" has no keys: every visitor who passes its other rules is let in.`);
         }
-        if (policy.accessKeys.some((key) => key.length < 16)) {
+        if (policy.accessKeys.some(({ key }) => key.length < 16)) {
             warnings.push(`Site "${name}" has a key shorter than 16 characters.`);
         }
         sites.set(name, policy);
@@ -180,7 +232,7 @@ export const headerPolicyProvider =
     (req) => {
         const getHeaders = (name: string): string[] => req.headersDistinct[prefix + name] ?? [];
         const policy: Policy = {
-            accessKeys: getHeaders('key'),
+            accessKeys: getHeaders('key').map((key) => ({ key })),
             keyIsolation: (getHeaders('key-isolation')[0] ?? '').toLowerCase() !== 'disabled',
             totpSecrets: getHeaders('totp'),
             goodCountries: getHeaders('geoip-allow').map((code) => code.trim().toUpperCase()),
