@@ -278,39 +278,63 @@
     --logo-bar: #ffffff;
 }
 
-/* BIOS setup: white and yellow on royal blue */
-:root[data-theme='bios'] {
-    color-scheme: dark;
-    --bg: #0000aa;
-    --surface: #0000aa;
-    --surface-2: #000078;
-    --text: #ffffff;
-    --muted: #c8c8c8;
-    --border: #b8b8b8;
-    --accent: #b8b8b8;
-    --on-accent: #0000aa;
-    --link: #55ffff;
-    --focus: #ffff55;
-    --danger: #ff9090;
-    --on-danger: #000000;
-    --warn-bg: #7a3d00;
-    --warn-text: #ffff55;
-    --bad-bg: #800000;
-    --bad-text: #ffb0b0;
-    --ok-bg: #005555;
-    --ok-text: #55ffff;
-    --chart: #ffff55;
-    --chart-2: #55ffff;
-    --shadow: none;
-    --radius: 0;
-    --font: var(--mono);
-    /* the wordmark in the header */
-    --logo-start: #ffff55;
-    --logo-end: #ffffff;
-    --logo-stripe-1: #ffffff;
-    --logo-stripe-2: #ffff55;
-    --logo-stripe-3: #b8b8b8;
-    --logo-bar: #ffff55;
+/* Console grey: the grey plastic of a mid-1990s games console, with four
+   accent colours. Words on the light greys use the darker "ink" of an accent;
+   the bright accents are for fills, bars and lamps that stand next to words. */
+:root[data-theme='console'] {
+    color-scheme: light;
+    --bg: #cfcfcd;
+    --surface: #d9d9d7;
+    --surface-2: #e4e4e2;
+    --text: #1d1d20;
+    --muted: #45464a;
+    --border: #959693;
+    --accent: #2e6db4;
+    --on-accent: #ffffff;
+    --link: #22579a;
+    --focus: #22579a;
+    --danger: #ad001c;
+    --on-danger: #ffffff;
+    --warn-bg: #f6e8a4;
+    --warn-text: #665200;
+    --bad-bg: #f6d3d8;
+    --bad-text: #ad001c;
+    --ok-bg: #c3e6e1;
+    --ok-text: #005e57;
+    --chart: #2e6db4;
+    --chart-2: #005e57;
+    --shadow: inset 0 1px 0 rgb(255 255 255 / 75%), inset 0 -1px 0 rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 22%);
+    --radius: 10px;
+    --font: 'Helvetica Neue', Arial, 'Segoe UI', sans-serif;
+    /* the darker grey around the content, the header bar, and the dark slot
+       that bars and lamps are set in */
+    --shell: #848583;
+    --bar: #3c3c40;
+    --bar-text: #e9e8e4;
+    --bar-muted: #c4c4c8;
+    --slot: #1d1d20;
+    --blue: #2e6db4;
+    --teal: #00ac9f;
+    --yellow: #f3c300;
+    --red: #df0024;
+    /* the wordmark in the header: lighter shades of the accents, to stand on the dark bar */
+    --logo-start: #e9e8e4;
+    --logo-end: #8fbdf0;
+    --logo-stripe-1: #6fa8e6;
+    --logo-stripe-2: #00ac9f;
+    --logo-stripe-3: #f3c300;
+    --logo-bar: #ff5a6e;
+    /* the key colours are fills in a dark slot, so they are the bright ones */
+    --c-teal: #00ac9f;
+    --c-blue: #2e6db4;
+    --c-purple: #9b6fe0;
+    --c-pink: #f69dc8;
+    --c-red: #df0024;
+    --c-orange: #f08a24;
+    --c-amber: #f3c300;
+    --c-green: #4caf50;
+    --c-slate: #9a9ba0;
+    --c-brown: #b98552;
 }
 
 /* Teletext: primary colours on black, chunky monospace */
@@ -351,7 +375,6 @@
 /* the dark ones draw the key colours in the shades of the dark theme */
 :root[data-theme='rain'],
 :root[data-theme='hackerman'],
-:root[data-theme='bios'],
 :root[data-theme='teletext'] {
     --c-teal: #2dd4bf;
     --c-blue: #6ea8ff;
@@ -1518,27 +1541,26 @@ p.ok {
 
 /* ---- the silly themes ---- */
 
-/* the two places a theme may decorate (lib/admin_html.ts); most leave them alone */
+/* the place a theme may decorate (lib/admin_html.ts); most leave it alone */
 .deco {
     display: none;
 }
 
 /* square corners for the themes that come from a character screen or from 2004 */
-:root:is([data-theme='rain'], [data-theme='router'], [data-theme='bios'], [data-theme='teletext'])
-    :not(.dot, .chip, .led) {
+:root:is([data-theme='rain'], [data-theme='router'], [data-theme='teletext']) :not(.dot, .chip, .led) {
     border-radius: 0;
 }
 
-/* monospace is wide: the tables of the three that use it are set a little tighter */
-:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table {
+/* monospace is wide: the tables of the two that use it are set a little tighter */
+:root:is([data-theme='rain'], [data-theme='teletext']) table {
     font-size: 13px;
 }
 
-:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) :is(th, td) {
+:root:is([data-theme='rain'], [data-theme='teletext']) :is(th, td) {
     padding: 9px 6px;
 }
 
-:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) th {
+:root:is([data-theme='rain'], [data-theme='teletext']) th {
     font-size: 12px;
 }
 
@@ -1839,77 +1861,211 @@ p.ok {
     box-shadow: 0 0 5px #3dff5a;
 }
 
-/* -- BIOS setup -- */
+/* -- Console grey -- */
 
-:root[data-theme='bios'] body {
-    font-size: 14px;
-    /* room for the key bar at the bottom */
-    padding-bottom: 36px;
+/* the darker shell shows around the lighter slab that holds the content */
+:root[data-theme='console'] body {
+    background: var(--shell);
 }
 
-:root[data-theme='bios'] .top {
-    border-bottom: 2px solid #b8b8b8;
+/* the dark bar, closed by a stripe of the four accents (blue where a browser
+   cannot draw the stripe) */
+:root[data-theme='console'] .top {
+    background: var(--bar);
+    color: var(--bar-text);
+    border-bottom: 3px solid var(--blue);
+    border-image: linear-gradient(
+            to right,
+            var(--blue) 0 25%,
+            var(--teal) 25% 50%,
+            var(--yellow) 50% 75%,
+            var(--red) 75% 100%
+        )
+        1;
 }
 
-:root[data-theme='bios'] .top nav a {
+:root[data-theme='console'] .top nav a {
+    color: var(--bar-muted);
+    border-radius: 6px 6px 0 0;
+}
+
+:root[data-theme='console'] .top nav a:hover {
+    background: rgb(255 255 255 / 10%);
+    color: var(--bar-text);
+}
+
+:root[data-theme='console'] .top nav a[aria-current='page'] {
+    background: transparent;
+    color: var(--bar-text);
+    border-bottom-color: var(--bar-text);
+}
+
+:root[data-theme='console'] .theme label {
+    color: var(--bar-muted);
+}
+
+/* the ring of the page is dark blue, which the dark bar would swallow */
+:root[data-theme='console'] .top :focus-visible {
+    outline-color: var(--bar-text);
+}
+
+/* the power lamp: a green light in a dark socket, always on */
+:root[data-theme='console'] .deco-head {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 4px;
+}
+
+:root[data-theme='console'] .deco-clock {
+    display: none;
+}
+
+:root[data-theme='console'] .deco-head::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3ddc68;
+    box-shadow:
+        0 0 0 2px var(--slot),
+        0 0 7px 2px rgb(61 220 104 / 55%);
+}
+
+/* the slab: the toolbar, where there is one, is its top and the content the rest */
+:root[data-theme='console'] .toolbar,
+:root[data-theme='console'] main {
+    width: min(1100px, calc(100% - 32px));
+    background: var(--bg);
+    border: 1px solid #5f605e;
+}
+
+:root[data-theme='console'] .toolbar {
+    margin-top: 16px;
     border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
 }
 
-/* the chosen entry of the menu is the grey bar */
-:root[data-theme='bios'] .top nav a:hover,
-:root[data-theme='bios'] .top nav a[aria-current='page'] {
-    background: #b8b8b8;
-    color: #0000aa;
+:root[data-theme='console'] main {
+    margin-top: 16px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 70%),
+        0 2px 5px rgb(0 0 0 / 30%);
 }
 
-:root[data-theme='bios'] h1,
-:root[data-theme='bios'] h2,
-:root[data-theme='bios'] h3 {
-    color: #ffff55;
+:root[data-theme='console'] .toolbar + main {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
 }
 
-/* The brackets are drawn, not read out: the second value hides them from a
-   screen reader where that form is understood, and the first is for the rest. */
-:root[data-theme='bios'] h1::before,
-:root[data-theme='bios'] h2::before {
-    content: '[ ';
-    content: '[ ' / '';
-}
-
-:root[data-theme='bios'] h1::after,
-:root[data-theme='bios'] h2::after {
-    content: ' ]';
-    content: ' ]' / '';
-}
-
-/* a double line, as the box-drawing characters would make */
-:root[data-theme='bios'] .card {
-    border: 4px double var(--border);
-}
-
-:root[data-theme='bios'] button:not(.dot, .primary, .danger):hover,
-:root[data-theme='bios'] .button:hover {
-    background: #b8b8b8;
-    color: #0000aa;
-}
-
-:root[data-theme='bios'] .deco-foot {
+/* a row of ridges moulded into the bottom edge of the slab */
+:root[data-theme='console'] main::after {
+    content: '';
     display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 6;
-    padding: 6px 12px;
-    background: #b8b8b8;
-    color: #0000aa;
-    font: 700 13px/1.4 var(--mono);
-    white-space: pre;
-    overflow: hidden;
+    height: 10px;
+    margin-top: 4px;
+    background: repeating-linear-gradient(
+        to right,
+        rgb(0 0 0 / 24%) 0 2px,
+        rgb(255 255 255 / 60%) 2px 3px,
+        transparent 3px 8px
+    );
 }
 
-:root[data-theme='bios'] .deco-foot::before {
-    content: 'F1 Help  Esc Exit  F10 Save and Exit';
+:root[data-theme='console'] h1 {
+    letter-spacing: -0.01em;
+}
+
+/* keys of grey plastic: lit from above, pressed in when held down */
+:root[data-theme='console'] button:not(.dot),
+:root[data-theme='console'] .button {
+    background: linear-gradient(to bottom, #ececea, #cdcdcb);
+    border-color: #6f706d;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 80%),
+        0 1px 1px rgb(0 0 0 / 20%);
+}
+
+:root[data-theme='console'] button:not(.dot):hover,
+:root[data-theme='console'] .button:hover {
+    background: linear-gradient(to bottom, #f6f6f4, #dadad8);
+}
+
+:root[data-theme='console'] button:not(.dot):active,
+:root[data-theme='console'] .button:active {
+    background: #c4c4c2;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+:root[data-theme='console'] button.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: #1f4f88;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 30%),
+        0 1px 1px rgb(0 0 0 / 20%);
+}
+
+:root[data-theme='console'] button.primary:hover {
+    background: #2861a3;
+    filter: none;
+}
+
+:root[data-theme='console'] button.danger {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+:root[data-theme='console'] button.danger:hover {
+    background: var(--danger);
+    color: var(--on-danger);
+}
+
+:root[data-theme='console'] select,
+:root[data-theme='console'] input[type='text'] {
+    background: #f1f1ef;
+    border-color: #6f706d;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
+}
+
+/* bars run in a dark slot, and the round marks have a dark rim, so that the
+   yellow and the pink show on the grey as well as the blue and the red do */
+:root[data-theme='console'] .bar-bg {
+    fill: var(--slot);
+}
+
+:root[data-theme='console'] .bar-fill.up {
+    opacity: 0.7;
+}
+
+:root[data-theme='console'] .chip {
+    box-shadow: 0 0 0 1.5px var(--slot);
+}
+
+:root[data-theme='console'] .dot {
+    border-color: var(--slot);
+}
+
+/* the marks down the side of a line are indicators next to words: the bright accents */
+:root[data-theme='console'] .check.ck-pass {
+    border-left-color: var(--teal);
+}
+
+:root[data-theme='console'] .check.ck-warn,
+:root[data-theme='console'] .checks li.check-warn,
+:root[data-theme='console'] .feed li.sev-warning,
+:root[data-theme='console'] .key-soon td:first-child {
+    border-left-color: var(--yellow);
+}
+
+:root[data-theme='console'] .check.ck-fail,
+:root[data-theme='console'] .feed li.sev-alert,
+:root[data-theme='console'] .key-expired td:first-child {
+    border-left-color: var(--red);
 }
 
 /* -- Teletext -- */
@@ -2070,28 +2226,45 @@ p.ok {
     }
 
     /* a long value in a stacked row breaks rather than run out of its card */
-    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table.cards td {
+    :root:is([data-theme='rain'], [data-theme='teletext']) table.cards td {
         overflow-wrap: anywhere;
     }
 
     /* monospace is wide: the sections and the toolbar still fit on one line each */
-    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav ul {
+    :root:is([data-theme='rain'], [data-theme='teletext']) .top nav ul {
         gap: 2px;
     }
 
-    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav a {
+    :root:is([data-theme='rain'], [data-theme='teletext']) .top nav a {
         padding: 10px 4px;
         font-size: 12px;
     }
 
-    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .toolbar {
+    :root:is([data-theme='rain'], [data-theme='teletext']) .toolbar {
         gap: 8px 10px;
         font-size: 13px;
     }
 
-    :root[data-theme='bios'] .deco-foot {
-        font-size: 12px;
-        padding: 6px 8px;
+    /* no room for the shell at the sides: the slab is the whole width */
+    :root[data-theme='console'] .toolbar,
+    :root[data-theme='console'] main,
+    :root[data-theme='console'] .toolbar + main {
+        width: 100%;
+        margin-top: 0;
+        margin-bottom: 0;
+        border-width: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* the six sections fit on one line */
+    :root[data-theme='console'] .top nav ul {
+        gap: 2px;
+    }
+
+    :root[data-theme='console'] .top nav a {
+        padding: 10px 5px;
+        font-size: 14px;
     }
 }
 
@@ -2145,5 +2318,5 @@ p.ok {
       ":root[data-theme='name'] .selector { ... }" in a section of their own.
    4. Optional: a decorative script goes in themeHooks in static/admin.js,
       under the theme's name. It must move nothing when reducedMotion is true,
-      and return a stop() that takes away whatever it added. The two ".deco"
-      elements of every page are empty places for it to fill. */
+      and return a stop() that takes away whatever it added. The ".deco"
+      element in the header of every page is an empty place for it to fill. */
