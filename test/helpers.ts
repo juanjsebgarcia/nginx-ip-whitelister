@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { TestContext } from 'node:test';
+import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
@@ -181,6 +182,7 @@ interface StartedApp extends Client {
 interface StartOptions {
     logLevel?: string;
     policy?: PolicyProvider;
+    alerts?: Alerter;
     // the clock the app judges expiry by; tests move it instead of sleeping
     now?: () => number;
 }
@@ -190,9 +192,9 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];

@@ -1,0 +1,466 @@
+import crypto from 'node:crypto';
+import net from 'node:net';
+import { ipv6Bucket64 } from './cidr.ts';
+import type { CountryLookup } from './geo.ts';
+import { isPrivateIP } from './private_ip.ts';
+import { Throttle } from './throttle.ts';
+import type { Clock } from './time.ts';
+import { humanInterval } from './time.ts';
+
+// Notifications for security-relevant events (see "Alerts" in the README).
+// Nothing here ever sees or sends an access key: callers hand over the key only
+// so that "has this key been used from here before" can be answered, and it is
+// kept as a hash.
+
+const MINUTE = 60 * 1000;
+export const SEND_TIMEOUT_MS = 5000;
+// per destination: at most this many notifications per window; the rest are
+// counted and summarised in one notification when the window rolls over
+export const MAX_PER_WINDOW = 30;
+export const WINDOW_MS = MINUTE;
+// same numbers as the TOTP throttle
+export const FAILURE_LIMIT = 10;
+export const FAILURE_WINDOW_MS = 10 * MINUTE;
+// bounds for the "seen before" memory
+const MAX_KEYS_REMEMBERED = 1000;
+const MAX_NETWORKS_PER_KEY = 64;
+const MAX_COUNTRIES_PER_KEY = 16;
+const WEBHOOK_SCHEMA_VERSION = 1;
+// the ntfy text mentions a key's expiry only when it is this close
+const KEY_EXPIRY_NOTICE_MS = 7 * 24 * 3600 * 1000;
+
+// ---- settings ----
+
+export interface AlertSettings {
+    webhookUrl?: string;
+    ntfyUrl?: string;
+    ntfyToken?: string;
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+// A URL from the environment, or a message for the operator. The message never
+// repeats the URL: it may carry a secret (a topic name, a token in the query).
+const parseAlertUrl = (name: string, value: string): string => {
+    let url: URL;
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error(`${name} is not a valid URL.`);
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+        throw new Error(`${name} must start with https:// (or http:// for a private address).`);
+    }
+    if (url.username || url.password) {
+        throw new Error(`${name} must not contain a user name or password.`);
+    }
+    // http only where the traffic stays on a machine or a private network:
+    // loopback and private addresses, and names without dots (a Docker service)
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    const local = net.isIP(host) !== 0 ? isPrivateIP(host) : !host.includes('.');
+    if (url.protocol === 'http:' && !local) {
+        throw new Error(
+            `${name} must use https:// (http:// is only accepted for private addresses and names without dots).`,
+        );
+    }
+    return url.href;
+};
+
+// Reads the alert variables. Returns null when alerting is off. Throws a
+// message for the operator on a malformed value, so the app refuses to start.
+export const readAlertSettings = (env: Env): AlertSettings | null => {
+    const webhook = (env['ALERT_WEBHOOK_URL'] ?? '').trim();
+    const ntfy = (env['ALERT_NTFY_URL'] ?? '').trim();
+    const token = (env['ALERT_NTFY_TOKEN'] ?? '').trim();
+    if (token && !ntfy) throw new Error('ALERT_NTFY_TOKEN is set but ALERT_NTFY_URL is not.');
+    if (token && !/^[\x21-\x7e]+$/.test(token)) {
+        throw new Error('ALERT_NTFY_TOKEN may only contain printable ASCII characters, without spaces.');
+    }
+    if (!webhook && !ntfy) return null;
+    return {
+        ...(webhook ? { webhookUrl: parseAlertUrl('ALERT_WEBHOOK_URL', webhook) } : {}),
+        ...(ntfy ? { ntfyUrl: parseAlertUrl('ALERT_NTFY_URL', ntfy) } : {}),
+        ...(token ? { ntfyToken: token } : {}),
+    };
+};
+
+// ---- what is sent ----
+
+type Priority = 'low' | 'default' | 'high';
+
+interface Notification {
+    // the webhook document (without the common fields)
+    data: Record<string, unknown>;
+    event: string;
+    // ntfy
+    title: string;
+    text: string;
+    priority: Priority;
+    tags: string[];
+}
+
+export interface DeliveryRequest {
+    destination: 'webhook' | 'ntfy';
+    url: string;
+    headers: Record<string, string>;
+    body: string;
+}
+
+// The transport. Injected so that tests never touch the network. It must
+// reject when delivery failed.
+export type Sender = (request: DeliveryRequest) => Promise<void>;
+
+export const fetchSender: Sender = async ({ url, headers, body }) => {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body,
+        redirect: 'error',
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    // free the connection without reading what the receiver says
+    await response.body?.cancel();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+};
+
+export interface LoginAlert {
+    site: string;
+    key: string;
+    // the index of the key in the site's key list, as the log lines show it
+    keyIndex: number;
+    label: string | undefined;
+    ip: string;
+    // the country the policy checks found, when it looked one up
+    country: string;
+    fixedTimeout: number;
+    slidingTimeout: number;
+    // when the key stops working (epoch ms), if it has an expiry
+    keyExpiresAt?: number;
+}
+
+export interface Alerter {
+    login: (alert: LoginAlert) => void;
+    // a failed key or TOTP attempt
+    failure: (ip: string, site: string) => void;
+    adminLockout: (ip: string) => void;
+    logout: (site: string, label: string | undefined, ip: string) => void;
+}
+
+const OFF: Alerter = {
+    login: () => undefined,
+    failure: () => undefined,
+    adminLockout: () => undefined,
+    logout: () => undefined,
+};
+
+export const noAlerts = (): Alerter => OFF;
+
+export interface AlerterOptions {
+    sender?: Sender;
+    now: Clock;
+    countryOf?: CountryLookup;
+    // called with a sentence for the log; never contains a URL or token
+    warn?: (message: string) => void;
+    // runs `fn` after `ms`; the default timer does not keep the process alive
+    schedule?: (fn: () => void, ms: number) => void;
+}
+
+interface Destination {
+    kind: 'webhook' | 'ntfy';
+    url: string;
+    token?: string;
+    // where the URL points, for the log (the path may be a secret topic)
+    origin: string;
+    windowStart: number;
+    sent: number;
+    suppressed: number;
+    summaryScheduled: boolean;
+    lastWarnAt: number;
+    unwarned: number;
+}
+
+interface SeenFrom {
+    networks: Set<string>;
+    countries: Set<string>;
+}
+
+const networkOf = (ip: string): string => {
+    if (ip.includes(':')) return ipv6Bucket64(ip);
+    return `${ip.split('.').slice(0, 3).join('.')}.0/24`;
+};
+
+const bucketOf = (ip: string): string => (ip.includes(':') ? ipv6Bucket64(ip) : ip);
+
+const hashOf = (site: string, key: string): string =>
+    crypto.createHash('sha256').update(site).update('\0').update(key).digest('hex');
+
+const addBounded = (set: Set<string>, value: string, max: number): void => {
+    set.add(value);
+    if (set.size > max) {
+        const oldest = set.values().next();
+        if (!oldest.done) set.delete(oldest.value);
+    }
+};
+
+const describeError = (error: unknown, secrets: string[]): string => {
+    let text = error instanceof Error ? error.message : String(error);
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (cause instanceof Error) {
+        const code = 'code' in cause && typeof cause.code === 'string' ? `${cause.code} ` : '';
+        text = `${text} (${code}${cause.message})`;
+    }
+    for (const secret of secrets) if (secret) text = text.replaceAll(secret, '[hidden]');
+    return text.slice(0, 200);
+};
+
+const siteName = (site: string): string => site || 'default';
+
+export const createAlerter = (settings: AlertSettings | null, options: AlerterOptions): Alerter => {
+    if (!settings || (!settings.webhookUrl && !settings.ntfyUrl)) return OFF;
+    const { now, countryOf, warn = () => undefined } = options;
+    const sender = options.sender ?? fetchSender;
+    const schedule =
+        options.schedule ??
+        ((fn, ms) => {
+            setTimeout(fn, ms).unref();
+        });
+
+    const destinations: Destination[] = [];
+    const add = (kind: Destination['kind'], url: string | undefined, token?: string) => {
+        if (!url) return;
+        destinations.push({
+            kind,
+            url,
+            ...(token ? { token } : {}),
+            origin: new URL(url).origin,
+            windowStart: now(),
+            sent: 0,
+            suppressed: 0,
+            summaryScheduled: false,
+            lastWarnAt: -Infinity,
+            unwarned: 0,
+        });
+    };
+    add('webhook', settings.webhookUrl);
+    add('ntfy', settings.ntfyUrl, settings.ntfyToken);
+    const secrets = [settings.webhookUrl, settings.ntfyUrl, settings.ntfyToken].filter(
+        (value): value is string => value !== undefined,
+    );
+
+    const seen = new Map<string, SeenFrom>();
+    const failures = new Throttle(now, FAILURE_LIMIT, FAILURE_WINDOW_MS);
+
+    const request = (destination: Destination, notification: Notification, time: number): DeliveryRequest => {
+        if (destination.kind === 'webhook') {
+            return {
+                destination: 'webhook',
+                url: destination.url,
+                headers: { 'Content-Type': 'application/json', 'User-Agent': 'nginx-ip-whitelister' },
+                body: JSON.stringify({
+                    version: WEBHOOK_SCHEMA_VERSION,
+                    event: notification.event,
+                    time: new Date(time).toISOString(),
+                    ...notification.data,
+                }),
+            };
+        }
+        return {
+            destination: 'ntfy',
+            url: destination.url,
+            headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'User-Agent': 'nginx-ip-whitelister',
+                Title: `NIW: ${notification.title}`,
+                Priority: notification.priority,
+                Tags: notification.tags.join(','),
+                ...(destination.token ? { Authorization: `Bearer ${destination.token}` } : {}),
+            },
+            body: notification.text,
+        };
+    };
+
+    const logFailure = (destination: Destination, error: unknown) => {
+        const at = now();
+        if (at - destination.lastWarnAt < MINUTE) {
+            destination.unwarned++;
+            return;
+        }
+        const more = destination.unwarned > 0 ? ` (${destination.unwarned} more failures in the last minute)` : '';
+        destination.lastWarnAt = at;
+        destination.unwarned = 0;
+        warn(
+            `Alert delivery to ${destination.kind} at ${destination.origin} failed: ${describeError(error, secrets)}${more}`,
+        );
+    };
+
+    const deliver = (destination: Destination, notification: Notification, time: number) => {
+        destination.sent++;
+        try {
+            sender(request(destination, notification, time)).catch((error: unknown) => {
+                logFailure(destination, error);
+            });
+        } catch (error) {
+            logFailure(destination, error);
+        }
+    };
+
+    const summary = (count: number): Notification => ({
+        event: 'suppressed',
+        title: 'suppressed',
+        text: `${count} further events were not sent (more than ${MAX_PER_WINDOW} per minute).`,
+        priority: 'default',
+        tags: ['warning'],
+        data: { suppressed: count, windowSeconds: WINDOW_MS / 1000 },
+    });
+
+    // Starts a new window when the old one is over, and reports what the old
+    // one held back. Called with every event and by the timer of a window that
+    // suppressed something, so a quiet period after a burst still gets its summary.
+    const roll = (destination: Destination) => {
+        const at = now();
+        if (at - destination.windowStart < WINDOW_MS) return;
+        const held = destination.suppressed;
+        destination.windowStart = at;
+        destination.sent = 0;
+        destination.suppressed = 0;
+        destination.summaryScheduled = false;
+        if (held > 0) deliver(destination, summary(held), at);
+    };
+
+    const dispatch = (notification: Notification) => {
+        // after the decision: the caller's request is answered first
+        queueMicrotask(() => {
+            const at = now();
+            for (const destination of destinations) {
+                roll(destination);
+                if (destination.sent < MAX_PER_WINDOW) {
+                    deliver(destination, notification, at);
+                    continue;
+                }
+                destination.suppressed++;
+                if (!destination.summaryScheduled) {
+                    destination.summaryScheduled = true;
+                    schedule(
+                        () => {
+                            roll(destination);
+                        },
+                        Math.max(0, destination.windowStart + WINDOW_MS - at) + 1,
+                    );
+                }
+            }
+        });
+    };
+
+    const rememberKey = (id: string): SeenFrom => {
+        let entry = seen.get(id);
+        if (!entry) {
+            entry = { networks: new Set(), countries: new Set() };
+            seen.set(id, entry);
+            if (seen.size > MAX_KEYS_REMEMBERED) {
+                const oldest = seen.keys().next();
+                if (!oldest.done) seen.delete(oldest.value);
+            }
+        }
+        return entry;
+    };
+
+    return {
+        login: (alert) => {
+            const at = now();
+            const network = networkOf(alert.ip);
+            const country = alert.country || (countryOf && !isPrivateIP(alert.ip) ? (countryOf(alert.ip) ?? '') : '');
+            const known = rememberKey(hashOf(alert.site, alert.key));
+            // The first login of a key since NIW started has nothing to be
+            // compared with, so it is not called a new network.
+            const firstUse = known.networks.size === 0;
+            const newNetwork = !firstUse && !known.networks.has(network);
+            const newCountry = !firstUse && country !== '' && !known.countries.has(country);
+            addBounded(known.networks, network, MAX_NETWORKS_PER_KEY);
+            if (country) addBounded(known.countries, country, MAX_COUNTRIES_PER_KEY);
+
+            const label = alert.label ?? `key #${alert.keyIndex}`;
+            const site = siteName(alert.site);
+            const where = country ? `${alert.ip} (${country})` : alert.ip;
+            const unusual = newNetwork || newCountry;
+            // an entry never outlives its key, so the key's expiry caps the fixed end
+            const fixedEnd = Math.min(at + alert.fixedTimeout, alert.keyExpiresAt ?? Infinity);
+            const keyLeft = alert.keyExpiresAt === undefined ? undefined : alert.keyExpiresAt - at;
+            const keyNote =
+                keyLeft !== undefined && keyLeft <= KEY_EXPIRY_NOTICE_MS
+                    ? `\nThis key expires in ${humanInterval(Math.max(keyLeft, 1000))}.`
+                    : '';
+            const flag = newCountry ? ' - new country for this key' : newNetwork ? ' - new network for this key' : '';
+            dispatch({
+                event: 'login',
+                title: unusual ? 'login (new network)' : 'login',
+                text:
+                    `${label} logged in on ${site} from ${where}${flag}\n` +
+                    `Access ends ${humanInterval(fixedEnd - at)} after login, or after ${humanInterval(alert.slidingTimeout)} without use.` +
+                    keyNote,
+                priority: unusual ? 'high' : 'default',
+                tags: unusual ? ['key', 'warning'] : ['key'],
+                data: {
+                    site,
+                    label,
+                    keyIndex: alert.keyIndex,
+                    ip: alert.ip,
+                    network,
+                    country: country || null,
+                    newNetwork,
+                    newCountry,
+                    firstUseSinceStart: firstUse,
+                    fixedExpiresAt: new Date(fixedEnd).toISOString(),
+                    slidingExpiresAt: new Date(at + alert.slidingTimeout).toISOString(),
+                    ...(alert.keyExpiresAt === undefined
+                        ? {}
+                        : { keyExpiresAt: new Date(alert.keyExpiresAt).toISOString() }),
+                },
+            });
+        },
+
+        failure: (ip, site) => {
+            // fail() is true only for the attempt that reaches the limit, so
+            // an IP raises one alert per window however long it carries on
+            if (!failures.fail(ip)) return;
+            const name = siteName(site);
+            dispatch({
+                event: 'failures',
+                title: 'failed attempts',
+                text: `${FAILURE_LIMIT} failed key or code attempts on ${name} from ${bucketOf(ip)} within ${FAILURE_WINDOW_MS / MINUTE} minutes`,
+                priority: 'high',
+                tags: ['rotating_light'],
+                data: {
+                    site: name,
+                    ip,
+                    network: bucketOf(ip),
+                    attempts: FAILURE_LIMIT,
+                    windowSeconds: FAILURE_WINDOW_MS / 1000,
+                },
+            });
+        },
+
+        adminLockout: (ip) => {
+            dispatch({
+                event: 'admin_lockout',
+                title: 'admin lockout',
+                text: `The admin login locked out ${ip} after ${FAILURE_LIMIT} failed attempts`,
+                priority: 'high',
+                tags: ['rotating_light', 'lock'],
+                data: { ip, attempts: FAILURE_LIMIT, windowSeconds: FAILURE_WINDOW_MS / 1000 },
+            });
+        },
+
+        logout: (site, label, ip) => {
+            const name = siteName(site);
+            const who = label ?? 'A visitor';
+            dispatch({
+                event: 'logout',
+                title: 'logout',
+                text: `${who} logged out of ${name} from ${ip}`,
+                priority: 'low',
+                tags: ['wave'],
+                data: { site: name, label: label ?? null, ip },
+            });
+        },
+    };
+};

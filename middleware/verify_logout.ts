@@ -9,9 +9,11 @@ export const verifyLogout: AppHandler = (_req, res) => {
 
     logger.queue('Logout used.');
     const whitelist = whitelistOf(res);
+    const entry = whitelist.get(forwardedIP);
     if (whitelist.delete(forwardedIP)) {
         logger.elevate('notice');
         logger.queue('IP deleted.');
+        res.locals.alerts.logout(res.locals.storeName, entry?.label, forwardedIP);
     } else {
         logger.queue('IP not found.');
     }

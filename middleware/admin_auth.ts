@@ -38,7 +38,7 @@ export const adminAuth =
         // evaluate both so the answer takes the same time either way
         const passwordOK = isValidPassword(password);
         if (username !== USERNAME || !passwordOK) {
-            throttle.fail(client);
+            if (throttle.fail(client)) res.locals.alerts.adminLockout(client);
             logger.warn('Failed admin login.');
             challenge(401, 'AUTHENTICATION FAILED');
         }

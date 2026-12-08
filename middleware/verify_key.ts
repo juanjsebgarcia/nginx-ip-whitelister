@@ -42,6 +42,7 @@ export const verifyKey =
                     }
                 }
             }
+            res.locals.keyIndex = locatedKey;
             logger.elevate('notice');
             const { label, expiresAt } = policy.accessKeys[locatedKey] ?? {};
             if (expiresAt !== undefined) res.locals.keyExpiresAt = expiresAt;
@@ -55,6 +56,8 @@ export const verifyKey =
             }
             return;
         }
+        // alerts: only an attempt that presented a key counts, not a plain visit
+        if (visitorKey) res.locals.alerts.failure(res.locals.forwardedIP, res.locals.storeName);
         res.statusCode = 403;
         const expired = visitorKey
             ? policy.accessKeys.find(({ key, expiresAt }) => key === visitorKey && expiresAt !== undefined)

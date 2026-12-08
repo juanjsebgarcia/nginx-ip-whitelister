@@ -1,3 +1,5 @@
+import { readAlertSettings } from './alerts.ts';
+import type { AlertSettings } from './alerts.ts';
 import type { Clock } from './time.ts';
 import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
@@ -21,6 +23,8 @@ export interface Settings {
     policySource: string;
     policyProvider: PolicyProvider;
     admin: AdminSettings | null;
+    // where notifications go; null when alerts are off
+    alerts: AlertSettings | null;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -79,7 +83,15 @@ export const readSettings = (
         );
     }
 
-    return { port, host, warnings, policySource, policyProvider, admin: readAdminSettings(env, port, host) };
+    return {
+        port,
+        host,
+        warnings,
+        policySource,
+        policyProvider,
+        admin: readAdminSettings(env, port, host),
+        alerts: readAlertSettings(env),
+    };
 };
 
 const readAdminSettings = (env: Env, port: number, host: string): AdminSettings | null => {

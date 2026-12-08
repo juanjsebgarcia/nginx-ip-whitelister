@@ -104,6 +104,9 @@ Everything is held in memory. Restarting NIW empties every whitelist.
 | `ADMIN_PORT` | | Port for the [admin pages](#admin-pages). Needs `ADMIN_PASSWORD` too. |
 | `ADMIN_HOST` | same as `HOST` | Address the admin pages listen on. |
 | `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
+| `ALERT_WEBHOOK_URL` | | Send a JSON document per [alert](#alerts) to this URL. |
+| `ALERT_NTFY_URL` | | Send alerts to this [ntfy](https://ntfy.sh) topic URL, for example `https://ntfy.sh/my-secret-topic`. |
+| `ALERT_NTFY_TOKEN` | | Access token for a protected ntfy topic. Needs `ALERT_NTFY_URL`. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
@@ -276,6 +279,65 @@ The password is sent with HTTP Basic authentication, which is only as private as
 The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the first "(expires in)" column never shows more than that.
 
 ![Admin overview](admin_overview.png)
+
+## Alerts
+
+NIW can tell you when keys are used, so you can spot misuse and see whose key was lost or leaked. Alerts are off unless `ALERT_WEBHOOK_URL` or `ALERT_NTFY_URL` is set; set one or both. Sending never delays the answer to the proxy: it happens after the decision, in the background, with a 5 second timeout and no redirects. A failed delivery is logged as a warning, at most once a minute per destination, and otherwise ignored.
+
+| Event | When | ntfy priority |
+|---|---|---|
+| `login` | An IP was added to a whitelist with a key. It says so when the key was used from a network it has not been used from since NIW started (a /24 for IPv4, a /64 for IPv6) or from a new country. | default; high for a new network or country |
+| `failures` | One IP (IPv6 by /64) made 10 wrong key or TOTP attempts within 10 minutes. One alert per IP per window. A visit without a key is not an attempt. | high |
+| `admin_lockout` | The admin sign-in locked an address out. | high |
+| `logout` | A visitor used `?LOGOUT` and was removed. | low |
+
+Requests that are already whitelisted, `/healthz`, `/approve` and `/reject` never alert. The first login of a key after NIW starts has nothing to be compared with, so it is not called a new network (the webhook says `firstUseSinceStart`). The memory of known networks lives in the process: it is bounded and starts empty after a restart.
+
+At most 30 notifications per minute are sent to each destination. Events beyond that are counted, and one extra notification (`suppressed`, "N further events were not sent") goes out when the minute is over.
+
+URLs must start with `https://`. `http://` is accepted only for loopback and private addresses and for names without dots (such as a Docker service name), where the traffic stays on your own network; a public `http://` URL would send visitor addresses and labels in the clear. A malformed URL stops NIW from starting. The URLs are secrets (an ntfy topic name is the password of an open topic, and a webhook URL often holds a token): NIW logs only their host, never the path, query string or token.
+
+Example for ntfy, with a protected topic on your own server:
+
+```yaml
+    environment:
+      - ALERT_NTFY_URL=https://ntfy.example.com/niw
+      - ALERT_NTFY_TOKEN=tk_replace_with_your_token
+```
+
+A lock-screen message reads `Mum logged in on jellyfin from 81.2.69.160 (GB)`, with the title `NIW: login`.
+
+### Webhook documents
+
+Each event is one `POST` with `Content-Type: application/json`. Every document has `version` (currently `1`), `event` and `time` (ISO 8601, UTC). New fields may be added within a version; existing ones keep their meaning.
+
+```json
+{
+  "version": 1,
+  "event": "login",
+  "time": "2030-01-01T10:15:00.000Z",
+  "site": "jellyfin",
+  "label": "Mum",
+  "keyIndex": 0,
+  "ip": "81.2.69.160",
+  "network": "81.2.69.0/24",
+  "country": "GB",
+  "newNetwork": false,
+  "newCountry": false,
+  "firstUseSinceStart": true,
+  "fixedExpiresAt": "2030-01-01T12:15:00.000Z",
+  "slidingExpiresAt": "2030-01-01T10:20:00.000Z",
+  "keyExpiresAt": "2030-01-05T00:00:00.000Z"
+}
+```
+
+- `login`: as above. `site` is `default` for the default whitelist. `label` is the key's label, or `key #N` for a key without one, where N counts from 0 in the site's `keys` list, as the log lines do. `country` is `null` when unknown. `fixedExpiresAt` is when the entry ends whatever happens (never later than the key's expiry); `keyExpiresAt` is when the key stops working, and is left out for a key without an `expires` date (the ntfy text mentions it only when it is within 7 days); `slidingExpiresAt` is when it ends if the visitor stops (it moves on while they keep using it).
+- `failures`: `site`, `ip`, `network`, `attempts` (10) and `windowSeconds` (600).
+- `admin_lockout`: `ip`, `attempts` and `windowSeconds`.
+- `logout`: `site`, `label` (`null` for a key without one) and `ip`.
+- `suppressed`: `suppressed` (the number of events held back) and `windowSeconds`.
+
+Privacy: alerts contain visitor IP addresses, countries, site names and key labels, so they go to whoever runs the receiving service. They never contain an access key, the wrong keys or codes that visitors typed, or any password.
 
 ## How a request is judged
 
