@@ -36,18 +36,24 @@ const policy = (sites: Record<string, unknown> = SITES) =>
 type Started = Awaited<ReturnType<typeof startApp>>;
 const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36';
 
-const sitePage = async (R: Started, site: string): Promise<string> =>
-    (await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200)).text;
+// The section of one site on the Setup page.
+const sitePage = async (R: Started, site: string): Promise<string> => {
+    const page = (await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const section = new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page)?.[0];
+    assert.ok(section, `no section for ${site} on the Setup page`);
+    return section;
+};
 
-// Presses "Check setup" and reads the link off the site's page.
+// Presses "Check setup" and reads the link off the Setup page.
 const startCheck = async (R: Started, site: string): Promise<{ link: string; token: string; uri: string }> => {
     const started = await R.admin
         .post('/admin/setup-check')
         .set('authorization', ADMIN_AUTH)
         .form({ token: await adminToken(R), site })
         .expect(303);
-    assert.equal(started.headers.location, `/admin/sites/${site}#setup`);
-    const link = /<code id="probe-link"[^>]*>([^<]*)<\/code>/.exec(await sitePage(R, site))?.[1] ?? '';
+    assert.equal(started.headers.location, `/admin/setup#setup-${site}`);
+    const link =
+        new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(R, site))?.[1] ?? '';
     const token = /\/\?niw-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
     return { link, token, uri: `/?niw-probe=${token}` };
@@ -417,7 +423,7 @@ test('a correct request passes every check on the site page, and the link lets n
 const whitelists = async (R: Started): Promise<Map<string, string[]>> => {
     const found = new Map<string, string[]>();
     for (const site of Object.keys(SITES)) {
-        const page = await sitePage(R, site);
+        const page = (await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200)).text;
         found.set(
             site,
             [...page.matchAll(/<tr data-ip="([^"]+)"/g)].map((row) => row[1] ?? ''),

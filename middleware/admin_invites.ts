@@ -94,6 +94,7 @@ ${hiddenFields(ctx, { site: name })}
 <label>Idle timeout <select name="idle">${options(IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
 <button type="submit" class="create primary">Create invite</button>
 </form>
+<p class="note invite-hint">After you create an invite, its link and a QR code are shown once.${ctx.policyProvider.lookup?.(name)?.publicUrl === undefined ? h` Set <code>publicUrl</code> for this site in the config file to get a full link and QR code.` : ''}</p>
 ${
     invites.length === 0
         ? h`<p class="note">No invites.</p>`
