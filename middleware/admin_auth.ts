@@ -1,3 +1,5 @@
+import type { ActivityLog } from '../lib/activity.ts';
+import { PRODUCT_NAME } from '../lib/admin_html.ts';
 import type { AppHandler } from '../lib/context.ts';
 import { normaliseIP } from '../lib/ip.ts';
 import type { Throttle } from '../lib/throttle.ts';
@@ -5,14 +7,14 @@ import type { Throttle } from '../lib/throttle.ts';
 const USERNAME = 'admin';
 
 export const adminAuth =
-    (isValidPassword: (given: string) => boolean, throttle: Throttle): AppHandler =>
+    (isValidPassword: (given: string) => boolean, throttle: Throttle, activity: ActivityLog): AppHandler =>
     (req, res) => {
         const { logger } = res.locals;
         // failures are counted per connecting address (the proxy's, when proxied)
         const client = normaliseIP(req.socket.remoteAddress) ?? '0.0.0.0';
         const challenge = (status: number, message: string) => {
             res.statusCode = status;
-            res.setHeader('WWW-Authenticate', 'Basic realm="NIW admin", charset="UTF-8"');
+            res.setHeader('WWW-Authenticate', `Basic realm="${PRODUCT_NAME} admin", charset="UTF-8"`);
             res.setHeader('Cache-Control', 'no-store');
             res.end(message);
         };
@@ -38,6 +40,7 @@ export const adminAuth =
         // evaluate both so the answer takes the same time either way
         const passwordOK = isValidPassword(password);
         if (username !== USERNAME || !passwordOK) {
+            activity.add({ kind: 'admin_login_failed', ip: client });
             if (throttle.fail(client)) res.locals.alerts.adminLockout(client);
             logger.warn('Failed admin login.');
             challenge(401, 'AUTHENTICATION FAILED');

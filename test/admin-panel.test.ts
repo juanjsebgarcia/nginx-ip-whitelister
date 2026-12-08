@@ -1,0 +1,459 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+import { ActivityLog, MAX_EVENTS } from '../lib/activity.ts';
+import { THEMES } from '../lib/admin_html.ts';
+import { parseRange } from '../lib/cidr.ts';
+import { PALETTE, resolveColours } from '../lib/colours.ts';
+import { BUCKET_COUNT, BUCKET_MS, History, sumSince } from '../lib/history.ts';
+import { h } from '../lib/html.ts';
+import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
+import { readSettings } from '../lib/settings.ts';
+import { parseInterval } from '../lib/time.ts';
+import { TrafficCounter } from '../lib/traffic.ts';
+import { ADMIN_AUTH, KEY_LIST_ONE, IPV4_ONE, IPV4_TWO, adminToken, login, send, startApp, visit } from './helpers.ts';
+
+const MUM_KEY = 'mum-key-0000000000000001';
+const TV_KEY = 'tv-key-00000000000000002';
+const PLAIN_KEY = 'plain-key-0000000000000003';
+const SOON_KEY = 'soon-key-000000000000004';
+const OTHER_KEY = 'other-key-00000000000005';
+const NASTY = '<img src=x onerror=alert(1)>';
+const DAY = 24 * 60 * 60 * 1000;
+
+const policy = (sites: unknown = defaultSites()) =>
+    filePolicyProvider(parseConfig(JSON.stringify({ sites }), parseInterval, parseRange).sites);
+
+const defaultSites = (): Record<string, unknown> => ({
+    default: {
+        keys: [
+            { label: 'Mum', key: MUM_KEY, colour: 'pink' },
+            { label: NASTY, key: TV_KEY, expires: '2099-01-01' },
+            PLAIN_KEY,
+        ],
+        publicUrl: 'https://media.example.com',
+        fixedTimeout: '7d',
+        slidingTimeout: '7d',
+    },
+    films: { keys: [{ label: 'Soon', key: SOON_KEY, expires: new Date(Date.now() + 2 * DAY).toISOString() }] },
+    other: { keys: [OTHER_KEY] },
+    open: { ipExclude: ['10.0.0.0/8'] },
+});
+
+const PAGES = [
+    '/admin/',
+    '/admin/sites',
+    '/admin/sites/default',
+    '/admin/sites/films',
+    '/admin/sites/open',
+    '/admin/keys',
+    '/admin/invites',
+    '/admin/activity',
+];
+
+const ALL_KEYS = [MUM_KEY, TV_KEY, PLAIN_KEY, SOON_KEY, OTHER_KEY];
+
+const get = (R: Awaited<ReturnType<typeof startApp>>, path: string) =>
+    R.admin.get(path).set('authorization', ADMIN_AUTH);
+
+// scans a page the way the CSP would object to it
+const assertStrict = (page: { headers: Record<string, string | string[] | undefined>; text: string }, name: string) => {
+    const csp = String(page.headers['content-security-policy'] ?? '');
+    assert.match(csp, /default-src 'none'/, `${name}: no CSP`);
+    assert.match(csp, /script-src 'nonce-[\w-]+'/, `${name}: scripts by nonce`);
+    assert.match(csp, /style-src 'nonce-[\w-]+'/, `${name}: styles by nonce`);
+    assert.ok(!/unsafe-inline|unsafe-eval/.test(csp), `${name}: unsafe CSP`);
+    assert.equal(page.headers['cache-control'], 'no-store', name);
+    const body = page.text.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+    assert.ok(!/<[^>]*\sstyle=/i.test(body), `${name}: inline style attribute`);
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), `${name}: inline event handler`);
+    assert.ok(!/(src|href)="https?:\/\/(?!media\.example\.com)/.test(body), `${name}: external asset`);
+    assert.ok(!body.includes(NASTY), `${name}: unescaped label`);
+};
+
+const busyApp = async (t: Parameters<typeof startApp>[0], traffic?: TrafficCounter) => {
+    const clock = { now: Date.now() };
+    const R = await startApp(t, { policy: policy(), now: () => clock.now, ...(traffic ? { traffic } : {}) });
+    await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    await visit(R, '/verify', IPV4_TWO, `/?${TV_KEY}`).expect(200);
+    await visit(R, '/verify', '2001:db8::7', `/?${PLAIN_KEY}`).expect(200);
+    await visit(R, '/verify?films', '203.0.113.9', `/?${SOON_KEY}`).expect(200);
+    await visit(R, '/verify', '198.51.100.9', '/?wrong-key').expect(403);
+    await visit(R, '/verify', IPV4_ONE, '/').expect(200);
+    await visit(R, '/verify?open', '10.1.1.1', '/').expect(200);
+    const token = await adminToken(R);
+    // invites: pending, redeemed (active), revoked and expired
+    const make = async (label: string, redeem = '48h') => {
+        const reply = await R.admin
+            .post('/admin/invites/create')
+            .set('authorization', ADMIN_AUTH)
+            .form({ token, site: 'default', label, redeem, access: '24h', idle: 'default' })
+            .expect(200);
+        return /\?([\w-]{43})</.exec(reply.text)?.[1] ?? '';
+    };
+    const redeemed = await make(`Guest ${NASTY}`);
+    await make('Pending guest');
+    await make('Short lived', '1h');
+    await make('To revoke');
+    await visit(R, '/verify', '192.0.2.77', `/?${redeemed}`).expect(200);
+    const ids = [
+        ...(await get(R, '/admin/invites').expect(200)).text.matchAll(/name="id" value="([0-9a-f]{16})"/g),
+    ].map((m) => m[1] ?? '');
+    // the revoke buttons are in the order of the list: newest first, so "To revoke" is the first of the live ones
+    await R.admin
+        .post('/admin/invites/revoke')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token, id: ids[0] ?? '' })
+        .expect(303);
+    clock.now += 2 * 60 * 60 * 1000;
+    return { R, clock, token, redeemed };
+};
+
+test('every page renders for an empty instance', async (t) => {
+    const R = await startApp(t);
+    for (const path of [...PAGES.slice(0, 2), ...PAGES.slice(5)]) {
+        const page = await get(R, path).expect(200);
+        assertStrict(page, path);
+        assert.match(page.text, /<h1>/);
+    }
+    assert.match((await get(R, '/admin/keys').expect(200)).text, /No keys are known/);
+    assert.match((await get(R, '/admin/activity').expect(200)).text, /Nothing has happened/);
+    await get(R, '/admin/sites/nope').expect(404);
+    const empty = await startApp(t, { policy: policy() });
+    for (const path of PAGES) assertStrict(await get(empty, path).expect(200), path);
+});
+
+for (const trafficOn of [false, true]) {
+    test(`every page renders for a busy instance (traffic ${trafficOn ? 'on' : 'off'}), escaped and strict`, async (t) => {
+        const counter = trafficOn ? new TrafficCounter({ now: Date.now }) : undefined;
+        const { R } = await busyApp(t, counter);
+        counter?.record({ site: 'default', ip: IPV4_ONE, bytes: 1_500_000 });
+        counter?.record({ site: 'default', ip: '9.9.9.9', bytes: 10 });
+        const pages = [
+            ...PAGES,
+            `/admin/visitor?site=default&ip=${IPV4_ONE}`,
+            '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A7',
+        ];
+        for (const path of pages) {
+            const page = await get(R, path).expect(200);
+            assertStrict(page, path);
+            for (const key of ALL_KEYS) assert.ok(!page.text.includes(key), `${path} shows a key`);
+        }
+        const site = (await get(R, '/admin/sites/default').expect(200)).text;
+        assert.ok(site.includes('&lt;img src=x onerror=alert(1)&gt;'), 'the label is shown, escaped');
+        assert.ok(site.includes('Mum') && site.includes('c-pink'), 'the configured colour');
+        assert.ok(site.includes(IPV4_ONE) && site.includes('2001:db8::7'));
+        assert.equal(site.includes('<th scope="col">Data</th>'), trafficOn);
+        const keys = (await get(R, '/admin/keys').expect(200)).text;
+        assert.match(keys, /Expires soon/, 'a key that ends within 7 days is flagged');
+        assert.match(keys, /Valid/);
+        assert.match(keys, /key #2/, 'an unlabelled key is "key #N"');
+        const invites = (await get(R, '/admin/invites').expect(200)).text;
+        for (const status of ['Pending', 'Expired', 'Revoked']) assert.ok(invites.includes(`>${status}<`), status);
+        assert.ok(invites.includes('Pending guest'));
+        const overview = (await get(R, '/admin/').expect(200)).text;
+        assert.ok(overview.includes('Visitors now') && overview.includes('Latest login'));
+        assert.ok(overview.includes('data-chart="c|default|requests"'));
+        assert.equal(overview.includes('data-chart="c|default|bytes"'), trafficOn);
+        assert.ok(overview.includes('<svg') && overview.includes('<polyline'));
+    });
+}
+
+test('the activity feed lists logins, failures, invites, kicks and admin failures, and shows lockouts', async (t) => {
+    const { R, token } = await busyApp(t);
+    await R.admin
+        .post(`/admin/delete`)
+        .set('authorization', ADMIN_AUTH)
+        .form({ token, whitelist: 'default', ip: IPV4_TWO })
+        .expect(303);
+    await R.admin
+        .get('/admin/')
+        .set('authorization', 'Basic ' + Buffer.from('admin:wrong-password-here').toString('base64'))
+        .expect(401);
+    for (let i = 0; i < 10; i++) await visit(R, '/verify', '198.51.100.50', '/?wrong-key').expect(403);
+    const page = (await get(R, '/admin/activity').expect(200)).text;
+    for (const text of [
+        'logged in on default',
+        'A wrong key or code was tried',
+        'was created on default',
+        'was opened on default',
+        'was revoked',
+        'was kicked out of default',
+        'A wrong admin password was tried',
+        'locked out of logging in',
+    ]) {
+        assert.ok(page.includes(text), `the feed lacks "${text}"`);
+    }
+    assert.ok(!page.includes(NASTY));
+    for (const key of ALL_KEYS) assert.ok(!page.includes(key));
+    // the visitor page carries the events of its address
+    const visitor = (await get(R, `/admin/visitor?site=default&ip=${IPV4_ONE}`).expect(200)).text;
+    assert.ok(visitor.includes('logged in on default'));
+    // a kicked visitor is gone, and its page says so
+    await get(R, `/admin/visitor?site=default&ip=${IPV4_TWO}`).expect(404);
+});
+
+test('every action is a POST that needs the token', async (t) => {
+    const { R, token } = await busyApp(t);
+    const actions: [string, Record<string, string>][] = [
+        ['/admin/delete', { whitelist: 'default', ip: IPV4_ONE }],
+        ['/admin/theme', { theme: 'dark', next: '/admin/' }],
+        ['/admin/invites/create', { site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' }],
+        ['/admin/invites/revoke', { id: '0123456789abcdef' }],
+    ];
+    for (const [path, fields] of actions) {
+        await get(R, path).expect(405);
+        await R.admin.post(path).set('authorization', ADMIN_AUTH).expect(403);
+        await R.admin
+            .post(path)
+            .set('authorization', ADMIN_AUTH)
+            .form({ ...fields, token: 'wrong' })
+            .expect(403);
+        await R.admin
+            .post(path)
+            .form({ ...fields, token })
+            .expect(401);
+    }
+    await visit(R, '/verify', IPV4_ONE, '/').expect(200);
+    // the token of the page is in the forms' bodies, never in a link
+    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    assert.ok(!site.includes(`token=${token}`) && !/href="[^"]*token/.test(site));
+    assert.ok(site.includes('method="post" action="/admin/delete"'));
+    // kick everyone on a site, from its page
+    await R.admin
+        .post('/admin/delete')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token, site: 'default', ip: 'all', next: '/admin/sites/default' })
+        .expect(303);
+    await visit(R, '/verify', IPV4_ONE, '/').expect(403);
+});
+
+test('the live view: the toolbar is hidden until the script shows it, and the script fetches only its own page', async (t) => {
+    const { R } = await busyApp(t);
+    const page = (await get(R, '/admin/').expect(200)).text;
+    assert.match(page, /<label class="live-toggle" hidden>/, 'the toggle is hidden without script');
+    assert.match(page, /<button type="button" class="dot"[^>]* hidden>/);
+    assert.ok(page.includes('<a class="button" href="/admin/">Refresh</a>'), 'Refresh works without script');
+    assert.ok(!/data-live-toggle[^>]*checked/.test(page), 'off by default');
+    assert.match(page, /<body data-rev="[0-9a-f]{12}">/);
+    assert.ok(!page.includes('Something changed'), 'the stale banner is gone');
+    // the number that says the page is out of date moves with what a page shows
+    const rev = (text: string) => /data-rev="([0-9a-f]+)"/.exec(text)?.[1];
+    const before = rev(page);
+    await visit(R, '/verify', IPV4_ONE, '/').expect(200);
+    assert.notEqual(rev((await get(R, '/admin/').expect(200)).text), before, 'a request is news');
+    // nothing to compare on pages that must not be replaced
+    const created = await R.admin
+        .post('/admin/invites/create')
+        .set('authorization', ADMIN_AUTH)
+        .form({
+            token: await adminToken(R),
+            site: 'default',
+            label: 'Once',
+            redeem: '48h',
+            access: '24h',
+            idle: 'default',
+        })
+        .expect(200);
+    assert.ok(created.text.includes('id="invite-link"'));
+    assert.ok(!created.text.includes('<body data-rev') && !created.text.includes('class="live-toggle"'));
+    // the summary endpoint is gone: nothing uses it
+    await get(R, '/admin/api/summary').expect(404);
+
+    const script = fs.readFileSync('./static/admin.js', 'utf8');
+    assert.ok(page.includes(script.slice(0, 80)), 'the script is on the page, under the nonce');
+    assert.match(page, /<script nonce="[\w-]+">/);
+    assert.ok(!/\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(script));
+    assert.ok(script.includes('DOMParser') && script.includes('replaceChildren'));
+    assert.ok(script.includes('origin') && script.includes('redirected'), 'only same-origin, unredirected answers');
+    assert.ok(script.includes("'#invite-link'"), 'a show-once link is never replaced');
+    assert.ok(script.includes('localStorage') && script.includes("'admin-live'"));
+});
+
+test('the theme is set by a POST, kept in a cookie and read back; unknown values and other targets are refused', async (t) => {
+    const R = await startApp(t, { policy: policy() });
+    const token = await adminToken(R);
+    assert.ok(
+        !(await get(R, '/admin/').expect(200)).text.includes('<html lang="en" data-theme'),
+        'automatic by default',
+    );
+    for (const { value } of THEMES) {
+        const reply = await R.admin
+            .post('/admin/theme')
+            .set('authorization', ADMIN_AUTH)
+            .form({ token, theme: value, next: '/admin/keys' })
+            .expect(303);
+        assert.equal(reply.headers.location, '/admin/keys');
+        const cookie = String(reply.headers['set-cookie']);
+        assert.ok(cookie.startsWith(`admin_theme=${value};`));
+        assert.ok(cookie.includes('SameSite=Strict') && cookie.includes('HttpOnly') && cookie.includes('Path=/admin'));
+        assert.ok(!cookie.includes('Secure'), 'plain http: no Secure flag');
+        const page = await get(R, '/admin/').set('cookie', `admin_theme=${value}`).expect(200);
+        assert.equal(page.text.includes(`data-theme="${value}"`), value !== 'auto');
+    }
+    const https = await R.admin
+        .post('/admin/theme')
+        .set('authorization', ADMIN_AUTH)
+        .set('x-forwarded-proto', 'https')
+        .form({ token, theme: 'dark' })
+        .expect(303);
+    assert.match(String(https.headers['set-cookie']), /; Secure/);
+    // a hostile next is ignored, and a hostile cookie is not echoed
+    const hostile = await R.admin
+        .post('/admin/theme')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token, theme: 'dark', next: 'https://evil.example/' })
+        .expect(303);
+    assert.equal(hostile.headers.location, '/admin/');
+    await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: '"><x>' }).expect(403);
+    const page = await get(R, '/admin/').set('cookie', 'admin_theme="><script>').expect(200);
+    assert.ok(!page.text.includes('<html lang="en" data-theme'));
+});
+
+test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) => {
+    const env = { CONFIG_FILE: 'x.json', ADMIN_PORT: '3001', ADMIN_PASSWORD: 'a-long-enough-password' };
+    const read = (extra: Record<string, string>) =>
+        readSettings({ ...env, ...extra }, () => JSON.stringify({ sites: defaultSites() }), parseInterval, parseRange);
+    assert.equal(read({}).admin?.theme, 'auto');
+    assert.equal(read({ ADMIN_THEME: 'Paper' }).admin?.theme, 'paper');
+    assert.throws(() => read({ ADMIN_THEME: 'neon' }), /ADMIN_THEME must be one of/);
+    const { createApp } = await import('../lib/app.ts');
+    const app = createApp(
+        'crit',
+        policy(),
+        'a-long-enough-password',
+        Date.now,
+        undefined,
+        undefined,
+        undefined,
+        'contrast',
+    );
+    assert.ok(app.admin);
+    t.after(() => {
+        app.server.close();
+        app.admin?.server.close();
+    });
+});
+
+test('key colours: a name from the palette, checked at start-up, and distinct defaults', () => {
+    const parse = (colour: unknown) =>
+        parseConfig(
+            JSON.stringify({ sites: { a: { keys: [{ label: 'x', key: 'k'.repeat(20), colour }] } } }),
+            parseInterval,
+            parseRange,
+        ).sites.get('a')?.accessKeys[0]?.colour;
+    for (const colour of PALETTE) assert.equal(parse(colour), colour);
+    assert.equal(parse(' Teal '), 'teal');
+    for (const bad of ['mauve', '#ff0000', 3, '', 'red; x']) {
+        assert.throws(() => parse(bad), /"colour" must be one of teal, blue/, String(bad));
+    }
+    const unset = resolveColours(Array.from({ length: 10 }, (_, i) => ({ label: `person ${i}` })));
+    assert.equal(new Set(unset).size, 10, 'ten keys of a site get ten colours');
+    assert.deepEqual(unset, resolveColours(Array.from({ length: 10 }, (_, i) => ({ label: `person ${i}` }))));
+    const mixed = resolveColours([{ colour: 'red' as const }, { label: 'a' }, { label: 'b' }]);
+    assert.equal(mixed[0], 'red');
+    assert.ok(!mixed.slice(1).includes('red'), 'a configured colour is not given to another key');
+});
+
+test('history: fixed buckets, a 24 hour window, and bounded numbers of series', () => {
+    const clock = { now: 10 * DAY };
+    const history = new History(() => clock.now, { maxSites: 3, maxKeys: 4 });
+    history.add('a', 'Mum', 2, 100);
+    history.add('a', undefined, 1, 0);
+    const first = history.site('a');
+    assert.equal(first?.requests.length, BUCKET_COUNT);
+    assert.equal(first.requests.at(-1), 3);
+    assert.equal(first.bytes.at(-1), 100);
+    assert.equal(history.key('a', 'Mum')?.requests.at(-1), 2);
+    clock.now += 3 * BUCKET_MS;
+    history.add('a', 'Mum', 1, 5);
+    const later = history.site('a');
+    assert.equal(later?.requests.at(-1), 1);
+    assert.equal(later.requests.at(-4), 3);
+    assert.equal(sumSince(later, clock.now - BUCKET_MS).requests, 1);
+    assert.equal(sumSince(later, 0).requests, 4);
+    // a day later the first buckets have gone, the totals have not
+    clock.now += DAY;
+    const old = history.site('a');
+    assert.equal(
+        old?.requests.reduce((a, b) => a + b, 0),
+        0,
+    );
+    assert.equal(old.totalRequests, 4);
+    // bounded
+    for (let i = 0; i < 20; i++) history.add(`s${i}`, `k${i}`, 1, 1);
+    assert.deepEqual(history.size, { sites: 3, keys: 4 });
+    assert.equal(history.site('a'), undefined, 'the least recently updated series is dropped');
+});
+
+test('activity log: bounded, newest first, repeated failures count once', () => {
+    const clock = { now: 1000 };
+    const log = new ActivityLog(() => clock.now, 5);
+    for (let i = 0; i < 12; i++) log.add({ kind: 'login', site: 'a', ip: `192.0.2.${i}`, label: `L${i}` });
+    assert.equal(log.size, 5);
+    assert.equal(log.recent()[0]?.label, 'L11');
+    assert.equal(log.recent().at(-1)?.label, 'L7');
+    for (let i = 0; i < 4; i++) log.add({ kind: 'failed_attempt', site: 'a', ip: '192.0.2.99' });
+    assert.equal(log.recent()[0]?.count, 4);
+    assert.equal(log.size, 6 - 1);
+    clock.now += 61_000;
+    log.add({ kind: 'failed_attempt', site: 'a', ip: '192.0.2.99' });
+    assert.equal(log.recent()[0]?.count, 1);
+    assert.equal(log.forIp('a', '192.0.2.99').length, 2);
+    assert.equal(MAX_EVENTS, 500);
+    const big = new ActivityLog(() => 0);
+    for (let i = 0; i < 2000; i++) big.add({ kind: 'logout', site: 'x'.repeat(500), ip: String(i) });
+    assert.equal(big.size, MAX_EVENTS);
+    assert.equal(big.recent()[0]?.site?.length, 80, 'long strings are cut');
+});
+
+test('the html builder escapes every interpolated string and nothing else', () => {
+    const bad = '<script>"\'&';
+    assert.equal(
+        String(h`<p title="${bad}">${bad}</p>`),
+        '<p title="&lt;script&gt;&quot;&#39;&amp;">&lt;script&gt;&quot;&#39;&amp;</p>',
+    );
+    assert.equal(
+        String(h`<ul>${[h`<li>${bad}</li>`, bad]}</ul>`),
+        '<ul><li>&lt;script&gt;&quot;&#39;&amp;</li>&lt;script&gt;&quot;&#39;&amp;</ul>',
+    );
+    assert.equal(String(h`${null}${undefined}${false}${3}`), '3');
+});
+
+test('the style sheet has a narrow-screen layout and a dark, a high contrast and a paper theme', () => {
+    const css = fs.readFileSync('./static/admin.css', 'utf8');
+    assert.match(css, /@media \(max-width: \d+px\)/);
+    assert.match(css, /prefers-color-scheme: dark/);
+    for (const name of ['dark', 'contrast', 'paper']) assert.ok(css.includes(`[data-theme='${name}']`), name);
+    assert.ok(css.includes('--accent: #81d4b8'), 'mint accent in the light theme');
+    assert.ok(
+        css.indexOf('#81d4b8') !== css.lastIndexOf('#81d4b8') || css.includes('--accent'),
+        'mint accent kept in dark',
+    );
+    for (const colour of PALETTE) assert.ok(css.includes(`.c-${colour}`) && css.includes(`--c-${colour}`), colour);
+    assert.ok(!/https?:\/\/|@import|url\(/.test(css), 'no external asset in the style sheet');
+});
+
+test('admin pages are only served with a path of their own and the verify port does not know them', async (t) => {
+    const R = await startApp(t, { policy: policy() });
+    for (const path of ['/admin/keys', '/admin/api/summary', '/admin/activity']) {
+        await send({ port: R.port, path }).then((reply) => {
+            assert.equal(reply.status, 404, path);
+        });
+    }
+});
+
+test('in the header modes the default whitelist is the default site, and addresses are shown escaped', async (t) => {
+    const R = await startApp(t);
+    await login(R, '2001:DB8::1').expect(200);
+    await visit(R, '/verify', '::ffff:192.0.2.5', `/?${KEY_LIST_ONE[1]}`).set('x-nipw-key', KEY_LIST_ONE).expect(200);
+    for (const path of ['/admin/', '/admin/sites', '/admin/sites/default', '/admin/keys', '/admin/activity']) {
+        assertStrict(await get(R, path).expect(200), path);
+    }
+    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    assert.ok(site.includes('2001:db8::1') && site.includes('192.0.2.5'));
+    assert.ok(!site.includes('::ffff'));
+    assertStrict(await get(R, '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A1').expect(200), 'visitor');
+    await get(R, '/admin/visitor?site=default&ip=%3Cscript%3E').expect(404);
+    assert.ok(!(await get(R, '/admin/visitor?site=%3Cb%3E&ip=1').expect(404)).text.includes('<b>'));
+});

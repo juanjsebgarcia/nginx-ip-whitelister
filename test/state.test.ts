@@ -68,7 +68,7 @@ test('a restart keeps whitelisted IPs, their label and key isolation', async (t)
     await visit(second, '/verify?other', IPV4_TWO, '/').expect(200);
     await visit(second, '/verify', IPV4_TWO, '/').expect(403);
     await visit(second, '/verify', IPV4_TWO, `/?${MUM_KEY}`).expect(403);
-    const page = (await second.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const page = (await second.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.ok(page.includes('Mum'), 'the label came back from the policy');
 });
 

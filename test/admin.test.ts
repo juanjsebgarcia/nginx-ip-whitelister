@@ -44,7 +44,7 @@ test('admin list cleanup removes previously allowed IP', async (t) => {
 test('admin page escapes its output and sets a strict CSP', async (t) => {
     const R = await startApp(t);
     await login(R, IPV4_ONE).expect(200);
-    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(200);
     assert.match(String(page.headers['content-security-policy'] ?? ''), /default-src 'none'/, 'no CSP');
     assert.ok(!page.text.includes(KEY_LIST_ONE[0]), 'full key shown');
     assert.ok(!page.text.includes('Goo..ey1'), 'short key partly shown');
@@ -62,23 +62,23 @@ test('admin delete refuses GET and requests without the token', async (t) => {
 
 test('admin pages are not served on the verify port', async (t) => {
     const R = await startApp(t);
-    await R.get('/admin/whitelist').expect(404);
-    await R.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(404);
+    await R.get('/admin/').expect(404);
+    await R.get('/admin/').set('authorization', ADMIN_AUTH).expect(404);
     await R.post('/admin/delete?ip=all&whitelist=').expect(405);
 });
 
 test('admin pages need the password', async (t) => {
     const R = await startApp(t);
-    await R.admin.get('/admin/whitelist').expect(401);
+    await R.admin.get('/admin/').expect(401);
     await R.admin
-        .get('/admin/whitelist')
+        .get('/admin/')
         .set('authorization', 'Basic ' + Buffer.from('admin:wrong').toString('base64'))
         .expect(401);
     await R.admin
-        .get('/admin/whitelist')
+        .get('/admin/')
         .set('authorization', 'Basic ' + Buffer.from(`root:${ADMIN_PASSWORD}`).toString('base64'))
         .expect(401);
-    await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
+    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(200);
     await R.admin.get('/').set('authorization', ADMIN_AUTH).expect(303);
     await R.admin.get('/verify').set('authorization', ADMIN_AUTH).expect(404);
 });
@@ -86,8 +86,8 @@ test('admin pages need the password', async (t) => {
 test('repeated wrong admin passwords get locked out', async (t) => {
     const R = await startApp(t);
     const wrong = 'Basic ' + Buffer.from('admin:wrong').toString('base64');
-    for (let i = 0; i < 10; i++) await R.admin.get('/admin/whitelist').set('authorization', wrong).expect(401);
-    await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(429);
+    for (let i = 0; i < 10; i++) await R.admin.get('/admin/').set('authorization', wrong).expect(401);
+    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(429);
 });
 
 test('without an admin password there is no admin app', () => {

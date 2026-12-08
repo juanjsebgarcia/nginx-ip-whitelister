@@ -1,3 +1,5 @@
+import { THEMES, isTheme } from './admin_html.ts';
+import type { Theme } from './admin_html.ts';
 import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
 import { readTrafficSettings } from './traffic.ts';
@@ -15,6 +17,8 @@ export interface AdminSettings {
     port: number;
     host: string;
     password: string;
+    // the theme of visitors who have not chosen one
+    theme: Theme;
 }
 
 export interface Settings {
@@ -121,5 +125,9 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
             `ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD} characters. Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
         );
     }
-    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password };
+    const theme = (env['ADMIN_THEME'] ?? '').trim().toLowerCase() || 'auto';
+    if (!isTheme(theme)) {
+        throw new Error(`ADMIN_THEME must be one of ${THEMES.map((t) => t.value).join(', ')}.`);
+    }
+    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password, theme };
 };

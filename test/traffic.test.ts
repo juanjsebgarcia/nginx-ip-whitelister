@@ -14,7 +14,7 @@ import {
     startTrafficListener,
 } from '../lib/traffic.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, login as headerLogin, sleep, startApp, visit } from './helpers.ts';
+import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, adminToken, login as headerLogin, sleep, startApp, visit } from './helpers.ts';
 
 const JSON_LINE = '{"site":"films","ip":"1.2.3.4","bytes":1500,"status":200}';
 // what nginx 1.30 really sends (see the README), with and without a hostname
@@ -206,8 +206,7 @@ test('a key total survives its IP being removed, and a new entry starts from zer
     const R = await startApp(t, { policy: policy(), traffic: counter });
     await login(R, IPV4_ONE, MUM);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 100 });
-    const before = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
-    const token = /token=([\w-]+)/.exec(before.text)?.[1] ?? '';
+    const token = await adminToken(R);
     await R.admin
         .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=films&token=${token}`)
         .set('authorization', ADMIN_AUTH)
@@ -218,8 +217,9 @@ test('a key total survives its IP being removed, and a new entry starts from zer
     await login(R, IPV4_ONE, MUM);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1 });
     assert.equal(counter.labelsOf('films')[0]?.[1].bytes, 101);
-    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
-    assert.match(page.text, /<td>1 B<td>1</, 'the new entry counts from zero');
+    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|data">1 B</, 'the new entry counts from zero');
+    assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|requests">1</);
 });
 
 test('memory is bounded: oldest sites and labels are dropped', () => {
@@ -257,21 +257,25 @@ test('admin page: Data, Requests and Last seen columns, and the By key table, on
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1_200_000_000 });
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 0 });
     counter.record({ site: 'films', ip: '9.9.9.9', bytes: 2000 });
-    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
-    assert.match(page.text, /<th>Data<th>Requests<th>Last seen/);
-    assert.match(page.text, /<td>1\.2 GB<td>2<td>\d{4}-/);
-    assert.match(page.text, /<td>&mdash;<td>&mdash;<td>&mdash;/, 'a visitor without traffic');
-    assert.match(page.text, /<caption>By key \(films\)<\/caption>/);
-    assert.match(page.text, /<th>Key<th>Data<th>Requests<th>Active IPs/);
-    assert.match(page.text, /<tr><td>Mum<td><progress max="100" value="100"><\/progress> 1\.2 GB<td>2<td>1/);
-    assert.match(page.text, /<tr><td>\(unattributed\)<td><progress max="100" value="0"><\/progress> 2\.0 kB<td>1/);
+    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    assert.match(page.text, /<th scope="col">Requests<\/th><th scope="col">Data<\/th>/);
+    assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|data">1\.2 GB</);
+    assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|requests">2</);
+    assert.match(page.text, /data-live="v\|films\|5\.6\.7\.8\|data">-</, 'a visitor without traffic');
+    assert.match(page.text, /<h2 id="bykey-title">By key<\/h2>/);
+    assert.match(page.text, /<th scope="col">Key<\/th><th scope="col">Data<\/th><th scope="col">Requests<\/th>/);
+    assert.match(
+        page.text,
+        /Mum<\/span><\/span><\/td>\s*<td data-label="Data"><span class="barcell">[^]*?<span class="barvalue">1\.2 GB</,
+    );
+    assert.match(page.text, /\(unattributed\)[^]*?<span class="barvalue">2\.0 kB</);
     assert.ok(!page.text.includes(' style="'), 'no inline style attributes (CSP)');
 
     const off = await startApp(t, { policy: policy() });
     await login(off, IPV4_ONE, MUM);
-    const plain = await off.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
-    const body = plain.text.replace(/<style[^>]*>[^]*?<\/style>/, '');
-    assert.ok(!/Data|Requests|Last seen|By key|progress/.test(body), 'the page changed with the feature off');
+    const plain = await off.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const body = plain.text.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+    assert.ok(!/<th scope="col">Data|unattributed|\|data"/.test(body), 'the page changed with the feature off');
 });
 
 test('admin page escapes labels in the By key table', async (t) => {
@@ -279,7 +283,7 @@ test('admin page escapes labels in the By key table', async (t) => {
     const R = await startApp(t, { policy: policy([{ label: '<b>x</b>', key: MUM }]), traffic: counter });
     await login(R, IPV4_ONE, MUM);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1 });
-    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
     assert.ok(!page.text.includes('<b>x</b>'));
     assert.ok(page.text.includes('&lt;b&gt;x&lt;/b&gt;'));
 });

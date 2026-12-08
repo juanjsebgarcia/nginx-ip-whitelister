@@ -1,8 +1,15 @@
+import { safeNext } from '../lib/admin_html.ts';
+import type { AdminContext } from '../lib/admin_model.ts';
+import { siteOf } from '../lib/activity.ts';
 import type { AppHandler } from '../lib/context.ts';
+import { readForm } from '../lib/form.ts';
 
+// Removes one address from a whitelist, or empties a whole site. The forms of
+// the admin pages send their fields in the body; the same fields in the query
+// are still understood.
 export const adminDelete =
-    (isValidToken: (given: string) => boolean): AppHandler =>
-    (req, res) => {
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
         const { logger, url, whitelistStore } = res.locals;
         logger.addMeta('ADMIN', 'DELETE');
 
@@ -15,46 +22,70 @@ export const adminDelete =
             res.end('METHOD NOT ALLOWED');
             return;
         }
-        if (!isValidToken(url.searchParams.get('token') ?? '')) {
+        const form = await readForm(req);
+        const field = (name: string): string | null => form?.get(name) ?? url.searchParams.get(name);
+        if (!ctx.isValidToken(field('token') ?? '')) {
             res.statusCode = 403;
             logger.warn('Delete attempted with a missing or wrong token.');
             res.end('BAD TOKEN');
             return;
         }
 
-        const name = url.searchParams.get('whitelist') ?? '';
-        const whitelist = whitelistStore.get(name);
-        if (!whitelist) {
-            res.statusCode = 400;
-            logger.warn(`No such whitelist: ${name}.`);
-            res.end('NO SUCH WHITELIST');
-            return;
-        }
-        const ip = url.searchParams.get('ip') ?? '';
+        const ip = field('ip') ?? '';
         if (!ip) {
             res.statusCode = 400;
             logger.warn('No IP provided.');
             res.end('IP REQUIRED');
             return;
         }
-
-        const label = name ? `whitelist "${name}"` : 'default whitelist';
-        if (ip !== 'all') {
-            if (whitelist.has(ip)) {
-                whitelist.delete(ip);
-                logger.info(`Deleted IP ${ip} from ${label}.`);
-            } else {
+        const site = field('site');
+        const name = field('whitelist') ?? '';
+        if (site !== null && ip === 'all') {
+            // every whitelist of the site: "" and "default" are one site
+            const names = [...whitelistStore.keys()].filter((store) => siteOf(store) === site);
+            if (names.length === 0) {
                 res.statusCode = 400;
-                logger.warn(`No such IP ${ip} in ${label}.`);
-                res.end('NO SUCH IP');
+                logger.warn(`No such site: ${site}.`);
+                res.end('NO SUCH WHITELIST');
                 return;
             }
+            for (const store of names) whitelistStore.set(store, new Map());
+            logger.info(`Site "${site}" was reset.`);
+            ctx.activity.add({ kind: 'kick_all', site });
         } else {
-            whitelistStore.set(name, new Map());
-            logger.info(`${name ? `Whitelist "${name}"` : 'Default whitelist'} was reset.`);
+            const whitelist = whitelistStore.get(name);
+            if (!whitelist) {
+                res.statusCode = 400;
+                logger.warn(`No such whitelist: ${name}.`);
+                res.end('NO SUCH WHITELIST');
+                return;
+            }
+            const label = name ? `whitelist "${name}"` : 'default whitelist';
+            if (ip !== 'all') {
+                if (whitelist.has(ip)) {
+                    const label2 = whitelist.get(ip)?.label;
+                    whitelist.delete(ip);
+                    logger.info(`Deleted IP ${ip} from ${label}.`);
+                    ctx.activity.add({
+                        kind: 'kick',
+                        site: siteOf(name),
+                        ip,
+                        ...(label2 === undefined ? {} : { label: label2 }),
+                    });
+                } else {
+                    res.statusCode = 400;
+                    logger.warn(`No such IP ${ip} in ${label}.`);
+                    res.end('NO SUCH IP');
+                    return;
+                }
+            } else {
+                whitelistStore.set(name, new Map());
+                logger.info(`${name ? `Whitelist "${name}"` : 'Default whitelist'} was reset.`);
+                ctx.activity.add({ kind: 'kick_all', site: siteOf(name) });
+            }
         }
 
         res.statusCode = 303;
-        res.setHeader('Location', '/admin/whitelist');
+        res.setHeader('Location', safeNext(field('next'), '/admin/'));
         res.end();
     };

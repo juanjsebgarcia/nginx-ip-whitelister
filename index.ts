@@ -76,6 +76,7 @@ try {
         alerts,
         settings.stateFile ?? undefined,
         traffic,
+        settings.admin?.theme,
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();

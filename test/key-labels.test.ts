@@ -14,7 +14,7 @@ const policy = (keys: unknown[]) =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites: { default: { keys } } }), parseInterval, parseRange).sites);
 
 const adminPage = async (R: Awaited<ReturnType<typeof startApp>>) =>
-    (await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200)).text;
+    (await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
 
 test('the admin page shows the label, escaped, and never the key', async (t) => {
     const R = await startApp(t, {
@@ -24,7 +24,7 @@ test('the admin page shows the label, escaped, and never the key', async (t) => 
     await visit(R, '/verify', IPV4_TWO, `/?${PLAIN_KEY}`).expect(200);
     await visit(R, '/verify', '9.9.9.9', `/?${SHORT_KEY}`).expect(200);
     const page = await adminPage(R);
-    assert.ok(page.includes('<th>Who'), 'the column is called Who');
+    assert.ok(page.includes('<th scope="col">Who</th>'), 'the column is called Who');
     assert.ok(page.includes('&lt;b&gt;Mum&lt;/b&gt;'), 'the label is escaped');
     assert.ok(!page.includes('<b>Mum</b>'), 'the label is not raw HTML');
     assert.ok(!page.includes(MUM_KEY) && !page.includes('mum..'), 'no part of a labelled key is shown');

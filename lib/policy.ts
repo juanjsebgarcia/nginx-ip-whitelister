@@ -1,5 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { IPRange } from './cidr.ts';
+import { PALETTE, parseColour } from './colours.ts';
+import type { Colour } from './colours.ts';
 import { formatTimestamp, humanInterval } from './time.ts';
 
 // A "policy" is the set of rules a /verify request is judged by. It can come
@@ -12,6 +14,8 @@ export interface AccessKey {
     label?: string;
     // the instant (epoch ms) from which the key no longer works; none when it never expires
     expiresAt?: number;
+    // one of the named admin page colours (lib/colours.ts); unset keys get one from their label
+    colour?: Colour;
 }
 
 export interface Policy {
@@ -149,7 +153,7 @@ const stringList = (site: string, field: string, value: unknown): string[] => {
     return value as string[];
 };
 
-// "keys" holds plain strings and {"label": "...", "key": "..."} objects, mixed.
+// "keys" holds plain strings and {"label": "...", "key": "...", ...} objects, mixed.
 const accessKeyList = (site: string, value: unknown): AccessKey[] => {
     if (value === undefined) return [];
     const bad = () =>
@@ -165,7 +169,7 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
         }
         if (!isRecord(item)) throw bad();
         for (const field of Object.keys(item)) {
-            if (field !== 'label' && field !== 'key' && field !== 'expires')
+            if (field !== 'label' && field !== 'key' && field !== 'expires' && field !== 'colour')
                 throw new Error(`site "${site}": unknown setting "${field}" in a key`);
         }
         const { label, key } = item;
@@ -184,7 +188,19 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
         if (seenLabels.has(folded)) throw new Error(`site "${site}": the label "${trimmed}" is used twice`);
         seenLabels.add(folded);
         const expiresAt = item['expires'] === undefined ? undefined : parseExpiry(site, item['expires']);
-        keys.push({ key, label: trimmed, ...(expiresAt === undefined ? {} : { expiresAt }) });
+        let colour: Colour | undefined;
+        if (item['colour'] !== undefined) {
+            colour = parseColour(item['colour']) ?? undefined;
+            if (colour === undefined) {
+                throw new Error(`site "${site}": a key's "colour" must be one of ${PALETTE.join(', ')}`);
+            }
+        }
+        keys.push({
+            key,
+            label: trimmed,
+            ...(expiresAt === undefined ? {} : { expiresAt }),
+            ...(colour === undefined ? {} : { colour }),
+        });
     }
     return keys;
 };
