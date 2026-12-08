@@ -337,7 +337,7 @@ npm ci
 npm test
 ```
 
-The tests start the app in-process and exercise it over HTTP. Every pull request runs them and builds the image; merging to `master` publishes it.
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.js` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.js`. Every pull request runs them and builds the image; merging to `master` publishes it.
 
 ## Licence and credits
 

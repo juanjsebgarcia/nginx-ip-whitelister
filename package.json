@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "test": "node testing/*.js"
+    "test": "node --test \"test/**/*.test.js\""
   },
   "keywords": [
     "nginx",
@@ -31,8 +31,5 @@
     "mmdb-lib": "=3.0.2",
     "netmask": "=2.1.1",
     "totp-auth": "=1.0.11"
-  },
-  "devDependencies": {
-    "supertest": "=7.2.2"
   }
 }
