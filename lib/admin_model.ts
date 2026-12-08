@@ -7,7 +7,7 @@ import type { Colour } from './colours.ts';
 import type { WhitelistEntry, WhitelistStore } from './context.ts';
 import { entryExpired, fixedEnd } from './expiry.ts';
 import type { CountryLookup } from './geo.ts';
-import { condense, sumSince } from './history.ts';
+import { BUCKET_MS, condense, sumSince } from './history.ts';
 import type { History, SeriesView } from './history.ts';
 import { inviteStatus } from './invites.ts';
 import type { Invite, InviteStore } from './invites.ts';
@@ -99,6 +99,9 @@ export interface VisitorView {
     bytes: number | undefined;
     // what the visitor sent; undefined without upload counting or before any traffic
     up: number | undefined;
+    // bytes a second lately, down and up, for the network map; undefined
+    // without traffic accounting (see recentRates)
+    rate: { down: number; up: number } | undefined;
 }
 
 export type KeyStatus = 'none' | 'ok' | 'soon' | 'expired';
@@ -202,6 +205,33 @@ const chartOf = (view: SeriesView | undefined, field: 'requests' | 'bytes' | 'up
     };
 };
 
+// How fast data has moved for each visitor of a site lately. The history keeps
+// bytes per key label in 5-minute buckets, not per address, so the rate of a
+// label over the current bucket and the one before is shared equally between
+// the addresses of that label that had traffic in that time. With one address
+// per key, the usual case, it is exact; otherwise it is an estimate.
+const recentRates = (history: History, site: string, visitors: VisitorView[], nowMs: number): void => {
+    const windowStart = (Math.floor(nowMs / BUCKET_MS) - 1) * BUCKET_MS;
+    const seconds = Math.max(1, (nowMs - windowStart) / 1000);
+    const byLabel = new Map<string, VisitorView[]>();
+    for (const visitor of visitors) {
+        visitor.rate = { down: 0, up: 0 };
+        if ((visitor.entry.traffic?.lastSeen ?? 0) < windowStart) continue;
+        const label = visitor.entry.label ?? visitor.entry.keyHint ?? NO_LABEL;
+        byLabel.set(label, [...(byLabel.get(label) ?? []), visitor]);
+    }
+    for (const [label, sharing] of byLabel) {
+        const series = history.key(site, label);
+        if (!series) continue;
+        const lastTwo = (values: readonly number[] | undefined) => (values?.at(-1) ?? 0) + (values?.at(-2) ?? 0);
+        const rate = {
+            down: lastTwo(series.bytes) / seconds / sharing.length,
+            up: lastTwo(series.up) / seconds / sharing.length,
+        };
+        for (const visitor of sharing) visitor.rate = rate;
+    }
+};
+
 const startOfToday = (nowMs: number): number => {
     const date = new Date(nowMs);
     date.setHours(0, 0, 0, 0);
@@ -275,9 +305,11 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                     requests: entry.traffic?.requests,
                     bytes: entry.traffic?.bytes,
                     up: entry.traffic?.up,
+                    rate: undefined,
                 });
             }
         }
+        if (deps.traffic) recentRates(deps.history, name, visitors, nowMs);
         visitors.sort((a, b) => b.lastSeen - a.lastSeen || a.ip.localeCompare(b.ip));
 
         const siteHistory = deps.history.site(name);

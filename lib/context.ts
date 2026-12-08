@@ -37,6 +37,9 @@ export interface WhitelistEntry {
     inviteId?: string;
     // only filled in when traffic accounting is on
     traffic?: TrafficTotals;
+    // the kinds of device seen behind the address, one bit each (lib/devices.ts);
+    // a guess from the User-Agent, kept in memory only
+    devices?: number;
 }
 
 // IP address to entry.

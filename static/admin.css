@@ -44,6 +44,15 @@
     --c-green: #15803d;
     --c-slate: #475569;
     --c-brown: #78350f;
+    /* the network map: lines, lines with data moving, the dots on those, what is
+       picked out, what is about to end, and what nodes and labels stand on.
+       A theme sets one of these only where the default does not suit it. */
+    --map-line: var(--muted);
+    --map-flow: var(--chart);
+    --map-dot: var(--surface);
+    --map-hl: var(--link);
+    --map-warn: var(--warn-text);
+    --map-ground: var(--surface);
 }
 
 :root[data-theme='dark'] {
@@ -199,6 +208,9 @@
     --radius: 0;
     --font: var(--mono);
     --rain: #00ff66;
+    /* the cards are see-through here; the nodes of the map must not be */
+    --map-ground: #010c05;
+    --map-dot: #010c05;
     --rain-opacity: 0.2;
     /* the wordmark in the header */
     --logo-start: #b4ffcd;
@@ -317,6 +329,8 @@
     --teal: #00ac9f;
     --yellow: #f3c300;
     --red: #df0024;
+    /* on the map, what is picked out is teal, so that it stands apart from the blue of lines with data moving */
+    --map-hl: #005e57;
     /* the wordmark in the header: lighter shades of the accents, to stand on the dark bar */
     --logo-start: #e9e8e4;
     --logo-end: #8fbdf0;
@@ -1406,6 +1420,479 @@ p.ok {
     margin-top: 12px;
 }
 
+/* ---- the network map of the Overview ----
+   Drawn by lib/admin_map.ts. Each layout is three drawings side by side: the
+   sites, the visitors, and behind them the lines, stretched over the space
+   between. The numbers that place the lines are the column widths of
+   lib/network_map.ts (SITE_WIDTH, VISITOR_WIDTH and where a node's centre is). */
+
+.netmap {
+    position: relative;
+    padding: 12px 14px 10px;
+}
+
+.nm-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.nm-narrow-only,
+.nm-stage.nm-narrow {
+    display: none;
+}
+
+.nm-stage {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+}
+
+.nm-stage svg {
+    display: block;
+    flex: none;
+    overflow: visible;
+}
+
+.nm-sites,
+.nm-visitors {
+    position: relative;
+}
+
+.nm-links {
+    position: absolute;
+    top: 0;
+    left: 180px;
+    width: calc(100% - 180px - 106px);
+}
+
+.nm-wide.nm-compact .nm-links {
+    width: calc(100% - 180px - 194px);
+}
+
+.nm-narrow .nm-links {
+    left: 104px;
+    width: calc(100% - 104px - 48px);
+}
+
+.nm-narrow.nm-compact .nm-links {
+    width: calc(100% - 104px - 106px);
+}
+
+.netmap text {
+    fill: var(--text);
+    font-family: var(--font);
+    font-size: 12.5px;
+    text-shadow: none;
+}
+
+/* a label keeps a rim of the background, so a line passing under it does not cut through the words */
+.netmap .lbl {
+    font-weight: 650;
+    paint-order: stroke;
+    stroke: var(--map-ground);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+}
+
+.netmap .sub {
+    fill: var(--muted);
+    font-size: 11px;
+    paint-order: stroke;
+    stroke: var(--map-ground);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+.nm-node.site .lbl,
+.nm-node.site .sub {
+    stroke: none;
+}
+
+.nm-node.site.quiet .lbl {
+    fill: var(--muted);
+}
+
+.nm-node {
+    cursor: pointer;
+    outline: none;
+}
+
+.nm-node .body {
+    fill: var(--map-ground);
+    stroke: var(--border);
+    stroke-width: 1.5;
+}
+
+.nm-node.site .body {
+    stroke: var(--map-line);
+}
+
+.nm-node.site.quiet .body {
+    stroke: var(--border);
+}
+
+/* square corners in the themes that have them everywhere else */
+:root:is([data-theme='rain'], [data-theme='router'], [data-theme='teletext']) .nm-node rect {
+    rx: 0;
+}
+
+.nm-node.vis.active .body {
+    stroke: var(--map-flow);
+    stroke-width: 2;
+}
+
+/* state is said twice, by colour and by shape: a dashed outline is idle, a "!" is ending soon */
+.nm-node.vis.idle .body {
+    stroke: var(--map-line);
+    stroke-dasharray: 3 3;
+}
+
+.nm-node.warn .body {
+    stroke: var(--map-warn);
+    stroke-width: 2.2;
+}
+
+.nm-node.group .body {
+    fill: var(--surface-2);
+}
+
+/* written to outweigh the rules for the states above */
+.netmap .nm-node.hl .body {
+    stroke: var(--map-hl);
+    stroke-width: 2.6;
+}
+
+.nm-node .fr {
+    fill: transparent;
+    stroke: none;
+}
+
+.nm-node:focus-visible .fr {
+    stroke: var(--focus);
+    stroke-width: 2.5;
+}
+
+:root[data-theme='contrast'] .nm-node:focus-visible .fr {
+    stroke-width: 4;
+}
+
+.nm-node .glyph * {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.netmap .gcount {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.nm-node .badge {
+    fill: var(--text);
+}
+
+.netmap .badge-t {
+    fill: var(--map-ground);
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.nm-node .warnb .badge {
+    fill: var(--map-warn);
+}
+
+/* the lines keep their width and their dots however far they are stretched */
+.nm-link path {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.nm-link .base {
+    stroke: var(--map-line);
+}
+
+.nm-link .dots {
+    display: none;
+    stroke: var(--map-dot);
+    stroke-dasharray: 0.1 19;
+}
+
+.t-on .nm-link.active .base {
+    stroke: var(--map-flow);
+    opacity: 0.82;
+}
+
+.t-on .nm-link.idle .base {
+    stroke-dasharray: 2 5;
+}
+
+.t-on .nm-link.active .dots {
+    display: inline;
+}
+
+.nm-link.hl .base,
+.t-on .nm-link.hl .base {
+    stroke: var(--map-hl);
+    opacity: 1;
+}
+
+.netmap.has-hl .dim:not(.hl) {
+    opacity: 0.15;
+}
+
+.nm-legend {
+    margin: 6px 0 0;
+}
+
+/* the card of the node under the pointer or the focus; the script shows and places it */
+.nm-card {
+    position: absolute;
+    z-index: 5;
+    width: 290px;
+    max-width: calc(100% - 12px);
+    padding: 10px 12px;
+    background: var(--map-ground);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow:
+        var(--shadow),
+        0 8px 28px rgb(0 0 0 / 18%);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+:root[data-theme='contrast'] .nm-card {
+    border-width: 2px;
+}
+
+/* one that a tap has pinned can be used: its links work */
+.nm-card.pinned {
+    pointer-events: auto;
+}
+
+.nm-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.nm-card-head strong {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.nm-chip {
+    padding: 1px 7px;
+    border: 1.5px solid var(--border);
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.nm-chip.on {
+    border-color: var(--map-flow);
+}
+
+.nm-chip.warn {
+    border-color: var(--map-warn);
+    color: var(--map-warn);
+}
+
+.nm-card-ip {
+    margin: 1px 0 6px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.nm-card dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px 10px;
+    margin: 0 0 6px;
+}
+
+.nm-card dt {
+    color: var(--muted);
+}
+
+.nm-card dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nm-card p {
+    margin: 6px 0 0;
+    color: var(--muted);
+}
+
+.nm-card table,
+:root[data-theme] .nm-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.nm-card :is(th, td),
+:root[data-theme] .nm-card :is(th, td) {
+    padding: 2px 0 2px 8px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    text-align: right;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.nm-card :is(th, td):first-child,
+:root[data-theme] .nm-card :is(th, td):first-child {
+    padding-left: 0;
+    font-weight: 600;
+    text-align: left;
+}
+
+.nm-card thead :is(th, td),
+:root[data-theme] .nm-card thead :is(th, td) {
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.nm-card .nm-warn {
+    color: var(--map-warn);
+    font-weight: 650;
+}
+
+@media (max-width: 720px) {
+    .netmap {
+        padding: 10px 8px 8px;
+    }
+
+    .nm-wide-only,
+    .nm-stage.nm-wide {
+        display: none;
+    }
+
+    .nm-narrow-only {
+        display: inline;
+    }
+
+    .nm-stage.nm-narrow {
+        display: flex;
+    }
+
+    /* no room beside a node: the card docks at the bottom of the screen */
+    .nm-card {
+        position: fixed;
+        left: 50% !important;
+        top: auto !important;
+        bottom: 12px;
+        transform: translateX(-50%);
+        width: 366px;
+        max-width: calc(100vw - 16px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* dots drift from the site to the visitor, or the other way when more is coming up than going down;
+       always at the same slow pace, so that the width of a line is what tells the rate */
+    .t-on .nm-link.active .dots {
+        animation: nm-flow 1.9s linear infinite;
+    }
+
+    .t-on .nm-link.active.rev .dots {
+        animation-direction: reverse;
+    }
+
+    @keyframes nm-flow {
+        to {
+            stroke-dashoffset: -19.1;
+        }
+    }
+
+    .netmap .dim {
+        transition: opacity 0.25s;
+    }
+
+    /* what the Live view brings in fades in, what it takes away fades out (static/admin.js) */
+    .netmap .enter {
+        animation: nm-enter 0.9s ease-out;
+    }
+
+    .netmap .leaving {
+        animation: nm-leave 0.55s ease-in forwards;
+        pointer-events: none;
+    }
+
+    @keyframes nm-enter {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes nm-leave {
+        to {
+            opacity: 0;
+        }
+    }
+
+    .nm-node .float {
+        animation: nm-bob 7s ease-in-out infinite;
+    }
+
+    .nm-node .f1 {
+        animation-duration: 8.6s;
+        animation-delay: -2s;
+    }
+
+    .nm-node .f2 {
+        animation-duration: 6.3s;
+        animation-delay: -4s;
+    }
+
+    .nm-node .f3 {
+        animation-duration: 9.4s;
+        animation-delay: -1s;
+    }
+
+    .nm-node .f4 {
+        animation-duration: 7.7s;
+        animation-delay: -5.5s;
+    }
+
+    @keyframes nm-bob {
+        0%,
+        100% {
+            transform: translateY(-2px);
+        }
+        50% {
+            transform: translateY(2px);
+        }
+    }
+}
+
 /* ---- phones: tables become stacked cards, controls get bigger ---- */
 
 @media (max-width: 720px) {
@@ -2312,6 +2799,8 @@ p.ok {
    2. Add a block ":root[data-theme='name'] { ... }" that sets the custom
       properties at the top of this file (and, if it is a dark theme, list it
       with the dark key colours). Nothing else needs to know about it.
+      The --map-* colours of the network map follow the others; set one
+      only where that does not suit the theme.
       Every theme sets all six --logo-* colours, each at least 3:1 against
       what its header is painted with.
    3. Optional: rules that only that theme needs, written as
