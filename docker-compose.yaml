@@ -38,6 +38,7 @@ services:
       # the UDP port is only used on the docker network, never publish it
       #- TRAFFIC_SYSLOG_PORT=5514
       #- TRAFFIC_SYSLOG_ALLOW=172.16.0.0/12 # default: private and loopback addresses
+      #- TRAFFIC_UPLOAD=true # also count what visitors send; needs "up" in the nginx log_format
     # the image has a built-in health check (shown by `docker ps`); nothing to add here
     restart: always
 

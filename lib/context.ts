@@ -7,6 +7,8 @@ import type { StructLogger } from './structLogger.ts';
 // What nginx's access log said was sent to one visitor or key (lib/traffic.ts).
 export interface TrafficTotals {
     bytes: number;
+    // what the visitor sent, only there when upload counting is on
+    up?: number;
     requests: number;
     firstSeen: number;
     lastSeen: number;

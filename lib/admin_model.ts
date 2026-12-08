@@ -79,6 +79,8 @@ export interface VisitorView {
     lastSeen: number;
     requests: number | undefined;
     bytes: number | undefined;
+    // what the visitor sent; undefined without upload counting or before any traffic
+    up: number | undefined;
 }
 
 export type KeyStatus = 'none' | 'ok' | 'soon' | 'expired';
@@ -98,6 +100,7 @@ export interface KeyView {
     lastUsed: number | undefined;
     requests: number;
     bytes: number;
+    up: number;
 }
 
 export interface ByKeyRow {
@@ -105,6 +108,7 @@ export interface ByKeyRow {
     colour: Colour;
     requests: number;
     bytes: number;
+    up: number;
     activeIps: number;
     isInvite: boolean;
 }
@@ -119,11 +123,13 @@ export interface SiteView {
     lastLogin: { at: number; who: string } | undefined;
     requestsToday: number;
     bytesToday: number;
+    upToday: number;
     requestsChart: ChartData;
     bytesChart: ChartData;
+    upChart: ChartData;
     byKey: ByKeyRow[];
     // traffic of addresses with no entry, when traffic accounting is on
-    unattributed: { requests: number; bytes: number } | undefined;
+    unattributed: { requests: number; bytes: number; up: number } | undefined;
     fixedTimeout: number | undefined;
     slidingTimeout: number | undefined;
 }
@@ -132,6 +138,8 @@ export interface Snapshot {
     now: number;
     sites: SiteView[];
     trafficOn: boolean;
+    // what visitors send is counted and shown next to what they receive
+    uploadOn: boolean;
     invitesAvailable: boolean;
     persistent: boolean;
     // the text of every number that the live refresh keeps up to date
@@ -159,13 +167,14 @@ const coloursOf = (keys: readonly AccessKey[]): Colour[] => {
     return colours;
 };
 
-const chartOf = (view: SeriesView | undefined, field: 'requests' | 'bytes', now: number): ChartData => {
+const chartOf = (view: SeriesView | undefined, field: 'requests' | 'bytes' | 'up', now: number): ChartData => {
     const step = 5 * 60 * 1000 * CHART_GROUP;
-    if (!view) {
+    const series = view?.[field];
+    if (!view || !series) {
         const points = 96;
         return { values: new Array<number>(points).fill(0), start: now - points * step, step, total: 0, peak: 0 };
     }
-    const values = condense(view[field], CHART_GROUP);
+    const values = condense(series, CHART_GROUP);
     return {
         values,
         start: view.start,
@@ -202,6 +211,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
     const structure: string[] = [`activity:${deps.activity.seq}`];
     const sites: SiteView[] = [];
     const midnight = startOfToday(nowMs);
+    const uploadOn = deps.traffic?.upload ?? false;
 
     for (const name of siteNames(deps)) {
         const policy = lookupPolicy(deps, name);
@@ -246,6 +256,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                     lastSeen: Math.max(entry.lastModifiedAt, entry.traffic?.lastSeen ?? 0),
                     requests: entry.traffic?.requests,
                     bytes: entry.traffic?.bytes,
+                    up: entry.traffic?.up,
                 });
             }
         }
@@ -255,6 +266,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         const today = sumSince(siteHistory, midnight);
         const requestsChart = chartOf(siteHistory, 'requests', nowMs);
         const bytesChart = chartOf(siteHistory, 'bytes', nowMs);
+        const upChart = chartOf(siteHistory, 'up', nowMs);
 
         // keys
         const keys: KeyView[] = accessKeys.map((accessKey, index): KeyView => {
@@ -282,6 +294,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                 lastUsed: lastUsed === 0 ? undefined : lastUsed,
                 requests: series?.totalRequests ?? 0,
                 bytes: series?.totalBytes ?? 0,
+                up: series?.totalUp ?? 0,
             };
         });
 
@@ -291,6 +304,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
             colour: key.colour,
             requests: key.requests,
             bytes: key.bytes,
+            up: key.up,
             activeIps: key.activeIps,
             isInvite: false,
         }));
@@ -308,16 +322,18 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                 colour: isInvite ? 'slate' : colourFromText(label),
                 requests: series?.totalRequests ?? 0,
                 bytes: series?.totalBytes ?? 0,
+                up: series?.totalUp ?? 0,
                 activeIps: visitors.filter((visitor) => visitor.keyIndex === undefined && visitor.who === label).length,
                 isInvite,
             });
         }
-        byKey.sort((a, b) => (deps.traffic ? b.bytes - a.bytes : b.requests - a.requests));
+        byKey.sort((a, b) => (deps.traffic ? b.bytes + b.up - (a.bytes + a.up) : b.requests - a.requests));
 
         let unattributed: SiteView['unattributed'];
         if (deps.traffic) {
             let requestsSum = 0;
             let bytesSum = 0;
+            let upSum = 0;
             let any = false;
             // the traffic counter keys the default whitelist as '' (or 'default' when that is a name of its own)
             for (const store of name === 'default' ? ['', 'default'] : [name]) {
@@ -326,8 +342,9 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
                 any = true;
                 requestsSum += totals.requests;
                 bytesSum += totals.bytes;
+                upSum += totals.up ?? 0;
             }
-            if (any) unattributed = { requests: requestsSum, bytes: bytesSum };
+            if (any) unattributed = { requests: requestsSum, bytes: bytesSum, up: upSum };
         }
 
         // invites
@@ -365,8 +382,10 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
             lastLogin,
             requestsToday: today.requests,
             bytesToday: today.bytes,
+            upToday: today.up,
             requestsChart,
             bytesChart,
+            upChart,
             byKey,
             unattributed,
             fixedTimeout: policy?.fixedTimeout ?? undefined,
@@ -374,15 +393,18 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         };
         sites.push(view);
         // traffic counts as news too, so that the page is out of date when requests arrive
-        structure.push(`t:${name}:${siteHistory?.totalRequests ?? 0}:${siteHistory?.totalBytes ?? 0}`);
+        structure.push(
+            `t:${name}:${siteHistory?.totalRequests ?? 0}:${siteHistory?.totalBytes ?? 0}:${siteHistory?.totalUp ?? 0}`,
+        );
         structure.push(`s:${name}:${visitors.map((visitor) => `${visitor.store}/${visitor.ip}`).join(',')}`);
-        putSiteValues(values, view, nowMs, deps.traffic !== undefined);
+        putSiteValues(values, view, nowMs, deps.traffic !== undefined, uploadOn);
     }
 
     return {
         now: nowMs,
         sites,
         trafficOn: deps.traffic !== undefined,
+        uploadOn,
         invitesAvailable: deps.invites !== undefined,
         persistent: deps.persistent,
         values,
@@ -390,11 +412,18 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
     };
 };
 
-const putSiteValues = (values: Map<string, string>, site: SiteView, nowMs: number, trafficOn: boolean): void => {
+const putSiteValues = (
+    values: Map<string, string>,
+    site: SiteView,
+    nowMs: number,
+    trafficOn: boolean,
+    uploadOn: boolean,
+): void => {
     const set = (id: string, text: string) => values.set(id, text);
     set(liveId.site(site.name, 'visitors'), String(site.visitors.length));
     set(liveId.site(site.name, 'requests-today'), count(site.requestsToday));
     set(liveId.site(site.name, 'data-today'), formatBytes(site.bytesToday));
+    if (uploadOn) set(liveId.site(site.name, 'up-today'), formatBytes(site.upToday));
     set(liveId.site(site.name, 'pending'), String(site.pendingInvites));
     for (const visitor of site.visitors) {
         const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
@@ -403,6 +432,7 @@ const putSiteValues = (values: Map<string, string>, site: SiteView, nowMs: numbe
         set(id('idle'), visitor.idleLeft === undefined ? 'none' : timeLeft(visitor.idleLeft));
         set(id('requests'), visitor.requests === undefined ? '-' : count(visitor.requests));
         set(id('data'), visitor.bytes === undefined ? '-' : formatBytes(visitor.bytes));
+        if (uploadOn) set(id('data-up'), visitor.up === undefined ? '-' : formatBytes(visitor.up));
         set(id('since'), approx(nowMs - visitor.entry.createdAt));
     }
     for (const key of site.keys) {
@@ -411,6 +441,7 @@ const putSiteValues = (values: Map<string, string>, site: SiteView, nowMs: numbe
         set(id('last'), key.lastUsed === undefined ? 'not since start' : stamp(key.lastUsed, nowMs));
         set(id('requests'), count(key.requests));
         set(id('data'), trafficOn ? formatBytes(key.bytes) : '-');
+        if (uploadOn) set(id('data-up'), formatBytes(key.up));
     }
 };
 
