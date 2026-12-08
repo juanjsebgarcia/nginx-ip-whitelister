@@ -116,7 +116,10 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
       "keys": ["a-long-random-key"]
     },
     "jellyfin": {
-      "keys": ["one-key-per-person", "another-key"],
+      "keys": [
+        { "label": "Mum", "key": "one-key-per-person" },
+        "another-key"
+      ],
       "keyIsolation": true,
       "totp": ["JBSWY3DPEHPK3PXP"],
       "geoAllow": ["GB", "IE"],
@@ -130,7 +133,7 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `keys` | list of strings | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. |
+| `keys` | list of strings or objects | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. A key is either a plain string or an object `{"label": "Mum", "key": "the-secret"}`; both kinds can be mixed in one list. The label says who the key was given to: it is shown on the [admin page](#admin-pages) and in the logs, so you never need to show the key itself. A label is 1 to 64 printable characters, without control characters, and must be different from the other labels of the site (capitals do not count). Nothing else is allowed inside the object. |
 | `keyIsolation` | `true`/`false` | `true` | A key can be in use by only one IP at a time within the site. |
 | `totp` | list of base32 secrets | none | Require a one-time code as well as the key when logging in. |
 | `geoAllow` | list of country codes | none | Only these countries may connect. Unknown countries are refused. |
@@ -166,6 +169,8 @@ proxy_set_header x-nipw-0f3a9c2b7d5e4a61-sliding-timeout "30m";
 | `ip-exclude` | yes | `ipExclude` |
 | `fixed-timeout` | no | `fixedTimeout` |
 | `sliding-timeout` | no | `slidingTimeout` |
+
+Keys given in headers are plain strings: there is no way to label them. Use the config file if you want labels.
 
 A request that arrives with no policy headers at all is refused, so a proxy host that was not configured fails closed.
 
@@ -244,6 +249,8 @@ Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin` with the pas
 
 The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port over the local machine, a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS.
 
+The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full.
+
 ![Admin overview](admin_overview.png)
 
 ## How a request is judged
@@ -266,6 +273,8 @@ If NIW is down, or answers anything other than 200, the proxy refuses the reques
 
 Two more endpoints exist for testing a proxy setup: `/approve` always answers 200 and `/reject` always answers 403.
 
+`/healthz` answers 200 with the body `OK`, and nothing else (no version, no name), so that something can check NIW is alive without learning what it is. Like every other path it only answers GET. Hits are logged at `debug` level only, so polling does not fill the log.
+
 ## Running and building
 
 ### Docker
@@ -281,6 +290,8 @@ docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
 - Images are built for `amd64` and `arm64`, and run as an unprivileged user.
 
 [`docker-compose.yaml`](docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges. The simplest networking is to put NIW and the reverse proxy on the same Docker network and not publish NIW's port at all.
+
+The image has a built-in health check: every 30 seconds Docker runs `node healthcheck.ts`, which asks `/healthz` on `PORT` (on `HOST` instead of `127.0.0.1` when `HOST` names one specific interface) and fails if it does not get `OK` within 2 seconds. `docker ps` shows the result as `healthy` or `unhealthy`. You can run the same check yourself, outside Docker too, with `node healthcheck.ts`: it prints nothing and exits 0 when all is well, and prints one line and exits 1 otherwise.
 
 To build the image yourself:
 
@@ -306,7 +317,7 @@ The bundled country database is refreshed from DB-IP on the 3rd of each month by
 
 1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
 2. **Change the keys**, then start NIW again. Restarting empties every whitelist.
-3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys are redacted.
+3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys are redacted. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
 
 ## Migrating from upstream
 

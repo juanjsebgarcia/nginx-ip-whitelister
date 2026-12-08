@@ -30,7 +30,7 @@ export const verifyGetPolicy =
         res.locals.policy = policy;
 
         // keys must be known to the logger before anything that may contain them is logged
-        policy.accessKeys.forEach((key) => {
+        policy.accessKeys.forEach(({ key }) => {
             logger.addScrubString(key);
         });
         logger.addMeta('orig_uri', res.locals.originalURI, true);

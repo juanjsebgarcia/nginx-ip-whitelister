@@ -9,6 +9,8 @@ export interface WhitelistEntry {
     createdAt: number;
     lastModifiedAt: number;
     usedKey: string;
+    // the label of that key, when it has one
+    label?: string;
     countryCode: string;
     fixedTimeout?: number;
     slidingTimeout?: number;
@@ -37,6 +39,8 @@ export interface RequestContext {
     // the key and TOTP code the visitor put in the URL
     visitorKey: string;
     visitorTOTP: string;
+    // the label of the key that matched, when it has one
+    keyLabel?: string;
     ipCountryCode: string;
     // set once the policy has been found / the whitelist selected
     policy?: Policy;

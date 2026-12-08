@@ -26,4 +26,5 @@ services:
       # uncomment both to enable the admin pages on their own port
       #- ADMIN_PORT=3001
       #- ADMIN_PASSWORD=replace-with-a-long-password
+    # the image has a built-in health check (shown by `docker ps`); nothing to add here
     restart: always

@@ -118,6 +118,22 @@ jobs:
             sleep 1
           done
 
+          # the image's own HEALTHCHECK (a Node script, as the image has no shell)
+          for attempt in $(seq 1 60); do
+            health="$(docker inspect --format '{{.State.Health.Status}}' niw-smoke)"
+            if [ "$health" = "healthy" ]; then break; fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "the container health status is '$health' after 60 seconds"
+              exit 1
+            fi
+            sleep 1
+          done
+          body="$(curl --silent --fail http://127.0.0.1:3000/healthz)"
+          if [ "$body" != "OK" ]; then
+            echo "/healthz answered '$body', expected 'OK'"
+            exit 1
+          fi
+
           expect() {
             wanted="$1"
             shift
