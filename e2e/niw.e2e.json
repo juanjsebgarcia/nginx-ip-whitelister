@@ -12,7 +12,12 @@
       ]
     },
     "default": {
-      "keys": ["default-key-basic-00000000001", "default-key-sites-00000000002", "default-key-headers-000000003"]
+      "keys": [
+        "default-key-basic-00000000001",
+        "default-key-sites-00000000002",
+        "default-key-headers-000000003",
+        { "label": "Lapsed", "key": "default-key-expired-0000000004", "expires": "2020-01-01" }
+      ]
     },
     "xffsite": {
       "keys": ["xffsite-key-00000000000000001"]

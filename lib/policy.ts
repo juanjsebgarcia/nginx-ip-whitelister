@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { IPRange } from './cidr.ts';
+import { formatTimestamp, humanInterval } from './time.ts';
 
 // A "policy" is the set of rules a /verify request is judged by. It can come
 // from a config file (one policy per whitelist name) or from request headers
@@ -9,6 +10,8 @@ import type { IPRange } from './cidr.ts';
 export interface AccessKey {
     key: string;
     label?: string;
+    // the instant (epoch ms) from which the key no longer works; none when it never expires
+    expiresAt?: number;
 }
 
 export interface Policy {
@@ -79,6 +82,36 @@ const MAX_LABEL_LENGTH = 64;
 const NON_PRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const BASE32 = /^[A-Z2-7]+=*$/i;
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE_TIME =
+    /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+const EXPIRES_HELP =
+    '"expires" must be a date like "2027-01-05" or a date-time with an offset like "2027-01-05T18:00:00Z"';
+
+// A real calendar date: "2027-02-30" must not roll over into March.
+const isCalendarDate = (year: number, month: number, day: number): boolean => {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+
+// "2027-01-05" is the whole of that day in the server's time zone, so the key
+// stops working at the start of the next day. A date-time names the instant.
+export const parseExpiry = (site: string, value: unknown): number => {
+    const bad = () => new Error(`site "${site}": a key's ${EXPIRES_HELP}`);
+    if (typeof value !== 'string') throw bad();
+    const dateOnly = DATE_ONLY.exec(value);
+    if (dateOnly) {
+        const [year, month, day] = [Number(dateOnly[1]), Number(dateOnly[2]), Number(dateOnly[3])];
+        if (!isCalendarDate(year, month, day)) throw bad();
+        return new Date(year, month - 1, day + 1).getTime();
+    }
+    const dateTime = DATE_TIME.exec(value);
+    if (!dateTime || !isCalendarDate(Number(dateTime[1]), Number(dateTime[2]), Number(dateTime[3]))) throw bad();
+    const instant = Date.parse(value);
+    if (Number.isNaN(instant)) throw bad();
+    return instant;
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -113,7 +146,7 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
         }
         if (!isRecord(item)) throw bad();
         for (const field of Object.keys(item)) {
-            if (field !== 'label' && field !== 'key')
+            if (field !== 'label' && field !== 'key' && field !== 'expires')
                 throw new Error(`site "${site}": unknown setting "${field}" in a key`);
         }
         const { label, key } = item;
@@ -131,7 +164,8 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
         const folded = trimmed.toLowerCase();
         if (seenLabels.has(folded)) throw new Error(`site "${site}": the label "${trimmed}" is used twice`);
         seenLabels.add(folded);
-        keys.push({ key, label: trimmed });
+        const expiresAt = item['expires'] === undefined ? undefined : parseExpiry(site, item['expires']);
+        keys.push({ key, label: trimmed, ...(expiresAt === undefined ? {} : { expiresAt }) });
     }
     return keys;
 };
@@ -201,6 +235,33 @@ export const parseSite = (
         );
     }
     return policy;
+};
+
+const EXPIRY_NOTICE_PERIOD = 7 * 24 * 60 * 60 * 1000;
+
+// Start-up warnings about keys that have expired or are about to. Never an
+// error: a forgotten date must not stop the whole service from starting.
+export const expiryWarnings = (sites: ReadonlyMap<string, Policy>, nowMs: number): string[] => {
+    const warnings: string[] = [];
+    for (const [name, policy] of sites) {
+        for (const { label, expiresAt } of policy.accessKeys) {
+            if (label === undefined || expiresAt === undefined) continue;
+            if (expiresAt <= nowMs) {
+                warnings.push(`Site "${name}": the key "${label}" expired at ${formatTimestamp(expiresAt)}.`);
+            } else if (expiresAt - nowMs <= EXPIRY_NOTICE_PERIOD) {
+                warnings.push(
+                    `Site "${name}": the key "${label}" expires in ${humanInterval(expiresAt - nowMs)} (at ${formatTimestamp(expiresAt)}).`,
+                );
+            }
+        }
+        if (
+            policy.accessKeys.length > 0 &&
+            policy.accessKeys.every(({ expiresAt }) => expiresAt !== undefined && expiresAt <= nowMs)
+        ) {
+            warnings.push(`Site "${name}": every key has expired, so no visitor can log in.`);
+        }
+    }
+    return warnings;
 };
 
 // Throws on any mistake so that a bad config file stops the app instead of

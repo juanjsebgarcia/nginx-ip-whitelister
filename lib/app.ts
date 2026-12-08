@@ -32,8 +32,6 @@ const htmlResources = {
     js: fs.readFileSync('./static/script.js'),
 };
 
-const now: Clock = Date.now;
-
 type AppRouter = Router<AppResponse>;
 
 // The verify app, with the admin app (when there is one) attached.
@@ -43,7 +41,12 @@ export type App = AppRouter & { admin?: AppRouter };
 // /verify request is judged by (see lib/policy.ts). When `adminPassword` is
 // given, the admin pages are built as a second app in `app.admin`, to be
 // served on their own port; otherwise there are no admin pages at all.
-export const createApp = (logLevel: string, policyProvider: PolicyProvider, adminPassword?: string): App => {
+export const createApp = (
+    logLevel: string,
+    policyProvider: PolicyProvider,
+    adminPassword?: string,
+    now: Clock = Date.now,
+): App => {
     const whitelistStore: WhitelistStore = new Map();
     const totpThrottle = new Throttle(now);
     // The one place where the provider's known secrets reach the logger, so

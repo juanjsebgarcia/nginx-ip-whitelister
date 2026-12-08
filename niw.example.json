@@ -8,6 +8,7 @@
     "jellyfin": {
       "keys": [
         { "label": "Mum", "key": "one-long-random-key-per-person-works-best" },
+        { "label": "Dave's TV", "key": "a-third-long-random-key-for-a-guest", "expires": "2027-01-05" },
         "another-long-random-key-for-someone-else"
       ],
       "keyIsolation": true,
