@@ -15,9 +15,11 @@ import { createTOTP } from '../lib/totp.ts';
 import { PUBLISHED_PORT, compose, containerOf, inVisitor, run } from './stack.ts';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'niw.e2e.json'), 'utf8')) as {
-    sites: Record<string, { keys: string[]; totp?: string[] }>;
+    sites: Record<string, { keys: (string | { key: string })[]; totp?: string[] }>;
 };
-const allKeys = Object.values(config.sites).flatMap((site) => site.keys);
+const allKeys = Object.values(config.sites).flatMap((site) =>
+    site.keys.map((key) => (typeof key === 'string' ? key : key.key)),
+);
 const ADMIN_PASSWORD = 'e2e-admin-password-not-a-secret';
 const BACKEND = 'BACKEND';
 const SUBNET = '172.29.250';
@@ -125,6 +127,12 @@ test('the right key lets a visitor in, and the same visitor stays in; others do 
 
 test('a wrong key is refused', async () => {
     refused(await login(freshIp(), 'jellyfin', 'not-a-real-key-at-all'));
+});
+
+test('a key whose expiry date has passed is refused', async () => {
+    const visitor = freshIp();
+    refused(await login(visitor, 'default', 'default-key-expired-0000000004'));
+    refused(await keyless(visitor, 'default'));
 });
 
 test('logging out removes the visitor', async () => {

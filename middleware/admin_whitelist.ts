@@ -1,5 +1,6 @@
 import type { AppHandler } from '../lib/context.ts';
 import type { CountryLookup } from '../lib/geo.ts';
+import { fixedEnd } from '../lib/expiry.ts';
 import { escapeHTML } from '../lib/ip.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import { formatTimestamp, humanInterval } from '../lib/time.ts';
@@ -73,11 +74,16 @@ export const adminWhitelist =
                 const slidingTimeout = entry.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
                 res.write(`<tr><td class="${ip === remoteIP ? 'you' : ''}">${e(ip)}`);
                 res.write(`<td>${e(entry.label ?? keyHint(entry.usedKey))}`);
+                if (entry.keyExpiresAt !== undefined) {
+                    res.write(
+                        `<br><span class="expiration">key ends in ${e(humanInterval(entry.keyExpiresAt - nowMs) || 'expired!')}</span>`,
+                    );
+                }
                 res.write(`<td>${e(country(ip) ?? '') || '&mdash;'}`);
 
                 res.write(`<td>${formatTimestamp(entry.createdAt)}`);
                 res.write(
-                    `<td class="expiration">${humanInterval(entry.createdAt + fixedTimeout - nowMs) || 'expired!'}`,
+                    `<td class="expiration">${humanInterval(fixedEnd(entry, fixedTimeout) - nowMs) || 'expired!'}`,
                 );
 
                 res.write(`<td>${formatTimestamp(entry.lastModifiedAt)}`);

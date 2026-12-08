@@ -12,6 +12,8 @@ export interface WhitelistEntry {
     // the label of that key, when it has one
     label?: string;
     countryCode: string;
+    // when the key it was made with expires (epoch ms), if that key has an expiry
+    keyExpiresAt?: number;
     fixedTimeout?: number;
     slidingTimeout?: number;
 }
@@ -41,6 +43,8 @@ export interface RequestContext {
     visitorTOTP: string;
     // the label of the key that matched, when it has one
     keyLabel?: string;
+    // when that key expires, if it has an expiry
+    keyExpiresAt?: number;
     ipCountryCode: string;
     // set once the policy has been found / the whitelist selected
     policy?: Policy;
