@@ -1,0 +1,38 @@
+{
+  "sites": {
+    "jellyfin": {
+      "keys": [
+        "jellyfin-key-basic-0000000001",
+        "jellyfin-key-logout-000000002",
+        "jellyfin-key-spoofxff-0000003",
+        "jellyfin-key-headers-00000004",
+        "jellyfin-key-isolate-00000005",
+        "jellyfin-key-sites-0000000006",
+        "jellyfin-key-cross-site-000007"
+      ]
+    },
+    "default": {
+      "keys": ["default-key-basic-00000000001", "default-key-sites-00000000002", "default-key-headers-000000003"]
+    },
+    "xffsite": {
+      "keys": ["xffsite-key-00000000000000001"]
+    },
+    "short": {
+      "keys": ["short-key-isolate-0000000001", "short-key-headers-0000000002", "short-key-expire-00000000003"],
+      "fixedTimeout": "30s",
+      "slidingTimeout": "3s"
+    },
+    "totpsite": {
+      "keys": ["totpsite-key-0000000000000001", "totpsite-key-0000000000000002"],
+      "totp": ["JBSWY3DPEHPK3PXP"]
+    },
+    "geosite": {
+      "keys": ["geosite-key-00000000000000001", "geosite-key-00000000000000002", "geosite-key-00000000000000003"],
+      "geoAllow": ["GB"]
+    },
+    "exclsite": {
+      "keys": ["exclsite-key-0000000000000001"],
+      "ipExclude": ["172.29.250.240/28"]
+    }
+  }
+}

@@ -20,5 +20,5 @@
     "noPropertyAccessFromIndexSignature": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["index.ts", "lib", "middleware", "test"]
+  "include": ["index.ts", "lib", "middleware", "test", "e2e"]
 }
