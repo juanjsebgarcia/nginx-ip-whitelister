@@ -105,6 +105,7 @@ By default everything is held in memory, and restarting NIW empties every whitel
 | `ADMIN_PORT` | | Port for the [admin pages](#admin-pages). Needs `ADMIN_PASSWORD` too. |
 | `ADMIN_HOST` | same as `HOST` | Address the admin pages listen on. |
 | `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
+| `ADMIN_THEME` | `auto` | The theme of the [admin pages](#admin-pages) for visitors who have not chosen one: `auto` (follows the device), `light`, `dark`, `contrast` or `paper`. |
 | `STATE_FILE` | | Path of a file in which whitelists are kept across restarts. See [Keeping whitelists across restarts](#keeping-whitelists-across-restarts). Memory only when unset. |
 | `ALERT_WEBHOOK_URL` | | Send a JSON document per [alert](#alerts) to this URL. |
 | `ALERT_NTFY_URL` | | Send alerts to this [ntfy](https://ntfy.sh) topic URL, for example `https://ntfy.sh/my-secret-topic`. |
@@ -147,8 +148,9 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `keys` | list of strings or objects | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. A key is either a plain string or an object `{"label": "Mum", "key": "the-secret"}`; both kinds can be mixed in one list. The label says who the key was given to: it is shown on the [admin page](#admin-pages) and in the logs, so you never need to show the key itself. A label is 1 to 64 printable characters, without control characters, and must be different from the other labels of the site (capitals do not count). Nothing else is allowed inside the object except `expires`, described below. |
+| `keys` | list of strings or objects | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. A key is either a plain string or an object `{"label": "Mum", "key": "the-secret"}`; both kinds can be mixed in one list. The label says who the key was given to: it is shown on the [admin page](#admin-pages) and in the logs, so you never need to show the key itself. A label is 1 to 64 printable characters, without control characters, and must be different from the other labels of the site (capitals do not count). Nothing else is allowed inside the object except `expires` and `colour`, described below. |
 | `keys[].expires` | date or date-time | never | Only inside a key object. The key stops working at this time. A plain date such as `2027-01-05` means the whole of that day, in the server's time zone (`TZ`): the key works until midnight at its end. A date-time must carry an offset or `Z`, for example `2027-01-05T18:00:00Z` or `2027-01-05T18:00:00+01:00`; one without it is refused at start-up, like any other mistake. See [Key expiry](#key-expiry). |
+| `keys[].colour` | colour name | from the label | Only inside a key object. The colour of the key's chip, bars and chart lines on the [admin pages](#admin-pages): one of `teal`, `blue`, `purple`, `pink`, `red`, `orange`, `amber`, `green`, `slate`, `brown` (capitals do not matter). Anything else is refused at start-up. Without it, a key gets a colour from its label (or its position, when it has none), and no two keys of a site share one while there are colours left. Each theme draws the names in shades that suit it. |
 | `keyIsolation` | `true`/`false` | `true` | A key can be in use by only one IP at a time within the site. |
 | `totp` | list of base32 secrets | none | Require a one-time code as well as the key when logging in. |
 | `geoAllow` | list of country codes | none | Only these countries may connect. Unknown countries are refused. |
@@ -303,17 +305,31 @@ forward_auth http://niw:3000 {
 
 ## Admin pages
 
-The admin pages list who is whitelisted on each site and let you remove an address or clear a site. They are off unless both `ADMIN_PORT` and `ADMIN_PASSWORD` are set. They are served on their own port, never on the `/verify` port, so they can be bound or published separately.
+The admin pages show who is whitelisted on each site, how much they use it, which keys exist and what has happened lately, and let you kick an address or manage invites. They are made for a phone as much as for a laptop. They are off unless both `ADMIN_PORT` and `ADMIN_PASSWORD` are set. They are served on their own port, never on the `/verify` port, so they can be bound or published separately.
 
 Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin` with the password. After 10 failed sign-ins in 10 minutes from one address, that address is refused for the rest of those 10 minutes.
 
 The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port over the local machine, a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS.
 
-The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the first "(expires in)" column never shows more than that.
-
-When the policy is in a config file, the page ends with an [Invites](#invites) section for each site.
-
 ![Admin overview](admin_overview.png)
+
+**Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards.
+
+- **Overview** (`/admin/`): one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting).
+- **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), and the site's [invites](#invites). An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
+- **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
+- **Invites** (`/admin/invites`): the [invites](#invites) of every site.
+- **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, and wrong admin passwords. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
+
+The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full, and an invite's link is shown once, on the page that makes it. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the time left never shows more than that.
+
+**Themes.** The switcher in the header offers Automatic (follows the device's light or dark setting), Light, Dark, High contrast and Paper. Light and dark use the mint green `#81d4b8` as their accent. The choice is a form that posts to the server, which keeps it in a cookie (`admin_theme`, for the admin paths only, `SameSite=Strict`, `HttpOnly`, and `Secure` when the request came over HTTPS); so it works without scripts and a page is already in its theme when it is first drawn. `ADMIN_THEME` sets the theme for visitors who have not chosen one.
+
+**Live view.** Without scripts, "Refresh" reloads the page. With scripts, the toolbar also has a "Live" switch (off by default, remembered in the browser) and an activity dot. The page checks itself against the server every 15 seconds; with Live off the dot turns green and pulses when there is something new (press it to refresh in place), and with Live on the page content is replaced every 5 seconds without a reload, keeping the scroll position. Nothing is replaced while a form control is being used or has been edited, while text is selected or while an invite link is on show, and nothing is fetched while the tab is hidden. The script only takes content from the same server, from the page it is on. Animation stops when the device asks for reduced motion.
+
+**What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
+
+**Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke.
 
 ## Invites
 
@@ -442,9 +458,10 @@ access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
 
 What is shown, on the [admin pages](#admin-pages):
 
-- Per whitelist entry: "Data" (bytes sent to that address since it was whitelisted, such as `1.2 GB`), "Requests" and "Last seen". When an entry is removed or expires, its numbers go with it; a visitor who logs in again starts from zero.
-- Per whitelist, a "By key" table: each key label's total data and requests since NIW started, with a small bar relative to the biggest, and how many IPs are on that key now. A key's total survives its addresses coming and going. A key without a label is listed by the same short hint as in the "Who" column. Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
-- With the feature off the page has none of these columns.
+- On a site's page, per visitor: "Data" (bytes sent to that address since it was whitelisted, such as `1.2 GB`) and "Requests". When an entry is removed or expires, its numbers go with it; a visitor who logs in again starts from zero.
+- On a site's page, a "By key" section: each key label's total data and requests since NIW started, with a bar relative to the biggest in the key's colour, and how many IPs are on that key now. A key's total survives its addresses coming and going. A key without a label is listed by the same short hint as in the "Who" column. Traffic from an address that has no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
+- The Overview shows "Data today" and a chart of the bytes over 24 hours, and the Keys page the totals per key.
+- With the feature off these are left out; the charts and bars then count requests.
 
 The totals live in memory: they are bounded (the oldest labels and sites are dropped first) and start from zero when NIW restarts.
 

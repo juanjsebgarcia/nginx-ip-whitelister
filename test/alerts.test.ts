@@ -525,11 +525,11 @@ test('app: logout alerts only when it removed an entry', async (t) => {
 test('app: the admin lockout raises one alert', async (t) => {
     const { R, hooks, settle } = await appRig(t);
     const wrong = 'Basic ' + Buffer.from('admin:wrong-password-here').toString('base64');
-    for (let i = 0; i < 9; i++) await R.admin.get('/admin/whitelist').set('authorization', wrong).expect(401);
+    for (let i = 0; i < 9; i++) await R.admin.get('/admin/').set('authorization', wrong).expect(401);
     await settle();
     assert.equal(hooks().length, 0);
-    await R.admin.get('/admin/whitelist').set('authorization', wrong).expect(401);
-    await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(429);
+    await R.admin.get('/admin/').set('authorization', wrong).expect(401);
+    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(429);
     await settle();
     assert.deepEqual(
         hooks().map((h) => h['event']),

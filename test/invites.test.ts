@@ -104,7 +104,7 @@ const rig = async (
     });
     const auth = { authorization: ADMIN_AUTH };
     const overview = async () =>
-        (await R.admin.get('/admin/whitelist').set('authorization', auth.authorization).expect(200)).text;
+        (await R.admin.get('/admin/invites').set('authorization', auth.authorization).expect(200)).text;
     const csrf = async () => {
         const match = /name="token" value="([\w-]+)"/.exec(await overview());
         assert.ok(match?.[1], 'the page carries a token in its forms');
@@ -248,7 +248,8 @@ test('opening the link lets the visitor in, and only that address; the invite is
     await plain(R, IPV4_TWO).expect(403);
     const page = await overview();
     assert.match(page, new RegExp(`redeemed by ${IPV4_ONE.replaceAll('.', '\\.')} at`));
-    assert.ok(page.includes('Dave&#39;s TV (invite)'), 'the whitelist shows who it is');
+    const site = (await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.ok(site.includes('Dave&#39;s TV (invite)'), 'the whitelist shows who it is');
     await settle();
     const redeemed = hooks.filter((h) => h['event'] === 'invite_redeemed');
     assert.equal(redeemed.length, 1);
@@ -531,7 +532,7 @@ test('creating and revoking need the token, a POST, and the admin password', asy
 
 test('in the header modes invites are unavailable: the page says so and the routes refuse', async (t) => {
     const R = await startApp(t);
-    const page = (await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const page = (await R.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.match(page, /Invites are not available/);
     assert.ok(!page.includes('/admin/invites/create'), 'no form');
     const fields = { token: 'anything', site: 'default', label: 'x', redeem: '48h', access: '24h', idle: 'default' };

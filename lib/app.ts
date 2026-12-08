@@ -2,14 +2,22 @@ import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
+import { CREATE_ROUTE, REVOKE_ROUTE, adminInviteCreate, adminInviteRevoke } from '../middleware/admin_invites.ts';
 import {
-    CREATE_ROUTE,
-    REVOKE_ROUTE,
-    adminInviteCreate,
-    adminInviteRevoke,
-    invitesSection,
-} from '../middleware/admin_invites.ts';
-import { adminWhitelist } from '../middleware/admin_whitelist.ts';
+    activityPage,
+    keysPage,
+    overviewPage,
+    sitePage,
+    sitesPage,
+    visitorPage,
+    invitesRoute,
+} from '../middleware/admin_pages.ts';
+import { adminTheme } from '../middleware/admin_theme.ts';
+import { ActivityLog, recordActivity, siteOf } from './activity.ts';
+import { loadResources } from './admin_html.ts';
+import type { Theme } from './admin_html.ts';
+import type { AdminContext } from './admin_model.ts';
+import { History } from './history.ts';
 import { verifyAddWhitelist } from '../middleware/verify_add_whitelist.ts';
 import { verifyCheckWhitelist } from '../middleware/verify_check_whitelist.ts';
 import { verifyExclusions } from '../middleware/verify_exclusions.ts';
@@ -27,6 +35,7 @@ import type { Alerter } from './alerts.ts';
 import type { AppResponse, WhitelistStore } from './context.ts';
 import { parseRange } from './cidr.ts';
 import { createCountryLookup } from './geo.ts';
+import { NO_LABEL } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
 import type { PolicyProvider } from './policy.ts';
 import { Router } from './router.ts';
@@ -43,10 +52,7 @@ import { createTOTP } from './totp.ts';
 
 const countryOf = createCountryLookup(fs.readFileSync('./dbip-country-lite.mmdb'));
 
-const htmlResources = {
-    css: fs.readFileSync('./static/style.css'),
-    js: fs.readFileSync('./static/script.js'),
-};
+loadResources(fs.readFileSync('./static/admin.css', 'utf8'), fs.readFileSync('./static/admin.js', 'utf8'));
 
 type AppRouter = Router<AppResponse>;
 
@@ -65,12 +71,25 @@ export const createApp = (
     policyProvider: PolicyProvider,
     adminPassword?: string,
     now: Clock = Date.now,
-    alerts: Alerter = noAlerts(),
+    alertSender: Alerter = noAlerts(),
     stateFile?: string,
     traffic?: TrafficCounter,
+    defaultTheme: Theme = 'auto',
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
-    traffic?.attach(whitelistStore);
+    // What the admin pages draw: the activity feed is fed by the same calls
+    // that raise the alerts, and the charts by the traffic log (or, without
+    // it, by the requests /verify allows). Only kept when there are admin pages.
+    const activity = adminPassword ? new ActivityLog(now) : undefined;
+    const history = adminPassword ? new History(now) : undefined;
+    const alerts = activity ? recordActivity(alertSender, activity, now) : alertSender;
+    traffic?.attach(
+        whitelistStore,
+        history &&
+            ((site, label, bytes) => {
+                history.add(siteOf(site), label, 1, bytes);
+            }),
+    );
     const guesses = newGuessThrottle(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
@@ -183,6 +202,17 @@ export const createApp = (
 
     app.use(
         /^\/verify\/?$/,
+        // the charts of the admin pages count the requests that were let
+        // through; with traffic accounting on, nginx's log does that instead
+        (_req, res) => {
+            if (!history || traffic) return;
+            res.once('finish', () => {
+                if (res.statusCode !== 200) return;
+                const { forwardedIP, whitelist, storeName } = res.locals;
+                const entry = whitelist?.get(forwardedIP);
+                history.add(siteOf(storeName), entry && (entry.label ?? entry.keyHint ?? NO_LABEL), 1, 0);
+            });
+        },
         // what the proxy tells us about the visitor
         (req, res) => {
             const first = (name: string) => req.headersDistinct[name]?.[0] ?? '';
@@ -221,39 +251,48 @@ export const createApp = (
     if (persistence) app.persistence = persistence;
 
     // ---- the admin app: separate port, always behind a password ----
-    if (adminPassword) {
+    if (adminPassword && activity && history) {
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
-        const deleteRoute = /^\/admin\/delete\/?$/;
-        const postRoutes = /^\/admin\/(delete|invites\/(create|revoke))\/?$/;
+        const postRoutes = /^\/admin\/(delete|theme|invites\/(create|revoke))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
-        const inviteAdmin = {
+        const ctx: AdminContext = {
             now,
-            invites,
+            store: whitelistStore,
             policyProvider,
+            invites,
             persistent: persistence !== undefined,
+            traffic,
+            history,
+            activity,
+            hasher: keyHasher,
+            countryOf,
             csrfToken,
             isValidToken,
-            htmlResources,
+            defaultTheme,
         };
 
         addCommonHandlers(admin);
         admin.use(null, rejectOtherMethods(postRoutes));
-        admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now)));
-        admin.use(/^\/(admin\/?)?$/, (_req, res) => {
+        admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now), activity));
+        // the plain addresses, and the old overview, lead to the overview
+        admin.use(/^\/(admin|admin\/whitelist)?\/?$/, (_req, res) => {
+            if (res.locals.url.pathname === '/admin/') return;
             res.statusCode = 303;
-            res.setHeader('Location', '/admin/whitelist');
+            res.setHeader('Location', '/admin/');
             res.end();
         });
-        admin.use(
-            /^\/admin\/whitelist\/?$/,
-            adminWhitelist(now, countryOf, htmlResources, csrfToken, traffic, (res, write) => {
-                invitesSection(inviteAdmin, res, write);
-            }),
-        );
-        admin.use(deleteRoute, adminDelete(isValidToken));
-        admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(inviteAdmin));
-        admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(inviteAdmin));
+        admin.use(/^\/admin\/$/, overviewPage(ctx));
+        admin.use(/^\/admin\/sites\/?$/, sitesPage(ctx));
+        admin.use(/^\/admin\/sites\/[^/]+\/?$/, sitePage(ctx));
+        admin.use(/^\/admin\/visitor\/?$/, visitorPage(ctx));
+        admin.use(/^\/admin\/keys\/?$/, keysPage(ctx));
+        admin.use(/^\/admin\/activity\/?$/, activityPage(ctx));
+        admin.use(/^\/admin\/invites\/?$/, invitesRoute(ctx));
+        admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
+        admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
+        admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
+        admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
         addFallbackHandlers(admin);
 
         app.admin = admin;

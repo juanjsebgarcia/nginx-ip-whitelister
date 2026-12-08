@@ -149,6 +149,10 @@ export interface TrafficCounterOptions {
     canonicalSite?: (site: string) => string;
 }
 
+// Told about every counted message: the whitelist name ('' is the default
+// one), the key label (none for an address without an entry) and the bytes.
+export type RecordListener = (site: string, label: string | undefined, bytes: number) => void;
+
 const add = (totals: Totals | undefined, bytes: number, nowMs: number): Totals => ({
     bytes: (totals?.bytes ?? 0) + bytes,
     requests: (totals?.requests ?? 0) + 1,
@@ -173,6 +177,7 @@ export class TrafficCounter {
     readonly #debug: (message: string) => void;
     readonly #maxSites: number;
     readonly #maxLabels: number;
+    #onRecord: RecordListener | undefined;
     readonly #canonicalSite: ((site: string) => string) | undefined;
     #store: WhitelistStore = new Map();
     // site -> label -> totals, for the life of the process (not tied to an IP)
@@ -196,9 +201,11 @@ export class TrafficCounter {
         this.#maxLabels = maxLabels;
     }
 
-    // The whitelists that traffic is attributed to. createApp calls this.
-    attach(store: WhitelistStore): void {
+    // The whitelists that traffic is attributed to, and who is told about every
+    // counted message. createApp calls this.
+    attach(store: WhitelistStore, onRecord?: RecordListener): void {
         this.#store = store;
+        this.#onRecord = onRecord;
     }
 
     // Messages that were thrown away since the process started.
@@ -244,6 +251,7 @@ export class TrafficCounter {
         const nowMs = this.#now();
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {
+            this.#onRecord?.(site, undefined, bytes);
             touch(this.#unattributed, site, add(this.#unattributed.get(site), bytes, nowMs), this.#maxSites);
             return;
         }
@@ -251,6 +259,7 @@ export class TrafficCounter {
 
         const labels = this.#labels.get(site) ?? new Map<string, Totals>();
         const label = entry.label ?? entry.keyHint ?? NO_LABEL;
+        this.#onRecord?.(site, label, bytes);
         touch(labels, label, add(labels.get(label), bytes, nowMs), this.#maxLabels);
         touch(this.#labels, site, labels, this.#maxSites);
         // the label cap is for all sites together
@@ -271,6 +280,7 @@ export class TrafficCounter {
         return [...(this.#labels.get(site)?.entries() ?? [])].sort(([, a], [, b]) => b.bytes - a.bytes);
     }
 
+    // the site's traffic from addresses without an entry
     unattributedOf(site: string): Totals | undefined {
         return this.#unattributed.get(site);
     }

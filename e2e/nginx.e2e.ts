@@ -302,7 +302,7 @@ test('an invite made on the admin page lets one network in; a second network is 
     const admin = (...args: string[]) =>
         inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
 
-    const overview = await admin('http://niw:3001/admin/whitelist');
+    const overview = await admin('http://niw:3001/admin/invites');
     const csrf = /name="token" value="([\w-]+)"/.exec(overview.stdout)?.[1];
     assert.ok(csrf, 'the admin page has forms with a token');
     const created = await admin(
@@ -434,7 +434,7 @@ test('traffic accounting: bytes sent to a visitor show up for the visitor and fo
             '10',
             '-u',
             `admin:${ADMIN_PASSWORD}`,
-            'http://niw:3001/admin/whitelist',
+            'http://niw:3001/admin/sites/jellyfin',
         ]);
     let visitorBytes = 0;
     let keyBytes = 0;
@@ -445,10 +445,11 @@ test('traffic accounting: bytes sent to a visitor show up for the visitor and fo
     ) {
         await sleep(500);
         const html = (await page()).stdout;
-        const row = html.split('<tr>').find((part) => part.includes(`>${visitor}<td>`)) ?? '';
-        const mine = /<td>([\d.]+) (B|kB|MB|GB)<td>(\d+)<td>/.exec(row);
+        const mine = new RegExp(
+            `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data">([\\d.]+) (B|kB|MB|GB)<`,
+        ).exec(html);
         visitorBytes = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
-        const key = /<tr><td>Traffic<td><progress[^>]*><\/progress> ([\d.]+) (B|kB|MB|GB)<td>(\d+)/.exec(html);
+        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue">([\d.]+) (B|kB|MB|GB)</.exec(html);
         keyBytes = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
     }
     // at least the bodies of the three fetches (the display rounds to 0.1 of a unit)
@@ -499,40 +500,65 @@ test('a restart of NIW keeps the visitors who were let in, and lets nobody else 
     refused(await keyless(stranger, 'jellyfin'));
 });
 
-test('admin: unreachable through nginx; the page needs the password and lists the logged-in visitors', async () => {
+test('admin: unreachable through nginx; the pages need the password and list the logged-in visitors', async () => {
     // nginx does not publish or forward the admin port
-    for (const urlPath of ['/admin', '/admin/', '/admin/whitelist']) {
+    for (const urlPath of ['/admin', '/admin/', '/admin/sites/jellyfin']) {
         const seen = await keyless(freshIp(), 'jellyfin', { path: urlPath });
         refused(seen);
-        assert.ok(!seen.body.includes('Whitelist'), 'admin page content came through nginx');
+        assert.ok(!seen.body.includes('Visitors'), 'admin page content came through nginx');
     }
     const throughNginx = await inVisitor(['curl', '-sS', '--max-time', '5', 'http://nginx:3001/']);
     assert.notEqual(throughNginx.code, 0, 'nginx answers on the admin port');
 
-    const page = (...auth: string[]) =>
-        inVisitor([
-            'curl',
-            '-s',
-            '--max-time',
-            '10',
-            '-w',
-            '\n%{http_code}',
-            ...auth,
-            'http://niw:3001/admin/whitelist',
-        ]);
-    const noPassword = await page();
+    const page = (path: string, ...auth: string[]) =>
+        inVisitor(['curl', '-s', '--max-time', '10', '-w', '\n%{http_code}', ...auth, `http://niw:3001${path}`]);
+    const noPassword = await page('/admin/sites/jellyfin');
     assert.ok(noPassword.stdout.endsWith('\n401'), noPassword.stdout);
     assert.ok(!noPassword.stdout.includes(SUBNET));
-    const wrongPassword = await page('-u', 'admin:wrong-password-here');
+    const wrongPassword = await page('/admin/sites/jellyfin', '-u', 'admin:wrong-password-here');
     assert.ok(wrongPassword.stdout.endsWith('\n401'), wrongPassword.stdout);
 
-    const withPassword = await page('-u', `admin:${ADMIN_PASSWORD}`);
-    assert.ok(withPassword.stdout.endsWith('\n200'), withPassword.stdout);
+    const sites = Object.keys(config.sites);
+    let everything = '';
+    for (const site of sites) {
+        const withPassword = await page(`/admin/sites/${site}`, '-u', `admin:${ADMIN_PASSWORD}`);
+        assert.ok(withPassword.stdout.endsWith('\n200'), withPassword.stdout);
+        everything += withPassword.stdout;
+        if (site === 'jellyfin') assert.ok(withPassword.stdout.includes('Site "jellyfin"'));
+    }
     assert.ok(loggedIn.size > 0);
-    for (const ip of loggedIn) assert.ok(withPassword.stdout.includes(`>${ip}`), `${ip} is not on the admin page`);
-    assert.ok(withPassword.stdout.includes('Whitelist "jellyfin"'));
+    for (const ip of loggedIn) assert.ok(everything.includes(`>${ip}<`), `${ip} is not on the admin pages`);
     // the full keys are never shown
-    for (const key of allKeys) assert.ok(!withPassword.stdout.includes(key));
+    for (const key of allKeys) assert.ok(!everything.includes(key));
+});
+
+// Every admin page, loaded from inside the network as a visitor container
+// would: 200 and the strict CSP, and no key in any of them.
+test('admin: every page loads with the password, with the strict CSP, and shows no key', async () => {
+    const paths = [
+        '/admin/',
+        '/admin/sites',
+        '/admin/sites/jellyfin',
+        '/admin/sites/default',
+        '/admin/keys',
+        '/admin/invites',
+        '/admin/activity',
+    ];
+    for (const path of paths) {
+        const reply = await inVisitor([
+            'curl',
+            '-s',
+            '-i',
+            '--max-time',
+            '10',
+            '-u',
+            `admin:${ADMIN_PASSWORD}`,
+            `http://niw:3001${path}`,
+        ]);
+        assert.match(reply.stdout, /^HTTP\/1\.1 200 /, `${path}: ${reply.stdout.slice(0, 200)}`);
+        assert.match(reply.stdout, /content-security-policy: default-src 'none'/i, `${path}: no CSP`);
+        for (const key of allKeys) assert.ok(!reply.stdout.includes(key), `${path} shows a key`);
+    }
 });
 
 test('with NIW down, nginx refuses everything; when it is back, it works again', async () => {

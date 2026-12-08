@@ -227,8 +227,8 @@ export async function startApp(
 }
 
 export const adminToken = async (R: StartedApp): Promise<string> => {
-    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
-    const match = /token=([\w-]+)/.exec(page.text);
+    const page = await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(200);
+    const match = /name="token" value="([\w-]+)"/.exec(page.text);
     assert.ok(match?.[1], 'the admin page carries a delete token');
     return match[1];
 };
