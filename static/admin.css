@@ -329,6 +329,8 @@
     --teal: #00ac9f;
     --yellow: #f3c300;
     --red: #df0024;
+    /* on the map, what is picked out is teal, so that it stands apart from the blue of lines with data moving */
+    --map-hl: #005e57;
     /* the wordmark in the header: lighter shades of the accents, to stand on the dark bar */
     --logo-start: #e9e8e4;
     --logo-end: #8fbdf0;
@@ -1538,7 +1540,7 @@ p.ok {
 }
 
 /* square corners in the themes that have them everywhere else */
-:root:is([data-theme='rain'], [data-theme='router'], [data-theme='bios'], [data-theme='teletext']) .nm-node rect {
+:root:is([data-theme='rain'], [data-theme='router'], [data-theme='teletext']) .nm-node rect {
     rx: 0;
 }
 
@@ -1562,7 +1564,8 @@ p.ok {
     fill: var(--surface-2);
 }
 
-.nm-node.hl .body {
+/* written to outweigh the rules for the states above */
+.netmap .nm-node.hl .body {
     stroke: var(--map-hl);
     stroke-width: 2.6;
 }
