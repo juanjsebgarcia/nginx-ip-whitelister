@@ -679,6 +679,46 @@ docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) --tag nginx-ip-whiteli
 
 `NIW_COMMIT` is optional: it is only shown on the admin [Status page](#status-page), which says "unknown" without it. The published images are built with the commit they come from.
 
+### Verifying the image
+
+Every image comes with a software bill of materials (SBOM) made by [Syft](https://github.com/anchore/syft), one for each platform, as SPDX JSON and as CycloneDX JSON. The files are named `nginx-ip-whitelister-<version>-<arch>.spdx.json` and `.cdx.json`.
+
+- **Releases** carry them as release assets:
+
+  ```
+  gh release download v1.2.3 -R juanjsebgarcia/nginx-ip-whitelister --pattern '*-amd64.spdx.json'
+  ```
+
+- **Builds of `master`** keep them as artifacts of the "Test and publish image" workflow run, where the version is the image's `sha-<commit>` tag.
+
+The image is also signed, with [GitHub artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations). To check that an image was built by this repository's workflow, from the commit it claims:
+
+```
+gh attestation verify oci://ghcr.io/juanjsebgarcia/nginx-ip-whitelister:1.2.3 --owner juanjsebgarcia
+```
+
+The SPDX SBOM is attested as well. An SBOM describes one platform's image, so it is attached to that image's own digest, not to the tag (which names both platforms):
+
+```
+image=ghcr.io/juanjsebgarcia/nginx-ip-whitelister
+digest=$(docker buildx imagetools inspect $image:1.2.3 \
+  --format '{{range .Manifest.Manifests}}{{if eq .Platform.Architecture "amd64"}}{{.Digest}}{{end}}{{end}}')
+gh attestation verify oci://$image@$digest --owner juanjsebgarcia \
+  --predicate-type https://spdx.dev/Document/v2.3
+```
+
+Add `--format json --jq '.[0].verificationResult.statement.predicate'` to print the verified SBOM itself. Images published before SBOMs were introduced have neither files nor attestations.
+
+To look for yourself, [Grype](https://github.com/anchore/grype) lists the known vulnerabilities of an image (or of a downloaded SBOM), and Syft lists what is in it:
+
+```
+grype ghcr.io/juanjsebgarcia/nginx-ip-whitelister:1.2.3
+grype sbom:nginx-ip-whitelister-1.2.3-amd64.spdx.json
+syft ghcr.io/juanjsebgarcia/nginx-ip-whitelister:1.2.3
+```
+
+**How CI scans.** Every pull request builds the image, and Grype scans its SBOM; every build of `master` and every release scans the SBOM of each published platform image. The run fails on a vulnerability of critical severity that has a fix (the threshold is `SCAN_FAIL_ON` at the top of [`docker.yml`](.github/workflows/docker.yml)); vulnerabilities without a fix yet are left out, because nothing can be done about them. Findings are listed under the repository's Security tab, in Code scanning. Two limits to know: on `master` and on a release the image is already published when the scan runs, so a red run there is a call to fix, not a gate (the pull request is the gate); and an image is only scanned when it is built, so a vulnerability found later shows up at the next build, which the monthly GeoIP refresh makes happen at least once a month. Scan the image yourself as above for today's answer.
+
 ### Unraid
 
 [`unraid/nginx-pinhole.xml`](unraid/nginx-pinhole.xml) is a template for Unraid's Docker tab. It is not listed in Community Applications yet (the listing is pending), and it is written for the name the project is moving to, so its image and links say `nginx-pinhole`. Until it is listed, add it by hand from the Unraid terminal:
@@ -759,7 +799,7 @@ The code is TypeScript, run directly by Node's built-in type stripping (Node 24.
 | `npm run test:e2e` | the end-to-end tests (needs Docker), described below |
 | `npm run check` | typecheck, lint, format check and `npm test`, which is what CI runs |
 
-The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, the setup check (against a correct and two deliberately wrong server blocks), and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, the setup check (against a correct and two deliberately wrong server blocks), and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, starts that image to check that it answers, and scans it for known vulnerabilities; merging to `master` publishes it with its SBOMs and attestations (see [Verifying the image](#verifying-the-image)).
 
 ### Releasing
 
@@ -769,7 +809,7 @@ To cut a release, bump `version` in `package.json` in a normal pull request and 
 gh workflow run release.yml -R juanjsebgarcia/nginx-ip-whitelister
 ```
 
-It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. It refuses to run if that version is already tagged or released. `latest` is not touched by a release; it follows `master`.
+It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. The image's SBOMs are then attached to the release. It refuses to run if that version is already tagged or released. `latest` is not touched by a release; it follows `master`.
 
 ## Licence and credits
 

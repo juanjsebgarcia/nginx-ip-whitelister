@@ -23,6 +23,13 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Grype fails the scan job when the image has a vulnerability of this
+  # severity or worse that already has a fix: one of negligible, low, medium,
+  # high or critical. Anything less is still listed under Security > Code
+  # scanning, as a warning.
+  SCAN_FAIL_ON: critical
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -42,7 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      packages: write # push the image and its attestations
+      id-token: write # the short-lived signing certificate for the attestations
+      attestations: write # store the attestations with the repository
+    outputs:
+      sbom-name: ${{ steps.names.outputs.sbom }}
+      release-tag: ${{ steps.names.outputs.release }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +65,37 @@ jobs:
       - name: Note the commit being built
         id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # SBOM files are <repository>-<version>-<arch>.<format>.json, where the
+      # version is 1.2.3 for a release, sha-<commit> (the image tag) for
+      # master, and pr-<number> for a pull request.
+      - name: Work out the image and SBOM names
+        id: names
+        env:
+          REF: ${{ inputs.ref }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -eu
+          release=""
+          if [ -n "$REF" ]; then
+            release="$REF"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            release="$GITHUB_REF_NAME"
+          fi
+          if [ -n "$release" ]; then
+            version="${release#v}"
+          elif [ -n "$PR" ]; then
+            version="pr-$PR"
+          else
+            version="sha-$(printf '%s' "$SHA" | cut -c 1-7)"
+          fi
+          {
+            # a registry path has to be lower case, whatever the owner's name is
+            echo "image=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+            echo "sbom=${GITHUB_REPOSITORY#*/}-$version"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -189,10 +232,39 @@ jobs:
             exit 1
           fi
 
-      # pull requests build the image to prove it still builds, but never push
+      # A pull request has nothing published to describe, so its SBOMs are of
+      # the smoke-test image. The scan job below reads the SPDX one; making
+      # both proves both formats before anything is published.
+      - name: SBOM of the smoke-test image (SPDX)
+        if: github.event_name == 'pull_request'
+        uses: anchore/sbom-action@v0
+        with:
+          image: niw-smoke:pr
+          format: spdx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          upload-release-assets: false
+      - name: SBOM of the smoke-test image (CycloneDX)
+        if: github.event_name == 'pull_request'
+        uses: anchore/sbom-action@v0
+        with:
+          image: niw-smoke:pr
+          format: cyclonedx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-amd64.cdx.json
+          upload-release-assets: false
+
+      # Pull requests build the image to prove it still builds, but never push.
+      #
+      # BuildKit's own provenance and SBOM attestations are switched off on
+      # purpose. They are unsigned, they would be a second SBOM next to the
+      # one attested below, and they add two "unknown/unknown" entries to the
+      # image index. The signed attestations made below replace them, and the
+      # index holds exactly the two platform images.
       - name: Build and push
+        id: build
         uses: docker/build-push-action@v6
         with:
+          provenance: false
+          sbom: false
           context: .
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
@@ -202,3 +274,218 @@ jobs:
             NIW_COMMIT=${{ steps.commit.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Everything below describes the image that was just pushed.
+
+      # An SBOM describes one platform's image, so each one is found by its
+      # own digest in the index that the tags point to.
+      - name: Find each platform's image digest
+        id: platforms
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ steps.names.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          index="$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST")"
+          for arch in amd64 arm64; do
+            digest="$(jq --raw-output --arg arch "$arch" \
+              '.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest' <<< "$index")"
+            if ! printf '%s' "$digest" | grep --quiet --extended-regexp --line-regexp 'sha256:[0-9a-f]{64}'; then
+              echo "::error::expected one linux/$arch image in $IMAGE@$DIGEST, found '$digest'"
+              exit 1
+            fi
+            echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+          done
+
+      # Syft reads each image straight from the registry (giving a login makes
+      # sbom-action skip the Docker daemon, which could not hold the arm64
+      # image next to the amd64 one). SYFT_PLATFORM makes Syft refuse an image
+      # that is not of the platform the file name says.
+      # upload-release-assets is off because sbom-action only attaches to a
+      # release when the workflow was started by a release or a pushed tag,
+      # and release.yml calls this workflow from a manual run; the
+      # release-assets job below does it instead.
+      - name: SBOM of the amd64 image (SPDX)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        env:
+          SYFT_PLATFORM: linux/amd64
+        with:
+          image: ${{ steps.names.outputs.image }}@${{ steps.platforms.outputs.amd64 }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          output-file: sbom/${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          upload-release-assets: false
+      - name: SBOM of the amd64 image (CycloneDX)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        env:
+          SYFT_PLATFORM: linux/amd64
+        with:
+          image: ${{ steps.names.outputs.image }}@${{ steps.platforms.outputs.amd64 }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: cyclonedx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-amd64.cdx.json
+          upload-release-assets: false
+      - name: SBOM of the arm64 image (SPDX)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        env:
+          SYFT_PLATFORM: linux/arm64
+        with:
+          image: ${{ steps.names.outputs.image }}@${{ steps.platforms.outputs.arm64 }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-arm64.spdx.json
+          output-file: sbom/${{ steps.names.outputs.sbom }}-arm64.spdx.json
+          upload-release-assets: false
+      - name: SBOM of the arm64 image (CycloneDX)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        env:
+          SYFT_PLATFORM: linux/arm64
+        with:
+          image: ${{ steps.names.outputs.image }}@${{ steps.platforms.outputs.arm64 }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: cyclonedx-json
+          artifact-name: ${{ steps.names.outputs.sbom }}-arm64.cdx.json
+          upload-release-assets: false
+
+      # Signed attestations, kept by GitHub and pushed next to the image.
+      # Build provenance is about the index, which is what every tag points
+      # to; each SPDX SBOM is about its own platform's image. A storage record
+      # is only kept for repositories that belong to an organisation.
+      - name: Attest the build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.names.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+      - name: Attest the amd64 SBOM
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.names.outputs.image }}
+          subject-digest: ${{ steps.platforms.outputs.amd64 }}
+          sbom-path: sbom/${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Attest the arm64 SBOM
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.names.outputs.image }}
+          subject-digest: ${{ steps.platforms.outputs.arm64 }}
+          sbom-path: sbom/${{ steps.names.outputs.sbom }}-arm64.spdx.json
+          push-to-registry: true
+          create-storage-record: false
+
+      # The same commands as in the README, so that a change which breaks
+      # verification for users fails here first.
+      - name: Verify the attestations
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.names.outputs.image }}
+          INDEX: ${{ steps.build.outputs.digest }}
+          AMD64: ${{ steps.platforms.outputs.amd64 }}
+          ARM64: ${{ steps.platforms.outputs.arm64 }}
+        run: |
+          set -eu
+          verify() {
+            # a new attestation can take a moment to be listed
+            for attempt in 1 2 3 4 5; do
+              if gh attestation verify "$@" --repo "$GITHUB_REPOSITORY"; then return 0; fi
+              echo "attempt $attempt failed"
+              sleep 10
+            done
+            echo "::error::could not verify: gh attestation verify $*"
+            return 1
+          }
+          verify "oci://$IMAGE@$INDEX"
+          verify "oci://$IMAGE@$AMD64" --predicate-type https://spdx.dev/Document/v2.3
+          verify "oci://$IMAGE@$ARM64" --predicate-type https://spdx.dev/Document/v2.3
+
+  # Grype reads the SPDX SBOMs made above rather than pulling the images
+  # again. This job is the only one that may write code scanning results, and
+  # it holds no registry or signing rights.
+  scan:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # list the findings under Security > Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        # a pull request only has the amd64 smoke-test image
+        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["amd64"]' || '["amd64", "arm64"]') }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.image.outputs.sbom-name }}-${{ matrix.arch }}.spdx.json
+          path: sbom
+
+      # only-fixed leaves out what no update can cure yet: the base image
+      # always carries some of those, and failing on them would teach everyone
+      # to ignore a red build.
+      - name: Scan the SBOM with Grype
+        id: grype
+        uses: anchore/scan-action@v7
+        with:
+          sbom: sbom/${{ needs.image.outputs.sbom-name }}-${{ matrix.arch }}.spdx.json
+          fail-build: true
+          severity-cutoff: ${{ env.SCAN_FAIL_ON }}
+          only-fixed: true
+          output-format: sarif
+          output-file: grype-${{ matrix.arch }}.sarif
+          cache-db: true
+
+      # Also when the scan failed, which is when the findings matter most.
+      # Pull requests from forks and from Dependabot get a read-only token, so
+      # they are scanned (and can fail) but cannot upload.
+      - name: Send the findings to code scanning
+        if: >-
+          !cancelled() && hashFiles(format('grype-{0}.sarif', matrix.arch)) != '' &&
+          (github.event_name != 'pull_request' ||
+          (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: grype-${{ matrix.arch }}.sarif
+          category: grype-${{ matrix.arch }}
+
+  # Only for a release (release.yml passes its tag in; a v*.*.* tag pushed by
+  # hand counts if a release exists for it). This job is the only one that may
+  # write to releases.
+  release-assets:
+    needs: image
+    if: needs.image.outputs.release-tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # add files to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ needs.image.outputs.sbom-name }}-*
+          path: sbom
+          merge-multiple: true
+
+      - name: Attach the SBOMs to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.image.outputs.release-tag }}
+        run: |
+          set -eu
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::there is no release for $TAG, so the SBOMs stay workflow artifacts"
+            exit 0
+          fi
+          gh release upload "$TAG" sbom/*.json --repo "$GITHUB_REPOSITORY" --clobber
