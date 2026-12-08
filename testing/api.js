@@ -19,6 +19,7 @@ async function testcase(description, tests, logLevel) {
             }
         } catch (err) {
             console.log(`${description} [\x1b[1m\x1b[31mFAIL\x1b[0m@${i + 1}/${tests.length}]: ${err.message}`)
+            process.exitCode = 1; // make `npm test` (and CI) fail
             break;
         }
     }

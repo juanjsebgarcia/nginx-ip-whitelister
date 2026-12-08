@@ -200,7 +200,7 @@ docker run \
   -e HOST=0.0.0.0 \
   -e LOG_LEVEL=info \
   --restart always \
-  ghcr.io/zuavra/nginx-ip-whitelister:latest
+  ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
 ```
 
 Alternatively please see the `docker-compose.yaml` file to run the container via Docker compose. Download the compose file then run `docker compose up -d` from the same directory.
@@ -225,7 +225,7 @@ There are many ways to achieve this with Docker and it's beyond the scope of thi
 #### 5.2.3. Pull and backup the pre-built Docker image
 
 You can find pre-built Docker images for this project on the GitHub Container Repository:  
-https://github.com/users/zuavra/packages/container/package/nginx-ip-whitelister
+https://github.com/juanjsebgarcia/nginx-ip-whitelister/pkgs/container/nginx-ip-whitelister
 
 The `latest` tag always points at the newest released version. There are also semantic tags pointing at specific full versions (eg. `1.2.3`), at the latest version with a specific minor version (eg. `1.2` -> `1.2.7`), and at the latest version with a specific major version (eg. `1` -> `1.2.7`).
 
@@ -234,7 +234,7 @@ The example compose file provided with the source code refers to the `latest` pr
 However, you can also pull any ready-made image manually, to use in Docker configurations you've written yourself, or as a layer for other Docker images, or simply when you wish to update to the latest version of the app.
 
 To do that, run:  
-`docker pull ghcr.io/zuavra/nginx-ip-whitelister:latest`
+`docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest`
 
 > ℹ️ After pulling the latest image please remember that you also have to stop, remove, and then rebuild or re-provision any Docker containers based on it.
 
@@ -250,7 +250,7 @@ Yes, there's a dot at the end of the command.
 
 This will build the image and publish it to your machine's local image repository, where it's now ready for being used by Docker containers.
 
-> ℹ️ Please remember to change your `.yaml` files or `docker run` commands to use the name of the local image (`zuavra/nginx-ip-whitelister:latest`) rather than the GHCR pre-built image (`ghcr.io/zuavra/nginx-ip-whitelister:latest`). You will also have to stop,remove and remake containers in order to use the new image.
+> ℹ️ Please remember to change your `.yaml` files or `docker run` commands to use the name of the local image (`zuavra/nginx-ip-whitelister:latest`) rather than the GHCR pre-built image (`ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest`). You will also have to stop,remove and remake containers in order to use the new image.
 
 ## 6. How to configure the reverse proxy 
 
