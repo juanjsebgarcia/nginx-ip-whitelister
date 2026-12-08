@@ -20,6 +20,7 @@ import {
     removeInviteEntry,
 } from '../lib/invites.ts';
 import type { Choice, Invite } from '../lib/invites.ts';
+import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
 import { formatTimestamp } from '../lib/time.ts';
 
 // The admin side of invites: the invite sections of the site and Invites
@@ -248,6 +249,16 @@ export const adminInviteCreate =
 
         const publicUrl = ctx.policyProvider.lookup?.(site)?.publicUrl;
         const link = `${publicUrl ?? ''}/?${token}`;
+        // A QR code of the link, for a guest's device to scan from this screen.
+        // It is drawn into this page only. Without a publicUrl there is no
+        // whole address to put in it.
+        const qr = publicUrl === undefined ? null : encodeQr(link);
+        const qrBlock =
+            publicUrl === undefined
+                ? h``
+                : qr
+                  ? h`<figure class="qr-frame">${qrSvg(qr, 'QR code of the invite link')}<figcaption>Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.</figcaption></figure>`
+                  : h`<p class="note" id="qr-refused">No QR code is shown: the link is longer than the ${MAX_QR_BYTES} bytes that NIW can put in one. Copy the link instead.</p>`;
         page(
             ctx,
             req,
@@ -258,9 +269,10 @@ export const adminInviteCreate =
 <p>For "${invite.label}" on site "${site}". The link can be opened for the first time until ${formatTimestamp(invite.redeemBy)}. Once it has been opened, it works only from that network, for ${access.text}.</p>
 <p class="warn"><strong>This link is shown only once.</strong> NIW does not keep the token, so it cannot show it again.</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">Copy</button></p>
+${qrBlock}
 ${
     publicUrl === undefined
-        ? h`<p class="note">This site has no <code>publicUrl</code> setting, so only the end of the link is shown: add it to the address of the site, for example <code>https://your.domain</code> followed by the text above.</p>`
+        ? h`<p class="note">This site has no <code>publicUrl</code> setting, so only the end of the link is shown, without a QR code: add it to the address of the site, for example <code>https://your.domain</code> followed by the text above.</p>`
         : ''
 }
 <p><a href="/admin/invites">Back to the invites</a></p>`,
