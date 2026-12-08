@@ -356,9 +356,10 @@ The code is TypeScript, run directly by Node's built-in type stripping (Node 24.
 | `npm run lint` | ESLint with type-aware rules (`eslint.config.js`) |
 | `npm run format` / `npm run format:check` | Prettier, rewriting or only checking |
 | `npm test` | the test suite |
-| `npm run check` | all four of the above, which is what CI runs |
+| `npm run test:e2e` | the end-to-end tests (needs Docker), described below |
+| `npm run check` | typecheck, lint, format check and `npm test`, which is what CI runs |
 
-The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
 
 ### Releasing
 

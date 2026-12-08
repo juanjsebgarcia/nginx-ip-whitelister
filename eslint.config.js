@@ -27,7 +27,7 @@ export default tseslint.config(
     },
 
     {
-        files: ['test/**/*.ts'],
+        files: ['test/**/*.ts', 'e2e/**/*.ts'],
         rules: {
             // node:test returns a promise from test(); the runner collects the result itself
             '@typescript-eslint/no-floating-promises': [

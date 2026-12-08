@@ -1,0 +1,83 @@
+# Test stack for `npm run test:e2e`: NIW's own image behind a real nginx.
+#
+# Where the visitors come from: nginx must see many different, chosen source
+# addresses, and some of them must be public (private addresses always pass
+# the country rules). So the compose network has a fixed subnet, and the
+# "visitor" container, which the tests run curl in, gets extra addresses on its
+# interface (`curl --interface <address>`). Public-looking addresses are
+# reachable from nginx through host routes that the "netfix" sidecar adds
+# inside nginx's network namespace; they exist only on this private bridge
+# network. This keeps nginx exactly as documented: it sees the real TCP peer
+# address as $remote_addr and nothing trusts a header for it (no realip module,
+# so there is nothing to misconfigure and nothing the tests could weaken).
+name: niw-e2e
+
+services:
+  niw:
+    build: ..
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    read_only: true
+    volumes:
+      - ./niw.e2e.json:/config/niw.json:ro
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - LOG_LEVEL=debug
+      - CONFIG_FILE=/config/niw.json
+      # test-only password; the admin port is not published
+      - ADMIN_PORT=3001
+      - ADMIN_PASSWORD=e2e-admin-password-not-a-secret
+    networks:
+      e2e:
+        ipv4_address: 172.29.250.3
+
+  nginx:
+    # nginx 1.30.8 when these tests were written
+    image: nginx:stable-alpine
+    depends_on: [niw]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - '127.0.0.1:39470:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      interval: 1s
+      timeout: 2s
+      retries: 30
+    networks:
+      e2e:
+        ipv4_address: 172.29.250.2
+
+  # Adds the routes that make the public-looking visitor addresses reachable
+  # from nginx (see the comment at the top), then idles.
+  netfix:
+    image: curlimages/curl:8.11.1@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69
+    network_mode: service:nginx
+    user: root
+    cap_add: [NET_ADMIN]
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        for ip in 81.2.69.142 81.2.69.144 2.125.160.216 8.8.8.8 1.1.1.1; do
+          ip route add $$ip/32 dev eth0
+        done
+        exec sleep infinity
+
+  # Where the tests run curl from.
+  visitor:
+    image: curlimages/curl:8.11.1@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69
+    user: root
+    cap_add: [NET_ADMIN]
+    entrypoint: ['sleep', 'infinity']
+    depends_on: [nginx]
+    networks:
+      e2e:
+        ipv4_address: 172.29.250.4
+
+networks:
+  e2e:
+    ipam:
+      config:
+        - subnet: 172.29.250.0/24
