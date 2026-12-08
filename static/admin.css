@@ -1550,6 +1550,12 @@ p.ok {
     background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 14%) 0 1px, transparent 1px 3px);
 }
 
+/* a code to scan is lifted above the scanlines, which would darken its white */
+:root[data-theme='hackerman'] .qr-frame {
+    position: relative;
+    z-index: 31;
+}
+
 /* the status line of the theme's hook: shown while it holds text */
 :root[data-theme='hackerman'] .toast {
     position: fixed;
@@ -1976,6 +1982,20 @@ p.ok {
 
     :root[data-theme='teletext'] h1 {
         font-size: 34px;
+    }
+
+    :root[data-theme='hackerman'] .top nav ul {
+        gap: 2px;
+    }
+
+    :root[data-theme='hackerman'] .top nav a {
+        padding: 10px 5px;
+        font-size: 13px;
+    }
+
+    /* a long value in a stacked row breaks rather than run out of its card */
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table.cards td {
+        overflow-wrap: anywhere;
     }
 
     /* monospace is wide: the sections and the toolbar still fit on one line each */
