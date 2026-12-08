@@ -344,6 +344,7 @@ test('an invite made on the admin page lets one network in; a second network is 
     }
     assert.equal(eventsOf(raw, 'invite_redeemed', guest).length, 1, raw);
     const [reuse] = eventsOf(raw, 'invite_reuse', forwarded);
+    assert.ok(reuse, 'an invite_reuse alert');
     assert.equal(reuse['boundIp'], guest);
     assert.equal(reuse['label'], 'Holiday TV');
     assert.ok(!raw.includes(token), 'the token was sent in an alert');
