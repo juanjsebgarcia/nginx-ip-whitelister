@@ -1401,6 +1401,19 @@ p.ok {
     border-radius: 0;
 }
 
+/* monospace is wide: the tables of the three that use it are set a little tighter */
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table {
+    font-size: 13px;
+}
+
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) :is(th, td) {
+    padding: 9px 6px;
+}
+
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) th {
+    font-size: 12px;
+}
+
 /* -- Digital rain -- */
 
 :root[data-theme='rain'] body {
@@ -1737,7 +1750,8 @@ p.ok {
 }
 
 :root[data-theme='bios'] h1,
-:root[data-theme='bios'] h2 {
+:root[data-theme='bios'] h2,
+:root[data-theme='bios'] h3 {
     color: #ffff55;
 }
 
@@ -1908,8 +1922,13 @@ p.ok {
 }
 
 @media (max-width: 720px) {
+    :root[data-theme='router'] .top nav ul {
+        gap: 2px;
+    }
+
     :root[data-theme='router'] .top nav a {
-        padding: 10px 9px;
+        padding: 10px 6px;
+        font-size: 11px;
     }
 
     :root[data-theme='router'] button:not(.dot),
