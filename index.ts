@@ -7,6 +7,7 @@ import { createCountryLookup } from './lib/geo.ts';
 import { loadDotEnv } from './lib/env.ts';
 import { readSettings } from './lib/settings.ts';
 import type { Settings } from './lib/settings.ts';
+import { TrafficCounter, startTrafficListener } from './lib/traffic.ts';
 import { StructLogger } from './lib/structLogger.ts';
 import { formatTimestamp, parseInterval } from './lib/time.ts';
 import packageJson from './package.json' with { type: 'json' };
@@ -55,6 +56,15 @@ if (settings.alerts) {
     globalLogger.notice(`Alerts are sent to ${origins.join(' and ')}.`);
 }
 
+const traffic = settings.traffic
+    ? new TrafficCounter({
+          now: Date.now,
+          debug: (message) => {
+              alertLogger.debug(message);
+          },
+      })
+    : undefined;
+
 let app: App;
 try {
     app = createApp(
@@ -64,6 +74,7 @@ try {
         Date.now,
         alerts,
         settings.stateFile ?? undefined,
+        traffic,
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();
@@ -95,4 +106,21 @@ if (app.admin && settings.admin) {
     app.admin.listen(settings.admin.port, settings.admin.host);
 } else {
     globalLogger.notice('Admin pages are off (set ADMIN_PORT and ADMIN_PASSWORD to enable).');
+}
+
+if (traffic && settings.traffic) {
+    let listening = false;
+    const listener = startTrafficListener(settings.traffic, traffic, (error) => {
+        // failing to bind is fatal (the operator asked for the feature); later errors are not
+        if (!listening) {
+            globalLogger.crit(`Cannot listen for traffic logs: ${error.message}`);
+            process.exit(1);
+        }
+        globalLogger.warn(`Traffic log listener: ${error.message}`);
+    });
+    listener.on('listening', () => {
+        listening = true;
+        const { address, port } = listener.address();
+        globalLogger.notice(`Traffic accounting: listening for nginx syslog on udp ${address}:${port}.`);
+    });
 }

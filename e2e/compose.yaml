@@ -33,6 +33,8 @@ services:
       - ADMIN_PASSWORD=e2e-admin-password-not-a-secret
       # alerts go to the receiver below (http is fine: its name has no dots)
       - ALERT_WEBHOOK_URL=http://webhook:8080/hook
+      # nginx's access log arrives here over UDP (private source addresses are allowed by default)
+      - TRAFFIC_SYSLOG_PORT=5514
     networks:
       e2e:
         ipv4_address: 172.29.250.3
