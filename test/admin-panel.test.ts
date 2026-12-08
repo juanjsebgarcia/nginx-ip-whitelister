@@ -48,6 +48,7 @@ const PAGES = [
     '/admin/sites/open',
     '/admin/keys',
     '/admin/invites',
+    '/admin/setup',
     '/admin/activity',
 ];
 

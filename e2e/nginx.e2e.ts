@@ -375,12 +375,16 @@ const rawRequest = (payload: string): Promise<string> =>
 
 const adminCurl = (...args: string[]) =>
     inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
-const sitePage = async (site: string) => (await adminCurl(`http://niw:3001/admin/sites/${site}`)).stdout;
+// The section of one site on the Setup page.
+const sitePage = async (site: string) => {
+    const page = (await adminCurl('http://niw:3001/admin/setup')).stdout;
+    return new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page)?.[0] ?? '';
+};
 
-// Presses "Check setup" on a site's page and returns the end of the link it shows.
+// Presses "Check setup" for a site on the Setup page and returns the end of the link it shows.
 const startCheck = async (site: string): Promise<{ link: string; token: string }> => {
     const csrf = /name="token" value="([\w-]+)"/.exec(await sitePage(site))?.[1];
-    assert.ok(csrf, 'the site page has forms with a token');
+    assert.ok(csrf, 'the Setup page has forms with a token');
     const started = await adminCurl(
         '-o',
         '/dev/null',
@@ -392,8 +396,8 @@ const startCheck = async (site: string): Promise<{ link: string; token: string }
         `site=${site}`,
         'http://niw:3001/admin/setup-check',
     );
-    assert.match(started.stdout, new RegExp(`^303 .*/admin/sites/${site}#setup$`));
-    const link = /<code id="probe-link"[^>]*>([^<]*)<\/code>/.exec(await sitePage(site))?.[1] ?? '';
+    assert.match(started.stdout, new RegExp(`^303 .*/admin/setup#setup-${site}$`));
+    const link = new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(site))?.[1] ?? '';
     const token = /^\/\?niw-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
     return { link, token };

@@ -15,8 +15,6 @@ import packageJson from '../package.json' with { type: 'json' };
 // password, HEADER_SECRET, or the path or query of an alert URL; the page can
 // only show what this file hands it.
 
-// The bundled country database is called out of date after this many months.
-export const GEOIP_MAX_AGE_MONTHS = 2;
 const COMMIT = /^[0-9a-f]{7,64}$/i;
 
 // What only the entry point knows (index.ts), handed to createApp. Everything
@@ -45,14 +43,6 @@ export const readGeoipMonth = (file = './dbip-country-lite.version'): string | u
     } catch {
         return undefined;
     }
-};
-
-// Whole months from "YYYY-MM" to the month of `nowMs` (UTC).
-export const monthsSince = (month: string, nowMs: number): number => {
-    const now = new Date(nowMs);
-    return (
-        now.getUTCFullYear() * 12 + now.getUTCMonth() - (Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1)
-    );
 };
 
 export interface SiteStatus {
@@ -100,7 +90,8 @@ export interface StatusView {
     node: string;
     startedAt: number;
     uptime: number;
-    geoip: { month: string | undefined; age: number | undefined; stale: boolean };
+    // "YYYY-MM" of the bundled country database; undefined when it is not known
+    geoipMonth: string | undefined;
     policy: PolicyOrigin | { kind: 'unknown' };
     // undefined when the policy comes with each request
     sites: SiteStatus[] | undefined;
@@ -221,9 +212,6 @@ export const buildStatus = (ctx: AdminContext): StatusView => {
     const { info } = ctx.status;
     const provider = ctx.policyProvider;
 
-    const month = info.geoipMonth ?? ctx.status.geoipMonth;
-    const age = month === undefined ? undefined : monthsSince(month, nowMs);
-
     const policy: StatusView['policy'] = info.policy ?? { kind: 'unknown' };
 
     const sites = provider.siteNames?.flatMap((name): SiteStatus[] => {
@@ -290,7 +278,7 @@ export const buildStatus = (ctx: AdminContext): StatusView => {
         node: process.version,
         startedAt: ctx.status.startedAt,
         uptime: Math.max(0, nowMs - ctx.status.startedAt),
-        geoip: { month, age, stale: age !== undefined && age > GEOIP_MAX_AGE_MONTHS },
+        geoipMonth: info.geoipMonth ?? ctx.status.geoipMonth,
         policy,
         sites,
         state,

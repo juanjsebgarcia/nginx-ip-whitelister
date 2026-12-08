@@ -104,6 +104,7 @@ ${hiddenFields(ctx, { site: name })}
 <label>${t('common.idleTimeout')} <select name="idle">${options(i, IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
 <button type="submit" class="create primary">${t('invites.create')}</button>
 </form>
+<p class="note invite-hint">${t('invites.hint')}${ctx.policyProvider.lookup?.(name)?.publicUrl === undefined ? h` ${i.h('invites.hintPublicUrl')}` : ''}</p>
 ${
     invites.length === 0
         ? h`<p class="note">${t('invites.none')}</p>`

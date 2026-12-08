@@ -60,7 +60,7 @@ const SAFE_NEXT = /^\/admin(?:\/[A-Za-z0-9._~%-]*)*(?:\?[A-Za-z0-9._~%&=+-]*)?$/
 export const safeNext = (value: string | null | undefined, fallback: string): string =>
     value !== null && value !== undefined && SAFE_NEXT.test(value) ? value : fallback;
 
-export type Section = 'overview' | 'sites' | 'keys' | 'invites' | 'activity' | 'status';
+export type Section = 'overview' | 'sites' | 'keys' | 'invites' | 'setup' | 'activity' | 'status';
 
 // The text of each is the message "nav.<section>".
 const NAV: readonly { section: Section; href: string }[] = [
@@ -68,6 +68,7 @@ const NAV: readonly { section: Section; href: string }[] = [
     { section: 'sites', href: '/admin/sites' },
     { section: 'keys', href: '/admin/keys' },
     { section: 'invites', href: '/admin/invites' },
+    { section: 'setup', href: '/admin/setup' },
     { section: 'activity', href: '/admin/activity' },
     { section: 'status', href: '/admin/status' },
 ];

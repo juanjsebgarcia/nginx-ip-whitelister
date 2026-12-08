@@ -7,9 +7,9 @@ import type { AppHandler } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
-import { GEOIP_MAX_AGE_MONTHS, buildStatus } from '../lib/status.ts';
+import { buildStatus } from '../lib/status.ts';
 import type { Check, SiteStatus, StatusView } from '../lib/status.ts';
-import { formatTimestamp, humanInterval } from '../lib/time.ts';
+import { formatTimestamp } from '../lib/time.ts';
 import { formatBytes } from '../lib/traffic.ts';
 import { hiddenFields } from './admin_invites.ts';
 
@@ -28,7 +28,6 @@ const isKind = (value: string): value is DestinationKind => KINDS.some((k) => k.
 
 const item = (label: string, value: Safe | string): Safe => h`<div><dt>${label}</dt><dd>${value}</dd></div>`;
 const time = (ms: number): Safe => h`<time datetime="${isoTime(ms)}">${formatTimestamp(ms).slice(0, 19)}</time>`;
-const list = (values: readonly string[]): string => (values.length === 0 ? 'none' : values.join(', '));
 const unknown = h`<span class="muted">unknown</span>`;
 
 const BADGE = { ok: 'st-ok', warn: 'sv-warning', info: 'st-pending' } as const;
@@ -39,53 +38,68 @@ const checkItem = (check: Check): Safe =>
 
 const versionSection = (view: StatusView): Safe =>
     h`<section class="card" aria-labelledby="version-title"><h2 id="version-title">Version</h2>
-<dl class="detail-list">
+<dl class="detail-list lines">
 ${item('Version', view.version)}
 ${item('Built from commit', view.commit === undefined ? h`unknown <span class="muted">(not set: NIW is running from source, or the image was built without NIW_COMMIT)</span>` : h`<code title="${view.commit}">${view.commit.slice(0, 12)}</code>`)}
 ${item('Node.js', view.node)}
 ${item('Started', h`${time(view.startedAt)} <span class="muted">(up ${approx(view.uptime)})</span>`)}
+${item('GeoIP database', view.geoipMonth ?? unknown)}
 </dl></section>`;
 
-const geoipSection = (view: StatusView): Safe => {
-    const { month, age, stale } = view.geoip;
-    return h`<section class="card" aria-labelledby="geoip-title"><h2 id="geoip-title">GeoIP database</h2>
-<dl class="detail-list">
-${item('Month', month ?? unknown)}
-${item('Age', age === undefined ? unknown : age <= 0 ? 'this month' : `${age} ${age === 1 ? 'month' : 'months'}`)}
-</dl>
-${
-    month === undefined
-        ? h`<p class="note warn">The month of the country database is not known (dbip-country-lite.version is missing), so its age cannot be checked.</p>`
-        : stale
-          ? h`<p class="note warn">The country database is more than ${GEOIP_MAX_AGE_MONTHS} months old, so the geo rules may judge some addresses by the wrong country. Pull a newer image: it is refreshed every month.</p>`
-          : ''
-}</section>`;
+const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+// A length of time in words: "2 hours", "5 minutes", "1 day 12 hours".
+const UNITS: readonly (readonly [number, string, string])[] = [
+    [24 * 3600 * 1000, 'day', 'days'],
+    [3600 * 1000, 'hour', 'hours'],
+    [60 * 1000, 'minute', 'minutes'],
+    [1000, 'second', 'seconds'],
+];
+export const inWords = (ms: number): string => {
+    const parts: string[] = [];
+    let rest = ms;
+    for (const [size, one, many] of UNITS) {
+        const amount = Math.floor(rest / size);
+        if (amount > 0) parts.push(some(amount, one, many));
+        rest %= size;
+    }
+    return parts.length === 0 ? 'no time' : parts.join(' ');
 };
 
-const keysCell = (site: SiteStatus): Safe => {
+const keysLine = (site: SiteStatus): Safe | string => {
     if (site.keys === 0) return h`none <span class="muted">(everyone who passes the other rules is let in)</span>`;
-    const notes = [
-        `${site.labelled} labelled`,
-        `${site.unlabelled} unlabelled`,
-        ...(site.expiringSoon > 0 ? [`${site.expiringSoon} expiring within 7 days`] : []),
+    const kinds = [
+        ...(site.labelled > 0 ? [`${site.labelled} labelled`] : []),
+        ...(site.unlabelled > 0 ? [`${site.unlabelled} unlabelled`] : []),
+    ];
+    const expiry = [
+        ...(site.expiringSoon > 0 ? [`${some(site.expiringSoon, 'expires', 'expire')} within 7 days`] : []),
         ...(site.expired > 0 ? [`${site.expired} expired`] : []),
     ];
-    return h`${site.keys} <span class="detail">(${notes.join(', ')})</span>`;
+    return `${some(site.keys, 'key', 'keys')}: ${[kinds.join(', '), ...expiry].join('; ')}`;
 };
 
-const siteRow = (site: SiteStatus): Safe =>
-    h`<tr>
-<td data-label="Site"><a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a></td>
-<td data-label="Public URL">${site.publicUrl ?? '-'}</td>
-<td data-label="Keys">${keysCell(site)}</td>
-<td data-label="One-time codes">${site.totp ? 'on' : 'off'}</td>
-<td data-label="Countries allowed">${list(site.geoAllow)}</td>
-<td data-label="Countries denied">${list(site.geoDeny)}</td>
-<td data-label="Excluded ranges">${list(site.exclude)}</td>
-<td data-label="Fixed timeout">${humanInterval(site.fixedTimeout)}</td>
-<td data-label="Sliding timeout">${humanInterval(site.slidingTimeout)}</td>
-<td data-label="Live invites">${site.liveInvites ?? '-'}</td>
-</tr>`;
+const countriesLine = (site: SiteStatus): string => {
+    const parts = [
+        ...(site.geoAllow.length > 0 ? [`allowed: ${site.geoAllow.join(', ')}`] : []),
+        ...(site.geoDeny.length > 0 ? [`denied: ${site.geoDeny.join(', ')}`] : []),
+    ];
+    return parts.length === 0 ? 'any' : parts.join('; ');
+};
+
+// One site's rules as a few labelled lines, in plain words rather than setting names.
+const siteCard = (site: SiteStatus): Safe =>
+    h`<article class="status-site" data-site="${site.name}">
+<h3><a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a>${site.publicUrl === undefined ? '' : h` <span class="site-url">${site.publicUrl}</span>`}</h3>
+<dl class="detail-list lines">
+${item('Keys', keysLine(site))}
+${item('One-time codes', site.totp ? 'on' : 'off')}
+${item('Countries', countriesLine(site))}
+${item('Always let in', site.exclude.length === 0 ? 'none' : site.exclude.join(', '))}
+${item('Access lasts', inWords(site.fixedTimeout))}
+${item('Ends after idle', inWords(site.slidingTimeout))}
+${item('Live invites', site.liveInvites === undefined ? h`<span class="muted">not available</span>` : String(site.liveInvites))}
+</dl></article>`;
 
 const policySection = (view: StatusView): Safe => {
     const { policy } = view;
@@ -98,7 +112,7 @@ const policySection = (view: StatusView): Safe => {
                 ? h`plain <code>x-nipw-*</code> request headers (LEGACY_HEADERS)`
                 : unknown;
     return h`<section class="card" aria-labelledby="policy-title"><h2 id="policy-title">Policy</h2>
-<dl class="detail-list">${item('Source', source)}</dl>
+<p class="policy-source">Policy source: ${source}</p>
 ${
     policy.kind === 'legacy-headers'
         ? h`<p class="note warn">LEGACY_HEADERS is on: visitors can send x-nipw-* headers themselves unless the proxy clears every one of them. Move to CONFIG_FILE or HEADER_SECRET.</p>`
@@ -107,9 +121,7 @@ ${
 ${
     view.sites === undefined
         ? h`<p class="note">The policy of each site comes with every request, so the sites and their rules cannot be listed here.</p>`
-        : h`<div class="table-wrap"><table class="cards status-sites">
-<thead><tr><th scope="col">Site</th><th scope="col">Public URL</th><th scope="col">Keys</th><th scope="col">One-time codes</th><th scope="col">Countries allowed</th><th scope="col">Countries denied</th><th scope="col">Excluded ranges</th><th scope="col">Fixed timeout</th><th scope="col">Sliding timeout</th><th scope="col">Live invites</th></tr></thead>
-<tbody>${view.sites.map(siteRow)}</tbody></table></div>
+        : h`<div class="status-sites">${view.sites.map(siteCard)}</div>
 <p class="note">Keys and one-time code secrets are never shown, here or anywhere else.</p>`
 }</section>`;
 };
@@ -120,7 +132,7 @@ const stateSection = (view: StatusView, nowMs: number): Safe => {
 ${
     state === undefined
         ? h`<p class="note">Off: whitelists and invites are kept in memory only and are lost when NIW restarts (STATE_FILE is not set).</p>`
-        : h`<dl class="detail-list">
+        : h`<dl class="detail-list lines">
 ${item('Path', h`<code>${state.file}</code>`)}
 ${item('Last successful write', state.lastWriteAt === undefined ? 'none yet' : h`<time datetime="${isoTime(state.lastWriteAt)}" title="${formatTimestamp(state.lastWriteAt)}">${stamp(state.lastWriteAt, nowMs)}</time>`)}
 ${item('Size', state.size === undefined ? unknown : formatBytes(state.size))}
@@ -157,7 +169,7 @@ ${KINDS.map(({ kind, name, variable }) => {
     }
     return h`<div class="destination"><h3>${name}</h3>
 ${testBanner(destination, url)}
-<dl class="detail-list">
+<dl class="detail-list lines">
 ${item('State', 'on')}
 ${item('Destination', h`<code>${destination.origin}</code> <span class="muted">(the rest of the address is a secret and is not shown)</span>`)}
 ${item('Latest delivery', resultText(destination.lastDelivery, nowMs))}
@@ -174,7 +186,7 @@ const featuresSection = (view: StatusView): Safe => {
     return h`<section class="card" aria-labelledby="traffic-title"><h2 id="traffic-title">Traffic accounting</h2>
 ${
     traffic.on
-        ? h`<dl class="detail-list">
+        ? h`<dl class="detail-list lines">
 ${item('State', 'on')}
 ${item('Listening on (UDP)', bind(traffic.host, traffic.port))}
 ${item('Upload counting', traffic.upload ? 'on' : h`off <span class="muted">(TRAFFIC_UPLOAD is not set)</span>`)}
@@ -184,7 +196,7 @@ ${item('Packets ignored', count(traffic.ignored))}
         : h`<p class="note">Off (TRAFFIC_SYSLOG_PORT is not set).</p>`
 }</section>
 <section class="card" aria-labelledby="admin-title"><h2 id="admin-title">Admin pages</h2>
-<dl class="detail-list">
+<dl class="detail-list lines">
 ${item('Listening on', bind(admin.host, admin.port))}
 ${item('Default theme', admin.theme)}
 </dl></section>`;
@@ -207,7 +219,6 @@ export const statusPage =
 ${versionSection(view)}
 <section class="card" aria-labelledby="checks-title"><h2 id="checks-title">Security checklist</h2>
 <ul class="checks">${view.checks.map(checkItem)}</ul></section>
-${geoipSection(view)}
 ${policySection(view)}
 ${stateSection(view, nowMs)}
 ${alertsSection(ctx, view, res.locals.url, nowMs)}
