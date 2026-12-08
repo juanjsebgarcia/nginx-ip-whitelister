@@ -5,7 +5,7 @@ import type { CountryLookup } from './geo.ts';
 import { isPrivateIP } from './private_ip.ts';
 import { Throttle } from './throttle.ts';
 import type { Clock } from './time.ts';
-import { humanInterval } from './time.ts';
+import { formatTimestamp, humanInterval } from './time.ts';
 
 // Notifications for security-relevant events (see "Alerts" in the README).
 // Nothing here ever sees or sends an access key: callers hand over the key only
@@ -28,6 +28,8 @@ const MAX_COUNTRIES_PER_KEY = 16;
 const WEBHOOK_SCHEMA_VERSION = 1;
 // the ntfy text mentions a key's expiry only when it is this close
 const KEY_EXPIRY_NOTICE_MS = 7 * 24 * 3600 * 1000;
+// a test alert from the admin pages: at most one per destination in this time
+export const TEST_INTERVAL_MS = 10 * 1000;
 
 // ---- settings ----
 
@@ -110,18 +112,22 @@ export interface DeliveryRequest {
 // reject when delivery failed.
 export type Sender = (request: DeliveryRequest) => Promise<void>;
 
-export const fetchSender: Sender = async ({ url, headers, body }) => {
-    const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body,
-        redirect: 'error',
-        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    });
-    // free the connection without reading what the receiver says
-    await response.body?.cancel();
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-};
+export const createFetchSender =
+    (timeoutMs: number): Sender =>
+    async ({ url, headers, body }) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers,
+            body,
+            redirect: 'error',
+            signal: AbortSignal.timeout(timeoutMs),
+        });
+        // free the connection without reading what the receiver says
+        await response.body?.cancel();
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    };
+
+export const fetchSender: Sender = createFetchSender(SEND_TIMEOUT_MS);
 
 export interface LoginAlert {
     site: string;
@@ -163,6 +169,36 @@ export interface InviteCreatedAlert {
     redeemBy: number;
 }
 
+export type DestinationKind = DeliveryRequest['destination'];
+
+// How one delivery went. `error` is a sentence from a fixed set (see
+// `explainError`), so it cannot repeat a URL, a topic or a token.
+export interface DeliveryResult {
+    at: number;
+    ok: boolean;
+    error?: string;
+}
+
+// What the admin Status page may know about a destination: never its path,
+// query string or token.
+export interface DestinationStatus {
+    kind: DestinationKind;
+    // scheme and host (with the port, when the URL names one)
+    origin: string;
+    host: string;
+    https: boolean;
+    // the latest notification of any kind, and the latest test
+    lastDelivery?: DeliveryResult;
+    lastTest?: DeliveryResult;
+}
+
+export type TestOutcome =
+    | { status: 'sent'; host: string; result: DeliveryResult }
+    // a test was sent to this destination less than TEST_INTERVAL_MS ago
+    | { status: 'limited'; host: string; retryInMs: number }
+    // there is no such destination
+    | { status: 'none' };
+
 export interface Alerter {
     login: (alert: LoginAlert) => void;
     // a failed key or TOTP attempt
@@ -173,6 +209,11 @@ export interface Alerter {
     inviteCreated: (alert: InviteCreatedAlert) => void;
     inviteRedeemed: (alert: InviteRedeemedAlert) => void;
     inviteReuse: (alert: InviteReuseAlert) => void;
+    // The configured destinations, for the admin Status page.
+    destinations: () => DestinationStatus[];
+    // Sends one `test` notification to one destination and, unlike everything
+    // above, waits for the result. Never rejects.
+    sendTest: (kind: DestinationKind) => Promise<TestOutcome>;
 }
 
 const OFF: Alerter = {
@@ -183,6 +224,8 @@ const OFF: Alerter = {
     inviteCreated: () => undefined,
     inviteRedeemed: () => undefined,
     inviteReuse: () => undefined,
+    destinations: () => [],
+    sendTest: () => Promise.resolve({ status: 'none' }),
 };
 
 export const noAlerts = (): Alerter => OFF;
@@ -195,6 +238,8 @@ export interface AlerterOptions {
     warn?: (message: string) => void;
     // runs `fn` after `ms`; the default timer does not keep the process alive
     schedule?: (fn: () => void, ms: number) => void;
+    // how long a test alert waits for a sender that has no timeout of its own
+    testTimeoutMs?: number;
 }
 
 interface Destination {
@@ -209,6 +254,9 @@ interface Destination {
     summaryScheduled: boolean;
     lastWarnAt: number;
     unwarned: number;
+    lastDelivery?: DeliveryResult;
+    lastTest?: DeliveryResult;
+    lastTestAt: number;
 }
 
 interface SeenFrom {
@@ -245,6 +293,45 @@ const describeError = (error: unknown, secrets: string[]): string => {
     return text.slice(0, 200);
 };
 
+const ERROR_CODE = /^[A-Z][A-Z0-9_]{1,48}$/;
+const codeOf = (value: unknown): string =>
+    value instanceof Error && 'code' in value && typeof value.code === 'string' && ERROR_CODE.test(value.code)
+        ? value.code
+        : '';
+
+// Why a delivery failed, in plain words for the admin Status page. Every
+// sentence is written here and only a status number or an error code made of
+// capitals is taken from the error, so nothing of the destination's URL or
+// token can end up on the page.
+export const explainError = (error: unknown): string => {
+    const name = error instanceof Error ? error.name : '';
+    const message = error instanceof Error ? error.message : '';
+    const cause = error instanceof Error ? error.cause : undefined;
+    const code = codeOf(cause) || codeOf(error);
+    const causeText = cause instanceof Error ? cause.message : '';
+
+    const status = /^HTTP (\d{3})$/.exec(message)?.[1];
+    if (status !== undefined) return `The destination answered with HTTP status ${status}.`;
+    if (name === 'TimeoutError' || name === 'AbortError' || /TIMEOUT|ETIMEDOUT/.test(code)) {
+        return `The destination did not answer within ${SEND_TIMEOUT_MS / 1000} seconds (timeout).`;
+    }
+    if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
+        return `The host name could not be found (DNS failure, ${code}).`;
+    }
+    if (/CERT|TLS|SSL|SIGNATURE|ALTNAME/.test(code)) {
+        return `The secure connection could not be made (TLS failure, ${code}).`;
+    }
+    if (code === 'ECONNREFUSED') return 'The connection was refused: nothing is listening at that host and port.';
+    if (code === 'ECONNRESET' || code === 'UND_ERR_SOCKET' || code === 'EPIPE') {
+        return `The destination closed the connection (${code}).`;
+    }
+    if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return `The host could not be reached (${code}).`;
+    if (/redirect/i.test(causeText) || /redirect/i.test(message)) {
+        return 'The destination answered with a redirect, which is never followed.';
+    }
+    return code ? `The delivery failed (${code}).` : 'The delivery failed; the log has the details.';
+};
+
 const siteName = (site: string): string => site || 'default';
 
 export const createAlerter = (settings: AlertSettings | null, options: AlerterOptions): Alerter => {
@@ -271,6 +358,7 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             summaryScheduled: false,
             lastWarnAt: -Infinity,
             unwarned: 0,
+            lastTestAt: -Infinity,
         });
     };
     add('webhook', settings.webhookUrl);
@@ -328,15 +416,76 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
         );
     };
 
+    // what the Status page shows as the latest result
+    const delivered = (destination: Destination): void => {
+        destination.lastDelivery = { at: now(), ok: true };
+    };
+    const failed = (destination: Destination, error: unknown): void => {
+        destination.lastDelivery = { at: now(), ok: false, error: explainError(error) };
+        logFailure(destination, error);
+    };
+
     const deliver = (destination: Destination, notification: Notification, time: number) => {
         destination.sent++;
         try {
-            sender(request(destination, notification, time)).catch((error: unknown) => {
-                logFailure(destination, error);
-            });
+            sender(request(destination, notification, time)).then(
+                () => {
+                    delivered(destination);
+                },
+                (error: unknown) => {
+                    failed(destination, error);
+                },
+            );
         } catch (error) {
-            logFailure(destination, error);
+            failed(destination, error);
         }
+    };
+
+    // A test goes through the same `request` and `sender` as every other
+    // notification. It is not counted in the per-minute window (it has a limit
+    // of its own), so pressing the button never holds a real alert back.
+    const testTimeoutMs = options.testTimeoutMs ?? SEND_TIMEOUT_MS + 1000;
+    const sendTest = async (kind: DestinationKind): Promise<TestOutcome> => {
+        const destination = destinations.find((d) => d.kind === kind);
+        if (!destination) return { status: 'none' };
+        const host = new URL(destination.url).host;
+        const at = now();
+        const waited = at - destination.lastTestAt;
+        if (waited < TEST_INTERVAL_MS) return { status: 'limited', host, retryInMs: TEST_INTERVAL_MS - waited };
+        destination.lastTestAt = at;
+
+        const text = `This is a test from the admin panel at ${formatTimestamp(at).slice(0, 19)}.`;
+        const notification: Notification = {
+            event: 'test',
+            title: 'test alert',
+            text,
+            priority: 'low',
+            tags: ['test_tube'],
+            data: { message: text },
+        };
+        let result: DeliveryResult;
+        let timer: NodeJS.Timeout | undefined;
+        try {
+            // the real sender gives up by itself; this is for one that does not
+            const giveUp = new Promise<never>((_resolve, reject) => {
+                timer = setTimeout(() => {
+                    const error = new Error('no answer');
+                    error.name = 'TimeoutError';
+                    reject(error);
+                }, testTimeoutMs);
+                timer.unref();
+            });
+            await Promise.race([sender(request(destination, notification, at)), giveUp]);
+            result = { at: now(), ok: true };
+        } catch (error) {
+            result = { at: now(), ok: false, error: explainError(error) };
+            warn(`Test alert to ${destination.kind} at ${destination.origin} failed: ${describeError(error, secrets)}`);
+        } finally {
+            clearTimeout(timer);
+        }
+        destination.lastTest = result;
+        destination.lastDelivery = result;
+        return { status: 'sent', host, result };
     };
 
     const summary = (count: number): Notification => ({
@@ -400,6 +549,20 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
     };
 
     return {
+        destinations: () =>
+            destinations.map((destination) => {
+                const url = new URL(destination.url);
+                return {
+                    kind: destination.kind,
+                    origin: destination.origin,
+                    host: url.host,
+                    https: url.protocol === 'https:',
+                    ...(destination.lastDelivery ? { lastDelivery: destination.lastDelivery } : {}),
+                    ...(destination.lastTest ? { lastTest: destination.lastTest } : {}),
+                };
+            }),
+        sendTest,
+
         login: (alert) => {
             const at = now();
             const network = networkOf(alert.ip);

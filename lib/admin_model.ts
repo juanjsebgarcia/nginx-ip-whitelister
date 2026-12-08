@@ -19,6 +19,9 @@ import type { Clock } from './time.ts';
 import { NO_LABEL, formatBytes } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
 import type { Theme } from './admin_html.ts';
+import type { Alerter } from './alerts.ts';
+import type { Persistence } from './state.ts';
+import type { StatusInfo } from './status.ts';
 
 // Everything the admin pages show, worked out once per request from the live
 // state, so that the pages and the live-refresh data cannot disagree. It reads
@@ -41,6 +44,16 @@ export interface AdminDeps {
     activity: ActivityLog;
     hasher: KeyHasher;
     countryOf: CountryLookup;
+    // for the Status page: where alerts go, and the state file when there is one
+    alerts: Alerter;
+    persistence: Persistence | undefined;
+    status: {
+        info: StatusInfo;
+        startedAt: number;
+        // only the length is kept, to say whether it is long enough
+        passwordLength: number;
+        geoipMonth: string | undefined;
+    };
 }
 
 // What every admin page and action needs: the live state, the token of the

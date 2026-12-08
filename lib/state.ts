@@ -454,6 +454,11 @@ export class Persistence {
         this.#timer = undefined;
     }
 
+    // For the admin Status page. `lastWriteAt` is 0 until the first write.
+    status(): { file: string; lastWriteAt: number; failing: boolean } {
+        return { file: this.#options.file, lastWriteAt: this.#lastWriteAt, failing: this.#failing };
+    }
+
     // Writes now if anything changed since the last write. Used on shutdown.
     flush(): void {
         try {

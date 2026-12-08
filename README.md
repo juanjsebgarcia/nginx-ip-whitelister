@@ -320,7 +320,8 @@ The password is sent with HTTP Basic authentication, which is only as private as
 - **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), and the site's [invites](#invites). An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
 - **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
 - **Invites** (`/admin/invites`): the [invites](#invites) of every site.
-- **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, and wrong admin passwords. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
+- **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, wrong admin passwords, and test alerts. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
+- **Status** (`/admin/status`): how this instance is set up and whether its parts work. See [Status page](#status-page).
 
 The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full, and an invite's link is shown once, on the page that makes it. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the time left never shows more than that.
 
@@ -330,7 +331,26 @@ The "Who" column shows the label of the key an address logged in with. A key wit
 
 **What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, or three with `TRAFFIC_UPLOAD`, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
 
-**Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke.
+**Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke, and the test alert.
+
+### Status page
+
+The Status page (`/admin/status`) is read-only, apart from its "Send test alert" buttons. It shows no secret: no key, one-time code secret, password, token or `HEADER_SECRET`, and of an alert URL only the scheme and host. It has:
+
+- **Version:** the version of NIW, the git commit the image was built from (the published images carry it; it says "unknown" when NIW runs from source or the image was built without `--build-arg NIW_COMMIT=...`), the Node.js version, and when NIW started.
+- **Security checklist:** each line says OK, Check (with what to do) or Note (does not apply, or cannot be told):
+  - the admin password has at least 12 characters;
+  - the admin pages listen on a loopback or private address. It says Check when they listen on every interface (`ADMIN_HOST` and `HOST` unset, or `0.0.0.0`) or on a public address. Inside a container listening on every interface is usual, and is fine as long as the admin port is not published, or is published on a loopback or private address only (`127.0.0.1:3001:3001`); NIW cannot see how the port is published, so the line stays on Check;
+  - the policy does not come from `LEGACY_HEADERS`;
+  - the state file has permissions `0600`;
+  - every alert destination uses HTTPS;
+  - the lockout numbers (10 wrong guesses in 10 minutes, for logins and for the admin sign-in; they are fixed).
+- **GeoIP database:** the month of the bundled country database, with a warning when it is more than 2 months old (pull a newer image).
+- **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one row per site: its `publicUrl`, how many keys it has (labelled and unlabelled, expiring within 7 days, expired), whether one-time codes are on, the countries allowed and denied, the excluded ranges, the fixed and sliding timeouts, and the number of live invites.
+- **State file:** its path, the time of the last successful write, its size, and how many whitelist entries and invites there are.
+- **Alerts:** for the webhook and for ntfy, whether it is on, the scheme and host it goes to, how the latest delivery and the latest test went and when, and the "Send test alert" button (see [Alerts](#alerts)).
+- **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since NIW started.
+- **Admin pages:** the address and port they listen on and the default theme.
 
 ## Invites
 
@@ -379,6 +399,8 @@ Requests that are already whitelisted, `/healthz`, `/approve` and `/reject` neve
 
 At most 30 notifications per minute are sent to each destination. Events beyond that are counted, and one extra notification (`suppressed`, "N further events were not sent") goes out when the minute is over.
 
+**Testing a destination.** The admin [Status page](#status-page) has a "Send test alert" button for each destination that is set. It sends one notification that is marked as a test (the event `test`; for ntfy the title `NIW: test alert`, the text `This is a test from the admin panel at <time>.` and low priority) the same way as every other alert, but waits for the answer, up to the usual 5 seconds, and then says whether it was delivered or why not: the HTTP status the destination answered with, a timeout, a DNS or TLS failure, a refused connection. The reason never repeats the path or token of the destination. At most one test per destination is sent every 10 seconds; tests do not count towards the 30 per minute. Each test is listed in the Activity feed as "Test alert sent to `<host>`: OK" or "failed".
+
 URLs must start with `https://`. `http://` is accepted only for loopback and private addresses and for names without dots (such as a Docker service name), where the traffic stays on your own network; a public `http://` URL would send visitor addresses and labels in the clear. A malformed URL stops NIW from starting. The URLs are secrets (an ntfy topic name is the password of an open topic, and a webhook URL often holds a token): NIW logs only their host, never the path, query string or token.
 
 Example for ntfy, with a protected topic on your own server:
@@ -423,6 +445,7 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
 - `invite_redeemed`: `site`, `label` (the invite's, without " (invite)"), `ip`, `network`, `country` and `accessEndsAt`.
 - `invite_reuse`: `site`, `label`, `boundIp` (the address the invite is bound to), `ip` (the one that tried) and `country`.
 - `suppressed`: `suppressed` (the number of events held back) and `windowSeconds`.
+- `test`: `message` (`This is a test from the admin panel at <time>.`, in the server's time zone). Sent only by the "Send test alert" button of the admin Status page; a receiver can ignore it or use it to check its own set-up.
 
 Privacy: alerts contain visitor IP addresses, countries, site names and key labels, so they go to whoever runs the receiving service. They never contain an access key, the wrong keys or codes that visitors typed, or any password.
 
@@ -519,8 +542,10 @@ The image has a built-in health check: every 30 seconds Docker runs `node health
 To build the image yourself:
 
 ```
-docker build --tag nginx-ip-whitelister .
+docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) --tag nginx-ip-whitelister .
 ```
+
+`NIW_COMMIT` is optional: it is only shown on the admin [Status page](#status-page), which says "unknown" without it. The published images are built with the commit they come from.
 
 ### Without Docker
 

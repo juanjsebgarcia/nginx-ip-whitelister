@@ -29,7 +29,9 @@ export type ActivityKind =
     | 'failed_attempt'
     | 'lockout'
     | 'admin_login_failed'
-    | 'admin_lockout';
+    | 'admin_lockout'
+    | 'test_alert_ok'
+    | 'test_alert_failed';
 
 export interface ActivityEvent {
     // 1, 2, 3 ... for as long as the process runs
@@ -62,6 +64,8 @@ const SEVERITY: Readonly<Record<ActivityKind, Severity>> = {
     lockout: 'alert',
     admin_login_failed: 'warning',
     admin_lockout: 'alert',
+    test_alert_ok: 'info',
+    test_alert_failed: 'warning',
 };
 
 const COALESCED: readonly ActivityKind[] = ['failed_attempt', 'admin_login_failed'];
@@ -222,6 +226,15 @@ export const recordActivity = (inner: Alerter, log: ActivityLog, now: Clock): Al
                 country: alert.country,
             });
             inner.inviteReuse(alert);
+        },
+        destinations: () => inner.destinations(),
+        // the label is the destination's host: its path and token are secrets
+        sendTest: async (kind) => {
+            const outcome = await inner.sendTest(kind);
+            if (outcome.status === 'sent') {
+                log.add({ kind: outcome.result.ok ? 'test_alert_ok' : 'test_alert_failed', label: outcome.host });
+            }
+            return outcome;
         },
     };
 };
