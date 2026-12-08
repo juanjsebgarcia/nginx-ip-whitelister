@@ -1,11 +1,16 @@
 // Shared test helpers. Not matched by the `*.test.ts` glob, so it is never run
 // as a test file itself.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { TestContext } from 'node:test';
 import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
+import { KeyHasher } from '../lib/keys.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
 import type { ProxyFacts } from '../lib/snippets.ts';
 import type { StatusInfo } from '../lib/status.ts';
@@ -200,7 +205,7 @@ interface StartOptions {
     traffic?: TrafficCounter;
     // the clock the app judges expiry by; tests move it instead of sleeping
     now?: () => number;
-    // keeps the whitelists in this file, as STATE_FILE does
+    // keeps the state database in this file, as STATE_FILE does
     stateFile?: string;
     // what the snippets of the admin pages are made from (PROXY_UPSTREAM and the ports)
     proxy?: ProxyFacts;
@@ -220,7 +225,7 @@ export async function startApp(
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];
     t.after(() => {
-        app.persistence?.stop();
+        app.persistence.stop();
         return Promise.all(servers.map(closeServer));
     });
     const state = { counter: 0 };
@@ -247,3 +252,84 @@ export const login = (R: Client, ip: string) =>
 
 export const visit = (R: Client, path: string, ip: string, uri: string) =>
     R.get(path).set('x-forwarded-for', ip).set('x-original-uri', uri);
+
+// ---- the state database ----
+
+// A directory of its own for a test's state database, removed afterwards.
+export const tempDir = (t: TestContext, prefix = 'niw-test-'): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    t.after(() => {
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
+    return dir;
+};
+
+// Runs a query on a state database through a connection of its own, as the
+// `sqlite3` tool would while NIW runs.
+export const queryDatabase = (file: string, sql: string, ...values: (string | number)[]): Record<string, unknown>[] => {
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+        return db.prepare(sql).all(...values);
+    } finally {
+        db.close();
+    }
+};
+
+// Everything a state database holds, as text to search: its schema, every row
+// of every table (binary values as hex and base64) and the raw bytes of its
+// files, so that nothing can hide in a column that a query does not select.
+export const dumpDatabase = (file: string): string => {
+    const parts: string[] = [];
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+        for (const item of db.prepare('SELECT name, type, sql FROM sqlite_schema').all()) {
+            parts.push(JSON.stringify(item));
+            if (item['type'] !== 'table') continue;
+            for (const row of db.prepare(`SELECT * FROM "${String(item['name'])}"`).all()) {
+                parts.push(
+                    JSON.stringify(row, (_name, value: unknown) =>
+                        value instanceof Uint8Array
+                            ? [Buffer.from(value).toString('hex'), Buffer.from(value).toString('base64')]
+                            : value,
+                    ),
+                );
+            }
+        }
+    } finally {
+        db.close();
+    }
+    for (const each of [file, `${file}-wal`, `${file}-shm`]) {
+        if (fs.existsSync(each)) parts.push(fs.readFileSync(each).toString('latin1'));
+    }
+    return parts.join('\n');
+};
+
+// A JSON state file as an earlier NIW wrote it (see lib/state.ts), with the
+// keys hashed the way that NIW did. `whitelists` maps a site to its addresses
+// and the key each logged in with.
+export const LEGACY_SALT = Buffer.alloc(16, 7);
+export const legacyHash = (key: string): string => {
+    const hasher = new KeyHasher();
+    hasher.setSalt(LEGACY_SALT);
+    return hasher.hash(key);
+};
+export const legacyState = (
+    whitelists: Record<string, Record<string, { key: string; at: number } & Record<string, unknown>>>,
+    extra: Record<string, unknown> = { version: 3, invites: [] },
+): string =>
+    JSON.stringify({
+        savedAt: 1,
+        salt: LEGACY_SALT.toString('base64'),
+        whitelists: Object.fromEntries(
+            Object.entries(whitelists).map(([site, entries]) => [
+                site,
+                Object.fromEntries(
+                    Object.entries(entries).map(([ip, { key, at, ...rest }]) => [
+                        ip,
+                        { createdAt: at, lastModifiedAt: at, keyHash: legacyHash(key), countryCode: '', ...rest },
+                    ]),
+                ),
+            ]),
+        ),
+        ...extra,
+    });

@@ -171,8 +171,15 @@ export interface TrafficCounterOptions {
 
 // Told about every counted message: the whitelist name ('' is the default
 // one), the key label (none for an address without an entry), the bytes sent
-// to the visitor and the bytes it sent (0 unless upload counting is on).
-export type RecordListener = (site: string, label: string | undefined, bytes: number, up: number) => void;
+// to the visitor and the bytes it sent (0 unless upload counting is on), and
+// the visitor's address when it has an entry.
+export type RecordListener = (
+    site: string,
+    label: string | undefined,
+    bytes: number,
+    up: number,
+    ip: string | undefined,
+) => void;
 
 // `up` is undefined when upload counting is off, and the totals then have no "up".
 const add = (totals: Totals | undefined, bytes: number, up: number | undefined, nowMs: number): Totals => ({
@@ -293,7 +300,7 @@ export class TrafficCounter {
         const nowMs = this.#now();
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {
-            this.#onRecord?.(site, undefined, bytes, up ?? 0);
+            this.#onRecord?.(site, undefined, bytes, up ?? 0, undefined);
             touch(this.#unattributed, site, add(this.#unattributed.get(site), bytes, up, nowMs), this.#maxSites);
             return;
         }
@@ -301,7 +308,7 @@ export class TrafficCounter {
 
         const labels = this.#labels.get(site) ?? new Map<string, Totals>();
         const label = entry.label ?? entry.keyHint ?? NO_LABEL;
-        this.#onRecord?.(site, label, bytes, up ?? 0);
+        this.#onRecord?.(site, label, bytes, up ?? 0, ip);
         touch(labels, label, add(labels.get(label), bytes, up, nowMs), this.#maxLabels);
         touch(this.#labels, site, labels, this.#maxSites);
         // the label cap is for all sites together
@@ -325,6 +332,20 @@ export class TrafficCounter {
     // the site's traffic from addresses without an entry
     unattributedOf(site: string): Totals | undefined {
         return this.#unattributed.get(site);
+    }
+
+    // Puts back a site's unattributed total as an earlier run left it.
+    restoreUnattributed(site: string, totals: Totals): void {
+        touch(this.#unattributed, site, totals, this.#maxSites);
+    }
+
+    // Forgets every total, those of the whitelist entries included.
+    reset(): void {
+        this.#labels.clear();
+        this.#unattributed.clear();
+        for (const whitelist of this.#store.values()) {
+            for (const entry of whitelist.values()) delete entry.traffic;
+        }
     }
 }
 

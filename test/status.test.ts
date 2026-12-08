@@ -172,7 +172,7 @@ test('status: the page renders for a minimal instance and is the last item of th
 const startBusy = async (t: TestContext) => {
     const rig = alertRig();
     const dir = tempDir(t);
-    const stateFile = path.join(dir, 'niw-state.json');
+    const stateFile = path.join(dir, 'niw-state.db');
     const configFile = path.join(dir, 'niw.json');
     const traffic = new TrafficCounter({ now: () => rig.clock.ms, upload: true });
     const info: StatusInfo = {
@@ -190,7 +190,7 @@ const startBusy = async (t: TestContext) => {
         traffic,
         status: info,
     });
-    R.app.persistence?.start();
+    R.app.persistence.start();
     return { R, ...rig, traffic, stateFile, configFile };
 };
 
@@ -206,7 +206,7 @@ test('status: a busy instance shows its version, policy, features and checklist'
             .expect(200);
     }
     await visit(R, '/verify?films', IPV4_TWO, `/?${FILM_KEY}`).expect(200);
-    R.app.persistence?.flush();
+    R.app.persistence.flush();
     const line = (bytes: number) => `<190>Jan  1 10:00:00 nginx: {"site":"films","ip":"${IPV4_TWO}","bytes":${bytes}}`;
     assert.equal(traffic.ingest(line(1000), '10.0.0.1', null), 'recorded');
     assert.equal(traffic.ingest(line(2000), '10.0.0.1', null), 'recorded');
@@ -438,14 +438,14 @@ test('status: lengths of time are said in words', () => {
 // ---- the checklist ----
 
 test('status: the checklist warns about an open admin port, legacy headers, loose file permissions and http alerts', async (t) => {
-    const stateFile = path.join(tempDir(t), 'state.json');
+    const stateFile = path.join(tempDir(t), 'state.db');
     const rig = alertRig({ webhookUrl: 'http://webhook:8080/hook-path-secret', ntfyUrl: NTFY });
     const R = await startApp(t, {
         alerts: rig.alerter,
         stateFile,
         status: { policy: { kind: 'legacy-headers' }, admin: { port: 3001, host: '0.0.0.0' } },
     });
-    R.app.persistence?.start();
+    R.app.persistence.start();
     if (process.platform !== 'win32') fs.chmodSync(stateFile, 0o644);
     const page = await statusPage(R);
     assert.equal(check(page, 'Admin pages on a loopback or private address'), 'warn');

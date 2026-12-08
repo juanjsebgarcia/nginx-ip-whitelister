@@ -8,7 +8,7 @@ import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
 import { TrafficCounter } from '../lib/traffic.ts';
-import { IPV4_ONE, IPV4_TWO, startApp, visit } from './helpers.ts';
+import { IPV4_ONE, IPV4_TWO, legacyState, queryDatabase, startApp, visit } from './helpers.ts';
 
 const KEY = 'mums-secret-key-0123456789';
 const KEY2 = 'daves-tv-secret-9876543210';
@@ -28,6 +28,12 @@ const tempFile = (t: TestContext): string => {
     return path.join(dir, 'state.json');
 };
 
+// "<site> <ip>" of every entry in the database that the JSON file was imported into
+const savedEntries = (jsonFile: string): string[] =>
+    queryDatabase(jsonFile.replace(/\.json$/, '.db'), 'SELECT site, ip FROM whitelist_entries ORDER BY ip').map(
+        (row) => `${String(row['site'])} ${String(row['ip'])}`,
+    );
+
 test('a login through /verify admits the address on /verify?default, and the other way round', async (t) => {
     const R = await startApp(t, { policy: provider() });
     await visit(R, '/verify', IPV4_ONE, `/?${KEY}`).expect(200);
@@ -40,39 +46,29 @@ test('a login through /verify admits the address on /verify?default, and the oth
 
 test('state saved by earlier versions under the empty name is loaded into "default"', async (t) => {
     const file = tempFile(t);
-    const first = await startApp(t, { policy: provider(), stateFile: file });
-    await visit(first, '/verify', IPV4_ONE, `/?${KEY}`).expect(200);
-    first.app.persistence?.flush();
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { whitelists: Record<string, unknown> };
-    assert.deepEqual(Object.keys(saved.whitelists), ['default']);
-
     // what an earlier version wrote for the plain /verify whitelist
-    const old = { ...saved, whitelists: { '': saved.whitelists['default'] } };
-    fs.writeFileSync(file, JSON.stringify(old));
-    const second = await startApp(t, { policy: provider(), stateFile: file });
-    await visit(second, '/verify', IPV4_ONE, '/').expect(200);
-    await visit(second, '/verify?default', IPV4_ONE, '/').expect(200);
-    await visit(second, '/verify', IPV4_TWO, '/').expect(403);
+    fs.writeFileSync(file, legacyState({ '': { [IPV4_ONE]: { key: KEY, at: Date.now() } } }));
+    const R = await startApp(t, { policy: provider(), stateFile: file });
+    await visit(R, '/verify', IPV4_ONE, '/').expect(200);
+    await visit(R, '/verify?default', IPV4_ONE, '/').expect(200);
+    await visit(R, '/verify', IPV4_TWO, '/').expect(403);
+    // and it is kept under "default" from then on
+    R.app.persistence.flush();
+    assert.deepEqual(savedEntries(file), [`default ${IPV4_ONE}`]);
 });
 
 test('entries under "" and "default" in one file are merged', async (t) => {
     const file = tempFile(t);
-    const first = await startApp(t, { policy: provider(), stateFile: file });
-    await visit(first, '/verify', IPV4_ONE, `/?${KEY}`).expect(200);
-    await visit(first, '/verify', IPV4_TWO, `/?${KEY2}`).expect(200);
-    first.app.persistence?.flush();
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-        whitelists: Record<string, Record<string, unknown>>;
-    };
-    const entries = saved.whitelists['default'] ?? {};
-    const split = {
-        ...saved,
-        whitelists: { '': { [IPV4_ONE]: entries[IPV4_ONE] }, default: { [IPV4_TWO]: entries[IPV4_TWO] } },
-    };
-    fs.writeFileSync(file, JSON.stringify(split));
-    const second = await startApp(t, { policy: provider(), stateFile: file });
-    await visit(second, '/verify', IPV4_ONE, '/').expect(200);
-    await visit(second, '/verify?default', IPV4_TWO, '/').expect(200);
+    const at = Date.now();
+    fs.writeFileSync(
+        file,
+        legacyState({ '': { [IPV4_ONE]: { key: KEY, at } }, default: { [IPV4_TWO]: { key: KEY2, at } } }),
+    );
+    const R = await startApp(t, { policy: provider(), stateFile: file });
+    await visit(R, '/verify', IPV4_ONE, '/').expect(200);
+    await visit(R, '/verify?default', IPV4_TWO, '/').expect(200);
+    R.app.persistence.flush();
+    assert.deepEqual(savedEntries(file), [`default ${IPV4_ONE}`, `default ${IPV4_TWO}`]);
 });
 
 test('traffic for the site "" and the site "default" lands on the same entry', async (t) => {

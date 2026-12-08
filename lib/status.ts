@@ -65,15 +65,22 @@ export interface SiteStatus {
 }
 
 export interface StateStatus {
-    file: string;
+    // the database file; undefined when the database is in memory
+    file: string | undefined;
+    schemaVersion: number;
     // undefined until the first write
     lastWriteAt: number | undefined;
+    lastFlushAt: number;
     failing: boolean;
-    // of the file as it is on disk now; undefined when it cannot be read
+    // of the database as it is on disk now; undefined when it cannot be read
     size: number | undefined;
     mode: number | undefined;
     entries: number;
     invites: number;
+    // how many rows each table of the database holds
+    tables: { name: string; rows: number }[];
+    // the start of the oldest day with traffic in the database
+    oldestTraffic: number | undefined;
 }
 
 export type Outcome = 'ok' | 'warn' | 'info';
@@ -95,7 +102,7 @@ export interface StatusView {
     policy: PolicyOrigin | { kind: 'unknown' };
     // undefined when the policy comes with each request
     sites: SiteStatus[] | undefined;
-    state: StateStatus | undefined;
+    state: StateStatus;
     destinations: DestinationStatus[];
     traffic: {
         on: boolean;
@@ -173,9 +180,11 @@ const policyCheck = (policy: StatusView['policy']): Check => {
 
 const octal = (mode: number): string => `0${mode.toString(8).padStart(3, '0')}`;
 
-const stateCheck = (state: StateStatus | undefined): Check => {
+const stateCheck = (state: StateStatus): Check => {
     const title = 'State file permissions are 0600';
-    if (!state) return { outcome: 'info', title, detail: 'No state file is used (STATE_FILE is not set).' };
+    if (state.file === undefined) {
+        return { outcome: 'info', title, detail: 'No state file is used (STATE_FILE is not set).' };
+    }
     if (state.mode === undefined) {
         return { outcome: 'warn', title, detail: 'The state file could not be examined.' };
     }
@@ -183,7 +192,7 @@ const stateCheck = (state: StateStatus | undefined): Check => {
         ? {
               outcome: 'ok',
               title,
-              detail: 'Only the user NIW runs as can read the file, which lists visitor addresses.',
+              detail: 'Only the user NIW runs as can read the database, which lists visitor addresses.',
           }
         : {
               outcome: 'warn',
@@ -244,30 +253,22 @@ export const buildStatus = (ctx: AdminContext): StatusView => {
         ];
     });
 
-    let state: StateStatus | undefined;
-    const saved = ctx.persistence?.status();
-    if (saved) {
-        let size: number | undefined;
-        let mode: number | undefined;
-        try {
-            const stat = fs.statSync(saved.file);
-            size = stat.size;
-            mode = stat.mode & 0o777;
-        } catch {
-            // shown as unknown
-        }
-        let entries = 0;
-        for (const whitelist of ctx.store.values()) entries += whitelist.size;
-        state = {
-            file: saved.file,
-            lastWriteAt: saved.lastWriteAt > 0 ? saved.lastWriteAt : undefined,
-            failing: saved.failing,
-            size,
-            mode,
-            entries,
-            invites: ctx.invites?.all().length ?? 0,
-        };
-    }
+    const saved = ctx.persistence.status();
+    let entries = 0;
+    for (const whitelist of ctx.store.values()) entries += whitelist.size;
+    const state: StateStatus = {
+        file: saved.file,
+        schemaVersion: saved.schemaVersion,
+        lastWriteAt: saved.lastWriteAt > 0 ? saved.lastWriteAt : undefined,
+        lastFlushAt: saved.lastFlushAt,
+        failing: saved.failing,
+        size: saved.size,
+        mode: saved.mode,
+        entries,
+        invites: ctx.invites?.all().length ?? 0,
+        tables: saved.tables,
+        oldestTraffic: saved.oldestTraffic,
+    };
 
     const destinations = ctx.alerts.destinations();
     const passwordOk = ctx.status.passwordLength >= MIN_ADMIN_PASSWORD;

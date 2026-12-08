@@ -3,7 +3,8 @@ import { sendPage, themeOf } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import { TEST_INTERVAL_MS } from '../lib/alerts.ts';
 import type { DeliveryResult, DestinationKind, DestinationStatus } from '../lib/alerts.ts';
-import type { AppHandler } from '../lib/context.ts';
+import type { IncomingMessage } from 'node:http';
+import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
@@ -14,11 +15,14 @@ import { formatBytes } from '../lib/traffic.ts';
 import { hiddenFields } from './admin_invites.ts';
 
 // The Status page: how this instance is set up and whether its parts work,
-// and the one thing it can do, sending a test alert. Everything it shows comes
-// from lib/status.ts, which hands over no secret.
+// and the two things it can do: sending a test alert and deleting the traffic
+// history. Everything it shows comes from lib/status.ts, which hands over no
+// secret.
 
 export const STATUS_ROUTE = '/admin/status';
 export const TEST_ALERT_ROUTE = '/admin/status/test-alert';
+export const RESET_TRAFFIC_ROUTE = '/admin/status/reset-traffic';
+export const RESET_TRAFFIC_CONFIRM_ROUTE = '/admin/status/reset-traffic/confirm';
 
 const KINDS: readonly { kind: DestinationKind; name: string; variable: string }[] = [
     { kind: 'webhook', name: 'Webhook', variable: 'ALERT_WEBHOOK_URL' },
@@ -126,21 +130,27 @@ ${
 }</section>`;
 };
 
-const stateSection = (view: StatusView, nowMs: number): Safe => {
+const stateSection = (ctx: AdminContext, view: StatusView, url: URL, nowMs: number): Safe => {
     const { state } = view;
-    return h`<section class="card" aria-labelledby="state-title"><h2 id="state-title">State file</h2>
-${
-    state === undefined
-        ? h`<p class="note">Off: whitelists and invites are kept in memory only and are lost when NIW restarts (STATE_FILE is not set).</p>`
-        : h`<dl class="detail-list lines">
-${item('Path', h`<code>${state.file}</code>`)}
-${item('Last successful write', state.lastWriteAt === undefined ? 'none yet' : h`<time datetime="${isoTime(state.lastWriteAt)}" title="${formatTimestamp(state.lastWriteAt)}">${stamp(state.lastWriteAt, nowMs)}</time>`)}
+    const when = (at: number): Safe =>
+        h`<time datetime="${isoTime(at)}" title="${formatTimestamp(at)}">${stamp(at, nowMs)}</time>`;
+    return h`<section class="card" aria-labelledby="state-title"><h2 id="state-title">State database</h2>
+${url.searchParams.get('reset') === 'traffic' ? h`<p class="note ok" role="status">The traffic history and totals were deleted.</p>` : ''}
+${state.file === undefined ? h`<p class="note">Off: whitelists and invites are kept in memory only and are lost when NIW restarts (STATE_FILE is not set). So are the traffic history and the activity feed.</p>` : ''}
+<dl class="detail-list lines">
+${item('Path', state.file === undefined ? h`<span class="muted">in memory</span>` : h`<code>${state.file}</code>`)}
+${item('Schema version', String(state.schemaVersion))}
+${item('Last successful write', state.lastWriteAt === undefined ? 'none yet' : when(state.lastWriteAt))}
+${item('Last traffic flush', when(state.lastFlushAt))}
 ${item('Size', state.size === undefined ? unknown : formatBytes(state.size))}
 ${item('Whitelist entries', count(state.entries))}
 ${item('Invites', count(state.invites))}
+${item('Rows', state.tables.map((table) => `${table.name} ${count(table.rows)}`).join(', '))}
+${item('Oldest traffic data', state.oldestTraffic === undefined ? 'none' : formatTimestamp(state.oldestTraffic).slice(0, 10))}
 </dl>
-${state.failing ? h`<p class="note warn">The latest write failed; NIW tries again every second. The log says why.</p>` : ''}`
-}</section>`;
+${state.failing ? h`<p class="note warn">The latest write failed; NIW tries again every second. The log says why.</p>` : ''}
+<form method="post" action="${RESET_TRAFFIC_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">Reset traffic data</button></form>
+<p class="note">Deletes the traffic history and totals after asking once more. Who is let in and invites are kept.</p></section>`;
 };
 
 const resultText = (result: DeliveryResult | undefined, nowMs: number): Safe =>
@@ -220,7 +230,7 @@ ${versionSection(view)}
 <section class="card" aria-labelledby="checks-title"><h2 id="checks-title">Security checklist</h2>
 <ul class="checks">${view.checks.map(checkItem)}</ul></section>
 ${policySection(view)}
-${stateSection(view, nowMs)}
+${stateSection(ctx, view, res.locals.url, nowMs)}
 ${alertsSection(ctx, view, res.locals.url, nowMs)}
 ${featuresSection(view)}`,
         });
@@ -266,5 +276,61 @@ export const adminTestAlert =
             'Location',
             `${STATUS_ROUTE}?${outcome.status === 'limited' ? 'limited' : 'tested'}=${kind}#alerts-title`,
         );
+        res.end();
+    };
+
+// Checks that a request is a POST that carries the token; answers it and
+// returns false otherwise.
+const postWithToken = async (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Promise<boolean> => {
+    if (req.method !== 'POST') {
+        res.statusCode = 405;
+        res.setHeader('Allow', 'POST');
+        res.end('METHOD NOT ALLOWED');
+        return false;
+    }
+    const form = await readForm(req);
+    if (!form || !ctx.isValidToken(form.get('token') ?? '')) {
+        res.statusCode = 403;
+        res.locals.logger.warn('Traffic reset attempted with a missing or wrong token.');
+        res.end('BAD TOKEN');
+        return false;
+    }
+    return true;
+};
+
+// The button on the Status page leads here: nothing is deleted yet, the page
+// asks once more. It is a page and not a script's dialog, so that it works
+// the same without scripts.
+export const adminResetTraffic =
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
+        res.locals.logger.addMeta('ADMIN', 'RESET_TRAFFIC');
+        if (!(await postWithToken(ctx, req, res))) return;
+        sendPage(res, {
+            title: 'Reset traffic data',
+            section: 'status',
+            here: STATUS_ROUTE,
+            csrfToken: ctx.csrfToken,
+            theme: themeOf(req, ctx.defaultTheme),
+            body: h`<h1>Reset traffic data?</h1>
+<section class="card">
+<p>This deletes all traffic history and totals. Who is let in and invites are kept.</p>
+<form method="post" action="${RESET_TRAFFIC_CONFIRM_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">Delete the traffic data</button> <a class="button" href="${STATUS_ROUTE}">Cancel</a></form>
+</section>`,
+        });
+        res.locals.logger.info('Asked to confirm a traffic reset.');
+    };
+
+export const adminResetTrafficConfirm =
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
+        const { logger } = res.locals;
+        logger.addMeta('ADMIN', 'RESET_TRAFFIC_CONFIRM');
+        if (!(await postWithToken(ctx, req, res))) return;
+        ctx.persistence.resetTraffic();
+        ctx.activity.add({ kind: 'traffic_reset' });
+        logger.notice('The traffic history and totals were deleted from the admin pages.');
+        res.statusCode = 303;
+        res.setHeader('Location', `${STATUS_ROUTE}?reset=traffic#state-title`);
         res.end();
     };

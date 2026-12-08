@@ -95,8 +95,8 @@ try {
             trafficPort: settings.traffic?.port ?? null,
         },
     );
-    // writes the file once, so a directory that cannot be written stops the start
-    app.persistence?.start();
+    // writes to the database once, so one that cannot be written stops the start
+    app.persistence.start();
 } catch (e) {
     // a state file that cannot be used must not be replaced by an empty one
     globalLogger.crit(e instanceof Error ? e.message : String(e));
@@ -104,17 +104,19 @@ try {
 }
 
 const persistence = app.persistence;
-if (persistence) {
-    globalLogger.notice(`Whitelists are kept in ${settings.stateFile ?? ''}.`);
-    // save what changed since the last write, then leave at once: Docker gives
-    // 10 seconds before it kills the process
-    for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-        process.once(signal, () => {
-            persistence.flush();
-            globalLogger.notice(`Received ${signal}: whitelists saved, exiting.`);
-            process.exit(0);
-        });
-    }
+globalLogger.notice(
+    persistence.file === undefined
+        ? 'STATE_FILE is not set: whitelists, invites and traffic history are kept in memory only.'
+        : `Whitelists, invites, traffic history and activity are kept in the database ${persistence.file}.`,
+);
+// write what is waiting, close the database, then leave at once: Docker gives
+// 10 seconds before it kills the process
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+        persistence.shutdown();
+        globalLogger.notice(`Received ${signal}: state saved, exiting.`);
+        process.exit(0);
+    });
 }
 
 globalLogger.notice(`Listening on ${settings.host}:${settings.port}.`);

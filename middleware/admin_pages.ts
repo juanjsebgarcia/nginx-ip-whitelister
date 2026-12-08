@@ -317,7 +317,7 @@ export const sitePage =
 <p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">Activity, last 24 hours</h2>
 <div class="charts">${charts(snapshot, site)}</div>
-<p class="note">Charts are kept in memory and start again when NIW restarts.</p></section>
+<p class="note">${ctx.persistent ? 'Charts are kept in the state database and survive a restart.' : 'Charts are kept in memory and start again when NIW restarts.'}</p></section>
 <section class="card" aria-labelledby="visitors-title"><div class="card-head"><h2 id="visitors-title">Visitors</h2>
 ${
     site.visitors.length > 0
@@ -382,6 +382,8 @@ const eventText = (event: ActivityEvent): Safe => {
             return h`Test alert sent to ${event.label ?? ''}: OK`;
         case 'test_alert_failed':
             return h`Test alert sent to ${event.label ?? ''}: failed`;
+        case 'traffic_reset':
+            return h`The traffic history and totals were deleted from the admin pages`;
     }
 };
 
@@ -475,7 +477,7 @@ ${timeline(
     now,
     'Nothing has been recorded for this address.',
 )}
-<p class="note">Events are kept in memory only; the oldest are dropped, and all are lost when NIW restarts.</p></section>`,
+<p class="note">${ctx.persistent ? 'Events are kept in the state database for 90 days.' : 'Events are kept in memory only; the oldest are dropped, and all are lost when NIW restarts.'}</p></section>`,
         );
         res.locals.logger.info('Viewed a visitor.');
     };
@@ -522,7 +524,7 @@ export const keysPage =
             'Keys',
             '/admin/keys',
             h`<h1>Keys</h1>
-<p class="note">Keys are shown by label, never in full. Totals count since NIW started. A key without a label is shown as "key #N" with its first and last characters.</p>
+<p class="note">Keys are shown by label, never in full. Totals count since ${ctx.persistent ? 'the traffic history began' : 'NIW started'}. A key without a label is shown as "key #N" with its first and last characters.</p>
 ${
     withKeys.length === 0
         ? h`<p class="note card">No keys are known. They are listed when the policy comes from a config file (CONFIG_FILE) and a site has keys.</p>`
@@ -552,8 +554,8 @@ export const activityPage =
             'Activity',
             '/admin/activity',
             h`<h1>Activity</h1>
-<p class="note">The latest ${ctx.activity.size} security events, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when NIW restarts.</p>
-<section class="card">${timeline(ctx.activity.recent(), snapshot.now, 'Nothing has happened since NIW started.')}</section>`,
+<p class="note">The latest ${ctx.activity.size} security events, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. ${ctx.persistent ? 'The list shows at most 500; the state database keeps them for 90 days.' : 'They are kept in memory only: the list holds at most 500 and starts empty when NIW restarts.'}</p>
+<section class="card">${timeline(ctx.activity.recent(), snapshot.now, ctx.persistent ? 'Nothing has happened yet.' : 'Nothing has happened since NIW started.')}</section>`,
         );
         res.locals.logger.info('Viewed the activity.');
     };
