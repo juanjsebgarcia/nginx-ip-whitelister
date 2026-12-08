@@ -44,7 +44,7 @@ If you do use it:
 2. NIW looks up the policy for that site and answers 200 (let it through) or 403 (refuse).
 3. When the URL carries a valid key (`https://your.domain/?KEY`), NIW adds the visitor's IP to that site's whitelist. Later requests from the same IP pass without a key until the entry times out.
 
-Everything is held in memory. Restarting NIW empties every whitelist.
+By default everything is held in memory, and restarting NIW empties every whitelist. Set [`STATE_FILE`](#keeping-whitelists-across-restarts) to keep them across restarts.
 
 ## Quick start
 
@@ -104,6 +104,7 @@ Everything is held in memory. Restarting NIW empties every whitelist.
 | `ADMIN_PORT` | | Port for the [admin pages](#admin-pages). Needs `ADMIN_PASSWORD` too. |
 | `ADMIN_HOST` | same as `HOST` | Address the admin pages listen on. |
 | `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
+| `STATE_FILE` | | Path of a file in which whitelists are kept across restarts. See [Keeping whitelists across restarts](#keeping-whitelists-across-restarts). Memory only when unset. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
@@ -164,6 +165,30 @@ An expired key never matches: the visitor gets the normal refusal, and the log l
 An IP that logged in with an expiring key does not outlive the key: its entry's fixed timeout is cut short at the key's expiry time, and the whitelist check enforces that on every request, so the address loses access at that moment. The [admin page](#admin-pages) shows "key ends in ..." under such an entry.
 
 At start-up NIW warns, by label, about every key that has already expired and every key that expires within 7 days. A site whose keys have all expired still starts, so that a forgotten date does not take the whole service down; it just refuses every login.
+
+### Keeping whitelists across restarts
+
+With `STATE_FILE` set (the compose example uses `/state/niw-state.json`), NIW saves its whitelists to that file, so that an image update or a reboot does not lock out a TV that was let in. Without it, behaviour is as before: memory only.
+
+- **On start**, the file is loaded if it exists. A missing file is a normal first run. Entries that have expired in the meantime are ignored, with a warning. With `CONFIG_FILE`, entries of sites that are no longer in the file, and entries whose key is no longer in the file or has expired, are dropped too, with a notice that names counts and labels. With the header modes the keys are not known in advance, so entries are restored as they are and checked when their visitor next comes.
+- **A file that cannot be understood** (not JSON, unknown version, malformed entries) stops NIW from starting, with one `crit` log line, instead of being silently replaced by an empty one. Move it aside (for example to `niw-state.json.bad`) to start with empty whitelists. NIW also refuses to start if it cannot write the file.
+- **Keys are never written.** An entry stores the SHA-256 of the key it logged in with. The label and the key's expiry are looked up again from the config file when the file is loaded, so editing either takes effect at the next restart. Because the key is only hashed, keep using long random keys as advised above: a short guessable key could be recovered from its hash.
+- **The file is still sensitive**: it lists the IP addresses of your visitors and when they logged in. NIW creates it with mode `0600` and writes it atomically (a temporary file in the same directory, flushed, then renamed over it), so a crash never leaves half a file. Do not put it anywhere other users can read.
+- **When it is written:** a login, logout, delete or expiry is written within a second. The "last accessed" time moves with nearly every request, so it is saved at most every 30 seconds: after a crash a visitor may lose a few seconds of sliding timeout, which does not matter. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW saves at once and exits.
+- The file is a versioned JSON document with named sections (`whitelists` today), so that other kinds of state can be added later. The default whitelist is stored under the empty name `""`.
+
+In Docker the container's filesystem is read-only, so the file goes on a volume. The image has a `/state` directory that anyone can write to, which a named volume copies, so this works whatever `user:` you run as:
+
+```yaml
+    volumes:
+      - niw-state:/state
+    environment:
+      - STATE_FILE=/state/niw-state.json
+volumes:
+  niw-state:
+```
+
+A bind mount (`./state:/state`) does not copy anything from the image: create the directory on the host first and make it writable by the user the container runs as (`mkdir state && chown 65532:65532 state` for the image's default user, or the UID:GID from your compose file's `user:`). NIW refuses to start when it cannot write there.
 
 ### Policy in secret-prefixed headers
 
@@ -340,7 +365,7 @@ The bundled country database is refreshed from DB-IP on the 3rd of each month by
 ## If you suspect trouble
 
 1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
-2. **Change the keys**, then start NIW again. Restarting empties every whitelist.
+2. **Change the keys**, then start NIW again. Restarting empties every whitelist, unless you use `STATE_FILE`: then entries of keys you removed are dropped when the file is loaded, but delete the file (or reset the whitelists on the admin page) if you want everyone out.
 3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys and TOTP secrets are redacted, and the query string of the visited URL (where keys and codes travel) is not logged at all: a line carries `orig_path` and `has_query` instead. With `CONFIG_FILE` every key of every site is redacted everywhere, so a key tried on the wrong site is not logged either. In the header modes NIW only learns a site's keys from the request itself, so it cannot redact other sites' keys; they stay out of the logs because the query string does, but a key typed into the URL path (not the query) would show up there. When the key has a label, the line carries it as `key_label`; otherwise it says which key (`#0`, `#1`, ...) matched.
 
 ## Migrating from upstream

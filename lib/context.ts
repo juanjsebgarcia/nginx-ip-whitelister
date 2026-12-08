@@ -8,8 +8,12 @@ import type { StructLogger } from './structLogger.ts';
 export interface WhitelistEntry {
     createdAt: number;
     lastModifiedAt: number;
-    usedKey: string;
-    // the label of that key, when it has one
+    // SHA-256 (hex) of the key it logged in with; the key itself is not kept,
+    // so that nothing written to disk can be used as one
+    keyHash: string;
+    // what is shown of that key and its label, found from the policy again
+    // when a restart restores the entry
+    keyHint?: string;
     label?: string;
     countryCode: string;
     // when the key it was made with expires (epoch ms), if that key has an expiry

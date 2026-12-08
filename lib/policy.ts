@@ -43,6 +43,10 @@ export const DEFAULT_SLIDING_TIMEOUT = 5 * 60 * 1000;
 // knows; a provider that learns its secrets from each request (headers) says [].
 export type PolicyProvider = ((req: IncomingMessage, siteName: string) => Policy | null) & {
     readonly secrets: readonly string[];
+    // The policy of a site when it is known without a request, which is only
+    // so with a config file. Lets saved whitelist entries be checked against
+    // the current policy at start-up.
+    readonly lookup?: (siteName: string) => Policy | null;
 };
 
 // What must never be logged for this policy: its keys and its TOTP secrets.
@@ -303,6 +307,7 @@ export const filePolicyProvider = (sites: ReadonlyMap<string, Policy>): PolicyPr
     Object.assign((_req: IncomingMessage, siteName: string) => sites.get(siteName || DEFAULT_SITE) ?? null, {
         // every site's secrets, built once at startup
         secrets: sortedSecrets([...sites.values()].flatMap(secretsOf)),
+        lookup: (siteName: string) => sites.get(siteName || DEFAULT_SITE) ?? null,
     });
 
 // Policy from request headers named `<prefix>key`, `<prefix>totp` and so on.

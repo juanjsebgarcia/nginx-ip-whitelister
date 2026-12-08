@@ -12,9 +12,6 @@ export interface HtmlResources {
     js: Buffer;
 }
 
-// never show enough of a key to help someone guess the rest
-const keyHint = (key: string): string => (key.length >= 16 ? `${key.slice(0, 3)}..${key.slice(-3)}` : '(hidden)');
-
 const deleteForm = (csrfToken: string, name: string, ip: string, className: string, label: string, title: string) =>
     `<form method="post" action="/admin/delete?whitelist=${encodeURIComponent(name)}&amp;ip=${encodeURIComponent(ip)}&amp;token=${csrfToken}">` +
     `<button type="submit" class="${className}" title="${title}">${label}</button></form>`;
@@ -73,7 +70,7 @@ export const adminWhitelist =
                 const fixedTimeout = entry.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
                 const slidingTimeout = entry.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
                 res.write(`<tr><td class="${ip === remoteIP ? 'you' : ''}">${e(ip)}`);
-                res.write(`<td>${e(entry.label ?? keyHint(entry.usedKey))}`);
+                res.write(`<td>${e(entry.label ?? entry.keyHint ?? '(hidden)')}`);
                 if (entry.keyExpiresAt !== undefined) {
                     res.write(
                         `<br><span class="expiration">key ends in ${e(humanInterval(entry.keyExpiresAt - nowMs) || 'expired!')}</span>`,

@@ -8,7 +8,8 @@
         "jellyfin-key-headers-00000004",
         "jellyfin-key-isolate-00000005",
         "jellyfin-key-sites-0000000006",
-        "jellyfin-key-cross-site-000007"
+        "jellyfin-key-cross-site-000007",
+        "jellyfin-key-restart-0000008"
       ]
     },
     "default": {

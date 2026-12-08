@@ -1,6 +1,7 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { entryExpired } from '../lib/expiry.ts';
+import { hashKey } from '../lib/keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Clock } from '../lib/time.ts';
 
@@ -33,8 +34,9 @@ export const verifyKey =
                 }
             }
             if (policy.keyIsolation) {
+                const visitorHash = hashKey(visitorKey);
                 for (const [ip, entry] of whitelist) {
-                    if (visitorKey === entry.usedKey) {
+                    if (visitorHash === entry.keyHash) {
                         res.statusCode = 403;
                         logger.warn(`Key is being used by IP ${ip}. Rejected.`);
                         res.end();

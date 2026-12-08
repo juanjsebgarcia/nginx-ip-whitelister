@@ -21,6 +21,8 @@ export interface Settings {
     policySource: string;
     policyProvider: PolicyProvider;
     admin: AdminSettings | null;
+    // where the whitelists are kept across restarts; null keeps them in memory only
+    stateFile: string | null;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -79,7 +81,15 @@ export const readSettings = (
         );
     }
 
-    return { port, host, warnings, policySource, policyProvider, admin: readAdminSettings(env, port, host) };
+    return {
+        port,
+        host,
+        warnings,
+        policySource,
+        policyProvider,
+        admin: readAdminSettings(env, port, host),
+        stateFile: (env['STATE_FILE'] ?? '').trim() || null,
+    };
 };
 
 const readAdminSettings = (env: Env, port: number, host: string): AdminSettings | null => {
