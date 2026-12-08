@@ -13,3 +13,5 @@ node_modules
 .gitignore
 Dockerfile
 README.md
+niw.json
+niw.example.json
