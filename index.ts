@@ -89,6 +89,11 @@ try {
             ...(settings.admin ? { admin: { port: settings.admin.port, host: settings.admin.host } } : {}),
             ...(settings.traffic ? { traffic: { port: settings.traffic.port, host: settings.traffic.host } } : {}),
         },
+        {
+            upstream: settings.proxyUpstream,
+            port: settings.port,
+            trafficPort: settings.traffic?.port ?? null,
+        },
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();

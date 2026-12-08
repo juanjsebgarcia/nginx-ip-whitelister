@@ -4,6 +4,7 @@ import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
 import { readTrafficSettings } from './traffic.ts';
 import type { TrafficSettings } from './traffic.ts';
+import { parseProxyUpstream } from './snippets.ts';
 import type { Clock } from './time.ts';
 import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
@@ -37,6 +38,8 @@ export interface Settings {
     alerts: AlertSettings | null;
     // where nginx's access log arrives; null when traffic accounting is off
     traffic: TrafficSettings | null;
+    // the address the proxy reaches NIW at, for the snippets of the admin pages; null when not given
+    proxyUpstream: string | null;
 }
 
 export type PolicyOrigin = { kind: 'file'; path: string } | { kind: 'secret-headers' } | { kind: 'legacy-headers' };
@@ -112,6 +115,7 @@ export const readSettings = (
         stateFile: (env['STATE_FILE'] ?? '').trim() || null,
         alerts: readAlertSettings(env),
         traffic: readTrafficSettings(env, parseRange, host),
+        proxyUpstream: (env['PROXY_UPSTREAM'] ?? '').trim() ? parseProxyUpstream(env['PROXY_UPSTREAM'] ?? '') : null,
     };
 };
 
