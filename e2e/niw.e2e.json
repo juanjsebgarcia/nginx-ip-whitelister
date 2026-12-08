@@ -11,7 +11,8 @@
         "jellyfin-key-cross-site-000007",
         "jellyfin-key-restart-0000008",
         { "label": "Mum", "key": "jellyfin-key-alerts-000000008" },
-        { "label": "Traffic", "key": "jellyfin-key-traffic-00000009" }
+        { "label": "Traffic", "key": "jellyfin-key-traffic-00000009" },
+        "jellyfin-key-probe-0000000010"
       ]
     },
     "default": {
@@ -44,6 +45,9 @@
     },
     "invitesite": {
       "keys": ["invitesite-key-000000000000001"]
+    },
+    "nourisite": {
+      "keys": ["nourisite-key-0000000000000001"]
     }
   }
 }

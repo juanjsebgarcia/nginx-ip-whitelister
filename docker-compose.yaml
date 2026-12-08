@@ -30,6 +30,8 @@ services:
       # uncomment both to enable the admin pages on their own port
       #- ADMIN_PORT=3001
       #- ADMIN_PASSWORD=replace-with-a-long-password
+      # the address the proxy reaches NIW at, for the snippets the admin pages show (default: http://niw:<PORT>)
+      #- PROXY_UPSTREAM=http://niw:3000
       # uncomment either or both to get alerts about logins and failed attempts (see the README)
       #- ALERT_WEBHOOK_URL=https://hooks.example.com/niw?token=replace-me
       #- ALERT_NTFY_URL=https://ntfy.sh/replace-with-a-long-random-topic

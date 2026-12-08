@@ -437,7 +437,12 @@ const swap = (doc) => {
     // nothing in the content is a script; make sure none can get in
     for (const script of fresh.querySelectorAll('script')) script.remove();
     const { scrollX, scrollY } = window;
+    // a section the reader has opened or closed stays that way
+    const opened = new Map(Array.from(main.querySelectorAll('details[id]'), (box) => [box.id, box.open]));
     main.replaceChildren(...document.importNode(fresh, true).childNodes);
+    for (const box of main.querySelectorAll('details[id]')) {
+        if (opened.has(box.id)) box.open = opened.get(box.id);
+    }
     const status = document.querySelector('[data-status]');
     const freshStatus = doc.querySelector('[data-status]');
     if (status && freshStatus) status.textContent = freshStatus.textContent;

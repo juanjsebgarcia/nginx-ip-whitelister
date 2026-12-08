@@ -7,6 +7,7 @@ import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
+import type { ProxyFacts } from '../lib/snippets.ts';
 import type { StatusInfo } from '../lib/status.ts';
 import type { TrafficCounter } from '../lib/traffic.ts';
 import { headerPolicyProvider } from '../lib/policy.ts';
@@ -201,6 +202,8 @@ interface StartOptions {
     now?: () => number;
     // keeps the whitelists in this file, as STATE_FILE does
     stateFile?: string;
+    // what the snippets of the admin pages are made from (PROXY_UPSTREAM and the ports)
+    proxy?: ProxyFacts;
     // what the entry point tells the Status page
     status?: StatusInfo;
 }
@@ -210,9 +213,9 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic, stateFile, status }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic, stateFile, status, proxy }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile, traffic, undefined, status);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile, traffic, undefined, status, proxy);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];
