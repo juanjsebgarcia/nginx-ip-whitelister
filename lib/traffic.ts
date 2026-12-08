@@ -144,6 +144,9 @@ export interface TrafficCounterOptions {
     // overridable so tests can use small bounds
     maxSites?: number;
     maxLabels?: number;
+    // The whitelist name for a site as nginx logs it (see
+    // PolicyProvider.canonicalName); without it the header-mode rule applies.
+    canonicalSite?: (site: string) => string;
 }
 
 const add = (totals: Totals | undefined, bytes: number, nowMs: number): Totals => ({
@@ -170,6 +173,7 @@ export class TrafficCounter {
     readonly #debug: (message: string) => void;
     readonly #maxSites: number;
     readonly #maxLabels: number;
+    readonly #canonicalSite: ((site: string) => string) | undefined;
     #store: WhitelistStore = new Map();
     // site -> label -> totals, for the life of the process (not tied to an IP)
     readonly #labels = new Map<string, Map<string, Totals>>();
@@ -178,7 +182,14 @@ export class TrafficCounter {
     #lastDebug = -Infinity;
     #ignored = 0;
 
-    constructor({ now, debug = () => undefined, maxSites = MAX_SITES, maxLabels = MAX_LABELS }: TrafficCounterOptions) {
+    constructor({
+        now,
+        debug = () => undefined,
+        maxSites = MAX_SITES,
+        maxLabels = MAX_LABELS,
+        canonicalSite,
+    }: TrafficCounterOptions) {
+        this.#canonicalSite = canonicalSite;
         this.#now = now;
         this.#debug = debug;
         this.#maxSites = maxSites;
@@ -221,10 +232,15 @@ export class TrafficCounter {
     // Counts the bytes for the whitelist entry of (site, ip), and for its key's
     // label; without an entry they go to the site's "unattributed" total.
     record({ site: named, ip, bytes }: TrafficMessage): void {
-        // the default whitelist (plain /verify) is called "default" in the
-        // config and the alerts, and "" is what an unset nginx variable logs;
-        // a whitelist that is really named "default" (/verify?default) wins
-        const site = !this.#store.has(named) && named === 'default' ? '' : named;
+        // "" is what an unset nginx variable logs, and means the default site.
+        // With a config file that site's whitelist is "default". In the header
+        // modes the name is only a label, so "default" counts for the plain
+        // /verify whitelist unless one really named "default" exists.
+        const site = this.#canonicalSite
+            ? this.#canonicalSite(named)
+            : !this.#store.has(named) && named === 'default'
+              ? ''
+              : named;
         const nowMs = this.#now();
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {

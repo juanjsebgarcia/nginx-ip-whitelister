@@ -176,9 +176,8 @@ test('entries of removed sites, removed keys and expired keys are dropped, with 
         assert.ok(!logs.includes(key), 'a key was logged');
     }
     const saved = readSaved(file);
-    // the default whitelist is stored under the empty name
-    assert.deepEqual(Object.keys(saved.whitelists), ['']);
-    assert.deepEqual(Object.keys(saved.whitelists[''] ?? {}), [IPV4_ONE]);
+    assert.deepEqual(Object.keys(saved.whitelists), ['default']);
+    assert.deepEqual(Object.keys(saved.whitelists['default'] ?? {}), [IPV4_ONE]);
 });
 
 test('a file that cannot be understood stops the start, and is left alone', async (t) => {
@@ -270,7 +269,7 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
         now: () => clock.now,
         stateFile: file,
     });
-    const ips = () => Object.keys(readSaved(file).whitelists[''] ?? {});
+    const ips = () => Object.keys(readSaved(file).whitelists['default'] ?? {});
     const persistence = R.app.persistence;
     assert.ok(persistence);
 
@@ -290,7 +289,7 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
 
     const token = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?whitelist=&ip=2.2.2.2&token=${token}`)
+        .post(`/admin/delete?whitelist=default&ip=2.2.2.2&token=${token}`)
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     persistence.flush();
@@ -302,7 +301,10 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
     persistence.flush();
     assert.deepEqual(ips(), ['4.4.4.4'], 'expiry purge');
 
-    await R.admin.post(`/admin/delete?whitelist=&ip=all&token=${token}`).set('authorization', ADMIN_AUTH).expect(303);
+    await R.admin
+        .post(`/admin/delete?whitelist=default&ip=all&token=${token}`)
+        .set('authorization', ADMIN_AUTH)
+        .expect(303);
     persistence.flush();
     assert.deepEqual(readSaved(file).whitelists, {}, 'reset of a whole whitelist');
 });
@@ -423,7 +425,7 @@ test('SIGTERM saves the whitelists and the process exits at once', async (t) => 
     assert.ok(Date.now() - started < 5000, 'the process took too long to exit');
     assert.equal(result.code, 0, first.output());
     const saved = readSaved(stateFile);
-    assert.deepEqual(Object.keys(saved.whitelists[''] ?? {}), [IPV4_ONE]);
+    assert.deepEqual(Object.keys(saved.whitelists['default'] ?? {}), [IPV4_ONE]);
     assert.ok(!fs.readFileSync(stateFile, 'utf8').includes(MUM_KEY));
 
     // and the next process lets the same visitor in without a key

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { AppHandler } from '../lib/context.ts';
+import { recordWrongSecret } from '../lib/guesses.ts';
 import { policyOf } from '../lib/context.ts';
 import type { Throttle } from '../lib/throttle.ts';
 import type { TotpCalculator } from '../lib/totp.ts';
@@ -11,16 +12,10 @@ const sameCode = (a: string, b: string): boolean =>
 export const verifyTOTP =
     (calculateTOTP: TotpCalculator, throttle: Throttle): AppHandler =>
     (_req, res) => {
-        const { logger, forwardedIP, visitorTOTP } = res.locals;
+        const { logger, visitorKey, visitorTOTP } = res.locals;
         const secrets = policyOf(res).totpSecrets;
         if (secrets.length === 0) return;
 
-        if (throttle.isBlocked(forwardedIP)) {
-            res.statusCode = 403;
-            logger.warn('Too many failed TOTP attempts. Rejected.');
-            res.end();
-            return;
-        }
         for (const [i, secret] of secrets.entries()) {
             let totp: string;
             try {
@@ -35,11 +30,8 @@ export const verifyTOTP =
                 return;
             }
         }
-        // only count requests that actually presented a code
-        if (visitorTOTP) {
-            throttle.fail(forwardedIP);
-            res.locals.alerts.failure(forwardedIP, res.locals.storeName);
-        }
+        // only count requests that presented something: a plain visit is not a guess
+        if (visitorTOTP || visitorKey) recordWrongSecret(throttle, res);
         res.statusCode = 403;
         logger.debug('TOTP matched zero secrets. Rejected.');
         res.end();

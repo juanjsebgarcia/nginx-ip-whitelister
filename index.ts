@@ -62,6 +62,7 @@ const traffic = settings.traffic
           debug: (message) => {
               alertLogger.debug(message);
           },
+          ...(settings.policyProvider.canonicalName ? { canonicalSite: settings.policyProvider.canonicalName } : {}),
       })
     : undefined;
 

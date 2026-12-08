@@ -7,7 +7,7 @@ import { normaliseIP } from './ip.ts';
 import type { Invite, InviteStore } from './invites.ts';
 import { SALT_BYTES, keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
-import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
+import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SITE, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
 import type { AccessKey, Policy } from './policy.ts';
 import type { StructLogger } from './structLogger.ts';
 import type { Clock } from './time.ts';
@@ -320,7 +320,20 @@ export class Persistence {
         let droppedInviteEntries = 0;
         const expiredKeys = new Map<string, number>();
         let expiredEntries = 0;
-        for (const [site, entries] of Object.entries(stored)) {
+        // Earlier versions kept the plain /verify whitelist under "". With a
+        // config file that whitelist is "default", so the two are merged (an
+        // address in both keeps its newer entry).
+        const bySite = new Map<string, StoredWhitelists[string]>();
+        for (const [saved, entries] of Object.entries(stored)) {
+            const site = lookup && saved === '' ? DEFAULT_SITE : saved;
+            const merged = bySite.get(site) ?? {};
+            for (const [ip, entry] of Object.entries(entries)) {
+                const other = merged[ip];
+                if (!other || other.lastModifiedAt < entry.lastModifiedAt) merged[ip] = entry;
+            }
+            bySite.set(site, merged);
+        }
+        for (const [site, entries] of bySite) {
             const whitelist: Whitelist = new Map();
             const policy = lookup?.(site) ?? null;
             if (lookup && (!policy || policy.accessKeys.length === 0)) {
@@ -335,9 +348,8 @@ export class Persistence {
                 if (saved.inviteId !== undefined) {
                     // an entry made by an invite is judged by the invite, not by a key
                     const invite = invitesById.get(saved.inviteId);
-                    const siteName = site === '' ? 'default' : site;
                     if (
-                        invite?.site !== siteName ||
+                        invite?.site !== (site || DEFAULT_SITE) ||
                         invite.boundIp !== ip ||
                         invite.revokedAt !== undefined ||
                         entryExpired(entry, nowMs, 0, 0)

@@ -120,7 +120,7 @@ When running outside Docker you can put these in a `.env` file in the directory 
 
 ### Policy in a config file
 
-Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the site with the name after `/verify?`; plain `/verify` uses the site called `default`. A site that is not in the file is refused.
+Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the site with the name after `/verify?`; plain `/verify` uses the site called `default`, and `/verify?default` is that same site, with the same whitelist. A site that is not in the file is refused.
 
 ```json
 {
@@ -184,7 +184,7 @@ With `STATE_FILE` set (the compose example uses `/state/niw-state.json`), NIW sa
 - **Version:** the file says `"version": 3`. A version 2 file (the release before [invites](#invites)) is read as it is, with no invites, and is written as version 3 from then on; so going back to that release afterwards means starting from an empty file. A file from an older NIW (version 1 stored a plain SHA-256 of the key), or from a newer one, is refused with a message; delete it or move it aside, and visitors log in again.
 - **The file is still sensitive**: it lists the IP addresses of your visitors and when they logged in. NIW creates it with mode `0600` and writes it atomically (a temporary file in the same directory, flushed, then renamed over it), so a crash never leaves half a file. Do not put it anywhere other users can read.
 - **When it is written:** a login, logout, delete or expiry is written within a second. The "last accessed" time moves with nearly every request, so it is saved at most every 30 seconds: after a crash a visitor may lose a few seconds of sliding timeout, which does not matter. On `SIGTERM` or `SIGINT` (`docker stop`, Ctrl-C) NIW saves at once and exits.
-- The file is a versioned JSON document with named sections (`whitelists` and `invites`), so that other kinds of state can be added later. The default whitelist is stored under the empty name `""`.
+- The file is a versioned JSON document with named sections (`whitelists` and `invites`), so that other kinds of state can be added later. The default whitelist is stored under the name `default`. Files written by earlier versions, which used the empty name `""`, are read as `default` and rewritten.
 
 In Docker the container's filesystem is read-only, so the file goes on a volume. The image has a `/state` directory that anyone can write to, which a named volume copies, so this works whatever `user:` you run as:
 
@@ -296,8 +296,10 @@ forward_auth http://niw:3000 {
 ## Using it
 
 - **Log in:** open `https://your.domain/?KEY`. Every device behind the same public IP now has access, which is what makes casting to a TV work.
-- **Log in with a one-time code:** `https://your.domain/?KEY:123456`. The code is needed only when logging in. After 10 wrong codes in 10 minutes an address is refused for the rest of those 10 minutes.
+- **Log in with a one-time code:** `https://your.domain/?KEY:123456`. The code is needed only when logging in.
 - **Log out:** `https://your.domain/?LOGOUT` removes your current IP.
+
+**Guessing is limited.** Every wrong secret put in the URL counts against the address it came from: a wrong key, a wrong one-time code, a link that is unknown, expired, revoked or already used by another address. After 10 of them in 10 minutes (one count for all kinds together, IPv6 addresses counted by /64) NIW refuses every login attempt from that address, with 403, for the rest of those 10 minutes. The right key is refused too during that time, and the lockout is logged once, at `warn`, and raises the [`failures` alert](#alerts). Requests that put no key or code in the URL are never counted and never refused for this reason, and neither are devices that are already admitted: a TV that is whitelisted keeps working while someone else on the same network guesses. The one catch is a shared network. At a hotel or holiday let, another guest who guesses wrongly 10 times locks that address out for 10 minutes for everyone who is trying to log in from there; people already admitted are not affected, and logging in works again when the 10 minutes are over.
 
 ## Admin pages
 
@@ -349,7 +351,7 @@ NIW can tell you when keys are used, so you can spot misuse and see whose key wa
 | Event | When | ntfy priority |
 |---|---|---|
 | `login` | An IP was added to a whitelist with a key. It says so when the key was used from a network it has not been used from since NIW started (a /24 for IPv4, a /64 for IPv6) or from a new country. | default; high for a new network or country |
-| `failures` | One IP (IPv6 by /64) made 10 wrong key or TOTP attempts within 10 minutes. One alert per IP per window. A visit without a key is not an attempt. | high |
+| `failures` | One IP (IPv6 by /64) made 10 wrong key, TOTP or invite attempts within 10 minutes, and is now [locked out](#using-it) for the rest of the window. One alert per IP per window. A visit without a key is not an attempt. | high |
 | `admin_lockout` | The admin sign-in locked an address out. | high |
 | `logout` | A visitor used `?LOGOUT` and was removed. | low |
 | `invite_created` | An [invite](#invites) was made on the admin page. | low |
@@ -460,10 +462,11 @@ In this order; the first rule that applies decides.
 6. The key in the URL is `LOGOUT`: the IP is removed from the whitelist and **refused**.
 7. The IP is in the whitelist, has not timed out and the key it logged in with has not expired: **allowed**.
    - The key in the URL is a pending [invite](#invites) of the site: the IP is added to the whitelist and **allowed**, with no TOTP and no key isolation. A redeemed invite opened from another IP is **refused**.
-8. `totp` is set and the code in the URL is wrong or missing, or the IP has made too many wrong attempts: **refused**.
-9. The key in the URL is not one of the site's keys, or is a key that has expired: **refused**.
-10. `keyIsolation` is on and another IP is currently using that key: **refused**.
-11. Otherwise the IP is added to the whitelist and **allowed**.
+8. The URL carries a key or code and the IP has already made 10 wrong attempts (of any kind) in the last 10 minutes: **refused**, even when what it carries is right. This comes before the invite and key checks, and after the whitelist check, so it never affects an IP that is already let in.
+9. `totp` is set and the code in the URL is wrong or missing: **refused**.
+10. The key in the URL is not one of the site's keys, or is a key that has expired: **refused**.
+11. `keyIsolation` is on and another IP is currently using that key: **refused**.
+12. Otherwise the IP is added to the whitelist and **allowed**.
 
 If NIW is down, or answers anything other than 200, the proxy refuses the request.
 
@@ -533,8 +536,9 @@ Fixed without needing action:
 - Access keys are really redacted from the logs.
 - The admin page escapes its output and sends a strict Content-Security-Policy; it never shows part of a key shorter than 16 characters.
 - IPv4-mapped, 6to4, Teredo and NAT64 addresses no longer skip the country rules.
-- One-time codes are asked for at login only, and wrong codes are rate-limited. Upstream refused the first ordinary request after a successful login.
+- One-time codes are asked for at login only, and wrong codes are rate-limited (and since then so are wrong keys and links, together). Upstream refused the first ordinary request after a successful login.
 - Timed-out entries no longer keep their key locked under key isolation, and are removed instead of piling up.
+- With a config file, `/verify` and `/verify?default` are one whitelist (the one called `default`), not two.
 - A request with an unparsable URL gets a 400 instead of a connection that never answers.
 
 ## Development
