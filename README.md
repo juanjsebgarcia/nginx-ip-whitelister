@@ -108,7 +108,7 @@ With the [admin pages](#admin-pages) on, each site's page shows this text with t
 | `ADMIN_PORT` | | Port for the [admin pages](#admin-pages). Needs `ADMIN_PASSWORD` too. |
 | `ADMIN_HOST` | same as `HOST` | Address the admin pages listen on. |
 | `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
-| `ADMIN_THEME` | `auto` | The theme of the [admin pages](#admin-pages) for visitors who have not chosen one: `auto` (follows the device), `light`, `dark`, `contrast` or `paper`. |
+| `ADMIN_THEME` | `auto` | The theme of the [admin pages](#admin-pages) for visitors who have not chosen one: `auto` (follows the device), `light`, `dark`, `contrast`, or one of the silly ones: `rain`, `hackerman`, `router`, `bios`, `teletext`. Any other value stops the start (`paper` was removed). |
 | `STATE_FILE` | | Path of a file in which whitelists are kept across restarts. See [Keeping whitelists across restarts](#keeping-whitelists-across-restarts). Memory only when unset. |
 | `ALERT_WEBHOOK_URL` | | Send a JSON document per [alert](#alerts) to this URL. |
 | `ALERT_NTFY_URL` | | Send alerts to this [ntfy](https://ntfy.sh) topic URL, for example `https://ntfy.sh/my-secret-topic`. |
@@ -372,7 +372,17 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full, and an invite's link is shown once, on the page that makes it. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the time left never shows more than that.
 
-**Themes.** The switcher in the header offers Automatic (follows the device's light or dark setting), Light, Dark, High contrast and Paper. Light and dark use the mint green `#81d4b8` as their accent. The choice is a form that posts to the server, which keeps it in a cookie (`admin_theme`, for the admin paths only, `SameSite=Strict`, `HttpOnly`, and `Secure` when the request came over HTTPS); so it works without scripts and a page is already in its theme when it is first drawn. `ADMIN_THEME` sets the theme for visitors who have not chosen one.
+**Themes.** The switcher in the header offers Automatic (follows the device's light or dark setting), Light, Dark and High contrast, and five that are not meant seriously:
+
+- **Digital rain** (`rain`): green monospace on black, with faint glyphs falling behind the content.
+- **Hackerman** (`hackerman`): purple, magenta and cyan, a grid running to the horizon behind the header and faint scanlines. With Live on, a new login is announced with "I'm in.".
+- **Router, 2004** (`router`): pale blue and grey, tabs, small type and bevelled buttons. The header has a lamp per site that the page shows: lit while the site has visitors, blinking when its counters have just moved.
+- **BIOS setup** (`bios`): white and yellow on blue, double borders, headings in brackets and a bar of keys at the bottom (which do nothing).
+- **Teletext** (`teletext`): primary colours on black, a double-height title, a page number and a clock.
+
+They show the same pages and the same data as the others, use only the fonts of the device, and keep their text readable (WCAG AA contrast). What moves in them (the rain, the blinking lamps, the ticking clock, the way the announcement arrives) stands still when the device asks for reduced motion. The value in brackets is the one for `ADMIN_THEME`. The "Paper" theme has been removed: a browser that had chosen it gets the default theme, and `ADMIN_THEME=paper` is refused at start-up like any other unknown name.
+
+Light and dark use the mint green `#81d4b8` as their accent. The choice is a form that posts to the server, which keeps it in a cookie (`admin_theme`, for the admin paths only, `SameSite=Strict`, `HttpOnly`, and `Secure` when the request came over HTTPS); so it works without scripts and a page is already in its theme when it is first drawn. `ADMIN_THEME` sets the theme for visitors who have not chosen one.
 
 **Live view.** Without scripts, "Refresh" reloads the page. With scripts, the toolbar also has a "Live" switch (off by default, remembered in the browser) and an activity dot. The page checks itself against the server every 15 seconds; with Live off the dot turns green and pulses when there is something new (press it to refresh in place), and with Live on the page content is replaced every 5 seconds without a reload, keeping the scroll position. Nothing is replaced while a form control is being used or has been edited, while text is selected or while an invite link is on show, and nothing is fetched while the tab is hidden. The script only takes content from the same server, from the page it is on. Animation stops when the device asks for reduced motion.
 

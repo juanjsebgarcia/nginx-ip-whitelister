@@ -146,32 +146,199 @@
     --c-brown: #f0c39a;
 }
 
-/* Paper: warm cream, serif headings, terracotta accent */
-:root[data-theme='paper'] {
+/* ---- the silly themes: their colours here, their own rules at the end ---- */
+
+/* Digital rain: phosphor green on black, a falling-glyph canvas behind it */
+:root[data-theme='rain'] {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: rgb(1 12 5 / 88%);
+    --surface-2: #062b12;
+    --text: #4dff88;
+    --muted: #35d06c;
+    --border: #0f6b2e;
+    --accent: #00d455;
+    --on-accent: #001a08;
+    --link: #b4ffcd;
+    --focus: #b4ffcd;
+    --danger: #ff8a7a;
+    --on-danger: #1a0504;
+    --warn-bg: #2b2600;
+    --warn-text: #f2e36b;
+    --bad-bg: #330d0a;
+    --bad-text: #ffa197;
+    --ok-bg: #063318;
+    --ok-text: #7dffa8;
+    --chart: #4dff88;
+    --chart-2: #e6ff6b;
+    --shadow: none;
+    --radius: 0;
+    --font: var(--mono);
+    --rain: #00ff66;
+    --rain-opacity: 0.2;
+    /* the wordmark in the header */
+    --logo-start: #b4ffcd;
+    --logo-end: #00d455;
+    --logo-stripe-1: #4dff88;
+    --logo-stripe-2: #35d06c;
+    --logo-stripe-3: #1fa84f;
+    --logo-bar: #00ff66;
+}
+
+/* Hackerman: synthwave purple with neon magenta and cyan */
+:root[data-theme='hackerman'] {
+    color-scheme: dark;
+    --bg: #12052a;
+    --surface: #1d0a3d;
+    --surface-2: #2b1259;
+    --text: #f6ecff;
+    --muted: #c9aef0;
+    --border: #9058e0;
+    --accent: #ff2bd6;
+    --on-accent: #1a0026;
+    --link: #5ef2ff;
+    --focus: #5ef2ff;
+    --danger: #ff7a9c;
+    --on-danger: #1a0010;
+    --warn-bg: #3d2a00;
+    --warn-text: #ffd866;
+    --bad-bg: #4a0f2a;
+    --bad-text: #ffb0c8;
+    --ok-bg: #06363a;
+    --ok-text: #7df9e6;
+    --chart: #ff5ce0;
+    --chart-2: #5ef2ff;
+    --shadow: 0 0 0 1px rgb(255 43 214 / 25%), 0 0 18px rgb(255 43 214 / 18%);
+    --radius: 4px;
+    /* the wordmark in the header */
+    --logo-start: #5ef2ff;
+    --logo-end: #ff5ce0;
+    --logo-stripe-1: #5ef2ff;
+    --logo-stripe-2: #ff5ce0;
+    --logo-stripe-3: #ffd866;
+    --logo-bar: #ff5ce0;
+}
+
+/* Router, 2004: pale blue and grey, small sans-serif, bevelled controls */
+:root[data-theme='router'] {
     color-scheme: light;
-    --bg: #f1e8d4;
-    --surface: #fbf6e9;
-    --surface-2: #efe5cc;
-    --text: #33281b;
-    --muted: #6b5a43;
-    --border: #d6c7a3;
-    --accent: #b4532a;
+    --bg: #dfe6ee;
+    --surface: #f4f7fa;
+    --surface-2: #d3dce6;
+    --text: #101820;
+    --muted: #44505c;
+    --border: #6c7c90;
+    --accent: #274f87;
     --on-accent: #ffffff;
-    --link: #9a3f18;
-    --focus: #9a3f18;
-    --danger: #a3261c;
-    --warn-bg: #f6e2ae;
-    --warn-text: #5e3d00;
-    --bad-bg: #f5d4cb;
-    --bad-text: #7d1e12;
-    --ok-bg: #dfe8c6;
-    --ok-text: #3b5214;
-    --chart: #9a3f18;
-    --chart-2: #2f5d7c;
-    --shadow: 0 1px 0 rgb(80 60 20 / 15%);
-    --radius: 6px;
-    --font-head: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-    --c-amber: #8a5a00;
+    --link: #0b3d91;
+    --focus: #0b3d91;
+    --danger: #8a0f0f;
+    --on-danger: #ffffff;
+    --warn-bg: #fff3b0;
+    --warn-text: #5c4200;
+    --bad-bg: #f8d0d0;
+    --bad-text: #7a1010;
+    --ok-bg: #cfeecf;
+    --ok-text: #0c4a14;
+    --chart: #0b3d91;
+    --chart-2: #8a3d00;
+    --shadow: none;
+    --radius: 0;
+    --font: Verdana, Tahoma, Geneva, 'DejaVu Sans', sans-serif;
+    /* the wordmark in the header */
+    --logo-start: #ffffff;
+    --logo-end: #cfe0f5;
+    --logo-stripe-1: #ffffff;
+    --logo-stripe-2: #cfe0f5;
+    --logo-stripe-3: #b9d3f2;
+    --logo-bar: #ffffff;
+}
+
+/* BIOS setup: white and yellow on royal blue */
+:root[data-theme='bios'] {
+    color-scheme: dark;
+    --bg: #0000aa;
+    --surface: #0000aa;
+    --surface-2: #000078;
+    --text: #ffffff;
+    --muted: #c8c8c8;
+    --border: #b8b8b8;
+    --accent: #b8b8b8;
+    --on-accent: #0000aa;
+    --link: #55ffff;
+    --focus: #ffff55;
+    --danger: #ff9090;
+    --on-danger: #000000;
+    --warn-bg: #7a3d00;
+    --warn-text: #ffff55;
+    --bad-bg: #800000;
+    --bad-text: #ffb0b0;
+    --ok-bg: #005555;
+    --ok-text: #55ffff;
+    --chart: #ffff55;
+    --chart-2: #55ffff;
+    --shadow: none;
+    --radius: 0;
+    --font: var(--mono);
+    /* the wordmark in the header */
+    --logo-start: #ffff55;
+    --logo-end: #ffffff;
+    --logo-stripe-1: #ffffff;
+    --logo-stripe-2: #ffff55;
+    --logo-stripe-3: #b8b8b8;
+    --logo-bar: #ffff55;
+}
+
+/* Teletext: primary colours on black, chunky monospace */
+:root[data-theme='teletext'] {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #000000;
+    --surface-2: #000050;
+    --text: #ffffff;
+    --muted: #00ffff;
+    --border: #4a4aff;
+    --accent: #ffff00;
+    --on-accent: #000000;
+    --link: #00ff00;
+    --focus: #ffffff;
+    --danger: #ff0000;
+    --on-danger: #000000;
+    --warn-bg: #000000;
+    --warn-text: #ffff00;
+    --bad-bg: #000000;
+    --bad-text: #ff0000;
+    --ok-bg: #000000;
+    --ok-text: #00ff00;
+    --chart: #ffff00;
+    --chart-2: #00ffff;
+    --shadow: none;
+    --radius: 0;
+    --font: var(--mono);
+    /* the wordmark in the header */
+    --logo-start: #ffff00;
+    --logo-end: #00ffff;
+    --logo-stripe-1: #ff0000;
+    --logo-stripe-2: #00ff00;
+    --logo-stripe-3: #ff00ff;
+    --logo-bar: #ffffff;
+}
+
+/* the dark ones draw the key colours in the shades of the dark theme */
+:root[data-theme='rain'],
+:root[data-theme='hackerman'],
+:root[data-theme='bios'],
+:root[data-theme='teletext'] {
+    --c-teal: #2dd4bf;
+    --c-blue: #6ea8ff;
+    --c-purple: #c58bff;
+    --c-pink: #f472b6;
+    --c-red: #f87171;
+    --c-orange: #fb923c;
+    --c-amber: #fbbf24;
+    --c-green: #4ade80;
+    --c-slate: #94a3b8;
+    --c-brown: #d6a77a;
 }
 
 *,
@@ -1287,13 +1454,648 @@ p.ok {
     }
 }
 
+/* ---- the silly themes ---- */
+
+/* the two places a theme may decorate (lib/admin_html.ts); most leave them alone */
+.deco {
+    display: none;
+}
+
+/* square corners for the themes that come from a character screen or from 2004 */
+:root:is([data-theme='rain'], [data-theme='router'], [data-theme='bios'], [data-theme='teletext'])
+    :not(.dot, .chip, .led) {
+    border-radius: 0;
+}
+
+/* monospace is wide: the tables of the three that use it are set a little tighter */
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table {
+    font-size: 13px;
+}
+
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) :is(th, td) {
+    padding: 9px 6px;
+}
+
+:root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) th {
+    font-size: 12px;
+}
+
+/* -- Digital rain -- */
+
+:root[data-theme='rain'] body {
+    font-size: 14px;
+    text-shadow: 0 0 6px rgb(0 255 102 / 35%);
+}
+
+/* the header stays in place over moving content, so it cannot be see-through */
+:root[data-theme='rain'] .top {
+    background: #010c05;
+}
+
+:root[data-theme='rain'] .tip,
+:root[data-theme='rain'] .brand,
+:root[data-theme='rain'] button.primary {
+    text-shadow: none;
+}
+
+/* drawn by the theme's hook in static/admin.js; behind everything, and faint */
+:root[data-theme='rain'] canvas.rain {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--rain-opacity);
+}
+
+/* -- Hackerman -- */
+
+:root[data-theme='hackerman'] .top {
+    background: linear-gradient(to bottom, #12052a 0%, #2a0d55 55%, #6b1a7a 100%);
+    border-bottom: 2px solid var(--accent);
+    /* a strip under the words where the grid shows */
+    padding-bottom: 30px;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* the grid that runs to the horizon: two sets of lines on a tilted plane */
+:root[data-theme='hackerman'] .top::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -50%;
+    right: -50%;
+    bottom: 0;
+    height: 44px;
+    background:
+        repeating-linear-gradient(90deg, rgb(94 242 255 / 45%) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(0deg, rgb(255 43 214 / 55%) 0 1px, transparent 1px 14px);
+    transform: perspective(90px) rotateX(58deg);
+    transform-origin: 50% 100%;
+    pointer-events: none;
+}
+
+/* words in the header sit on a dark plate, so the grid never runs through them */
+:root[data-theme='hackerman'] .top nav a,
+:root[data-theme='hackerman'] .theme label {
+    background: rgb(18 5 42 / 82%);
+}
+
+:root[data-theme='hackerman'] .theme label {
+    color: var(--text);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+:root[data-theme='hackerman'] .top nav a:hover,
+:root[data-theme='hackerman'] .top nav a[aria-current='page'] {
+    background: var(--surface-2);
+}
+
+:root[data-theme='hackerman'] .brand {
+    font-style: italic;
+    box-shadow: 0 0 14px rgb(255 43 214 / 70%);
+}
+
+:root[data-theme='hackerman'] h1 {
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-shadow:
+        0 0 10px rgb(255 43 214 / 80%),
+        2px 2px 0 rgb(94 242 255 / 30%);
+}
+
+:root[data-theme='hackerman'] h2 {
+    color: var(--link);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 16px;
+}
+
+/* faint scanlines over the whole picture */
+:root[data-theme='hackerman'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 14%) 0 1px, transparent 1px 3px);
+}
+
+/* a code to scan is lifted above the scanlines, which would darken its white */
+:root[data-theme='hackerman'] .qr-frame {
+    position: relative;
+    z-index: 31;
+}
+
+/* the status line of the theme's hook: shown while it holds text */
+:root[data-theme='hackerman'] .toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 25;
+    padding: 10px 18px;
+    background: #12052a;
+    color: #5ef2ff;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 18px rgb(255 43 214 / 60%);
+    font: 700 18px/1.3 var(--mono);
+}
+
+:root[data-theme='hackerman'] .toast:empty {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* -- Router, 2004 -- */
+
+:root[data-theme='router'] body {
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+:root[data-theme='router'] .top {
+    background: linear-gradient(to bottom, #3f6dab, #274f87);
+    border-bottom: 0;
+    padding-bottom: 0;
+    align-items: flex-end;
+}
+
+:root[data-theme='router'] .brand {
+    background: none;
+    color: #ffffff;
+    font-style: italic;
+    font-size: 22px;
+    padding: 6px 4px 10px;
+    text-shadow: 1px 1px 0 #17335c;
+}
+
+:root[data-theme='router'] .top nav a {
+    background: linear-gradient(to bottom, #eef2f7, #c3ceda);
+    color: #101820;
+    border: 1px solid #17335c;
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+:root[data-theme='router'] .top nav a:hover {
+    background: #ffffff;
+}
+
+:root[data-theme='router'] .top nav a[aria-current='page'] {
+    background: var(--bg);
+}
+
+:root[data-theme='router'] .theme {
+    padding-bottom: 6px;
+    font-size: 12px;
+}
+
+:root[data-theme='router'] .theme label {
+    color: #ffffff;
+}
+
+:root[data-theme='router'] h1 {
+    font-size: 18px;
+    color: #17335c;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+}
+
+:root[data-theme='router'] h2 {
+    font-size: 14px;
+    color: #17335c;
+}
+
+:root[data-theme='router'] .lead {
+    font-size: 13px;
+}
+
+:root[data-theme='router'] .note,
+:root[data-theme='router'] .detail,
+:root[data-theme='router'] .toolbar,
+:root[data-theme='router'] .crumbs,
+:root[data-theme='router'] .stats dt,
+:root[data-theme='router'] th,
+:root[data-theme='router'] figcaption {
+    font-size: 12px;
+}
+
+:root[data-theme='router'] .stats dd {
+    font-size: 16px;
+}
+
+:root[data-theme='router'] button:not(.dot),
+:root[data-theme='router'] .button {
+    background: #d9d9d9;
+    color: #000000;
+    border: 2px outset #f2f2f2;
+    font-weight: 400;
+    min-height: 28px;
+    padding: 2px 12px;
+}
+
+:root[data-theme='router'] button:not(.dot):hover,
+:root[data-theme='router'] .button:hover {
+    background: #e8e8e8;
+}
+
+:root[data-theme='router'] button:not(.dot):active,
+:root[data-theme='router'] .button:active {
+    border-style: inset;
+}
+
+:root[data-theme='router'] button.primary {
+    font-weight: 700;
+}
+
+:root[data-theme='router'] button.danger {
+    color: var(--danger);
+}
+
+:root[data-theme='router'] button.danger:hover {
+    background: var(--danger);
+    color: var(--on-danger);
+}
+
+:root[data-theme='router'] select,
+:root[data-theme='router'] input[type='text'] {
+    background: #ffffff;
+    border: 2px inset #f2f2f2;
+    min-height: 28px;
+    padding: 2px 6px;
+}
+
+:root[data-theme='router'] th {
+    background: #c3ceda;
+    color: #101820;
+    font-weight: 700;
+}
+
+:root[data-theme='router'] tbody tr:nth-child(even) {
+    background: #e7edf3;
+}
+
+/* one lamp for the power and one per site that the page shows, set by the
+   theme's hook: dark, lit while the site has visitors, blinking on traffic */
+:root[data-theme='router'] .deco-head {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: 10px;
+    padding: 0 4px 8px;
+    color: #ffffff;
+    font-size: 10px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+:root[data-theme='router'] .deco-clock {
+    display: none;
+}
+
+:root[data-theme='router'] .led-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+:root[data-theme='router'] .led-name {
+    max-width: 9ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+:root[data-theme='router'] .led {
+    width: 12px;
+    height: 6px;
+    background: #0d2b14;
+    border: 1px solid #0b1d33;
+}
+
+:root[data-theme='router'] .led[data-state='on'],
+:root[data-theme='router'] .led[data-state='traffic'] {
+    background: #3dff5a;
+    box-shadow: 0 0 5px #3dff5a;
+}
+
+/* -- BIOS setup -- */
+
+:root[data-theme='bios'] body {
+    font-size: 14px;
+    /* room for the key bar at the bottom */
+    padding-bottom: 36px;
+}
+
+:root[data-theme='bios'] .top {
+    border-bottom: 2px solid #b8b8b8;
+}
+
+:root[data-theme='bios'] .brand {
+    background: #0000aa;
+    color: #ffff55;
+}
+
+:root[data-theme='bios'] .top nav a {
+    border-bottom: 0;
+}
+
+/* the chosen entry of the menu is the grey bar */
+:root[data-theme='bios'] .top nav a:hover,
+:root[data-theme='bios'] .top nav a[aria-current='page'] {
+    background: #b8b8b8;
+    color: #0000aa;
+}
+
+:root[data-theme='bios'] h1,
+:root[data-theme='bios'] h2,
+:root[data-theme='bios'] h3 {
+    color: #ffff55;
+}
+
+/* The brackets are drawn, not read out: the second value hides them from a
+   screen reader where that form is understood, and the first is for the rest. */
+:root[data-theme='bios'] h1::before,
+:root[data-theme='bios'] h2::before {
+    content: '[ ';
+    content: '[ ' / '';
+}
+
+:root[data-theme='bios'] h1::after,
+:root[data-theme='bios'] h2::after {
+    content: ' ]';
+    content: ' ]' / '';
+}
+
+/* a double line, as the box-drawing characters would make */
+:root[data-theme='bios'] .card {
+    border: 4px double var(--border);
+}
+
+:root[data-theme='bios'] button:not(.dot, .primary, .danger):hover,
+:root[data-theme='bios'] .button:hover {
+    background: #b8b8b8;
+    color: #0000aa;
+}
+
+:root[data-theme='bios'] .deco-foot {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding: 6px 12px;
+    background: #b8b8b8;
+    color: #0000aa;
+    font: 700 13px/1.4 var(--mono);
+    white-space: pre;
+    overflow: hidden;
+}
+
+:root[data-theme='bios'] .deco-foot::before {
+    content: 'F1 Help  Esc Exit  F10 Save and Exit';
+}
+
+/* -- Teletext -- */
+
+:root[data-theme='teletext'] body {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+:root[data-theme='teletext'] .top {
+    border-bottom: 0;
+}
+
+/* the first five sections take the colours of the coloured keys; the rest are white */
+:root[data-theme='teletext'] .top nav li {
+    --key: #ffffff;
+}
+
+:root[data-theme='teletext'] .top nav li:nth-child(1) {
+    --key: #ff0000;
+}
+
+:root[data-theme='teletext'] .top nav li:nth-child(2) {
+    --key: #00ff00;
+}
+
+:root[data-theme='teletext'] .top nav li:nth-child(3) {
+    --key: #ffff00;
+}
+
+:root[data-theme='teletext'] .top nav li:nth-child(4) {
+    --key: #00ffff;
+}
+
+:root[data-theme='teletext'] .top nav li:nth-child(5) {
+    --key: #ff00ff;
+}
+
+:root[data-theme='teletext'] .top nav a {
+    color: var(--key);
+    border-bottom: 0;
+}
+
+:root[data-theme='teletext'] .top nav a:hover,
+:root[data-theme='teletext'] .top nav a[aria-current='page'] {
+    background: var(--key);
+    color: #000000;
+}
+
+/* the page number and the clock in the corner of the header */
+:root[data-theme='teletext'] .deco-head {
+    display: inline-flex;
+    gap: 14px;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+:root[data-theme='teletext'] .deco-head::before {
+    content: 'P100';
+}
+
+:root[data-theme='teletext'] .deco-clock {
+    color: #ffff00;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Double height: the title is set at twice the size in a box twice as wide,
+   and squeezed back to half its width, so it still wraps where it should. */
+:root[data-theme='teletext'] main {
+    overflow-x: clip;
+}
+
+:root[data-theme='teletext'] h1 {
+    width: 200%;
+    font-size: 40px;
+    line-height: 1.1;
+    color: #ffff00;
+    transform: scaleX(0.5);
+    transform-origin: 0 0;
+}
+
+:root[data-theme='teletext'] h2 {
+    color: #00ffff;
+}
+
+:root[data-theme='teletext'] .card {
+    border-width: 2px;
+}
+
+/* the states are solid blocks of colour with black words */
+:root[data-theme='teletext'] .badge {
+    border: 0;
+}
+
+:root[data-theme='teletext'] .badge.you,
+:root[data-theme='teletext'] p.ok,
+:root[data-theme='teletext'] .st-ok,
+:root[data-theme='teletext'] .st-active,
+:root[data-theme='teletext'] .sv-info {
+    background: #00ff00;
+    color: #000000;
+}
+
+:root[data-theme='teletext'] .st-pending,
+:root[data-theme='teletext'] .st-never,
+:root[data-theme='teletext'] .sv-notice {
+    background: #00ffff;
+    color: #000000;
+}
+
+:root[data-theme='teletext'] .sv-warning,
+:root[data-theme='teletext'] .st-ended,
+:root[data-theme='teletext'] p.warn {
+    background: #ffff00;
+    color: #000000;
+}
+
+:root[data-theme='teletext'] .sv-alert,
+:root[data-theme='teletext'] .st-revoked,
+:root[data-theme='teletext'] .error {
+    background: #ff0000;
+    color: #000000;
+}
+
+@media (max-width: 720px) {
+    :root[data-theme='router'] .top nav ul {
+        gap: 2px;
+    }
+
+    :root[data-theme='router'] .top nav a {
+        padding: 10px 6px;
+        font-size: 11px;
+    }
+
+    :root[data-theme='router'] button:not(.dot),
+    :root[data-theme='router'] .button,
+    :root[data-theme='router'] select,
+    :root[data-theme='router'] input[type='text'] {
+        min-height: 40px;
+    }
+
+    :root[data-theme='router'] button:not(.dot),
+    :root[data-theme='router'] .button {
+        padding: 9px 12px;
+    }
+
+    :root[data-theme='teletext'] h1 {
+        font-size: 34px;
+    }
+
+    :root[data-theme='hackerman'] .top nav ul {
+        gap: 2px;
+    }
+
+    :root[data-theme='hackerman'] .top nav a {
+        padding: 10px 5px;
+        font-size: 13px;
+    }
+
+    /* a long value in a stacked row breaks rather than run out of its card */
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) table.cards td {
+        overflow-wrap: anywhere;
+    }
+
+    /* monospace is wide: the sections and the toolbar still fit on one line each */
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav ul {
+        gap: 2px;
+    }
+
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav a {
+        padding: 10px 4px;
+        font-size: 12px;
+    }
+
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .toolbar {
+        gap: 8px 10px;
+        font-size: 13px;
+    }
+
+    :root[data-theme='bios'] .deco-foot {
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-theme='hackerman'] .toast.animated:not(:empty) {
+        animation: toast-in 0.5s steps(5);
+    }
+
+    @keyframes toast-in {
+        0% {
+            opacity: 0;
+            transform: translateX(24px) skewX(-20deg);
+        }
+        40% {
+            opacity: 1;
+            transform: translateX(-6px) skewX(12deg);
+        }
+        70% {
+            transform: translateX(3px) skewX(-4deg);
+        }
+        100% {
+            transform: none;
+        }
+    }
+
+    :root[data-theme='router'] .led[data-state='traffic'] {
+        animation: led-blink 0.3s steps(2, jump-none) infinite;
+    }
+
+    @keyframes led-blink {
+        from {
+            background: #3dff5a;
+            box-shadow: 0 0 5px #3dff5a;
+        }
+        to {
+            background: #0d2b14;
+            box-shadow: none;
+        }
+    }
+}
+
 /* ---- adding a theme ----
    1. Add it to THEMES in lib/admin_html.ts (the one list; the switcher, the
       cookie check and ADMIN_THEME all read it).
    2. Add a block ":root[data-theme='name'] { ... }" that sets the custom
       properties at the top of this file (and, if it is a dark theme, list it
-      with the dark chip colours). Nothing else needs to know about it.
+      with the dark key colours). Nothing else needs to know about it.
    3. Optional: rules that only that theme needs, written as
       ":root[data-theme='name'] .selector { ... }" in a section of their own.
    4. Optional: a decorative script goes in themeHooks in static/admin.js,
-      under the theme's name; it must not run when reducedMotion is true. */
+      under the theme's name. It must move nothing when reducedMotion is true,
+      and return a stop() that takes away whatever it added. The two ".deco"
+      elements of every page are empty places for it to fill. */
