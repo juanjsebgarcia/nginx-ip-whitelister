@@ -1,6 +1,6 @@
 FROM node:26 AS build
 WORKDIR /opt/niw
-COPY LICENSE index.ts healthcheck.tsdbip-country-lite.mmdb package.json package-lock.json ./
+COPY LICENSE index.ts healthcheck.ts dbip-country-lite.mmdb package.json package-lock.json ./
 COPY lib ./lib
 COPY middleware ./middleware
 COPY static ./static
