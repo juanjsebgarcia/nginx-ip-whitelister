@@ -22,18 +22,14 @@ const OLD_NAME = /(?<![a-z0-9])niw(?![a-z0-9])|whitelister/i;
 // The lines that may say it, by file. A file without an entry may not.
 const ALLOWED: Readonly<Record<string, readonly RegExp[]>> = {
     'README.md': [
-        // the line under the title
-        /^Formerly nginx-ip-whitelister \(NIW\)\.$/,
-        // the credit to the original project, and "Migrating from upstream"
-        /zuavra/,
+        // "Migrating from upstream"
+        /^Coming from zuavra\/nginx-ip-whitelister /,
         // the links to the notes for those who ran it under the old name
         /\(#migrating-from-nginx-ip-whitelister-niw\)/,
         /^## Migrating from nginx-ip-whitelister \(NIW\)$/,
         // why the x-nipw-* headers kept their name
         /^The `x-nipw-` at the start of these names is kept from the original project \(nginx-ip-whitelister\)/,
-        /Nginx Pinhole is a fork of nginx-ip-whitelister/,
     ],
-    'package.json': [/^ {2}"description": "Nginx Pinhole \(formerly nginx-ip-whitelister\)/],
     'unraid/SUPPORT_THREAD.md': [/fork of \[nginx-ip-whitelister\]\(https:\/\/github\.com\/zuavra\//],
     // so that a search for the old short name still finds the template
     'unraid/nginx-pinhole.xml': [/^ {2}<ExtraSearchTerms>[^<]* niw<\/ExtraSearchTerms>$/],
@@ -46,6 +42,9 @@ const ALLOWED: Readonly<Record<string, readonly RegExp[]>> = {
 // The notes for those who ran it under the old name are a section of their own.
 const MIGRATION_START = '## Migrating from nginx-ip-whitelister (NIW)';
 const MIGRATION_END = '## Development';
+// The credit to the original project and the old name of the fork are at the
+// end of the README, from this heading on.
+const CREDITS_START = '## Licence and credits';
 
 const SKIPPED_ENTRIES = new Set(['.git', 'node_modules', '.claude']);
 // The licence is the original's and stays as it is; the lock file holds
@@ -71,11 +70,13 @@ test('no file of the project says the old name, except where it is about the old
     const found: string[] = [];
     for (const file of files) {
         const allowed = ALLOWED[file] ?? [];
+        // inside the migration notes or the credits of the README
         let migration = false;
         assert.ok(!OLD_NAME.test(file), `${file}: the name of the file`);
         for (const [i, line] of fs.readFileSync(file, 'utf8').split('\n').entries()) {
             if (file === 'README.md' && line === MIGRATION_START) migration = true;
             if (file === 'README.md' && line === MIGRATION_END) migration = false;
+            if (file === 'README.md' && line === CREDITS_START) migration = true;
             if (!OLD_NAME.test(line) || migration || allowed.some((pattern) => pattern.test(line))) continue;
             found.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`);
         }
@@ -83,16 +84,22 @@ test('no file of the project says the old name, except where it is about the old
     assert.deepEqual(found, []);
 });
 
-test('the README has the new title, the line about the old name, the credit and the notes for moving', () => {
+test('the README has a clean title, the credit and the old name at the end, and the notes for moving', () => {
     const readme = fs.readFileSync('README.md', 'utf8');
-    assert.match(readme, /\n# Nginx Pinhole\n\nFormerly nginx-ip-whitelister \(NIW\)\.\n/);
     assert.equal(/^# .*$/m.exec(readme)?.[0], `# ${PRODUCT_NAME}`);
+    // nothing above the table of contents is about the old name or the original
+    const top = readme.slice(0, readme.indexOf('- [Should you use this?]'));
+    assert.ok(top.includes(`# ${PRODUCT_NAME}\n`) && !/niw|whitelister|zuavra|fork|formerly/i.test(top));
+    const credits = readme.slice(readme.indexOf(`\n${CREDITS_START}\n`));
+    assert.ok(!credits.slice(1).includes('\n## '), 'the credits are the last section');
     assert.match(
-        readme,
+        credits,
         /hardened fork of \[zuavra\/nginx-ip-whitelister\]\(https:\/\/github\.com\/zuavra\/nginx-ip-whitelister\)/,
     );
-    assert.match(readme, /Original work by \[zuavra\]\(https:\/\/github\.com\/zuavra\/nginx-ip-whitelister\)/);
-    assert.match(readme, /\[European Union Public Licence 1\.2\]\(LICENSE\)/);
+    assert.match(credits, /the fork was called nginx-ip-whitelister \(NIW\)/);
+    assert.match(credits, /The main changes from the original:\n\n- /);
+    assert.match(credits, /\[European Union Public Licence 1\.2\]\(LICENSE\)/);
+    assert.match(credits, /copyright notices of the original are kept/);
     const notes = readme.slice(readme.indexOf(MIGRATION_START), readme.indexOf(MIGRATION_END));
     for (const word of ['niw.json', 'pinhole.json', 'niw-state', 'PINHOLE_COMMIT', 'x-nipw-*', '/state/state.db']) {
         assert.ok(notes.includes(word), word);

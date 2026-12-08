@@ -2,21 +2,9 @@
 
 # Nginx Pinhole
 
-Formerly nginx-ip-whitelister (NIW).
-
 Nginx Pinhole is a small forward-authentication service written in Node.js. A reverse proxy (Nginx, Nginx Proxy Manager, Caddy) asks it whether each request may pass. A visitor who opens a link containing a secret key gets their IP address whitelisted for a while; everyone else gets a 403.
 
 It exists for one job: letting friends and family reach something like Jellyfin or Emby from apps and TVs that cannot log in through a VPN or a login page.
-
-Nginx Pinhole is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister), which had the idea and the original code. It is a separate project: the original author is not involved in it and has not endorsed it. The main changes from the original:
-
-- Policy comes from a config file (or from headers under a secret prefix), not from plain headers that a visitor could send too.
-- The admin pages are off by default, on their own port, behind a password, with setup snippets, invites, alerts, activity, charts and a status page.
-- Everything fails closed: the app refuses to start on a doubtful configuration, and a request it cannot judge is refused.
-- Keys are redacted from the logs, wrong keys and codes are rate-limited, and whitelists can be kept across restarts.
-- The image runs unprivileged on a read-only filesystem, with a health check.
-
-It is **not a drop-in replacement** for the original: see [Migrating from upstream](#migrating-from-upstream). If you ran this fork under its old name, see [Migrating from nginx-ip-whitelister (NIW)](#migrating-from-nginx-ip-whitelister-niw).
 
 - [Should you use this?](#should-you-use-this)
 - [How it works](#how-it-works)
@@ -803,6 +791,18 @@ It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, wr
 
 ## Licence and credits
 
-Licensed under the [European Union Public Licence 1.2](LICENSE), as the upstream project's `LICENSE` file states. Original work by [zuavra](https://github.com/zuavra/nginx-ip-whitelister): Nginx Pinhole is a fork of nginx-ip-whitelister, and the copyright notices of the original stay as they are. The fork is maintained separately, and its name and changes are not the original author's.
+Nginx Pinhole is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister) by zuavra, who had the idea and wrote the original. Until it was renamed, the fork was called nginx-ip-whitelister (NIW) too. It is a separate project: the original author is not involved in it and has not endorsed it.
+
+The main changes from the original:
+
+- Policy comes from a config file (or from headers under a secret prefix), not from plain headers that a visitor could send too.
+- The admin pages are off by default, on their own port, behind a password, with setup snippets, invites, alerts, activity, charts and a status page.
+- Everything fails closed: the app refuses to start on a doubtful configuration, and a request it cannot judge is refused.
+- Keys are redacted from the logs, wrong keys and codes are rate-limited, and whitelists can be kept across restarts.
+- The image runs unprivileged on a read-only filesystem, with a health check.
+
+It is not a drop-in replacement for the original: see [Migrating from upstream](#migrating-from-upstream). If you ran this fork under its old name, see [Migrating from nginx-ip-whitelister (NIW)](#migrating-from-nginx-ip-whitelister-niw).
+
+Licensed under the [European Union Public Licence 1.2](LICENSE), as the original project's `LICENSE` file states. The licence and the copyright notices of the original are kept as they are.
 
 Country data is [IP Geolocation by DB-IP](https://db-ip.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
