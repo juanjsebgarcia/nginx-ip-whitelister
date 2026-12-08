@@ -679,6 +679,25 @@ docker build --build-arg NIW_COMMIT=$(git rev-parse HEAD) --tag nginx-ip-whiteli
 
 `NIW_COMMIT` is optional: it is only shown on the admin [Status page](#status-page), which says "unknown" without it. The published images are built with the commit they come from.
 
+### Unraid
+
+[`unraid/nginx-pinhole.xml`](unraid/nginx-pinhole.xml) is a template for Unraid's Docker tab. It is not listed in Community Applications yet (the listing is pending), and it is written for the name the project is moving to, so its image and links say `nginx-pinhole`. Until it is listed, add it by hand from the Unraid terminal:
+
+```
+wget -O /boot/config/plugins/dockerMan/templates-user/my-nginx-pinhole.xml \
+  https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/nginx-pinhole.xml
+```
+
+Then go to Docker, "Add Container", and choose `nginx-pinhole` under "Template". Before you press Apply:
+
+- Create the policy file as `/mnt/user/appdata/nginx-pinhole/config/niw.json` (see [`niw.example.json`](niw.example.json)). The container refuses to start without it.
+- Set "Network Type" to the custom Docker network your Nginx Proxy Manager is on (`docker network create proxynet` makes one; set "Preserve user defined networks" to Yes in Unraid's Docker settings so that it survives a restart). The proxy then reaches the container as `http://nginx-pinhole:3000`, which is what the template sets `PROXY_UPSTREAM` to, and port 3000 is not published on the server at all. Unraid's default `bridge` network has no container names: there you would have to add a port mapping for 3000 and set `PROXY_UPSTREAM` to `http://<server address>:3000`.
+- Set an admin password. The admin pages are published on port 3001 of the server, for your own network; do not forward that port on your router.
+
+The template runs the container as Unraid's `nobody:users` (`--user 99:100` in "Extra Parameters") instead of the image's user 65532, because that is who owns the appdata folders Unraid creates: the state folder has to be writable and `niw.json` readable by that user. It keeps the hardening of the compose file (read-only filesystem, no capabilities, no new privileges). The time zone is set by Unraid, and the image has no shell, so the "Console" button does nothing. After the first start, open the admin pages and copy the text on the [Setup page](#snippets-on-the-admin-pages) into the proxy host's "Advanced" tab.
+
+[`unraid/SUPPORT_THREAD.md`](unraid/SUPPORT_THREAD.md) is the draft of the forum support thread, and [`unraid/ca_profile.xml`](unraid/ca_profile.xml) the draft of the repository profile that Community Applications asks for. `unraid/icon.png` is drawn from [`static/logo-mark.svg`](static/logo-mark.svg) at 512 by 512 pixels and has to be drawn again when the mark changes.
+
 ### Without Docker
 
 Needs Node.js 24.15 or newer. NIW is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
