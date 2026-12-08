@@ -279,6 +279,28 @@ test('the default site is the same site for /verify and /verify?default, and a r
     await plain(R, IPV4_ONE, '/verify?default').expect(403);
 });
 
+test('invites created on default are redeemed through either path, and the entry is seen through both', async (t) => {
+    const { R, create } = await rig(t);
+    const first = await create();
+    await redeem(R, first.token, IPV4_ONE, '/verify').expect(200);
+    await plain(R, IPV4_ONE, '/verify?default').expect(200);
+    await plain(R, IPV4_ONE, '/verify').expect(200);
+    const second = await create({ label: 'Other TV' });
+    await redeem(R, second.token, IPV4_TWO, '/verify?default').expect(200);
+    await plain(R, IPV4_TWO, '/verify').expect(200);
+});
+
+test('wrong keys, wrong links and wrong codes lock an address out of redeeming a good link', async (t) => {
+    const { R, create } = await rig(t);
+    const { token } = await create();
+    for (let i = 0; i < 4; i++) await redeem(R, `not-a-link-${i}`, IPV4_TWO).expect(403);
+    for (let i = 0; i < 3; i++) await redeem(R, `wrong-key-${i}`, IPV4_TWO, '/verify?plain').expect(403);
+    for (let i = 0; i < 3; i++) await redeem(R, `wrong-code-${i}:000000`, IPV4_TWO, '/verify?totp').expect(403);
+    await redeem(R, token, IPV4_TWO).expect(403);
+    // another address is not affected, and the link is still good
+    await redeem(R, token, IPV4_ONE).expect(200);
+});
+
 test('redeeming skips TOTP and key isolation, but not the geo rules', async (t) => {
     const { R, create } = await rig(t);
     // a TOTP site: the key alone is not enough, the invite is
@@ -443,7 +465,7 @@ test('removing an invite visitor from the whitelist ends the invite; the link ca
     await redeem(R, token, IPV4_ONE).expect(200);
     const token2 = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=&token=${token2}`)
+        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=default&token=${token2}`)
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     await plain(R, IPV4_ONE).expect(403);

@@ -56,6 +56,11 @@ export type PolicyProvider = ((req: IncomingMessage, siteName: string) => Policy
     // The names of all sites, when known without a request (config file only).
     // Invites are made per site, so the admin page needs the list.
     readonly siteNames?: readonly string[];
+    // The one name a site's whitelist is kept under, when sites have names of
+    // their own (config file only): /verify and /verify?default are the same
+    // site, so they are the same whitelist. Without it the name asked for is
+    // the whitelist name.
+    readonly canonicalName?: (requested: string) => string;
 };
 
 // What must never be logged for this policy: its keys and its TOTP secrets.
@@ -79,7 +84,7 @@ export interface ParsedConfig {
 }
 
 const SITE_NAME = /^[a-zA-Z0-9]+$/;
-const DEFAULT_SITE = 'default';
+export const DEFAULT_SITE = 'default';
 const KNOWN_FIELDS = [
     'keys',
     'keyIsolation',
@@ -340,6 +345,7 @@ export const filePolicyProvider = (sites: ReadonlyMap<string, Policy>): PolicyPr
         lookup: (siteName: string) => sites.get(siteName || DEFAULT_SITE) ?? null,
         configuredKeys: [...new Set([...sites.values()].flatMap((policy) => policy.accessKeys.map(({ key }) => key)))],
         siteNames: [...sites.keys()],
+        canonicalName: (requested: string) => requested || DEFAULT_SITE,
     });
 
 // Policy from request headers named `<prefix>key`, `<prefix>totp` and so on.

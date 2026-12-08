@@ -1,8 +1,10 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
+import { recordWrongSecret } from '../lib/guesses.ts';
 import { inviteStatus } from '../lib/invites.ts';
 import type { InviteStore } from '../lib/invites.ts';
 import { DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
+import type { Throttle } from '../lib/throttle.ts';
 import type { Clock } from '../lib/time.ts';
 
 // Redeems an invite link (see "Invites" in the README). It runs after the
@@ -17,15 +19,15 @@ import type { Clock } from '../lib/time.ts';
 // while its access lasts is refused here, and is the one case that raises the
 // `invite_reuse` alert.
 export const verifyInvite =
-    (now: Clock, invites: InviteStore | undefined): AppHandler =>
+    (now: Clock, invites: InviteStore | undefined, guesses: Throttle): AppHandler =>
     (_req, res) => {
         if (!invites) return;
         const policy = policyOf(res);
         if (policy.accessKeys.length === 0) return;
 
         const { logger, forwardedIP, visitorKey, storeName, alerts } = res.locals;
-        // the config site's name: /verify and /verify?default are the same site
-        const site = storeName || 'default';
+        // invites exist only with a config file, where the whitelist name is the site's name
+        const site = storeName;
         const invite = invites.findByToken(site, visitorKey);
         if (!invite) return;
         // whatever happens next, the token must not reach a log line
@@ -73,7 +75,7 @@ export const verifyInvite =
         if (status === 'active' && invite.boundIp !== forwardedIP) {
             // someone else is holding a link that is bound to another network
             logger.warn(`Invite is bound to IP ${invite.boundIp ?? ''}. Rejected.`);
-            alerts.failure(forwardedIP, storeName);
+            recordWrongSecret(guesses, res);
             alerts.inviteReuse({
                 site,
                 label: invite.label,

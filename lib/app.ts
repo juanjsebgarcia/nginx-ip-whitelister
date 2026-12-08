@@ -18,6 +18,7 @@ import { verifyGeoIP } from '../middleware/verify_geoip.ts';
 import { verifyGetPolicy } from '../middleware/verify_get_policy.ts';
 import { verifyInvite } from '../middleware/verify_invite.ts';
 import { verifyKey } from '../middleware/verify_key.ts';
+import { verifyLockout } from '../middleware/verify_lockout.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
 import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
 import { verifyTOTP } from '../middleware/verify_totp.ts';
@@ -36,6 +37,7 @@ import type { Clock } from './time.ts';
 import { formatTimestamp } from './time.ts';
 import { StructLogger } from './structLogger.ts';
 import { Throttle } from './throttle.ts';
+import { newGuessThrottle } from './guesses.ts';
 import { randomToken, tokenChecker } from './tokens.ts';
 import { createTOTP } from './totp.ts';
 
@@ -69,7 +71,7 @@ export const createApp = (
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
     traffic?.attach(whitelistStore);
-    const totpThrottle = new Throttle(now);
+    const guesses = newGuessThrottle(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
     const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()), policyProvider.secrets);
@@ -198,12 +200,15 @@ export const createApp = (
         verifySelectWhitelist,
         verifyLogout,
         verifyCheckWhitelist(now),
+        // after the whitelist check, so that only attempts to log in can be
+        // refused: addresses already let in, and visits that present nothing, pass
+        verifyLockout(guesses),
         // an invite link replaces the TOTP and key checks
-        verifyInvite(now, invites),
+        verifyInvite(now, invites, guesses),
         // TOTP is part of logging in, so it comes after the whitelist check:
         // an IP that is already whitelisted is not asked for a code again
-        verifyTOTP(createTOTP, totpThrottle),
-        verifyKey(now, keyHasher),
+        verifyTOTP(createTOTP, guesses),
+        verifyKey(now, keyHasher, guesses),
         verifyAddWhitelist(now),
 
         (_req, res) => {

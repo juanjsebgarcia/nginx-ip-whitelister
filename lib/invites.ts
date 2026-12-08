@@ -93,26 +93,17 @@ export const checkLabel = (raw: string): { label: string } | { error: string } =
     return { label };
 };
 
-// The whitelist names a site's visitors are kept under: the config site
-// "default" answers to both /verify and /verify?default.
-export const storeNames = (site: string): string[] => (site === 'default' ? ['', 'default'] : [site]);
-
 // The whitelist entry that redeeming the invite made, if it is still there.
 export const inviteEntry = (store: WhitelistStore, invite: Invite): WhitelistEntry | undefined => {
     if (invite.boundIp === undefined) return undefined;
-    for (const name of storeNames(invite.site)) {
-        const entry = store.get(name)?.get(invite.boundIp);
-        if (entry?.inviteId === invite.id) return entry;
-    }
-    return undefined;
+    const entry = store.get(invite.site)?.get(invite.boundIp);
+    return entry?.inviteId === invite.id ? entry : undefined;
 };
 
 export const removeInviteEntry = (store: WhitelistStore, invite: Invite): void => {
     if (invite.boundIp === undefined) return;
-    for (const name of storeNames(invite.site)) {
-        const whitelist = store.get(name);
-        if (whitelist?.get(invite.boundIp)?.inviteId === invite.id) whitelist.delete(invite.boundIp);
-    }
+    const whitelist = store.get(invite.site);
+    if (whitelist?.get(invite.boundIp)?.inviteId === invite.id) whitelist.delete(invite.boundIp);
 };
 
 // What an invite is at `nowMs`. "ended" is an invite that was opened and whose

@@ -8,7 +8,8 @@ export const verifyGetPolicy =
     (policyProvider: PolicyProvider): AppHandler =>
     (req, res) => {
         const { logger, url } = res.locals;
-        // which whitelist: /verify -> default, /verify?name -> "name"
+        // which site: /verify -> default, /verify?name -> "name" (with a config
+        // file the whitelist is then called "default" for both spellings)
         const requested = url.search.substring(1);
         if (requested && !WHITELIST_NAME.test(requested)) {
             res.statusCode = 403;
@@ -16,7 +17,7 @@ export const verifyGetPolicy =
             res.end();
             return;
         }
-        res.locals.storeName = requested;
+        res.locals.storeName = policyProvider.canonicalName?.(requested) ?? requested;
         logger.addMeta('whitelist', requested);
 
         const policy = policyProvider(req, requested);
