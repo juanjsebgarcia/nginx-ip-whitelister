@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { parseRange } from '../lib/cidr.ts';
+import { PRODUCT_NAME } from '../lib/admin_html.ts';
 import { DEFAULT_LOCALE, LANGUAGE_COOKIE, LOCALES, TOKEN, findLocale, i18n, negotiate } from '../lib/i18n.ts';
 import type { Locale } from '../lib/i18n.ts';
 import { enGB } from '../lib/i18n/en-GB.ts';
@@ -20,7 +21,21 @@ const NASTY = '<img src=x onerror=alert(1)>';
 
 // The names of this configuration are data, not words of the pages: they stay
 // as they are in every language.
-const DATA = ['Mum', 'Oma', 'default', 'kino', 'offen', 'media.example.com', 'https', 'img', 'src', 'onerror', 'alert'];
+const DATA = [
+    // a setting the Status page names
+    'NIW_COMMIT',
+    'Mum',
+    'Oma',
+    'default',
+    'kino',
+    'offen',
+    'media.example.com',
+    'https',
+    'img',
+    'src',
+    'onerror',
+    'alert',
+];
 
 const policy = () =>
     filePolicyProvider(
@@ -224,6 +239,21 @@ test('every counted message has exactly the plural forms of its language', () =>
     assert.equal(i18n('de').t('chart.requests', { count: 1234 }).slice(0, 5), '1.234');
 });
 
+test('no message spells out the name of the product, so that it can change in one place', () => {
+    assert.ok(i18n('en-GB').t('map.head.via').includes(PRODUCT_NAME));
+    for (const { tag, messages } of LOCALES) {
+        for (const [key, message] of Object.entries(messages as Record<string, string | Record<string, string>>)) {
+            for (const text of typeof message === 'string' ? [message] : Object.values(message)) {
+                assert.ok(!/niw/i.test(text.replace(/x-nipw/gi, '')), `${tag} ${key}: names the product`);
+                assert.ok(!text.includes(PRODUCT_NAME), `${tag} ${key}: names the product`);
+                // nothing is hung on the name but the English "'s": it may become one of several words
+                assert.ok(!/\{product\}(?!['’]s\b)[-'’:][\p{L}]/u.test(text), `${tag} ${key}: an ending on the name`);
+                assert.ok(!/[\p{L}]-\{product\}/u.test(text), `${tag} ${key}: the name inside a compound`);
+            }
+        }
+    }
+});
+
 test('the languages other than English are translations, each with its glossary', () => {
     const base = Object.entries(enGB).filter(([, text]) => typeof text === 'string' && /[a-z]{4}/.test(text));
     for (const { tag, messages } of LOCALES) {
@@ -336,6 +366,8 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     const plain = await get(R, '/admin/').expect(200);
     assert.equal(langOf(plain), 'en-GB');
     assert.equal(plain.headers['content-language'], 'en-GB');
+    // the quotation marks of a message are its own text and are not turned into entities
+    assert.ok((await get(R, '/admin/sites/default').expect(200)).text.includes('<h1>Site "default"</h1>'));
     const asked = await get(R, '/admin/').set('accept-language', 'fi-FI, en;q=0.5').expect(200);
     assert.equal(langOf(asked), 'fi');
     assert.equal(asked.headers['content-language'], 'fi');

@@ -141,7 +141,7 @@ export const invitesPage = (ctx: AdminContext, i: I18n): Safe => {
 ${persistenceNote(ctx, i)}
 ${inviteSites(ctx).map(
     ({ name, withKeys }) =>
-        h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">${t('common.siteQuoted', { name })}</h2>${siteInvites(ctx, i, name, withKeys, '/admin/invites')}</section>`,
+        h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">${i.h('common.siteQuoted', { name })}</h2>${siteInvites(ctx, i, name, withKeys, '/admin/invites')}</section>`,
 )}`;
 };
 

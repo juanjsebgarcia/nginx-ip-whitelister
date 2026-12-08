@@ -5,7 +5,7 @@ import type { Colour } from './colours.ts';
 import type { AppResponse } from './context.ts';
 import { h, raw, text } from './html.ts';
 import type { Safe } from './html.ts';
-import { LANGUAGE_COOKIE, LOCALES, PRODUCT_NAME, i18n, isLocale, negotiate, scriptMessages } from './i18n.ts';
+import { LANGUAGE_COOKIE, LOCALES, i18n, isLocale, negotiate, scriptMessages } from './i18n.ts';
 import type { I18n, Locale } from './i18n.ts';
 import { faviconURI, inlineWordmark } from './logo.ts';
 import { randomToken } from './tokens.ts';
@@ -14,7 +14,9 @@ import { randomToken } from './tokens.ts';
 // headers and the small SVG pieces. The pages themselves are in
 // middleware/admin_pages.ts; their words are in lib/i18n/.
 
-export { PRODUCT_NAME };
+// The only place that names the product on the admin pages: the logo, the
+// titles, and every message that mentions it ({product} in lib/i18n).
+export const PRODUCT_NAME = 'NIW';
 
 // The name of each theme is the message "theme.<value>" (lib/i18n/en-GB.ts).
 export const THEMES = [

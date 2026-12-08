@@ -6,7 +6,9 @@
 //   {name}          a value put in by the page: a number, a name, a time.
 //   {b}...{/b}      strong text; {c}...{/c} a literal name shown as code.
 //   {a}...{/a}      a link the page supplies.
-//   {niw}           the name of the product.
+//   {product}       the name of the product. No message spells the name out
+//                   or hangs an ending on it, so that it can change (also to
+//                   one of several words) without any message being touched.
 //   { one, other }  a message that depends on {count}; each language gives the
 //                   forms its own plural rules ask for (Intl.PluralRules).
 // Names of settings (CONFIG_FILE), headers (X-Forwarded-For) and what is
@@ -140,8 +142,8 @@ export const enGB = {
     'map.empty':
         'Nobody is let in right now. When someone logs in, they are drawn here with a line to each site they can reach.',
     // the heading over the middle of the map; {total} is how many visitors
-    'map.head.through': 'let in through {niw} · {total} now',
-    'map.head.via': 'via {niw}',
+    'map.head.through': 'let in through {product} · {total} now',
+    'map.head.via': 'via {product}',
     'map.noVisitors': 'no visitors',
     'map.visitors': { one: '{count} visitor', other: '{count} visitors' },
     'map.idle': 'idle',
@@ -208,7 +210,7 @@ export const enGB = {
     'site.rules': 'Entries last {fixed} at most and end after {idle} without a request; {keys}.',
     'site.rules.keys': { one: '{count} key', other: '{count} keys' },
     'site.activity24h': 'Activity, last 24 hours',
-    'site.chartsNote': 'Charts are kept in memory and start again when {niw} restarts.',
+    'site.chartsNote': 'Charts are kept in memory and start again when {product} restarts.',
     'site.visitors': 'Visitors',
     'site.nobody': 'Nobody is let in right now.',
     'site.you': 'you',
@@ -223,9 +225,9 @@ export const enGB = {
     'bykey.title': 'By key',
     // {down} and {up} are small arrows in front of the words
     'bykey.basisBoth':
-        'Since {niw} started, by data. For each key the upper bar, {down}down, is what was sent to its visitors, and the paler lower bar, {up}up, what they sent; both are on the same scale.',
-    'bykey.basisData': 'Since {niw} started, by data sent.',
-    'bykey.basisRequests': 'Since {niw} started, by requests allowed.',
+        'Since {product} started, by data. For each key the upper bar, {down}down, is what was sent to its visitors, and the paler lower bar, {up}up, what they sent; both are on the same scale.',
+    'bykey.basisData': 'Since {product} started, by data sent.',
+    'bykey.basisRequests': 'Since {product} started, by requests allowed.',
     'bykey.empty': 'Nothing counted yet.',
     'bykey.unattributed': '(unattributed)',
     'notFound.title': 'Not found',
@@ -252,14 +254,14 @@ export const enGB = {
     'visitor.events': 'Latest events',
     'visitor.noEvents': 'Nothing has been recorded for this address.',
     'visitor.eventsNote':
-        'Events are kept in memory only; the oldest are dropped, and all are lost when {niw} restarts.',
+        'Events are kept in memory only; the oldest are dropped, and all are lost when {product} restarts.',
 
     // ---- the activity feed ----
     'activity.note': {
-        one: 'The latest {count} security event, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {niw} restarts.',
-        other: 'The latest {count} security events, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {niw} restarts.',
+        one: 'The latest {count} security event, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {product} restarts.',
+        other: 'The latest {count} security events, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {product} restarts.',
     },
-    'activity.empty': 'Nothing has happened since {niw} started.',
+    'activity.empty': 'Nothing has happened since {product} started.',
     'severity.info': 'Info',
     'severity.notice': 'Notice',
     'severity.warning': 'Warning',
@@ -287,7 +289,7 @@ export const enGB = {
 
     // ---- keys ----
     'keys.note':
-        'Keys are shown by label, never in full. Totals count since {niw} started. A key without a label is shown as "key #N" with its first and last characters.',
+        'Keys are shown by label, never in full. Totals count since {product} started. A key without a label is shown as "key #N" with its first and last characters.',
     'keys.empty':
         'No keys are known. They are listed when the policy comes from a config file (CONFIG_FILE) and a site has keys.',
     'keys.neverExpires': 'Never expires',
@@ -302,7 +304,7 @@ export const enGB = {
     // ---- invites ----
     'invites.unavailable': 'Invites are not available: they need the policy in a config file (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Invites are kept in memory only and will be lost when {niw} restarts. Set STATE_FILE to keep them.',
+        'Invites are kept in memory only and will be lost when {product} restarts. Set STATE_FILE to keep them.',
     'invites.noKeys': 'This site has no keys, so it lets everyone in and has no use for invites.',
     'invites.placeholder': 'Who is it for?',
     'invites.linkWorksFor': 'Link works for',
@@ -351,13 +353,13 @@ export const enGB = {
     'invites.created.body':
         'For "{label}" on site "{site}". The link can be opened for the first time until {until}. Once it has been opened, it works only from that network, for {duration}.',
     'invites.created.once':
-        '{b}This link is shown only once.{/b} {niw} does not keep the token, so it cannot show it again.',
+        '{b}This link is shown only once.{/b} {product} does not keep the token, so it cannot show it again.',
     'invites.created.qrLabel': 'QR code of the invite link',
     'invites.created.qrCaption':
         "Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.",
     // {max} is a few thousand
     'invites.created.qrRefused':
-        'No QR code is shown: the link is longer than the {max} bytes that {niw} can put in one. Copy the link instead.',
+        'No QR code is shown: the link is longer than the {max} bytes that {product} can put in one. Copy the link instead.',
     'invites.created.noPublicUrl':
         'This site has no {c}publicUrl{/c} setting, so only the end of the link is shown, without a QR code: add it to the address of the site, for example {c}https://your.domain{/c} followed by the text above.',
 
@@ -366,7 +368,7 @@ export const enGB = {
     'setup.pointer':
         'The text to paste into the proxy and the "Check setup" button for this site are on the {a}Setup page{/a}.',
     'setup.intro':
-        'For each site: the text to paste into the reverse proxy, and a "Check setup" button that proves whether the proxy is wired correctly. The snippets hold no key, code or password: only the site\'s name, {niw}\'s address, ports and timeouts.',
+        'For each site: the text to paste into the reverse proxy, and a "Check setup" button that proves whether the proxy is wired correctly. The snippets hold no key, code or password: only the site\'s name, {product}\'s address, ports and timeouts.',
     'setup.jump.label': 'Sites on this page',
     'setup.jump': 'Jump to:',
     'setup.once.title': 'Once, for all sites',
@@ -376,7 +378,7 @@ export const enGB = {
     'setup.once.nginx':
         'Plain nginx needs the same line in its {c}http{/c} block; each site\'s "Plain nginx" text below includes it.',
     'setup.never': 'Never',
-    'setup.sinceStart': 'since {niw} started',
+    'setup.sinceStart': 'since {product} started',
     'setup.lookedRight': 'Looked right',
     'setup.lookedWrong': 'Looked wrong',
     'setup.check': 'Check setup',
@@ -386,35 +388,35 @@ export const enGB = {
     'setup.checkAgainFor': 'Check again for site {site}',
     // {minutes} is 10
     'setup.checkNote':
-        'Proves that the reverse proxy asks {niw} about this site and sends what {niw} needs. It makes a link that works once, for {minutes} minutes; opening it lets nobody in.',
+        'Proves that the reverse proxy asks {product} about this site and sends what {product} needs. It makes a link that works once, for {minutes} minutes; opening it lets nobody in.',
     'setup.started': 'Check started at {time}.',
     'setup.open':
         'Open this link {b}on a phone that is using mobile data, with Wi-Fi off{/b}, so that the request comes from outside your home network:',
     'setup.noPublicUrl':
         'This site has no {c}publicUrl{/c} setting, so only the end of the link is shown: put the address of the site in front of it, for example {c}https://your.domain{/c} followed by the text above.',
     'setup.expect':
-        'The phone will most likely show an error page ("403 Forbidden"). That is expected: the link lets nobody in, it only lets {niw} see what the proxy sends. It is recorded once, works until {time} and is kept in memory only. Afterwards press Refresh at the top of this page (or switch Live on).',
+        'The phone will most likely show an error page ("403 Forbidden"). That is expected: the link lets nobody in, it only lets {product} see what the proxy sends. It is recorded once, works until {time} and is kept in memory only. Afterwards press Refresh at the top of this page (or switch Live on).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Warning',
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Note',
     'setup.badge.wait': 'Waiting',
-    'setup.verdict.pass': 'All checks passed: the proxy sends {niw} what it needs for this site.',
+    'setup.verdict.pass': 'All checks passed: the proxy sends {product} what it needs for this site.',
     'setup.verdict.warn': {
-        one: 'The proxy reaches {niw}, with {count} warning: see below.',
-        other: 'The proxy reaches {niw}, with {count} warnings: see below.',
+        one: 'The proxy reaches {product}, with {count} warning: see below.',
+        other: 'The proxy reaches {product}, with {count} warnings: see below.',
     },
     'setup.verdict.fail': { one: '{count} problem found.', other: '{count} problems found.' },
     'setup.verdict.alsoWarn': { one: 'Also {count} warning.', other: 'Also {count} warnings.' },
     'setup.verdict.below': 'Each one says below what to change.',
     'setup.paste': 'What to paste into the proxy',
     // {address} is a host and port
-    'setup.upstreamExplicit': "{niw}'s address in these snippets, {address}, comes from {c}PROXY_UPSTREAM{/c}.",
+    'setup.upstreamExplicit': "{product}'s address in these snippets, {address}, comes from {c}PROXY_UPSTREAM{/c}.",
     // {address}, {host}, {hostname} and {example} are shown as code; {port} is a port number
     'setup.upstreamDefault':
-        "These snippets say {address}: {host} is the name of {niw}'s container on the Docker network it shares with the proxy ({hostname} in the example compose file) and {port} is {c}PORT{/c}. {niw} cannot know how your proxy reaches it. If that is by another name or address, change it in the text you paste, or set {c}PROXY_UPSTREAM{/c} (for example {example}) and these snippets will use it.",
+        "These snippets say {address}: {host} is the name of {product}'s container on the Docker network it shares with the proxy ({hostname} in the example compose file) and {port} is {c}PORT{/c}. {product} cannot know how your proxy reaches it. If that is by another name or address, change it in the text you paste, or set {c}PROXY_UPSTREAM{/c} (for example {example}) and these snippets will use it.",
     'setup.headerMode':
-        'This {niw} takes its policy from request headers, so the proxy also needs its {c}proxy_set_header x-nipw-...{/c} lines inside the same {c}location = /__auth{/c} block. They hold your keys, so they are never shown here.',
+        'This {product} takes its policy from request headers, so the proxy also needs its {c}proxy_set_header x-nipw-...{/c} lines inside the same {c}location = /__auth{/c} block. They hold your keys, so they are never shown here.',
     // "Advanced" and "Custom Nginx Configuration" are what Nginx Proxy Manager calls them: keep them in English
     'setup.npm.intro':
         'Edit the proxy host, open its {b}Advanced{/b} tab and paste this into "Custom Nginx Configuration":',
@@ -431,7 +433,7 @@ export const enGB = {
         '{max} checks are waiting already, which is the limit. Wait for one to finish (they end after {minutes} minutes) and try again.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'The request reached {niw}',
+    'probe.reached.title': 'The request reached {product}',
     // {browser} is "Chrome on Android" and the like
     'probe.reached.detail': 'At {time}, from {browser}.',
     'probe.browser.on': '{browser} on {system}',
@@ -439,41 +441,41 @@ export const enGB = {
     'probe.browser.other': 'another client',
     'probe.waiting.title': 'Waiting for the link to be opened',
     'probe.waiting.detail': 'Nothing has arrived yet. The link works until {time}.',
-    'probe.expired.title': 'No request with the link reached {niw}',
+    'probe.expired.title': 'No request with the link reached {product}',
     'probe.expired.detail':
-        'The link was not opened in time, or the proxy never asked {niw} about it. Check that the snippet is saved on the proxy host that serves this site, that the host is switched on, and that the address after proxy_pass is one the proxy can reach {niw} at (its error log says "host not found" or "connect() failed" when it is not). Then run the check again.',
+        'The link was not opened in time, or the proxy never asked {product} about it. Check that the snippet is saved on the proxy host that serves this site, that the host is switched on, and that the address after proxy_pass is one the proxy can reach {product} at (its error log says "host not found" or "connect() failed" when it is not). Then run the check again.',
     'probe.uri.ok.title': 'X-Original-URI arrived',
-    'probe.uri.ok.detail': '{niw} saw the address the visitor asked for, which is where it looks for a key.',
+    'probe.uri.ok.detail': '{product} saw the address the visitor asked for, which is where it looks for a key.',
     'probe.uri.missing.title': 'No X-Original-URI',
-    'probe.uri.missing.detail': 'A request for this site reached {niw} at {time} without X-Original-URI.',
+    'probe.uri.missing.detail': 'A request for this site reached {product} at {time} without X-Original-URI.',
     'probe.uri.fix':
-        'Add "proxy_set_header X-Original-URI $request_uri;" inside the "location = /__auth" block. Without it {niw} cannot see the address the visitor asked for, so it can see neither this link nor any key.',
-    'probe.other.title': 'The proxy does ask {niw} about this site',
+        'Add "proxy_set_header X-Original-URI $request_uri;" inside the "location = /__auth" block. Without it {product} cannot see the address the visitor asked for, so it can see neither this link nor any key.',
+    'probe.other.title': 'The proxy does ask {product} about this site',
     'probe.other.detail': {
-        one: '{count} request for this site has reached {niw} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
-        other: '{count} requests for this site have reached {niw} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
+        one: '{count} request for this site has reached {product} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
+        other: '{count} requests for this site have reached {product} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
     },
     'probe.site.ok.title': 'The proxy asked for this site',
     'probe.site.other.title': 'The proxy asked for another site',
     // {asked} is what the proxy asked for, such as /verify?blog; {site} and {other} are names of sites
     'probe.site.other.impossible':
-        'Request reached {niw} as {asked}, which is not a possible site name (letters and digits only), but this is the {site} site.',
+        'Request reached {product} as {asked}, which is not a possible site name (letters and digits only), but this is the {site} site.',
     'probe.site.other.known':
-        'Request reached {niw} as {asked}, which is the {other} site, but this is the {site} site.',
+        'Request reached {product} as {asked}, which is the {other} site, but this is the {site} site.',
     'probe.site.other.unknown':
-        'Request reached {niw} as {asked}, which is not a site {niw} knows, but this is the {site} site.',
+        'Request reached {product} as {asked}, which is not a site {product} knows, but this is the {site} site.',
     'probe.site.other.fix':
         "Change the end of the proxy_pass line to {fix}. As it is, this proxy host shares the other site's keys and whitelist, or is refused.",
     'probe.forwarded.missing.title': 'No X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'The proxy did not say who the visitor is, so {niw} refuses every request. Add "proxy_set_header X-Forwarded-For $remote_addr;" inside the "location = /__auth" block.',
+        'The proxy did not say who the visitor is, so {product} refuses every request. Add "proxy_set_header X-Forwarded-For $remote_addr;" inside the "location = /__auth" block.',
     // {count} is 2 or more
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For held {count} address',
         other: 'X-Forwarded-For held {count} addresses',
     },
     'probe.forwarded.many.detail':
-        'It was "{shown}". {niw} needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.',
+        'It was "{shown}". {product} needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For was not an IP address',
     'probe.forwarded.invalid.detail': 'It was "{shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For was one valid address',
@@ -489,12 +491,12 @@ export const enGB = {
     'probe.address.countryUnknown': 'country unknown',
     'probe.headers.needed.title': 'Policy headers arrived',
     'probe.headers.needed.detail': {
-        one: '{count} x-nipw-* header came with the request, as this mode needs. {niw} cannot tell from here whether the proxy or the visitor set it.',
-        other: '{count} x-nipw-* headers came with the request, as this mode needs. {niw} cannot tell from here whether the proxy or the visitor set them.',
+        one: '{count} x-nipw-* header came with the request, as this mode needs. {product} cannot tell from here whether the proxy or the visitor set it.',
+        other: '{count} x-nipw-* headers came with the request, as this mode needs. {product} cannot tell from here whether the proxy or the visitor set them.',
     },
     'probe.headers.missing.title': 'No policy headers arrived',
     'probe.headers.missing.detail':
-        '{niw} takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
+        '{product} takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
     'probe.headers.none.title': 'No x-nipw-* headers arrived',
     'probe.headers.none.detail': 'The policy comes from the config file, so none are needed.',
     'probe.headers.extra.title': 'x-nipw-* headers arrived',
@@ -502,7 +504,7 @@ export const enGB = {
         one: '{count} x-nipw-* header came with the request. The policy comes from the config file, so it changes nothing and can be removed from the proxy; if the proxy does not set it, the visitor did, and the proxy passed it on. That is harmless here, and would let a visitor write their own policy with LEGACY_HEADERS.',
         other: '{count} x-nipw-* headers came with the request. The policy comes from the config file, so they change nothing and can be removed from the proxy; if the proxy does not set them, the visitor did, and the proxy passed them on. That is harmless here, and would let a visitor write their own policy with LEGACY_HEADERS.',
     },
-    'probe.answer.title': '{niw} answered {status}',
+    'probe.answer.title': '{product} answered {status}',
     'probe.answer.allowed':
         'The address was already let in (or the site lets it in without a key), so the phone saw the site. The check itself lets nobody in.',
     'probe.answer.refused':
@@ -517,7 +519,7 @@ export const enGB = {
         'How this instance is set up, and whether its parts work. Nothing on this page is a secret: keys, one-time code secrets, passwords, tokens and the private part of alert addresses are never shown.',
     'status.version': 'Version',
     'status.commit': 'Built from commit',
-    'status.commitUnknown': '(not set: {niw} is running from source, or the image was built without NIW_COMMIT)',
+    'status.commitUnknown': '(not set: {product} is running from source, or the image was built without {variable})',
     'status.started': 'Started',
     // {time} is a length of time
     'status.up': '(up {time})',
@@ -558,12 +560,12 @@ export const enGB = {
     'status.keys.expired': { one: '{count} expired', other: '{count} expired' },
     'status.state': 'State file',
     'status.state.off':
-        'Off: whitelists and invites are kept in memory only and are lost when {niw} restarts (STATE_FILE is not set).',
+        'Off: whitelists and invites are kept in memory only and are lost when {product} restarts (STATE_FILE is not set).',
     'status.state.path': 'Path',
     'status.state.lastWrite': 'Last successful write',
     'status.state.size': 'Size',
     'status.state.entries': 'Whitelist entries',
-    'status.state.failing': 'The latest write failed; {niw} tries again every second. The log says why.',
+    'status.state.failing': 'The latest write failed; {product} tries again every second. The log says why.',
     'status.alerts': 'Alerts',
     // {variable} is the name of a setting, such as ALERT_WEBHOOK_URL
     'status.offUnset': 'Off ({variable} is not set).',
@@ -592,7 +594,7 @@ export const enGB = {
     'status.traffic.accepted': 'Packets accepted',
     'status.traffic.ignored': 'Packets ignored',
     'status.traffic.note':
-        "Counted since {niw} started. A packet is ignored when its sender is not allowed or it is not one of nginx's log lines.",
+        "Counted since {product} started. A packet is ignored when its sender is not allowed or it is not one of nginx's log lines.",
     'status.admin': 'Admin pages',
     'status.admin.listening': 'Listening on',
     'status.admin.bind': '{host}, port {port}',
@@ -611,7 +613,8 @@ export const enGB = {
     'status.check.bind.public':
         'They listen on {host}, a public address: the password prompt is open to the internet. Set ADMIN_HOST to 127.0.0.1 or to a private address.',
     'status.check.bind.localhost': 'They listen on localhost.',
-    'status.check.bind.name': 'They listen on the name "{host}"; {niw} cannot tell whether that is a private address.',
+    'status.check.bind.name':
+        'They listen on the name "{host}"; {product} cannot tell whether that is a private address.',
     'status.check.policy.title': 'Policy source is not legacy headers',
     'status.check.policy.file': 'The policy comes from a config file, which visitors cannot influence.',
     'status.check.policy.secret':
@@ -620,17 +623,17 @@ export const enGB = {
     'status.check.state.title': 'State file permissions are 0600',
     'status.check.state.none': 'No state file is used (STATE_FILE is not set).',
     'status.check.state.unreadable': 'The state file could not be examined.',
-    'status.check.state.ok': 'Only the user {niw} runs as can read the file, which lists visitor addresses.',
+    'status.check.state.ok': 'Only the user {product} runs as can read the file, which lists visitor addresses.',
     // {mode} is a number such as 0644
     'status.check.state.wrong':
-        "The file has permissions {mode}. It lists visitor addresses, so it should be readable by {niw}'s user only (0600). {niw} sets that at its next write.",
+        "The file has permissions {mode}. It lists visitor addresses, so it should be readable by {product}'s user only (0600). {product} sets that at its next write.",
     'status.check.alerts.title': 'HTTPS for alert destinations',
     'status.check.alerts.off': 'Alerts are off.',
     'status.check.alerts.ok': 'Every alert destination is reached over HTTPS.',
     // {hosts} is one host name, or two joined with "and"; {count} is how many
     'status.check.alerts.plain': {
-        one: '{hosts} is reached over plain http, which {niw} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
-        other: '{hosts} are reached over plain http, which {niw} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+        one: '{hosts} is reached over plain http, which {product} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+        other: '{hosts} are reached over plain http, which {product} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
     },
     'status.check.lockout.title': 'Lockout after wrong guesses',
     // {limit} and {minutes} are both 10

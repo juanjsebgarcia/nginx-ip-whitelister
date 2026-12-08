@@ -140,8 +140,8 @@ export const it: Messages = {
     'map.title': 'Mappa della rete',
     'map.empty':
         'Al momento nessuno è ammesso. Quando qualcuno effettua il login, compare qui con una linea verso ogni sito che può raggiungere.',
-    'map.head.through': 'ammessi tramite {niw} · {total} ora',
-    'map.head.via': 'tramite {niw}',
+    'map.head.through': 'ammessi tramite {product} · {total} ora',
+    'map.head.via': 'tramite {product}',
     'map.noVisitors': 'nessun visitatore',
     'map.visitors': plural('{count} visitatore', '{count} visitatori'),
     'map.idle': 'inattivo',
@@ -204,7 +204,7 @@ export const it: Messages = {
     'site.rules': 'Un accesso dura al massimo {fixed} e termina dopo {idle} senza richieste; {keys}.',
     'site.rules.keys': plural('{count} chiave', '{count} chiavi'),
     'site.activity24h': 'Attività, ultime 24 ore',
-    'site.chartsNote': 'I grafici sono tenuti in memoria e ripartono da zero al riavvio di {niw}.',
+    'site.chartsNote': 'I grafici sono tenuti in memoria e ripartono da zero al riavvio di {product}.',
     'site.visitors': 'Visitatori',
     'site.nobody': 'Al momento nessuno è ammesso.',
     'site.you': 'tu',
@@ -218,9 +218,9 @@ export const it: Messages = {
     'site.notSinceStart': "mai dall'avvio",
     'bykey.title': 'Per chiave',
     'bykey.basisBoth':
-        "Dall'avvio di {niw}, per quantità di dati. Per ogni chiave la barra superiore, {down}download, è ciò che è stato inviato ai suoi visitatori, e quella inferiore, più chiara, {up}upload, ciò che hanno inviato loro; entrambe sono sulla stessa scala.",
-    'bykey.basisData': "Dall'avvio di {niw}, per quantità di dati inviati.",
-    'bykey.basisRequests': "Dall'avvio di {niw}, per numero di richieste ammesse.",
+        "Dall'avvio di {product}, per quantità di dati. Per ogni chiave la barra superiore, {down}download, è ciò che è stato inviato ai suoi visitatori, e quella inferiore, più chiara, {up}upload, ciò che hanno inviato loro; entrambe sono sulla stessa scala.",
+    'bykey.basisData': "Dall'avvio di {product}, per quantità di dati inviati.",
+    'bykey.basisRequests': "Dall'avvio di {product}, per numero di richieste ammesse.",
     'bykey.empty': 'Ancora nessun conteggio.',
     'bykey.unattributed': '(non attribuito)',
     'notFound.title': 'Non trovato',
@@ -246,14 +246,14 @@ export const it: Messages = {
     'visitor.events': 'Ultimi eventi',
     'visitor.noEvents': 'Non è stato registrato nulla per questo indirizzo.',
     'visitor.eventsNote':
-        'Gli eventi sono tenuti solo in memoria; i più vecchi vengono scartati e tutti vanno persi al riavvio di {niw}.',
+        'Gli eventi sono tenuti solo in memoria; i più vecchi vengono scartati e tutti vanno persi al riavvio di {product}.',
 
     // ---- the activity feed ----
     'activity.note': plural(
-        "L'ultimo evento di sicurezza ({count}): login, logout, espulsioni, inviti, chiavi errate e login di amministrazione falliti. Gli eventi sono tenuti solo in memoria: l'elenco ne contiene al massimo 500 e riparte vuoto al riavvio di {niw}.",
-        "Gli ultimi {count} eventi di sicurezza, dal più recente: login, logout, espulsioni, inviti, chiavi errate e login di amministrazione falliti. Sono tenuti solo in memoria: l'elenco ne contiene al massimo 500 e riparte vuoto al riavvio di {niw}.",
+        "L'ultimo evento di sicurezza ({count}): login, logout, espulsioni, inviti, chiavi errate e login di amministrazione falliti. Gli eventi sono tenuti solo in memoria: l'elenco ne contiene al massimo 500 e riparte vuoto al riavvio di {product}.",
+        "Gli ultimi {count} eventi di sicurezza, dal più recente: login, logout, espulsioni, inviti, chiavi errate e login di amministrazione falliti. Sono tenuti solo in memoria: l'elenco ne contiene al massimo 500 e riparte vuoto al riavvio di {product}.",
     ),
-    'activity.empty': "Non è successo nulla dall'avvio di {niw}.",
+    'activity.empty': "Non è successo nulla dall'avvio di {product}.",
     'severity.info': 'Info',
     'severity.notice': 'Avviso',
     'severity.warning': 'Attenzione',
@@ -279,7 +279,7 @@ export const it: Messages = {
 
     // ---- keys ----
     'keys.note':
-        "Le chiavi sono indicate con l'etichetta, mai per intero. I totali contano dall'avvio di {niw}. Una chiave senza etichetta è mostrata come «chiave #N» con i suoi primi e ultimi caratteri.",
+        "Le chiavi sono indicate con l'etichetta, mai per intero. I totali contano dall'avvio di {product}. Una chiave senza etichetta è mostrata come «chiave #N» con i suoi primi e ultimi caratteri.",
     'keys.empty':
         'Nessuna chiave nota. Le chiavi sono elencate quando la policy viene da un file di configurazione (CONFIG_FILE) e un sito ha delle chiavi.',
     'keys.neverExpires': 'Non scade mai',
@@ -294,7 +294,7 @@ export const it: Messages = {
     'invites.unavailable':
         'Gli inviti non sono disponibili: richiedono la policy in un file di configurazione (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Gli inviti sono tenuti solo in memoria e andranno persi al riavvio di {niw}. Imposta STATE_FILE per conservarli.',
+        'Gli inviti sono tenuti solo in memoria e andranno persi al riavvio di {product}. Imposta STATE_FILE per conservarli.',
     'invites.noKeys': 'Questo sito non ha chiavi, quindi ammette tutti e non ha bisogno di inviti.',
     'invites.placeholder': 'Per chi è?',
     'invites.linkWorksFor': 'Link valido per',
@@ -342,12 +342,12 @@ export const it: Messages = {
     'invites.created.body':
         'Per «{label}» sul sito «{site}». Il link può essere aperto per la prima volta fino al {until}. Una volta aperto, funziona solo da quella rete, per {duration}.',
     'invites.created.once':
-        '{b}Questo link è mostrato una sola volta.{/b} {niw} non conserva il token, quindi non può mostrarlo di nuovo.',
+        '{b}Questo link è mostrato una sola volta.{/b} {product} non conserva il token, quindi non può mostrarlo di nuovo.',
     'invites.created.qrLabel': 'Codice QR del link di invito',
     'invites.created.qrCaption':
         "Inquadralo con il dispositivo dell'ospite per aprire lì il link. La prima rete che lo apre è quella che ottiene l'accesso.",
     'invites.created.qrRefused':
-        'Nessun codice QR: il link supera i {max} byte che {niw} può inserirvi. Copia invece il link.',
+        'Nessun codice QR: il link supera i {max} byte che {product} può inserirvi. Copia invece il link.',
     'invites.created.noPublicUrl':
         "Questo sito non ha l'impostazione {c}publicUrl{/c}, quindi è mostrata solo la parte finale del link, senza codice QR: aggiungila all'indirizzo del sito, ad esempio {c}https://your.domain{/c} seguito dal testo qui sopra.",
 
@@ -356,7 +356,7 @@ export const it: Messages = {
     'setup.pointer':
         'Il testo da incollare nel proxy e il pulsante «Verifica configurazione» di questo sito sono nella {a}pagina Configurazione{/a}.',
     'setup.intro':
-        "Per ogni sito: il testo da incollare nel reverse proxy e un pulsante «Verifica configurazione» che dimostra se il proxy è collegato correttamente. I frammenti non contengono chiavi, codici o password: solo il nome del sito, l'indirizzo di {niw}, porte e timeout.",
+        "Per ogni sito: il testo da incollare nel reverse proxy e un pulsante «Verifica configurazione» che dimostra se il proxy è collegato correttamente. I frammenti non contengono chiavi, codici o password: solo il nome del sito, l'indirizzo di {product}, porte e timeout.",
     'setup.jump.label': 'Siti in questa pagina',
     'setup.jump': 'Vai a:',
     'setup.once.title': 'Una volta sola, per tutti i siti',
@@ -365,7 +365,7 @@ export const it: Messages = {
     'setup.once.nginx':
         'Con il solo nginx serve la stessa riga nel blocco {c}http{/c}; il testo «Solo nginx» di ogni sito, più sotto, la include.',
     'setup.never': 'Mai',
-    'setup.sinceStart': "dall'avvio di {niw}",
+    'setup.sinceStart': "dall'avvio di {product}",
     'setup.lookedRight': 'Sembrava corretta',
     'setup.lookedWrong': 'Sembrava errata',
     'setup.check': 'Verifica configurazione',
@@ -373,33 +373,34 @@ export const it: Messages = {
     'setup.checkFor': 'Verifica la configurazione del sito {site}',
     'setup.checkAgainFor': 'Verifica di nuovo il sito {site}',
     'setup.checkNote':
-        'Dimostra che il reverse proxy interpella {niw} per questo sito e gli invia ciò che serve. Crea un link che funziona una volta sola, per {minutes} minuti; aprirlo non fa ammettere nessuno.',
+        'Dimostra che il reverse proxy interpella {product} per questo sito e gli invia ciò che serve. Crea un link che funziona una volta sola, per {minutes} minuti; aprirlo non fa ammettere nessuno.',
     'setup.started': 'Verifica avviata alle {time}.',
     'setup.open':
         'Apri questo link {b}da un telefono che usa la rete dati mobile, con il Wi-Fi spento{/b}, in modo che la richiesta arrivi da fuori della tua rete di casa:',
     'setup.noPublicUrl':
         "Questo sito non ha l'impostazione {c}publicUrl{/c}, quindi è mostrata solo la parte finale del link: mettile davanti l'indirizzo del sito, ad esempio {c}https://your.domain{/c} seguito dal testo qui sopra.",
     'setup.expect':
-        'Il telefono mostrerà molto probabilmente una pagina di errore ("403 Forbidden"). È normale: il link non fa ammettere nessuno, permette solo a {niw} di vedere che cosa invia il proxy. Viene registrato una volta sola, funziona fino alle {time} ed è tenuto solo in memoria. Poi premi Aggiorna in cima a questa pagina (oppure attiva In diretta).',
+        'Il telefono mostrerà molto probabilmente una pagina di errore ("403 Forbidden"). È normale: il link non fa ammettere nessuno, permette solo a {product} di vedere che cosa invia il proxy. Viene registrato una volta sola, funziona fino alle {time} ed è tenuto solo in memoria. Poi premi Aggiorna in cima a questa pagina (oppure attiva In diretta).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Attenzione',
     'setup.badge.fail': 'Problema',
     'setup.badge.info': 'Nota',
     'setup.badge.wait': 'In attesa',
-    'setup.verdict.pass': 'Tutti i controlli superati: il proxy invia a {niw} ciò che serve per questo sito.',
+    'setup.verdict.pass': 'Tutti i controlli superati: il proxy invia a {product} ciò che serve per questo sito.',
     'setup.verdict.warn': plural(
-        'Il proxy raggiunge {niw}, con {count} avvertimento: vedi sotto.',
-        'Il proxy raggiunge {niw}, con {count} avvertimenti: vedi sotto.',
+        'Il proxy raggiunge {product}, con {count} avvertimento: vedi sotto.',
+        'Il proxy raggiunge {product}, con {count} avvertimenti: vedi sotto.',
     ),
     'setup.verdict.fail': plural('{count} problema trovato.', '{count} problemi trovati.'),
     'setup.verdict.alsoWarn': plural('Inoltre {count} avvertimento.', 'Inoltre {count} avvertimenti.'),
     'setup.verdict.below': 'Per ciascuno, sotto è indicato che cosa cambiare.',
     'setup.paste': 'Che cosa incollare nel proxy',
-    'setup.upstreamExplicit': "L'indirizzo di {niw} in questi frammenti, {address}, viene da {c}PROXY_UPSTREAM{/c}.",
+    'setup.upstreamExplicit':
+        "L'indirizzo di {product} in questi frammenti, {address}, viene da {c}PROXY_UPSTREAM{/c}.",
     'setup.upstreamDefault':
-        'Questi frammenti indicano {address}: {host} è il nome del container di {niw} nella rete Docker che condivide con il proxy ({hostname} nel file compose di esempio) e {port} è {c}PORT{/c}. {niw} non può sapere come il tuo proxy lo raggiunge. Se lo fa con un altro nome o indirizzo, cambialo nel testo che incolli, oppure imposta {c}PROXY_UPSTREAM{/c} (ad esempio {example}) e questi frammenti lo useranno.',
+        'Questi frammenti indicano {address}: {host} è il nome del container di {product} nella rete Docker che condivide con il proxy ({hostname} nel file compose di esempio) e {port} è {c}PORT{/c}. {product} non può sapere come il tuo proxy lo raggiunge. Se lo fa con un altro nome o indirizzo, cambialo nel testo che incolli, oppure imposta {c}PROXY_UPSTREAM{/c} (ad esempio {example}) e questi frammenti lo useranno.',
     'setup.headerMode':
-        'Questo {niw} prende la policy dalle intestazioni delle richieste, quindi al proxy servono anche le sue righe {c}proxy_set_header x-nipw-...{/c} nello stesso blocco {c}location = /__auth{/c}. Contengono le tue chiavi, quindi qui non sono mai mostrate.',
+        'Questo {product} prende la policy dalle intestazioni delle richieste, quindi al proxy servono anche le sue righe {c}proxy_set_header x-nipw-...{/c} nello stesso blocco {c}location = /__auth{/c}. Contengono le tue chiavi, quindi qui non sono mai mostrate.',
     'setup.npm.intro':
         'Modifica il proxy host, apri la scheda {b}Advanced{/b} e incolla questo in «Custom Nginx Configuration»:',
     'setup.npm.alsoOnce': 'Serve anche la riga unica per tutto Nginx Proxy Manager, {a}in cima a questa pagina{/a}.',
@@ -414,46 +415,47 @@ export const it: Messages = {
         'Ci sono già {max} verifiche in attesa, che è il limite. Aspetta che una finisca (terminano dopo {minutes} minuti) e riprova.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'La richiesta è arrivata a {niw}',
+    'probe.reached.title': 'La richiesta è arrivata a {product}',
     'probe.reached.detail': 'Alle {time}, da {browser}.',
     'probe.browser.on': '{browser} su {system}',
     'probe.browser.unknown': 'un client sconosciuto (nessun User-Agent)',
     'probe.browser.other': 'un altro client',
     'probe.waiting.title': "In attesa dell'apertura del link",
     'probe.waiting.detail': 'Non è ancora arrivato nulla. Il link funziona fino alle {time}.',
-    'probe.expired.title': 'Nessuna richiesta con il link è arrivata a {niw}',
+    'probe.expired.title': 'Nessuna richiesta con il link è arrivata a {product}',
     'probe.expired.detail':
-        'Il link non è stato aperto in tempo, oppure il proxy non ha mai interpellato {niw} al riguardo. Controlla che il frammento sia salvato nel proxy host che serve questo sito, che l\'host sia attivo e che l\'indirizzo dopo proxy_pass sia uno a cui il proxy può raggiungere {niw} (in caso contrario il suo log degli errori riporta "host not found" o "connect() failed"). Poi ripeti la verifica.',
+        'Il link non è stato aperto in tempo, oppure il proxy non ha mai interpellato {product} al riguardo. Controlla che il frammento sia salvato nel proxy host che serve questo sito, che l\'host sia attivo e che l\'indirizzo dopo proxy_pass sia uno a cui il proxy può raggiungere {product} (in caso contrario il suo log degli errori riporta "host not found" o "connect() failed"). Poi ripeti la verifica.',
     'probe.uri.ok.title': 'X-Original-URI è arrivato',
-    'probe.uri.ok.detail': "{niw} ha visto l'indirizzo chiesto dal visitatore, che è dove cerca una chiave.",
+    'probe.uri.ok.detail': "{product} ha visto l'indirizzo chiesto dal visitatore, che è dove cerca una chiave.",
     'probe.uri.missing.title': 'Nessun X-Original-URI',
-    'probe.uri.missing.detail': 'Una richiesta per questo sito è arrivata a {niw} alle {time} senza X-Original-URI.',
+    'probe.uri.missing.detail':
+        'Una richiesta per questo sito è arrivata a {product} alle {time} senza X-Original-URI.',
     'probe.uri.fix':
-        'Aggiungi "proxy_set_header X-Original-URI $request_uri;" nel blocco "location = /__auth". Senza, {niw} non può vedere l\'indirizzo chiesto dal visitatore, quindi non vede né questo link né alcuna chiave.',
-    'probe.other.title': 'Il proxy interpella effettivamente {niw} per questo sito',
+        'Aggiungi "proxy_set_header X-Original-URI $request_uri;" nel blocco "location = /__auth". Senza, {product} non può vedere l\'indirizzo chiesto dal visitatore, quindi non vede né questo link né alcuna chiave.',
+    'probe.other.title': 'Il proxy interpella effettivamente {product} per questo sito',
     'probe.other.detail': plural(
-        'Dall\'inizio della verifica è arrivata a {niw} {count} richiesta per questo sito, ma nessuna con il link. Se il link è stato aperto, X-Original-URI non contiene l\'indirizzo intero: deve essere $request_uri (non $uri, che tralascia tutto ciò che segue il "?").',
-        'Dall\'inizio della verifica sono arrivate a {niw} {count} richieste per questo sito, ma nessuna con il link. Se il link è stato aperto, X-Original-URI non contiene l\'indirizzo intero: deve essere $request_uri (non $uri, che tralascia tutto ciò che segue il "?").',
+        'Dall\'inizio della verifica è arrivata a {product} {count} richiesta per questo sito, ma nessuna con il link. Se il link è stato aperto, X-Original-URI non contiene l\'indirizzo intero: deve essere $request_uri (non $uri, che tralascia tutto ciò che segue il "?").',
+        'Dall\'inizio della verifica sono arrivate a {product} {count} richieste per questo sito, ma nessuna con il link. Se il link è stato aperto, X-Original-URI non contiene l\'indirizzo intero: deve essere $request_uri (non $uri, che tralascia tutto ciò che segue il "?").',
     ),
     'probe.site.ok.title': 'Il proxy ha chiesto questo sito',
     'probe.site.other.title': 'Il proxy ha chiesto un altro sito',
     'probe.site.other.impossible':
-        'La richiesta è arrivata a {niw} come {asked}, che non è un nome di sito possibile (solo lettere e cifre), mentre questo è il sito {site}.',
+        'La richiesta è arrivata a {product} come {asked}, che non è un nome di sito possibile (solo lettere e cifre), mentre questo è il sito {site}.',
     'probe.site.other.known':
-        'La richiesta è arrivata a {niw} come {asked}, che è il sito {other}, mentre questo è il sito {site}.',
+        'La richiesta è arrivata a {product} come {asked}, che è il sito {other}, mentre questo è il sito {site}.',
     'probe.site.other.unknown':
-        'La richiesta è arrivata a {niw} come {asked}, che non è un sito noto a {niw}, mentre questo è il sito {site}.',
+        'La richiesta è arrivata a {product} come {asked}, che non è un sito noto a {product}, mentre questo è il sito {site}.',
     'probe.site.other.fix':
         "Cambia la fine della riga proxy_pass in {fix}. Così com'è, questo proxy host condivide le chiavi e la whitelist dell'altro sito, oppure viene rifiutato.",
     'probe.forwarded.missing.title': 'Nessun X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Il proxy non ha indicato chi è il visitatore, quindi {niw} rifiuta ogni richiesta. Aggiungi "proxy_set_header X-Forwarded-For $remote_addr;" nel blocco "location = /__auth".',
+        'Il proxy non ha indicato chi è il visitatore, quindi {product} rifiuta ogni richiesta. Aggiungi "proxy_set_header X-Forwarded-For $remote_addr;" nel blocco "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For conteneva {count} indirizzo',
         'X-Forwarded-For conteneva {count} indirizzi',
     ),
     'probe.forwarded.many.detail':
-        'Era "{shown}". A {niw} serve esattamente un indirizzo e rifiuta un elenco. Usa "proxy_set_header X-Forwarded-For $remote_addr;", non $proxy_add_x_forwarded_for, che aggiunge l\'indirizzo a ciò che ha inviato il visitatore.',
+        'Era "{shown}". A {product} serve esattamente un indirizzo e rifiuta un elenco. Usa "proxy_set_header X-Forwarded-For $remote_addr;", non $proxy_add_x_forwarded_for, che aggiunge l\'indirizzo a ciò che ha inviato il visitatore.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For non era un indirizzo IP',
     'probe.forwarded.invalid.detail': 'Era "{shown}". Usa "proxy_set_header X-Forwarded-For $remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For conteneva un solo indirizzo valido',
@@ -468,12 +470,12 @@ export const it: Messages = {
     'probe.address.countryUnknown': 'paese sconosciuto',
     'probe.headers.needed.title': 'Le intestazioni della policy sono arrivate',
     'probe.headers.needed.detail': plural(
-        "Con la richiesta è arrivata {count} intestazione x-nipw-*, come richiede questa modalità. Da qui {niw} non può sapere se l'ha impostata il proxy o il visitatore.",
-        'Con la richiesta sono arrivate {count} intestazioni x-nipw-*, come richiede questa modalità. Da qui {niw} non può sapere se le ha impostate il proxy o il visitatore.',
+        "Con la richiesta è arrivata {count} intestazione x-nipw-*, come richiede questa modalità. Da qui {product} non può sapere se l'ha impostata il proxy o il visitatore.",
+        'Con la richiesta sono arrivate {count} intestazioni x-nipw-*, come richiede questa modalità. Da qui {product} non può sapere se le ha impostate il proxy o il visitatore.',
     ),
     'probe.headers.missing.title': 'Non è arrivata nessuna intestazione della policy',
     'probe.headers.missing.detail':
-        'Qui {niw} prende la policy dalle intestazioni x-nipw-* e con la richiesta non ne è arrivata nessuna, quindi viene rifiutata. Aggiungi le relative righe proxy_set_header nel blocco "location = /__auth".',
+        'Qui {product} prende la policy dalle intestazioni x-nipw-* e con la richiesta non ne è arrivata nessuna, quindi viene rifiutata. Aggiungi le relative righe proxy_set_header nel blocco "location = /__auth".',
     'probe.headers.none.title': 'Non è arrivata nessuna intestazione x-nipw-*',
     'probe.headers.none.detail': 'La policy viene dal file di configurazione, quindi non ne servono.',
     'probe.headers.extra.title': 'Sono arrivate intestazioni x-nipw-*',
@@ -481,7 +483,7 @@ export const it: Messages = {
         "Con la richiesta è arrivata {count} intestazione x-nipw-*. La policy viene dal file di configurazione, quindi non cambia nulla e si può togliere dal proxy; se non è il proxy a impostarla, l'ha inviata il visitatore e il proxy l'ha inoltrata. Qui è innocuo, ma con LEGACY_HEADERS permetterebbe a un visitatore di scriversi la propria policy.",
         'Con la richiesta sono arrivate {count} intestazioni x-nipw-*. La policy viene dal file di configurazione, quindi non cambiano nulla e si possono togliere dal proxy; se non è il proxy a impostarle, le ha inviate il visitatore e il proxy le ha inoltrate. Qui è innocuo, ma con LEGACY_HEADERS permetterebbe a un visitatore di scriversi la propria policy.',
     ),
-    'probe.answer.title': '{niw} ha risposto {status}',
+    'probe.answer.title': '{product} ha risposto {status}',
     'probe.answer.allowed':
         "L'indirizzo era già ammesso (oppure il sito lo ammette senza chiave), quindi il telefono ha visto il sito. La verifica in sé non fa ammettere nessuno.",
     'probe.answer.refused':
@@ -496,7 +498,7 @@ export const it: Messages = {
     'status.version': 'Versione',
     'status.commit': 'Compilato dal commit',
     'status.commitUnknown':
-        "(non impostato: {niw} è in esecuzione dai sorgenti, oppure l'immagine è stata creata senza NIW_COMMIT)",
+        "(non impostato: {product} è in esecuzione dai sorgenti, oppure l'immagine è stata creata senza {variable})",
     'status.started': 'Avvio',
     'status.up': '(attivo da {time})',
     'status.checklist': 'Controlli di sicurezza',
@@ -531,13 +533,13 @@ export const it: Messages = {
     'status.keys.expired': plural('{count} scaduta', '{count} scadute'),
     'status.state': 'File di stato',
     'status.state.off':
-        'Non attivo: le whitelist e gli inviti sono tenuti solo in memoria e vanno persi al riavvio di {niw} (STATE_FILE non è impostato).',
+        'Non attivo: le whitelist e gli inviti sono tenuti solo in memoria e vanno persi al riavvio di {product} (STATE_FILE non è impostato).',
     'status.state.path': 'Percorso',
     'status.state.lastWrite': 'Ultima scrittura riuscita',
     'status.state.size': 'Dimensione',
     'status.state.entries': 'Voci della whitelist',
     'status.state.failing':
-        "L'ultima scrittura non è riuscita; {niw} riprova ogni secondo. Il log ne indica il motivo.",
+        "L'ultima scrittura non è riuscita; {product} riprova ogni secondo. Il log ne indica il motivo.",
     'status.alerts': 'Notifiche',
     'status.offUnset': 'Non attivo ({variable} non è impostato).',
     'status.stateLabel': 'Stato',
@@ -563,7 +565,7 @@ export const it: Messages = {
     'status.traffic.accepted': 'Pacchetti accettati',
     'status.traffic.ignored': 'Pacchetti ignorati',
     'status.traffic.note':
-        "Contati dall'avvio di {niw}. Un pacchetto è ignorato quando il mittente non è consentito o quando non è una riga di log di nginx.",
+        "Contati dall'avvio di {product}. Un pacchetto è ignorato quando il mittente non è consentito o quando non è una riga di log di nginx.",
     'status.admin': 'Pagine di amministrazione',
     'status.admin.listening': 'In ascolto su',
     'status.admin.bind': '{host}, porta {port}',
@@ -582,7 +584,7 @@ export const it: Messages = {
         'Sono in ascolto su {host}, un indirizzo pubblico: la richiesta della password è esposta a Internet. Imposta ADMIN_HOST su 127.0.0.1 o su un indirizzo privato.',
     'status.check.bind.localhost': 'Sono in ascolto su localhost.',
     'status.check.bind.name':
-        'Sono in ascolto sul nome «{host}»; {niw} non può sapere se corrisponde a un indirizzo privato.',
+        'Sono in ascolto sul nome «{host}»; {product} non può sapere se corrisponde a un indirizzo privato.',
     'status.check.policy.title': 'La policy non viene da intestazioni semplici',
     'status.check.policy.file':
         'La policy viene da un file di configurazione, su cui i visitatori non possono influire.',
@@ -593,15 +595,15 @@ export const it: Messages = {
     'status.check.state.none': 'Non è in uso alcun file di stato (STATE_FILE non è impostato).',
     'status.check.state.unreadable': 'Non è stato possibile esaminare il file di stato.',
     'status.check.state.ok':
-        "Solo l'utente con cui gira {niw} può leggere il file, che elenca gli indirizzi dei visitatori.",
+        "Solo l'utente con cui gira {product} può leggere il file, che elenca gli indirizzi dei visitatori.",
     'status.check.state.wrong':
-        "Il file ha i permessi {mode}. Elenca gli indirizzi dei visitatori, quindi dovrebbe essere leggibile solo dall'utente di {niw} (0600). {niw} li corregge alla prossima scrittura.",
+        "Il file ha i permessi {mode}. Elenca gli indirizzi dei visitatori, quindi dovrebbe essere leggibile solo dall'utente di {product} (0600). {product} li corregge alla prossima scrittura.",
     'status.check.alerts.title': 'HTTPS per le destinazioni delle notifiche',
     'status.check.alerts.off': 'Le notifiche non sono attive.',
     'status.check.alerts.ok': 'Tutte le destinazioni delle notifiche sono raggiunte tramite HTTPS.',
     'status.check.alerts.plain': plural(
-        'La connessione a {hosts} avviene in http semplice, che {niw} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
-        'Le connessioni a {hosts} avvengono in http semplice, che {niw} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
+        'La connessione a {hosts} avviene in http semplice, che {product} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
+        'Le connessioni a {hosts} avvengono in http semplice, che {product} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
     ),
     'status.check.lockout.title': 'Blocco dopo tentativi errati',
     'status.check.lockout.detail':

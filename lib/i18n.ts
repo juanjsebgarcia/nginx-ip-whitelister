@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from './admin_html.ts';
 import { Safe } from './html.ts';
 import { escapeHTML } from './ip.ts';
 import { formatTimestamp } from './time.ts';
@@ -30,9 +31,6 @@ import { zhHant } from './i18n/zh-Hant.ts';
 // language's own rules, numbers, dates and lengths of time by Intl.
 
 export type { Key, Messages, Plural };
-
-// The only place that names the product on the admin pages.
-export const PRODUCT_NAME = 'NIW';
 
 // In the order the selector lists them; each under its own name.
 export const LOCALES = [
@@ -139,7 +137,7 @@ export const negotiate = (header: string | undefined): Locale | undefined => {
 // value or misspells one does not compile.
 type Names<S> = S extends `${string}{${infer Name}}${infer Rest}` ? Name | Names<Rest> : never;
 type Forms<V> = V extends string ? V : V[keyof V];
-type BuiltIn = 'b' | 'c' | 'niw' | 'count' | `/${string}`;
+type BuiltIn = 'b' | 'c' | 'product' | 'count' | `/${string}`;
 type ParamName<K extends Key> = Exclude<Names<Forms<Base[K]>>, BuiltIn>;
 type Counted<K extends Key> = Base[K] extends string ? unknown : { readonly count: number };
 type Params<K extends Key, V> = Readonly<Record<ParamName<K>, V>> & Counted<K>;
@@ -240,7 +238,7 @@ const build = (locale: Locale): I18n => {
         return (markup ? escapeText(source) : source).replace(TOKEN, (whole: string, slash: string, name: string) => {
             const tag = TAGS[name];
             if (tag !== undefined) return markup ? `<${slash}${tag}>` : '';
-            if (name === 'niw') return PRODUCT_NAME;
+            if (name === 'product') return PRODUCT_NAME;
             const value = values?.[name];
             if (slash !== '') {
                 // the end of what a value opened: "{a}words{/a}"

@@ -140,8 +140,8 @@ export const da: Messages = {
     'map.title': 'Netværkskort',
     'map.empty':
         'Ingen er lukket ind lige nu. Når nogen logger ind, tegnes de her med en linje til hvert websted, de kan nå.',
-    'map.head.through': 'lukket ind via {niw} · {total} nu',
-    'map.head.via': 'via {niw}',
+    'map.head.through': 'lukket ind via {product} · {total} nu',
+    'map.head.via': 'via {product}',
     'map.noVisitors': 'ingen besøgende',
     'map.visitors': { one: '{count} besøgende', other: '{count} besøgende' },
     'map.idle': 'inaktiv',
@@ -203,7 +203,7 @@ export const da: Messages = {
     'site.rules': 'Adgangen gælder i højst {fixed} og ophører efter {idle} uden anmodninger; {keys}.',
     'site.rules.keys': { one: '{count} nøgle', other: '{count} nøgler' },
     'site.activity24h': 'Aktivitet, seneste 24 timer',
-    'site.chartsNote': 'Diagrammerne ligger i hukommelsen og starter forfra, når {niw} genstartes.',
+    'site.chartsNote': 'Diagrammerne ligger i hukommelsen og starter forfra, når {product} genstartes.',
     'site.visitors': 'Besøgende',
     'site.nobody': 'Ingen er lukket ind lige nu.',
     'site.you': 'dig',
@@ -217,9 +217,9 @@ export const da: Messages = {
     'site.notSinceStart': 'ikke siden start',
     'bykey.title': 'Pr. nøgle',
     'bykey.basisBoth':
-        'Siden {niw} startede, efter data. For hver nøgle viser den øverste bjælke, {down}ned, hvad der blev sendt til dens besøgende, og den lysere nederste bjælke, {up}op, hvad de sendte; begge har samme skala.',
-    'bykey.basisData': 'Siden {niw} startede, efter sendte data.',
-    'bykey.basisRequests': 'Siden {niw} startede, efter tilladte anmodninger.',
+        'Siden {product} startede, efter data. For hver nøgle viser den øverste bjælke, {down}ned, hvad der blev sendt til dens besøgende, og den lysere nederste bjælke, {up}op, hvad de sendte; begge har samme skala.',
+    'bykey.basisData': 'Siden {product} startede, efter sendte data.',
+    'bykey.basisRequests': 'Siden {product} startede, efter tilladte anmodninger.',
     'bykey.empty': 'Intet er talt endnu.',
     'bykey.unattributed': '(ikke tilskrevet)',
     'notFound.title': 'Ikke fundet',
@@ -245,14 +245,14 @@ export const da: Messages = {
     'visitor.events': 'Seneste hændelser',
     'visitor.noEvents': 'Intet er registreret for denne adresse.',
     'visitor.eventsNote':
-        'Hændelser ligger kun i hukommelsen; de ældste fjernes, og alle går tabt, når {niw} genstartes.',
+        'Hændelser ligger kun i hukommelsen; de ældste fjernes, og alle går tabt, når {product} genstartes.',
 
     // ---- the activity feed ----
     'activity.note': {
-        one: 'Den seneste sikkerhedshændelse ({count}), nyeste først: logins, logouts, udsmidninger, invitationer, forkerte nøgler og mislykkede adminlogins. Hændelserne ligger kun i hukommelsen: listen rummer højst 500 og starter tom, når {niw} genstartes.',
-        other: 'De seneste {count} sikkerhedshændelser, nyeste først: logins, logouts, udsmidninger, invitationer, forkerte nøgler og mislykkede adminlogins. Hændelserne ligger kun i hukommelsen: listen rummer højst 500 og starter tom, når {niw} genstartes.',
+        one: 'Den seneste sikkerhedshændelse ({count}), nyeste først: logins, logouts, udsmidninger, invitationer, forkerte nøgler og mislykkede adminlogins. Hændelserne ligger kun i hukommelsen: listen rummer højst 500 og starter tom, når {product} genstartes.',
+        other: 'De seneste {count} sikkerhedshændelser, nyeste først: logins, logouts, udsmidninger, invitationer, forkerte nøgler og mislykkede adminlogins. Hændelserne ligger kun i hukommelsen: listen rummer højst 500 og starter tom, når {product} genstartes.',
     },
-    'activity.empty': 'Der er ikke sket noget, siden {niw} startede.',
+    'activity.empty': 'Der er ikke sket noget, siden {product} startede.',
     'severity.info': 'Info',
     'severity.notice': 'Bemærk',
     'severity.warning': 'Advarsel',
@@ -278,7 +278,7 @@ export const da: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Nøgler vises ved deres etiket, aldrig i fuld længde. Totalerne tæller, fra {niw} startede. En nøgle uden etiket vises som ”nøgle #N” med sine første og sidste tegn.',
+        'Nøgler vises ved deres etiket, aldrig i fuld længde. Totalerne tæller, fra {product} startede. En nøgle uden etiket vises som ”nøgle #N” med sine første og sidste tegn.',
     'keys.empty':
         'Ingen nøgler er kendt. De vises, når regelsættet kommer fra en konfigurationsfil (CONFIG_FILE), og et websted har nøgler.',
     'keys.neverExpires': 'Udløber aldrig',
@@ -293,7 +293,7 @@ export const da: Messages = {
     'invites.unavailable':
         'Invitationer er ikke tilgængelige: de kræver, at regelsættet ligger i en konfigurationsfil (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Invitationer ligger kun i hukommelsen og går tabt, når {niw} genstartes. Angiv STATE_FILE for at bevare dem.',
+        'Invitationer ligger kun i hukommelsen og går tabt, når {product} genstartes. Angiv STATE_FILE for at bevare dem.',
     'invites.noKeys': 'Dette websted har ingen nøgler, så det lukker alle ind og har ikke brug for invitationer.',
     'invites.placeholder': 'Hvem er den til?',
     'invites.linkWorksFor': 'Linket virker i',
@@ -341,12 +341,12 @@ export const da: Messages = {
     'invites.created.body':
         'Til ”{label}” på webstedet ”{site}”. Linket kan åbnes første gang indtil {until}. Når det er åbnet, virker det kun fra det netværk, i {duration}.',
     'invites.created.once':
-        '{b}Dette link vises kun én gang.{/b} {niw} gemmer ikke tokenet og kan derfor ikke vise det igen.',
+        '{b}Dette link vises kun én gang.{/b} {product} gemmer ikke tokenet og kan derfor ikke vise det igen.',
     'invites.created.qrLabel': 'QR-kode for invitationslinket',
     'invites.created.qrCaption':
         'Scan koden med gæstens enhed for at åbne linket dér. Det første netværk, der åbner det, er det, der får adgang.',
     'invites.created.qrRefused':
-        'Der vises ingen QR-kode: linket er længere end de {max} byte, som {niw} kan lægge i en. Kopiér linket i stedet.',
+        'Der vises ingen QR-kode: linket er længere end de {max} byte, som {product} kan lægge i en. Kopiér linket i stedet.',
     'invites.created.noPublicUrl':
         'Dette websted har ingen {c}publicUrl{/c}-indstilling, så kun slutningen af linket vises, uden QR-kode: sæt den efter webstedets adresse, for eksempel {c}https://your.domain{/c} efterfulgt af teksten ovenfor.',
 
@@ -355,7 +355,7 @@ export const da: Messages = {
     'setup.pointer':
         'Teksten, der skal indsættes i proxyen, og knappen ”Tjek opsætning” for dette websted findes på {a}siden Opsætning{/a}.',
     'setup.intro':
-        'For hvert websted: teksten, der skal indsættes i reverse proxyen, og knappen ”Tjek opsætning”, som viser, om proxyen er koblet rigtigt til. Kodestykkerne indeholder ingen nøgle, kode eller adgangskode: kun webstedets navn, adressen på {niw}, porte og timeouts.',
+        'For hvert websted: teksten, der skal indsættes i reverse proxyen, og knappen ”Tjek opsætning”, som viser, om proxyen er koblet rigtigt til. Kodestykkerne indeholder ingen nøgle, kode eller adgangskode: kun webstedets navn, adressen på {product}, porte og timeouts.',
     'setup.jump.label': 'Websteder på denne side',
     'setup.jump': 'Gå til:',
     'setup.once.title': 'Én gang, for alle websteder',
@@ -364,7 +364,7 @@ export const da: Messages = {
     'setup.once.nginx':
         'Almindelig nginx kræver samme linje i sin {c}http{/c}-blok; teksten under ”Almindelig nginx” for hvert websted nedenfor indeholder den.',
     'setup.never': 'Aldrig',
-    'setup.sinceStart': 'siden {niw} startede',
+    'setup.sinceStart': 'siden {product} startede',
     'setup.lookedRight': 'Så rigtigt ud',
     'setup.lookedWrong': 'Så forkert ud',
     'setup.check': 'Tjek opsætning',
@@ -372,33 +372,33 @@ export const da: Messages = {
     'setup.checkFor': 'Tjek opsætning for webstedet {site}',
     'setup.checkAgainFor': 'Tjek igen for webstedet {site}',
     'setup.checkNote':
-        'Viser, at reverse proxyen spørger {niw} om dette websted og sender det, {niw} har brug for. Der oprettes et link, som virker én gang, i {minutes} minutter; at åbne det lukker ingen ind.',
+        'Viser, at reverse proxyen spørger {product} om dette websted og sender det, {product} har brug for. Der oprettes et link, som virker én gang, i {minutes} minutter; at åbne det lukker ingen ind.',
     'setup.started': 'Tjekket startede {time}.',
     'setup.open':
         'Åbn dette link {b}på en telefon, der bruger mobildata, med Wi-Fi slået fra{/b}, så anmodningen kommer udefra og ikke fra dit hjemmenetværk:',
     'setup.noPublicUrl':
         'Dette websted har ingen {c}publicUrl{/c}-indstilling, så kun slutningen af linket vises: sæt webstedets adresse foran, for eksempel {c}https://your.domain{/c} efterfulgt af teksten ovenfor.',
     'setup.expect':
-        'Telefonen viser sandsynligvis en fejlside ("403 Forbidden"). Det er forventet: linket lukker ingen ind, det lader kun {niw} se, hvad proxyen sender. Det registreres én gang, virker indtil {time} og ligger kun i hukommelsen. Tryk bagefter på Opdater øverst på denne side (eller slå Live til).',
+        'Telefonen viser sandsynligvis en fejlside ("403 Forbidden"). Det er forventet: linket lukker ingen ind, det lader kun {product} se, hvad proxyen sender. Det registreres én gang, virker indtil {time} og ligger kun i hukommelsen. Tryk bagefter på Opdater øverst på denne side (eller slå Live til).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Advarsel',
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Note',
     'setup.badge.wait': 'Venter',
-    'setup.verdict.pass': 'Alle tjek bestået: proxyen sender det, {niw} har brug for til dette websted.',
+    'setup.verdict.pass': 'Alle tjek bestået: proxyen sender det, {product} har brug for til dette websted.',
     'setup.verdict.warn': {
-        one: 'Proxyen når {niw}, med {count} advarsel: se nedenfor.',
-        other: 'Proxyen når {niw}, med {count} advarsler: se nedenfor.',
+        one: 'Proxyen når {product}, med {count} advarsel: se nedenfor.',
+        other: 'Proxyen når {product}, med {count} advarsler: se nedenfor.',
     },
     'setup.verdict.fail': { one: '{count} problem fundet.', other: '{count} problemer fundet.' },
     'setup.verdict.alsoWarn': { one: 'Desuden {count} advarsel.', other: 'Desuden {count} advarsler.' },
     'setup.verdict.below': 'Ved hvert punkt står der nedenfor, hvad der skal ændres.',
     'setup.paste': 'Det, der skal indsættes i proxyen',
-    'setup.upstreamExplicit': 'Adressen på {niw} i disse kodestykker, {address}, kommer fra {c}PROXY_UPSTREAM{/c}.',
+    'setup.upstreamExplicit': 'Adressen på {product} i disse kodestykker, {address}, kommer fra {c}PROXY_UPSTREAM{/c}.',
     'setup.upstreamDefault':
-        'Disse kodestykker angiver {address}: {host} er navnet på containeren med {niw} på det Docker-netværk, den deler med proxyen ({hostname} i eksempelfilen til compose), og {port} er {c}PORT{/c}. {niw} kan ikke vide, hvordan din proxy når den. Hvis det sker via et andet navn eller en anden adresse, så ret det i teksten, du indsætter, eller angiv {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruger kodestykkerne den.',
+        'Disse kodestykker angiver {address}: {host} er navnet på containeren med {product} på det Docker-netværk, den deler med proxyen ({hostname} i eksempelfilen til compose), og {port} er {c}PORT{/c}. {product} kan ikke vide, hvordan din proxy når den. Hvis det sker via et andet navn eller en anden adresse, så ret det i teksten, du indsætter, eller angiv {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruger kodestykkerne den.',
     'setup.headerMode':
-        'Denne {niw} henter sit regelsæt fra anmodningsheadere, så proxyen skal også have sine {c}proxy_set_header x-nipw-...{/c}-linjer i den samme {c}location = /__auth{/c}-blok. De indeholder dine nøgler og vises derfor aldrig her.',
+        'Denne {product} henter sit regelsæt fra anmodningsheadere, så proxyen skal også have sine {c}proxy_set_header x-nipw-...{/c}-linjer i den samme {c}location = /__auth{/c}-blok. De indeholder dine nøgler og vises derfor aldrig her.',
     'setup.npm.intro':
         'Redigér proxyværten, åbn fanen {b}Advanced{/b}, og indsæt dette i ”Custom Nginx Configuration”:',
     'setup.npm.alsoOnce': 'Den kræver også den ene linje for hele Nginx Proxy Manager, {a}øverst på denne side{/a}.',
@@ -412,46 +412,46 @@ export const da: Messages = {
         '{max} tjek venter allerede, hvilket er grænsen. Vent, til et er færdigt (de slutter efter {minutes} minutter), og prøv igen.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'Anmodningen nåede {niw}',
+    'probe.reached.title': 'Anmodningen nåede {product}',
     'probe.reached.detail': '{time}, fra {browser}.',
     'probe.browser.on': '{browser} på {system}',
     'probe.browser.unknown': 'ukendt (ingen User-Agent)',
     'probe.browser.other': 'en anden klient',
     'probe.waiting.title': 'Venter på, at linket bliver åbnet',
     'probe.waiting.detail': 'Der er ikke kommet noget endnu. Linket virker indtil {time}.',
-    'probe.expired.title': 'Ingen anmodning med linket nåede {niw}',
+    'probe.expired.title': 'Ingen anmodning med linket nåede {product}',
     'probe.expired.detail':
-        'Linket blev ikke åbnet i tide, eller proxyen spurgte aldrig {niw} om det. Tjek, at kodestykket er gemt på den proxyvært, der betjener dette websted, at værten er slået til, og at adressen efter proxy_pass er en, hvor proxyen kan nå {niw} (ellers står der "host not found" eller "connect() failed" i proxyens fejllog). Kør derefter tjekket igen.',
+        'Linket blev ikke åbnet i tide, eller proxyen spurgte aldrig {product} om det. Tjek, at kodestykket er gemt på den proxyvært, der betjener dette websted, at værten er slået til, og at adressen efter proxy_pass er en, hvor proxyen kan nå {product} (ellers står der "host not found" eller "connect() failed" i proxyens fejllog). Kør derefter tjekket igen.',
     'probe.uri.ok.title': 'X-Original-URI kom frem',
-    'probe.uri.ok.detail': '{niw} så den adresse, den besøgende bad om, og det er dér, den leder efter en nøgle.',
+    'probe.uri.ok.detail': '{product} så den adresse, den besøgende bad om, og det er dér, den leder efter en nøgle.',
     'probe.uri.missing.title': 'Ingen X-Original-URI',
-    'probe.uri.missing.detail': 'En anmodning til dette websted nåede {niw} {time} uden X-Original-URI.',
+    'probe.uri.missing.detail': 'En anmodning til dette websted nåede {product} {time} uden X-Original-URI.',
     'probe.uri.fix':
-        'Tilføj "proxy_set_header X-Original-URI $request_uri;" i blokken "location = /__auth". Uden den kan {niw} ikke se den adresse, den besøgende bad om, og ser derfor hverken dette link eller nogen nøgle.',
-    'probe.other.title': 'Proxyen spørger faktisk {niw} om dette websted',
+        'Tilføj "proxy_set_header X-Original-URI $request_uri;" i blokken "location = /__auth". Uden den kan {product} ikke se den adresse, den besøgende bad om, og ser derfor hverken dette link eller nogen nøgle.',
+    'probe.other.title': 'Proxyen spørger faktisk {product} om dette websted',
     'probe.other.detail': {
-        one: '{count} anmodning til dette websted har nået {niw}, siden tjekket startede, ingen med linket. Hvis linket er blevet åbnet, indeholder X-Original-URI ikke hele adressen: værdien skal være $request_uri (ikke $uri, som udelader alt efter "?").',
-        other: '{count} anmodninger til dette websted har nået {niw}, siden tjekket startede, ingen med linket. Hvis linket er blevet åbnet, indeholder X-Original-URI ikke hele adressen: værdien skal være $request_uri (ikke $uri, som udelader alt efter "?").',
+        one: '{count} anmodning til dette websted har nået {product}, siden tjekket startede, ingen med linket. Hvis linket er blevet åbnet, indeholder X-Original-URI ikke hele adressen: værdien skal være $request_uri (ikke $uri, som udelader alt efter "?").',
+        other: '{count} anmodninger til dette websted har nået {product}, siden tjekket startede, ingen med linket. Hvis linket er blevet åbnet, indeholder X-Original-URI ikke hele adressen: værdien skal være $request_uri (ikke $uri, som udelader alt efter "?").',
     },
     'probe.site.ok.title': 'Proxyen spurgte om dette websted',
     'probe.site.other.title': 'Proxyen spurgte om et andet websted',
     'probe.site.other.impossible':
-        'Anmodningen nåede {niw} som {asked}, hvilket ikke er et muligt webstedsnavn (kun bogstaver og cifre), men dette er webstedet {site}.',
+        'Anmodningen nåede {product} som {asked}, hvilket ikke er et muligt webstedsnavn (kun bogstaver og cifre), men dette er webstedet {site}.',
     'probe.site.other.known':
-        'Anmodningen nåede {niw} som {asked}, hvilket er webstedet {other}, men dette er webstedet {site}.',
+        'Anmodningen nåede {product} som {asked}, hvilket er webstedet {other}, men dette er webstedet {site}.',
     'probe.site.other.unknown':
-        'Anmodningen nåede {niw} som {asked}, hvilket ikke er et websted, {niw} kender, men dette er webstedet {site}.',
+        'Anmodningen nåede {product} som {asked}, hvilket ikke er et websted, {product} kender, men dette er webstedet {site}.',
     'probe.site.other.fix':
         'Ret slutningen af proxy_pass-linjen til {fix}. Som det er nu, deler denne proxyvært det andet websteds nøgler og hvidliste, eller den afvises.',
     'probe.forwarded.missing.title': 'Ingen X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Proxyen oplyste ikke, hvem den besøgende er, så {niw} afviser alle anmodninger. Tilføj "proxy_set_header X-Forwarded-For $remote_addr;" i blokken "location = /__auth".',
+        'Proxyen oplyste ikke, hvem den besøgende er, så {product} afviser alle anmodninger. Tilføj "proxy_set_header X-Forwarded-For $remote_addr;" i blokken "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For indeholdt {count} adresse',
         other: 'X-Forwarded-For indeholdt {count} adresser',
     },
     'probe.forwarded.many.detail':
-        'Værdien var "{shown}". {niw} skal have præcis én adresse og afviser en liste. Brug "proxy_set_header X-Forwarded-For $remote_addr;", ikke $proxy_add_x_forwarded_for, som føjer adressen til det, den besøgende sendte.',
+        'Værdien var "{shown}". {product} skal have præcis én adresse og afviser en liste. Brug "proxy_set_header X-Forwarded-For $remote_addr;", ikke $proxy_add_x_forwarded_for, som føjer adressen til det, den besøgende sendte.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For var ikke en IP-adresse',
     'probe.forwarded.invalid.detail': 'Værdien var "{shown}". Brug "proxy_set_header X-Forwarded-For $remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For var én gyldig adresse',
@@ -466,12 +466,12 @@ export const da: Messages = {
     'probe.address.countryUnknown': 'ukendt land',
     'probe.headers.needed.title': 'Regelsætheadere kom frem',
     'probe.headers.needed.detail': {
-        one: '{count} x-nipw-*-header fulgte med anmodningen, som denne tilstand kræver. {niw} kan ikke herfra afgøre, om det var proxyen eller den besøgende, der satte den.',
-        other: '{count} x-nipw-*-headere fulgte med anmodningen, som denne tilstand kræver. {niw} kan ikke herfra afgøre, om det var proxyen eller den besøgende, der satte dem.',
+        one: '{count} x-nipw-*-header fulgte med anmodningen, som denne tilstand kræver. {product} kan ikke herfra afgøre, om det var proxyen eller den besøgende, der satte den.',
+        other: '{count} x-nipw-*-headere fulgte med anmodningen, som denne tilstand kræver. {product} kan ikke herfra afgøre, om det var proxyen eller den besøgende, der satte dem.',
     },
     'probe.headers.missing.title': 'Ingen regelsætheadere kom frem',
     'probe.headers.missing.detail':
-        '{niw} henter her regelsættet fra x-nipw-*-headere, og ingen fulgte med anmodningen, så den afvises. Tilføj proxy_set_header-linjerne til dem i blokken "location = /__auth".',
+        '{product} henter her regelsættet fra x-nipw-*-headere, og ingen fulgte med anmodningen, så den afvises. Tilføj proxy_set_header-linjerne til dem i blokken "location = /__auth".',
     'probe.headers.none.title': 'Ingen x-nipw-*-headere kom frem',
     'probe.headers.none.detail': 'Regelsættet kommer fra konfigurationsfilen, så ingen er nødvendige.',
     'probe.headers.extra.title': 'x-nipw-*-headere kom frem',
@@ -479,7 +479,7 @@ export const da: Messages = {
         one: '{count} x-nipw-*-header fulgte med anmodningen. Regelsættet kommer fra konfigurationsfilen, så den ændrer intet og kan fjernes fra proxyen; hvis proxyen ikke sætter den, gjorde den besøgende det, og proxyen sendte den videre. Det er harmløst her, men ville med LEGACY_HEADERS lade en besøgende skrive sit eget regelsæt.',
         other: '{count} x-nipw-*-headere fulgte med anmodningen. Regelsættet kommer fra konfigurationsfilen, så de ændrer intet og kan fjernes fra proxyen; hvis proxyen ikke sætter dem, gjorde den besøgende det, og proxyen sendte dem videre. Det er harmløst her, men ville med LEGACY_HEADERS lade en besøgende skrive sit eget regelsæt.',
     },
-    'probe.answer.title': '{niw} svarede {status}',
+    'probe.answer.title': '{product} svarede {status}',
     'probe.answer.allowed':
         'Adressen var allerede lukket ind (eller webstedet lukker den ind uden nøgle), så telefonen så webstedet. Selve tjekket lukker ingen ind.',
     'probe.answer.refused':
@@ -493,7 +493,7 @@ export const da: Messages = {
         'Hvordan denne instans er sat op, og om dens dele virker. Intet på denne side er hemmeligt: nøgler, hemmeligheder til engangskoder, adgangskoder, tokens og den private del af alarmadresser vises aldrig.',
     'status.version': 'Version',
     'status.commit': 'Bygget fra commit',
-    'status.commitUnknown': '(ikke angivet: {niw} kører fra kildekode, eller imaget blev bygget uden NIW_COMMIT)',
+    'status.commitUnknown': '(ikke angivet: {product} kører fra kildekode, eller imaget blev bygget uden {variable})',
     'status.started': 'Startet',
     'status.up': '(oppe i {time})',
     'status.checklist': 'Sikkerhedstjekliste',
@@ -532,12 +532,13 @@ export const da: Messages = {
     'status.keys.expired': { one: '{count} udløbet', other: '{count} udløbne' },
     'status.state': 'Tilstandsfil',
     'status.state.off':
-        'Fra: hvidlister og invitationer ligger kun i hukommelsen og går tabt, når {niw} genstartes (STATE_FILE er ikke angivet).',
+        'Fra: hvidlister og invitationer ligger kun i hukommelsen og går tabt, når {product} genstartes (STATE_FILE er ikke angivet).',
     'status.state.path': 'Sti',
     'status.state.lastWrite': 'Seneste vellykkede skrivning',
     'status.state.size': 'Størrelse',
     'status.state.entries': 'Poster på hvidlisten',
-    'status.state.failing': 'Den seneste skrivning mislykkedes; {niw} prøver igen hvert sekund. Loggen siger hvorfor.',
+    'status.state.failing':
+        'Den seneste skrivning mislykkedes; {product} prøver igen hvert sekund. Loggen siger hvorfor.',
     'status.alerts': 'Alarmer',
     'status.offUnset': 'Fra ({variable} er ikke angivet).',
     'status.stateLabel': 'Tilstand',
@@ -563,7 +564,7 @@ export const da: Messages = {
     'status.traffic.accepted': 'Accepterede pakker',
     'status.traffic.ignored': 'Ignorerede pakker',
     'status.traffic.note':
-        'Talt, siden {niw} startede. En pakke ignoreres, når afsenderen ikke er tilladt, eller når den ikke er en af loglinjerne fra nginx.',
+        'Talt, siden {product} startede. En pakke ignoreres, når afsenderen ikke er tilladt, eller når den ikke er en af loglinjerne fra nginx.',
     'status.admin': 'Adminsider',
     'status.admin.listening': 'Lytter på',
     'status.admin.bind': '{host}, port {port}',
@@ -581,7 +582,7 @@ export const da: Messages = {
     'status.check.bind.public':
         'De lytter på {host}, en offentlig adresse: adgangskodeprompten er åben mod internettet. Sæt ADMIN_HOST til 127.0.0.1 eller til en privat adresse.',
     'status.check.bind.localhost': 'De lytter på localhost.',
-    'status.check.bind.name': 'De lytter på navnet ”{host}”; {niw} kan ikke afgøre, om det er en privat adresse.',
+    'status.check.bind.name': 'De lytter på navnet ”{host}”; {product} kan ikke afgøre, om det er en privat adresse.',
     'status.check.policy.title': 'Regelsættets kilde er ikke ældre headere',
     'status.check.policy.file': 'Regelsættet kommer fra en konfigurationsfil, som besøgende ikke kan påvirke.',
     'status.check.policy.secret':
@@ -590,15 +591,16 @@ export const da: Messages = {
     'status.check.state.title': 'Tilstandsfilens rettigheder er 0600',
     'status.check.state.none': 'Der bruges ingen tilstandsfil (STATE_FILE er ikke angivet).',
     'status.check.state.unreadable': 'Tilstandsfilen kunne ikke undersøges.',
-    'status.check.state.ok': 'Kun den bruger, {niw} kører som, kan læse filen, som indeholder de besøgendes adresser.',
+    'status.check.state.ok':
+        'Kun den bruger, {product} kører som, kan læse filen, som indeholder de besøgendes adresser.',
     'status.check.state.wrong':
-        'Filen har rettighederne {mode}. Den indeholder de besøgendes adresser og bør derfor kun kunne læses af den bruger, {niw} kører som (0600). {niw} sætter det ved næste skrivning.',
+        'Filen har rettighederne {mode}. Den indeholder de besøgendes adresser og bør derfor kun kunne læses af den bruger, {product} kører som (0600). {product} sætter det ved næste skrivning.',
     'status.check.alerts.title': 'HTTPS til alarmdestinationer',
     'status.check.alerts.off': 'Alarmer er slået fra.',
     'status.check.alerts.ok': 'Alle alarmdestinationer nås over HTTPS.',
     'status.check.alerts.plain': {
-        one: '{hosts} nås over ukrypteret http, hvilket {niw} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
-        other: '{hosts} nås over ukrypteret http, hvilket {niw} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
+        one: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
+        other: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
     },
     'status.check.lockout.title': 'Spærring efter forkerte gæt',
     'status.check.lockout.detail':

@@ -143,8 +143,8 @@ export const nl: Messages = {
     'map.title': 'Netwerkkaart',
     'map.empty':
         'Er is nu niemand toegelaten. Zodra iemand zich aanmeldt, verschijnt die hier met een lijn naar elke site die bereikbaar is.',
-    'map.head.through': 'toegelaten via {niw} · nu {total}',
-    'map.head.via': 'via {niw}',
+    'map.head.through': 'toegelaten via {product} · nu {total}',
+    'map.head.via': 'via {product}',
     'map.noVisitors': 'geen bezoekers',
     'map.visitors': { one: '{count} bezoeker', other: '{count} bezoekers' },
     'map.idle': 'inactief',
@@ -207,7 +207,7 @@ export const nl: Messages = {
     'site.rules': 'Toegang duurt hoogstens {fixed} en eindigt na {idle} zonder verzoek; {keys}.',
     'site.rules.keys': { one: '{count} sleutel', other: '{count} sleutels' },
     'site.activity24h': 'Activiteit, afgelopen 24 uur',
-    'site.chartsNote': 'Grafieken staan alleen in het geheugen en beginnen opnieuw wanneer {niw} herstart.',
+    'site.chartsNote': 'Grafieken staan alleen in het geheugen en beginnen opnieuw wanneer {product} herstart.',
     'site.visitors': 'Bezoekers',
     'site.nobody': 'Er is nu niemand toegelaten.',
     'site.you': 'jij',
@@ -221,9 +221,9 @@ export const nl: Messages = {
     'site.notSinceStart': 'niet sinds de start',
     'bykey.title': 'Per sleutel',
     'bykey.basisBoth':
-        'Sinds de start van {niw}, op data. Per sleutel toont de bovenste balk, {down}download, wat naar de bezoekers is verzonden, en de lichtere onderste balk, {up}upload, wat zij hebben verzonden; beide op dezelfde schaal.',
-    'bykey.basisData': 'Sinds de start van {niw}, op verzonden data.',
-    'bykey.basisRequests': 'Sinds de start van {niw}, op toegestane verzoeken.',
+        'Sinds de start van {product}, op data. Per sleutel toont de bovenste balk, {down}download, wat naar de bezoekers is verzonden, en de lichtere onderste balk, {up}upload, wat zij hebben verzonden; beide op dezelfde schaal.',
+    'bykey.basisData': 'Sinds de start van {product}, op verzonden data.',
+    'bykey.basisRequests': 'Sinds de start van {product}, op toegestane verzoeken.',
     'bykey.empty': 'Nog niets geteld.',
     'bykey.unattributed': '(niet toegewezen)',
     'notFound.title': 'Niet gevonden',
@@ -249,14 +249,14 @@ export const nl: Messages = {
     'visitor.events': 'Laatste gebeurtenissen',
     'visitor.noEvents': 'Voor dit adres is niets vastgelegd.',
     'visitor.eventsNote':
-        'Gebeurtenissen staan alleen in het geheugen; de oudste vervallen, en alles gaat verloren wanneer {niw} herstart.',
+        'Gebeurtenissen staan alleen in het geheugen; de oudste vervallen, en alles gaat verloren wanneer {product} herstart.',
 
     // ---- the activity feed ----
     'activity.note': {
-        one: 'Beveiligingsgebeurtenissen, nieuwste eerst (nu {count}): aanmeldingen, afmeldingen, eruit gezette bezoekers, uitnodigingen, verkeerde sleutels en mislukte beheerdersaanmeldingen. Ze staan alleen in het geheugen: de lijst bevat er hoogstens 500 en is leeg wanneer {niw} herstart.',
-        other: 'Beveiligingsgebeurtenissen, nieuwste eerst (nu {count}): aanmeldingen, afmeldingen, eruit gezette bezoekers, uitnodigingen, verkeerde sleutels en mislukte beheerdersaanmeldingen. Ze staan alleen in het geheugen: de lijst bevat er hoogstens 500 en is leeg wanneer {niw} herstart.',
+        one: 'Beveiligingsgebeurtenissen, nieuwste eerst (nu {count}): aanmeldingen, afmeldingen, eruit gezette bezoekers, uitnodigingen, verkeerde sleutels en mislukte beheerdersaanmeldingen. Ze staan alleen in het geheugen: de lijst bevat er hoogstens 500 en is leeg wanneer {product} herstart.',
+        other: 'Beveiligingsgebeurtenissen, nieuwste eerst (nu {count}): aanmeldingen, afmeldingen, eruit gezette bezoekers, uitnodigingen, verkeerde sleutels en mislukte beheerdersaanmeldingen. Ze staan alleen in het geheugen: de lijst bevat er hoogstens 500 en is leeg wanneer {product} herstart.',
     },
-    'activity.empty': 'Er is niets gebeurd sinds {niw} is gestart.',
+    'activity.empty': 'Er is niets gebeurd sinds {product} is gestart.',
     'severity.info': 'Info',
     'severity.notice': 'Opmerking',
     'severity.warning': 'Waarschuwing',
@@ -283,7 +283,7 @@ export const nl: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Sleutels worden met hun label getoond, nooit volledig. Totalen tellen vanaf de start van {niw}. Een sleutel zonder label verschijnt als “sleutel #N” met het eerste en laatste teken.',
+        'Sleutels worden met hun label getoond, nooit volledig. Totalen tellen vanaf de start van {product}. Een sleutel zonder label verschijnt als “sleutel #N” met het eerste en laatste teken.',
     'keys.empty':
         'Er zijn geen sleutels bekend. Ze worden getoond wanneer het beleid uit een configuratiebestand (CONFIG_FILE) komt en een site sleutels heeft.',
     'keys.neverExpires': 'Verloopt nooit',
@@ -298,7 +298,7 @@ export const nl: Messages = {
     'invites.unavailable':
         'Uitnodigingen zijn niet beschikbaar: daarvoor moet het beleid in een configuratiebestand (CONFIG_FILE) staan.',
     'invites.memoryOnly':
-        'Uitnodigingen staan alleen in het geheugen en gaan verloren wanneer {niw} herstart. Stel STATE_FILE in om ze te bewaren.',
+        'Uitnodigingen staan alleen in het geheugen en gaan verloren wanneer {product} herstart. Stel STATE_FILE in om ze te bewaren.',
     'invites.noKeys': 'Deze site heeft geen sleutels, laat dus iedereen toe en heeft geen uitnodigingen nodig.',
     'invites.placeholder': 'Voor wie is het?',
     'invites.linkWorksFor': 'Link is geldig',
@@ -346,12 +346,12 @@ export const nl: Messages = {
     'invites.created.body':
         'Voor “{label}” op site “{site}”. De link kan tot {until} voor het eerst worden geopend. Daarna werkt hij alleen vanaf dat netwerk, gedurende {duration}.',
     'invites.created.once':
-        '{b}Deze link wordt maar één keer getoond.{/b} {niw} bewaart het token niet en kan de link dus niet opnieuw tonen.',
+        '{b}Deze link wordt maar één keer getoond.{/b} {product} bewaart het token niet en kan de link dus niet opnieuw tonen.',
     'invites.created.qrLabel': 'QR-code van de uitnodigingslink',
     'invites.created.qrCaption':
         'Scan deze met het apparaat van de gast om de link daar te openen. Het eerste netwerk dat de link opent, krijgt de toegang.',
     'invites.created.qrRefused':
-        'Er wordt geen QR-code getoond: de link is langer dan de {max} bytes die {niw} erin kwijt kan. Kopieer in plaats daarvan de link.',
+        'Er wordt geen QR-code getoond: de link is langer dan de {max} bytes die {product} erin kwijt kan. Kopieer in plaats daarvan de link.',
     'invites.created.noPublicUrl':
         'Deze site heeft geen instelling {c}publicUrl{/c}, dus alleen het einde van de link wordt getoond, zonder QR-code: zet het achter het adres van de site, bijvoorbeeld {c}https://your.domain{/c} gevolgd door de tekst hierboven.',
 
@@ -360,7 +360,7 @@ export const nl: Messages = {
     'setup.pointer':
         'De tekst om in de proxy te plakken en de knop “Instellingen controleren” voor deze site staan op de {a}pagina Instellen{/a}.',
     'setup.intro':
-        'Voor elke site: de tekst om in de reverse proxy te plakken, en een knop “Instellingen controleren” die aantoont of de proxy goed is aangesloten. De snippets bevatten geen sleutel, code of wachtwoord: alleen de naam van de site, het adres van {niw}, poorten en time-outs.',
+        'Voor elke site: de tekst om in de reverse proxy te plakken, en een knop “Instellingen controleren” die aantoont of de proxy goed is aangesloten. De snippets bevatten geen sleutel, code of wachtwoord: alleen de naam van de site, het adres van {product}, poorten en time-outs.',
     'setup.jump.label': 'Sites op deze pagina',
     'setup.jump': 'Ga naar:',
     'setup.once.title': 'Eenmalig, voor alle sites',
@@ -369,7 +369,7 @@ export const nl: Messages = {
     'setup.once.nginx':
         'Alleen nginx heeft dezelfde regel nodig in het {c}http{/c}-blok; de tekst “Alleen nginx” van elke site hieronder bevat hem.',
     'setup.never': 'Nooit',
-    'setup.sinceStart': 'sinds de start van {niw}',
+    'setup.sinceStart': 'sinds de start van {product}',
     'setup.lookedRight': 'Zag er goed uit',
     'setup.lookedWrong': 'Zag er fout uit',
     'setup.check': 'Instellingen controleren',
@@ -377,33 +377,33 @@ export const nl: Messages = {
     'setup.checkFor': 'Instellingen controleren voor site {site}',
     'setup.checkAgainFor': 'Opnieuw controleren voor site {site}',
     'setup.checkNote':
-        'Toont aan dat de reverse proxy {niw} over deze site raadpleegt en meestuurt wat {niw} nodig heeft. Er wordt een link gemaakt die één keer werkt, {minutes} minuten lang; het openen ervan laat niemand toe.',
+        'Toont aan dat de reverse proxy {product} over deze site raadpleegt en meestuurt wat {product} nodig heeft. Er wordt een link gemaakt die één keer werkt, {minutes} minuten lang; het openen ervan laat niemand toe.',
     'setup.started': 'Controle gestart om {time}.',
     'setup.open':
         'Open deze link {b}op een telefoon die mobiele data gebruikt, met Wi-Fi uit{/b}, zodat het verzoek van buiten je thuisnetwerk komt:',
     'setup.noPublicUrl':
         'Deze site heeft geen instelling {c}publicUrl{/c}, dus alleen het einde van de link wordt getoond: zet het adres van de site ervoor, bijvoorbeeld {c}https://your.domain{/c} gevolgd door de tekst hierboven.',
     'setup.expect':
-        'De telefoon toont hoogstwaarschijnlijk een foutpagina ("403 Forbidden"). Dat is de bedoeling: de link laat niemand toe, maar laat {niw} alleen zien wat de proxy stuurt. De link wordt één keer vastgelegd, werkt tot {time} en staat alleen in het geheugen. Druk daarna bovenaan deze pagina op Vernieuwen (of zet Live aan).',
+        'De telefoon toont hoogstwaarschijnlijk een foutpagina ("403 Forbidden"). Dat is de bedoeling: de link laat niemand toe, maar laat {product} alleen zien wat de proxy stuurt. De link wordt één keer vastgelegd, werkt tot {time} en staat alleen in het geheugen. Druk daarna bovenaan deze pagina op Vernieuwen (of zet Live aan).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Waarschuwing',
     'setup.badge.fail': 'Probleem',
     'setup.badge.info': 'Opmerking',
     'setup.badge.wait': 'Wacht',
-    'setup.verdict.pass': 'Alle controles geslaagd: de proxy stuurt {niw} wat het voor deze site nodig heeft.',
+    'setup.verdict.pass': 'Alle controles geslaagd: de proxy stuurt {product} wat het voor deze site nodig heeft.',
     'setup.verdict.warn': {
-        one: 'De proxy bereikt {niw}, met {count} waarschuwing: zie hieronder.',
-        other: 'De proxy bereikt {niw}, met {count} waarschuwingen: zie hieronder.',
+        one: 'De proxy bereikt {product}, met {count} waarschuwing: zie hieronder.',
+        other: 'De proxy bereikt {product}, met {count} waarschuwingen: zie hieronder.',
     },
     'setup.verdict.fail': { one: '{count} probleem gevonden.', other: '{count} problemen gevonden.' },
     'setup.verdict.alsoWarn': { one: 'Ook {count} waarschuwing.', other: 'Ook {count} waarschuwingen.' },
     'setup.verdict.below': 'Bij elk staat hieronder wat er moet veranderen.',
     'setup.paste': 'Wat je in de proxy plakt',
-    'setup.upstreamExplicit': 'Het adres van {niw} in deze snippets, {address}, komt uit {c}PROXY_UPSTREAM{/c}.',
+    'setup.upstreamExplicit': 'Het adres van {product} in deze snippets, {address}, komt uit {c}PROXY_UPSTREAM{/c}.',
     'setup.upstreamDefault':
-        'In deze snippets staat {address}: {host} is de naam van de container van {niw} op het Docker-netwerk dat die met de proxy deelt ({hostname} in het voorbeeld-composebestand) en {port} is {c}PORT{/c}. {niw} kan niet weten hoe jouw proxy het bereikt. Gaat dat via een andere naam of een ander adres, pas dat dan aan in de tekst die je plakt, of stel {c}PROXY_UPSTREAM{/c} in (bijvoorbeeld {example}); dan gebruiken deze snippets die waarde.',
+        'In deze snippets staat {address}: {host} is de naam van de container van {product} op het Docker-netwerk dat die met de proxy deelt ({hostname} in het voorbeeld-composebestand) en {port} is {c}PORT{/c}. {product} kan niet weten hoe jouw proxy het bereikt. Gaat dat via een andere naam of een ander adres, pas dat dan aan in de tekst die je plakt, of stel {c}PROXY_UPSTREAM{/c} in (bijvoorbeeld {example}); dan gebruiken deze snippets die waarde.',
     'setup.headerMode':
-        'Deze {niw} haalt het beleid uit verzoekheaders, dus de proxy heeft ook zijn regels {c}proxy_set_header x-nipw-...{/c} nodig binnen hetzelfde blok {c}location = /__auth{/c}. Daarin staan je sleutels, dus ze worden hier nooit getoond.',
+        'Deze {product} haalt het beleid uit verzoekheaders, dus de proxy heeft ook zijn regels {c}proxy_set_header x-nipw-...{/c} nodig binnen hetzelfde blok {c}location = /__auth{/c}. Daarin staan je sleutels, dus ze worden hier nooit getoond.',
     'setup.npm.intro':
         'Bewerk de proxyhost, open het tabblad {b}Advanced{/b} en plak dit in “Custom Nginx Configuration”:',
     'setup.npm.alsoOnce': 'Daarnaast is de ene regel voor heel Nginx Proxy Manager nodig, {a}bovenaan deze pagina{/a}.',
@@ -418,46 +418,46 @@ export const nl: Messages = {
         'Er wachten al {max} controles; dat is het maximum. Wacht tot er een klaar is (ze eindigen na {minutes} minuten) en probeer het opnieuw.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'Het verzoek heeft {niw} bereikt',
+    'probe.reached.title': 'Het verzoek heeft {product} bereikt',
     'probe.reached.detail': 'Om {time}; client: {browser}.',
     'probe.browser.on': '{browser} op {system}',
     'probe.browser.unknown': 'onbekend (geen User-Agent)',
     'probe.browser.other': 'een andere client',
     'probe.waiting.title': 'Wachten tot de link wordt geopend',
     'probe.waiting.detail': 'Er is nog niets binnengekomen. De link werkt tot {time}.',
-    'probe.expired.title': 'Geen verzoek met de link heeft {niw} bereikt',
+    'probe.expired.title': 'Geen verzoek met de link heeft {product} bereikt',
     'probe.expired.detail':
-        'De link is niet op tijd geopend, of de proxy heeft {niw} er nooit naar gevraagd. Controleer of het snippet is opgeslagen op de proxyhost die deze site bedient, of de host is ingeschakeld en of het adres achter proxy_pass er een is waarop de proxy {niw} kan bereiken (anders staat er "host not found" of "connect() failed" in het foutlog van de proxy). Voer de controle daarna opnieuw uit.',
+        'De link is niet op tijd geopend, of de proxy heeft {product} er nooit naar gevraagd. Controleer of het snippet is opgeslagen op de proxyhost die deze site bedient, of de host is ingeschakeld en of het adres achter proxy_pass er een is waarop de proxy {product} kan bereiken (anders staat er "host not found" of "connect() failed" in het foutlog van de proxy). Voer de controle daarna opnieuw uit.',
     'probe.uri.ok.title': 'X-Original-URI is aangekomen',
-    'probe.uri.ok.detail': '{niw} zag het adres waar de bezoeker om vroeg; daar zoekt het naar een sleutel.',
+    'probe.uri.ok.detail': '{product} zag het adres waar de bezoeker om vroeg; daar zoekt het naar een sleutel.',
     'probe.uri.missing.title': 'Geen X-Original-URI',
-    'probe.uri.missing.detail': 'Een verzoek voor deze site bereikte {niw} om {time} zonder X-Original-URI.',
+    'probe.uri.missing.detail': 'Een verzoek voor deze site bereikte {product} om {time} zonder X-Original-URI.',
     'probe.uri.fix':
-        'Voeg "proxy_set_header X-Original-URI $request_uri;" toe binnen het blok "location = /__auth". Zonder die regel kan {niw} het adres waar de bezoeker om vroeg niet zien, en dus ook deze link en sleutels niet.',
-    'probe.other.title': 'De proxy raadpleegt {niw} wel over deze site',
+        'Voeg "proxy_set_header X-Original-URI $request_uri;" toe binnen het blok "location = /__auth". Zonder die regel kan {product} het adres waar de bezoeker om vroeg niet zien, en dus ook deze link en sleutels niet.',
+    'probe.other.title': 'De proxy raadpleegt {product} wel over deze site',
     'probe.other.detail': {
-        one: 'Sinds de start van de controle heeft {count} verzoek voor deze site {niw} bereikt, geen enkel met de link. Als de link is geopend, bevat X-Original-URI niet het hele adres: het moet $request_uri zijn (niet $uri, dat alles na het "?" weglaat).',
-        other: 'Sinds de start van de controle hebben {count} verzoeken voor deze site {niw} bereikt, geen enkel met de link. Als de link is geopend, bevat X-Original-URI niet het hele adres: het moet $request_uri zijn (niet $uri, dat alles na het "?" weglaat).',
+        one: 'Sinds de start van de controle heeft {count} verzoek voor deze site {product} bereikt, geen enkel met de link. Als de link is geopend, bevat X-Original-URI niet het hele adres: het moet $request_uri zijn (niet $uri, dat alles na het "?" weglaat).',
+        other: 'Sinds de start van de controle hebben {count} verzoeken voor deze site {product} bereikt, geen enkel met de link. Als de link is geopend, bevat X-Original-URI niet het hele adres: het moet $request_uri zijn (niet $uri, dat alles na het "?" weglaat).',
     },
     'probe.site.ok.title': 'De proxy vroeg naar deze site',
     'probe.site.other.title': 'De proxy vroeg naar een andere site',
     'probe.site.other.impossible':
-        'Het verzoek bereikte {niw} als {asked}, wat geen mogelijke sitenaam is (alleen letters en cijfers), maar dit is de site {site}.',
+        'Het verzoek bereikte {product} als {asked}, wat geen mogelijke sitenaam is (alleen letters en cijfers), maar dit is de site {site}.',
     'probe.site.other.known':
-        'Het verzoek bereikte {niw} als {asked}, wat de site {other} is, maar dit is de site {site}.',
+        'Het verzoek bereikte {product} als {asked}, wat de site {other} is, maar dit is de site {site}.',
     'probe.site.other.unknown':
-        'Het verzoek bereikte {niw} als {asked}, wat geen site is die {niw} kent, maar dit is de site {site}.',
+        'Het verzoek bereikte {product} als {asked}, wat geen site is die {product} kent, maar dit is de site {site}.',
     'probe.site.other.fix':
         'Wijzig het einde van de proxy_pass-regel in {fix}. Zoals het nu is, deelt deze proxyhost de sleutels en whitelist van de andere site, of wordt hij geweigerd.',
     'probe.forwarded.missing.title': 'Geen X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'De proxy zei niet wie de bezoeker is, dus {niw} weigert elk verzoek. Voeg "proxy_set_header X-Forwarded-For $remote_addr;" toe binnen het blok "location = /__auth".',
+        'De proxy zei niet wie de bezoeker is, dus {product} weigert elk verzoek. Voeg "proxy_set_header X-Forwarded-For $remote_addr;" toe binnen het blok "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For bevatte {count} adres',
         other: 'X-Forwarded-For bevatte {count} adressen',
     },
     'probe.forwarded.many.detail':
-        'De waarde was "{shown}". {niw} heeft precies één adres nodig en weigert een lijst. Gebruik "proxy_set_header X-Forwarded-For $remote_addr;", niet $proxy_add_x_forwarded_for, dat aanvult wat de bezoeker al stuurde.',
+        'De waarde was "{shown}". {product} heeft precies één adres nodig en weigert een lijst. Gebruik "proxy_set_header X-Forwarded-For $remote_addr;", niet $proxy_add_x_forwarded_for, dat aanvult wat de bezoeker al stuurde.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For was geen IP-adres',
     'probe.forwarded.invalid.detail':
         'De waarde was "{shown}". Gebruik "proxy_set_header X-Forwarded-For $remote_addr;".',
@@ -473,12 +473,12 @@ export const nl: Messages = {
     'probe.address.countryUnknown': 'land onbekend',
     'probe.headers.needed.title': 'Beleidsheaders zijn aangekomen',
     'probe.headers.needed.detail': {
-        one: '{count} x-nipw-*-header kwam met het verzoek mee, zoals deze modus vereist. {niw} kan van hieruit niet zien of de proxy of de bezoeker hem heeft ingesteld.',
-        other: '{count} x-nipw-*-headers kwamen met het verzoek mee, zoals deze modus vereist. {niw} kan van hieruit niet zien of de proxy of de bezoeker ze heeft ingesteld.',
+        one: '{count} x-nipw-*-header kwam met het verzoek mee, zoals deze modus vereist. {product} kan van hieruit niet zien of de proxy of de bezoeker hem heeft ingesteld.',
+        other: '{count} x-nipw-*-headers kwamen met het verzoek mee, zoals deze modus vereist. {product} kan van hieruit niet zien of de proxy of de bezoeker ze heeft ingesteld.',
     },
     'probe.headers.missing.title': 'Geen beleidsheaders aangekomen',
     'probe.headers.missing.detail':
-        '{niw} haalt het beleid hier uit x-nipw-*-headers en er kwam er geen met het verzoek mee, dus het wordt geweigerd. Voeg de proxy_set_header-regels ervoor toe binnen het blok "location = /__auth".',
+        '{product} haalt het beleid hier uit x-nipw-*-headers en er kwam er geen met het verzoek mee, dus het wordt geweigerd. Voeg de proxy_set_header-regels ervoor toe binnen het blok "location = /__auth".',
     'probe.headers.none.title': 'Geen x-nipw-*-headers aangekomen',
     'probe.headers.none.detail': 'Het beleid komt uit het configuratiebestand, dus ze zijn niet nodig.',
     'probe.headers.extra.title': 'x-nipw-*-headers zijn aangekomen',
@@ -486,7 +486,7 @@ export const nl: Messages = {
         one: '{count} x-nipw-*-header kwam met het verzoek mee. Het beleid komt uit het configuratiebestand, dus hij verandert niets en kan uit de proxy worden verwijderd; als de proxy hem niet instelt, deed de bezoeker dat, en gaf de proxy hem door. Dat is hier onschadelijk, maar met LEGACY_HEADERS zou een bezoeker zo zijn eigen beleid kunnen schrijven.',
         other: '{count} x-nipw-*-headers kwamen met het verzoek mee. Het beleid komt uit het configuratiebestand, dus ze veranderen niets en kunnen uit de proxy worden verwijderd; als de proxy ze niet instelt, deed de bezoeker dat, en gaf de proxy ze door. Dat is hier onschadelijk, maar met LEGACY_HEADERS zou een bezoeker zo zijn eigen beleid kunnen schrijven.',
     },
-    'probe.answer.title': '{niw} antwoordde {status}',
+    'probe.answer.title': '{product} antwoordde {status}',
     'probe.answer.allowed':
         'Het adres was al toegelaten (of de site laat het zonder sleutel toe), dus de telefoon zag de site. De controle zelf laat niemand toe.',
     'probe.answer.refused':
@@ -501,7 +501,7 @@ export const nl: Messages = {
     'status.version': 'Versie',
     'status.commit': 'Gebouwd uit commit',
     'status.commitUnknown':
-        '(niet ingesteld: {niw} draait vanuit de broncode, of de image is gebouwd zonder NIW_COMMIT)',
+        '(niet ingesteld: {product} draait vanuit de broncode, of de image is gebouwd zonder {variable})',
     'status.started': 'Gestart',
     'status.up': '({time} actief)',
     'status.checklist': 'Beveiligingschecklist',
@@ -540,13 +540,13 @@ export const nl: Messages = {
     'status.keys.expired': { one: '{count} verlopen', other: '{count} verlopen' },
     'status.state': 'Statusbestand',
     'status.state.off':
-        'Uit: whitelists en uitnodigingen staan alleen in het geheugen en gaan verloren wanneer {niw} herstart (STATE_FILE is niet ingesteld).',
+        'Uit: whitelists en uitnodigingen staan alleen in het geheugen en gaan verloren wanneer {product} herstart (STATE_FILE is niet ingesteld).',
     'status.state.path': 'Pad',
     'status.state.lastWrite': 'Laatste geslaagde schrijfactie',
     'status.state.size': 'Grootte',
     'status.state.entries': 'Vermeldingen op de whitelist',
     'status.state.failing':
-        'De laatste schrijfactie is mislukt; {niw} probeert het elke seconde opnieuw. In het log staat waarom.',
+        'De laatste schrijfactie is mislukt; {product} probeert het elke seconde opnieuw. In het log staat waarom.',
     'status.alerts': 'Meldingen',
     'status.offUnset': 'Uit ({variable} is niet ingesteld).',
     'status.stateLabel': 'Status',
@@ -572,7 +572,7 @@ export const nl: Messages = {
     'status.traffic.accepted': 'Pakketten geaccepteerd',
     'status.traffic.ignored': 'Pakketten genegeerd',
     'status.traffic.note':
-        'Geteld sinds de start van {niw}. Een pakket wordt genegeerd als de afzender niet is toegestaan of als het geen logregel van nginx is.',
+        'Geteld sinds de start van {product}. Een pakket wordt genegeerd als de afzender niet is toegestaan of als het geen logregel van nginx is.',
     'status.admin': "Beheerpagina's",
     'status.admin.listening': 'Luistert op',
     'status.admin.bind': '{host}, poort {port}',
@@ -590,7 +590,7 @@ export const nl: Messages = {
     'status.check.bind.public':
         'Ze luisteren op {host}, een openbaar adres: de wachtwoordvraag staat open voor het internet. Stel ADMIN_HOST in op 127.0.0.1 of op een privéadres.',
     'status.check.bind.localhost': 'Ze luisteren op localhost.',
-    'status.check.bind.name': 'Ze luisteren op de naam “{host}”; {niw} kan niet zien of dat een privéadres is.',
+    'status.check.bind.name': 'Ze luisteren op de naam “{host}”; {product} kan niet zien of dat een privéadres is.',
     'status.check.policy.title': 'Beleid komt niet uit legacy-headers',
     'status.check.policy.file': 'Het beleid komt uit een configuratiebestand, waar bezoekers geen invloed op hebben.',
     'status.check.policy.secret':
@@ -600,15 +600,15 @@ export const nl: Messages = {
     'status.check.state.none': 'Er wordt geen statusbestand gebruikt (STATE_FILE is niet ingesteld).',
     'status.check.state.unreadable': 'Het statusbestand kon niet worden onderzocht.',
     'status.check.state.ok':
-        'Alleen de gebruiker waaronder {niw} draait kan het bestand lezen, dat adressen van bezoekers bevat.',
+        'Alleen de gebruiker waaronder {product} draait kan het bestand lezen, dat adressen van bezoekers bevat.',
     'status.check.state.wrong':
-        'Het bestand heeft rechten {mode}. Het bevat adressen van bezoekers, dus alleen de gebruiker van {niw} hoort het te kunnen lezen (0600). {niw} stelt dat in bij de volgende schrijfactie.',
+        'Het bestand heeft rechten {mode}. Het bevat adressen van bezoekers, dus alleen de gebruiker van {product} hoort het te kunnen lezen (0600). {product} stelt dat in bij de volgende schrijfactie.',
     'status.check.alerts.title': 'HTTPS voor meldingsbestemmingen',
     'status.check.alerts.off': 'Meldingen staan uit.',
     'status.check.alerts.ok': 'Elke meldingsbestemming wordt via HTTPS bereikt.',
     'status.check.alerts.plain': {
-        one: '{hosts} wordt via gewoon http bereikt, wat {niw} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
-        other: '{hosts} worden via gewoon http bereikt, wat {niw} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
+        one: '{hosts} wordt via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
+        other: '{hosts} worden via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
     },
     'status.check.lockout.title': 'Blokkering na verkeerde pogingen',
     'status.check.lockout.detail':

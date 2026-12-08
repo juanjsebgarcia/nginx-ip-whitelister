@@ -142,8 +142,8 @@ export const ja: Messages = {
     'map.title': 'ネットワークマップ',
     'map.empty':
         '現在、許可されている訪問者はいません。誰かがログインすると、アクセスできる各サイトへの線とともにここに描かれます。',
-    'map.head.through': '{niw} 経由で許可 · 現在 {total}',
-    'map.head.via': '{niw} 経由',
+    'map.head.through': '{product} 経由で許可 · 現在 {total}',
+    'map.head.via': '{product} 経由',
     'map.noVisitors': '訪問者なし',
     'map.visitors': { other: '訪問者{count}人' },
     'map.idle': 'アイドル',
@@ -198,7 +198,7 @@ export const ja: Messages = {
     'site.rules': '許可は最長{fixed}で、リクエストのない状態が{idle}続くと終了します。{keys}。',
     'site.rules.keys': { other: 'キー{count}個' },
     'site.activity24h': 'アクティビティ（過去24時間）',
-    'site.chartsNote': 'グラフはメモリ上に保持され、{niw} を再起動するとリセットされます。',
+    'site.chartsNote': 'グラフはメモリ上に保持され、{product} を再起動するとリセットされます。',
     'site.visitors': '訪問者',
     'site.nobody': '現在、許可されている訪問者はいません。',
     'site.you': '自分',
@@ -212,9 +212,9 @@ export const ja: Messages = {
     'site.notSinceStart': '起動後なし',
     'bykey.title': 'キー別',
     'bykey.basisBoth':
-        '{niw} の起動以降、データ量順。キーごとに、上のバー（{down}下り）は訪問者へ送信した量、下の薄いバー（{up}上り）は訪問者から受信した量です。どちらも同じ目盛りです。',
-    'bykey.basisData': '{niw} の起動以降、送信データ量順。',
-    'bykey.basisRequests': '{niw} の起動以降、許可したリクエスト数順。',
+        '{product} の起動以降、データ量順。キーごとに、上のバー（{down}下り）は訪問者へ送信した量、下の薄いバー（{up}上り）は訪問者から受信した量です。どちらも同じ目盛りです。',
+    'bykey.basisData': '{product} の起動以降、送信データ量順。',
+    'bykey.basisRequests': '{product} の起動以降、許可したリクエスト数順。',
     'bykey.empty': 'まだ集計がありません。',
     'bykey.unattributed': '（キー不明）',
     'notFound.title': '見つかりません',
@@ -240,13 +240,13 @@ export const ja: Messages = {
     'visitor.events': '最新のイベント',
     'visitor.noEvents': 'このアドレスの記録はありません。',
     'visitor.eventsNote':
-        'イベントはメモリ上にのみ保持されます。古いものから削除され、{niw} を再起動するとすべて失われます。',
+        'イベントはメモリ上にのみ保持されます。古いものから削除され、{product} を再起動するとすべて失われます。',
 
     // ---- the activity feed ----
     'activity.note': {
-        other: '最新{count}件のセキュリティイベント（新しい順）: ログイン、ログアウト、キック、招待、誤ったキー、管理者ログインの失敗。メモリ上にのみ保持されます。一覧は最大500件で、{niw} を再起動すると空になります。',
+        other: '最新{count}件のセキュリティイベント（新しい順）: ログイン、ログアウト、キック、招待、誤ったキー、管理者ログインの失敗。メモリ上にのみ保持されます。一覧は最大500件で、{product} を再起動すると空になります。',
     },
-    'activity.empty': '{niw} の起動以降、何も起きていません。',
+    'activity.empty': '{product} の起動以降、何も起きていません。',
     'severity.info': '情報',
     'severity.notice': '注意',
     'severity.warning': '警告',
@@ -272,7 +272,7 @@ export const ja: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'キーはラベルで表示され、全体が表示されることはありません。合計は {niw} の起動以降の集計です。ラベルのないキーは「キー #N」として、最初と最後の文字とともに表示されます。',
+        'キーはラベルで表示され、全体が表示されることはありません。合計は {product} の起動以降の集計です。ラベルのないキーは「キー #N」として、最初と最後の文字とともに表示されます。',
     'keys.empty':
         '既知のキーはありません。ポリシーが設定ファイル（CONFIG_FILE）から読み込まれ、サイトにキーがある場合に一覧表示されます。',
     'keys.neverExpires': '無期限',
@@ -286,7 +286,7 @@ export const ja: Messages = {
     // ---- invites ----
     'invites.unavailable': '招待は利用できません。ポリシーを設定ファイル（CONFIG_FILE）に置く必要があります。',
     'invites.memoryOnly':
-        '招待はメモリ上にのみ保持され、{niw} を再起動すると失われます。保持するには STATE_FILE を設定してください。',
+        '招待はメモリ上にのみ保持され、{product} を再起動すると失われます。保持するには STATE_FILE を設定してください。',
     'invites.noKeys': 'このサイトにはキーがなく、誰でも許可されるため、招待は必要ありません。',
     'invites.placeholder': '誰のための招待ですか？',
     'invites.linkWorksFor': 'リンクの有効期間',
@@ -333,12 +333,12 @@ export const ja: Messages = {
     'invites.created.body':
         'サイト「{site}」の「{label}」用です。このリンクを最初に開けるのは {until} までです。一度開くと、そのネットワークからのみ{duration}使えます。',
     'invites.created.once':
-        '{b}このリンクは一度しか表示されません。{/b}{niw} はトークンを保存しないため、再表示できません。',
+        '{b}このリンクは一度しか表示されません。{/b}{product} はトークンを保存しないため、再表示できません。',
     'invites.created.qrLabel': '招待リンクの QR コード',
     'invites.created.qrCaption':
         'ゲストの端末でスキャンすると、その端末でリンクが開きます。最初にリンクを開いたネットワークにアクセスが与えられます。',
     'invites.created.qrRefused':
-        'QR コードは表示されません。リンクが、{niw} が QR コードに収められる{max}バイトを超えています。代わりにリンクをコピーしてください。',
+        'QR コードは表示されません。リンクが、{product} が QR コードに収められる{max}バイトを超えています。代わりにリンクをコピーしてください。',
     'invites.created.noPublicUrl':
         'このサイトには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示され、QR コードはありません。サイトのアドレスの後ろに付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
 
@@ -347,7 +347,7 @@ export const ja: Messages = {
     'setup.pointer':
         'このサイトのプロキシに貼り付けるテキストと「セットアップを確認」ボタンは、{a}セットアップページ{/a}にあります。',
     'setup.intro':
-        'サイトごとに、リバースプロキシに貼り付けるテキストと、プロキシが正しく接続されているかを確かめる「セットアップを確認」ボタンがあります。スニペットにキー、コード、パスワードは含まれません。含まれるのはサイト名、{niw} のアドレス、ポート、タイムアウトだけです。',
+        'サイトごとに、リバースプロキシに貼り付けるテキストと、プロキシが正しく接続されているかを確かめる「セットアップを確認」ボタンがあります。スニペットにキー、コード、パスワードは含まれません。含まれるのはサイト名、{product} のアドレス、ポート、タイムアウトだけです。',
     'setup.jump.label': 'このページのサイト',
     'setup.jump': '移動:',
     'setup.once.title': '全サイト共通（一度だけ）',
@@ -356,7 +356,7 @@ export const ja: Messages = {
     'setup.once.nginx':
         'nginx 単体では、同じ行を {c}http{/c} ブロックに記述します。以下の各サイトの「nginx 単体」のテキストには含まれています。',
     'setup.never': 'まだなし',
-    'setup.sinceStart': '{niw} の起動以降',
+    'setup.sinceStart': '{product} の起動以降',
     'setup.lookedRight': '正常',
     'setup.lookedWrong': '問題あり',
     'setup.check': 'セットアップを確認',
@@ -364,33 +364,33 @@ export const ja: Messages = {
     'setup.checkFor': 'サイト {site} のセットアップを確認',
     'setup.checkAgainFor': 'サイト {site} を再確認',
     'setup.checkNote':
-        'リバースプロキシがこのサイトについて {niw} に問い合わせ、{niw} が必要とする情報を送っていることを確かめます。一度だけ使える、{minutes}分間有効なリンクを作成します。開いても誰も許可されません。',
+        'リバースプロキシがこのサイトについて {product} に問い合わせ、{product} が必要とする情報を送っていることを確かめます。一度だけ使える、{minutes}分間有効なリンクを作成します。開いても誰も許可されません。',
     'setup.started': '確認を {time} に開始しました。',
     'setup.open':
         'このリンクを{b}Wi-Fi をオフにしてモバイルデータ通信を使っているスマートフォン{/b}で開いてください。リクエストが自宅のネットワークの外から届くようにするためです:',
     'setup.noPublicUrl':
         'このサイトには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示されています。その前にサイトのアドレスを付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
     'setup.expect':
-        'スマートフォンには、おそらくエラーページ（"403 Forbidden"）が表示されます。これは想定どおりです。このリンクは誰も許可せず、プロキシが送る内容を {niw} が確認するためだけのものです。記録は一度だけで、{time} まで有効、メモリ上にのみ保持されます。その後、このページ上部の「更新」を押してください（または「ライブ」をオンにしてください）。',
+        'スマートフォンには、おそらくエラーページ（"403 Forbidden"）が表示されます。これは想定どおりです。このリンクは誰も許可せず、プロキシが送る内容を {product} が確認するためだけのものです。記録は一度だけで、{time} まで有効、メモリ上にのみ保持されます。その後、このページ上部の「更新」を押してください（または「ライブ」をオンにしてください）。',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': '警告',
     'setup.badge.fail': '問題',
     'setup.badge.info': '参考',
     'setup.badge.wait': '待機中',
-    'setup.verdict.pass': 'すべての確認に合格しました。プロキシはこのサイトに必要な情報を {niw} に送っています。',
+    'setup.verdict.pass': 'すべての確認に合格しました。プロキシはこのサイトに必要な情報を {product} に送っています。',
     'setup.verdict.warn': {
-        other: 'プロキシは {niw} に到達していますが、警告が{count}件あります。以下を参照してください。',
+        other: 'プロキシは {product} に到達していますが、警告が{count}件あります。以下を参照してください。',
     },
     'setup.verdict.fail': { other: '問題が{count}件見つかりました。' },
     'setup.verdict.alsoWarn': { other: '警告も{count}件あります。' },
     'setup.verdict.below': '変更すべき点は、それぞれ以下に記載されています。',
     'setup.paste': 'プロキシに貼り付ける内容',
     'setup.upstreamExplicit':
-        'これらのスニペット内の {niw} のアドレス {address} は、{c}PROXY_UPSTREAM{/c} に由来します。',
+        'これらのスニペット内の {product} のアドレス {address} は、{c}PROXY_UPSTREAM{/c} に由来します。',
     'setup.upstreamDefault':
-        'これらのスニペットでは {address} としています。{host} は、{niw} がプロキシと共有する Docker ネットワーク上のコンテナ名（サンプルの compose ファイルでは {hostname}）、{port} は {c}PORT{/c} です。プロキシがどのように {niw} に到達するかを、{niw} は知ることができません。別の名前やアドレスを使う場合は、貼り付けるテキストを書き換えるか、{c}PROXY_UPSTREAM{/c}（例: {example}）を設定してください。設定するとスニペットに反映されます。',
+        'これらのスニペットでは {address} としています。{host} は、{product} がプロキシと共有する Docker ネットワーク上のコンテナ名（サンプルの compose ファイルでは {hostname}）、{port} は {c}PORT{/c} です。プロキシがどのように {product} に到達するかを、{product} は知ることができません。別の名前やアドレスを使う場合は、貼り付けるテキストを書き換えるか、{c}PROXY_UPSTREAM{/c}（例: {example}）を設定してください。設定するとスニペットに反映されます。',
     'setup.headerMode':
-        'この {niw} はポリシーをリクエストヘッダーから受け取るため、プロキシには同じ {c}location = /__auth{/c} ブロック内に {c}proxy_set_header x-nipw-...{/c} の行も必要です。これらにはキーが含まれるため、ここには表示されません。',
+        'この {product} はポリシーをリクエストヘッダーから受け取るため、プロキシには同じ {c}location = /__auth{/c} ブロック内に {c}proxy_set_header x-nipw-...{/c} の行も必要です。これらにはキーが含まれるため、ここには表示されません。',
     'setup.npm.intro':
         'プロキシホストを編集し、{b}Advanced{/b} タブを開いて、「Custom Nginx Configuration」に次を貼り付けます:',
     'setup.npm.alsoOnce': 'Nginx Proxy Manager 全体で一度だけ記述する行も必要です（{a}このページの上部{/a}を参照）。',
@@ -405,42 +405,42 @@ export const ja: Messages = {
         'すでに上限の{max}件の確認が待機中です。どれかが終わるのを待って（{minutes}分で終了します）、もう一度お試しください。',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'リクエストが {niw} に届きました',
+    'probe.reached.title': 'リクエストが {product} に届きました',
     'probe.reached.detail': '{time}、クライアント: {browser}。',
     'probe.browser.on': '{system} の {browser}',
     'probe.browser.unknown': '不明（User-Agent なし）',
     'probe.browser.other': '別のクライアント',
     'probe.waiting.title': 'リンクが開かれるのを待っています',
     'probe.waiting.detail': 'まだ何も届いていません。リンクは {time} まで有効です。',
-    'probe.expired.title': 'リンク付きのリクエストは {niw} に届きませんでした',
+    'probe.expired.title': 'リンク付きのリクエストは {product} に届きませんでした',
     'probe.expired.detail':
-        'リンクが時間内に開かれなかったか、プロキシが {niw} に問い合わせませんでした。スニペットがこのサイトを配信するプロキシホストに保存されていること、そのホストが有効になっていること、proxy_pass の後のアドレスでプロキシが {niw} に到達できること（到達できない場合、プロキシのエラーログに "host not found" または "connect() failed" と記録されます）を確認してください。その後、もう一度確認を実行してください。',
+        'リンクが時間内に開かれなかったか、プロキシが {product} に問い合わせませんでした。スニペットがこのサイトを配信するプロキシホストに保存されていること、そのホストが有効になっていること、proxy_pass の後のアドレスでプロキシが {product} に到達できること（到達できない場合、プロキシのエラーログに "host not found" または "connect() failed" と記録されます）を確認してください。その後、もう一度確認を実行してください。',
     'probe.uri.ok.title': 'X-Original-URI が届きました',
-    'probe.uri.ok.detail': '{niw} は訪問者が要求したアドレスを確認できました。キーはそこから探します。',
+    'probe.uri.ok.detail': '{product} は訪問者が要求したアドレスを確認できました。キーはそこから探します。',
     'probe.uri.missing.title': 'X-Original-URI がありません',
-    'probe.uri.missing.detail': 'このサイトへのリクエストが {time} に X-Original-URI なしで {niw} に届きました。',
+    'probe.uri.missing.detail': 'このサイトへのリクエストが {time} に X-Original-URI なしで {product} に届きました。',
     'probe.uri.fix':
-        '"location = /__auth" ブロック内に "proxy_set_header X-Original-URI $request_uri;" を追加してください。これがないと、{niw} は訪問者が要求したアドレスを確認できず、このリンクもキーも見えません。',
-    'probe.other.title': 'プロキシはこのサイトについて {niw} に問い合わせています',
+        '"location = /__auth" ブロック内に "proxy_set_header X-Original-URI $request_uri;" を追加してください。これがないと、{product} は訪問者が要求したアドレスを確認できず、このリンクもキーも見えません。',
+    'probe.other.title': 'プロキシはこのサイトについて {product} に問い合わせています',
     'probe.other.detail': {
-        other: '確認の開始以降、このサイトへのリクエストが{count}件 {niw} に届きましたが、リンク付きのものはありません。リンクを開いた場合は、X-Original-URI がアドレス全体を伝えていません。$request_uri にする必要があります（$uri では "?" 以降がすべて抜け落ちます）。',
+        other: '確認の開始以降、このサイトへのリクエストが{count}件 {product} に届きましたが、リンク付きのものはありません。リンクを開いた場合は、X-Original-URI がアドレス全体を伝えていません。$request_uri にする必要があります（$uri では "?" 以降がすべて抜け落ちます）。',
     },
     'probe.site.ok.title': 'プロキシはこのサイトについて問い合わせました',
     'probe.site.other.title': 'プロキシは別のサイトについて問い合わせました',
     'probe.site.other.impossible':
-        'リクエストは {asked} として {niw} に届きました。これはサイト名としてあり得ません（使えるのは英数字のみ）が、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これはサイト名としてあり得ません（使えるのは英数字のみ）が、ここは {site} サイトです。',
     'probe.site.other.known':
-        'リクエストは {asked} として {niw} に届きました。これは {other} サイトですが、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これは {other} サイトですが、ここは {site} サイトです。',
     'probe.site.other.unknown':
-        'リクエストは {asked} として {niw} に届きました。これは {niw} が知らないサイトですが、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これは {product} が知らないサイトですが、ここは {site} サイトです。',
     'probe.site.other.fix':
         'proxy_pass 行の末尾を {fix} に変更してください。このままでは、このプロキシホストは別のサイトのキーとホワイトリストを共有するか、拒否されます。',
     'probe.forwarded.missing.title': 'X-Forwarded-For がありません',
     'probe.forwarded.missing.detail':
-        'プロキシが訪問者が誰かを伝えなかったため、{niw} はすべてのリクエストを拒否します。"location = /__auth" ブロック内に "proxy_set_header X-Forwarded-For $remote_addr;" を追加してください。',
+        'プロキシが訪問者が誰かを伝えなかったため、{product} はすべてのリクエストを拒否します。"location = /__auth" ブロック内に "proxy_set_header X-Forwarded-For $remote_addr;" を追加してください。',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For にアドレスが{count}個ありました' },
     'probe.forwarded.many.detail':
-        '値は "{shown}" でした。{niw} にはアドレスがちょうど1つ必要で、リストは拒否します。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。$proxy_add_x_forwarded_for は訪問者が送った値に追記するため、使わないでください。',
+        '値は "{shown}" でした。{product} にはアドレスがちょうど1つ必要で、リストは拒否します。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。$proxy_add_x_forwarded_for は訪問者が送った値に追記するため、使わないでください。',
     'probe.forwarded.invalid.title': 'X-Forwarded-For が IP アドレスではありませんでした',
     'probe.forwarded.invalid.detail':
         '値は "{shown}" でした。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。',
@@ -456,18 +456,18 @@ export const ja: Messages = {
     'probe.address.countryUnknown': '国不明',
     'probe.headers.needed.title': 'ポリシーヘッダーが届きました',
     'probe.headers.needed.detail': {
-        other: 'このモードに必要なとおり、x-nipw-* ヘッダーが{count}個リクエストに含まれていました。設定したのがプロキシか訪問者かは、{niw} からは判別できません。',
+        other: 'このモードに必要なとおり、x-nipw-* ヘッダーが{count}個リクエストに含まれていました。設定したのがプロキシか訪問者かは、{product} からは判別できません。',
     },
     'probe.headers.missing.title': 'ポリシーヘッダーが届きませんでした',
     'probe.headers.missing.detail':
-        '{niw} はここではポリシーを x-nipw-* ヘッダーから受け取りますが、リクエストに1つも含まれていなかったため、拒否されます。"location = /__auth" ブロック内に、それらの proxy_set_header 行を追加してください。',
+        '{product} はここではポリシーを x-nipw-* ヘッダーから受け取りますが、リクエストに1つも含まれていなかったため、拒否されます。"location = /__auth" ブロック内に、それらの proxy_set_header 行を追加してください。',
     'probe.headers.none.title': 'x-nipw-* ヘッダーは届きませんでした',
     'probe.headers.none.detail': 'ポリシーは設定ファイルから読み込まれるため、必要ありません。',
     'probe.headers.extra.title': 'x-nipw-* ヘッダーが届きました',
     'probe.headers.extra.detail': {
         other: 'x-nipw-* ヘッダーが{count}個リクエストに含まれていました。ポリシーは設定ファイルから読み込まれるため、何も影響せず、プロキシから削除できます。プロキシが設定していない場合は、訪問者が送ったものをプロキシがそのまま渡しています。ここでは無害ですが、LEGACY_HEADERS を使っていると、訪問者が自分でポリシーを書けてしまいます。',
     },
-    'probe.answer.title': '{niw} の応答: {status}',
+    'probe.answer.title': '{product} の応答: {status}',
     'probe.answer.allowed':
         'このアドレスはすでに許可されていた（またはサイトがキーなしで許可している）ため、スマートフォンにはサイトが表示されました。確認そのものは誰も許可しません。',
     'probe.answer.refused':
@@ -482,7 +482,7 @@ export const ja: Messages = {
     'status.version': 'バージョン',
     'status.commit': 'ビルド元のコミット',
     'status.commitUnknown':
-        '（未設定: {niw} がソースから実行されているか、イメージが NIW_COMMIT なしでビルドされています）',
+        '（未設定: {product} がソースから実行されているか、イメージが {variable} なしでビルドされています）',
     'status.started': '起動',
     'status.up': '（稼働 {time}）',
     'status.checklist': 'セキュリティチェックリスト',
@@ -517,13 +517,13 @@ export const ja: Messages = {
     'status.keys.expired': { other: '期限切れ{count}個' },
     'status.state': '状態ファイル',
     'status.state.off':
-        'オフ: ホワイトリストと招待はメモリ上にのみ保持され、{niw} を再起動すると失われます（STATE_FILE が未設定）。',
+        'オフ: ホワイトリストと招待はメモリ上にのみ保持され、{product} を再起動すると失われます（STATE_FILE が未設定）。',
     'status.state.path': 'パス',
     'status.state.lastWrite': '最後に成功した書き込み',
     'status.state.size': 'サイズ',
     'status.state.entries': 'ホワイトリストのエントリ',
     'status.state.failing':
-        '最新の書き込みに失敗しました。{niw} は1秒ごとに再試行します。理由はログに記録されています。',
+        '最新の書き込みに失敗しました。{product} は1秒ごとに再試行します。理由はログに記録されています。',
     'status.alerts': 'アラート',
     'status.offUnset': 'オフ（{variable} が未設定）。',
     'status.stateLabel': '状態',
@@ -549,7 +549,7 @@ export const ja: Messages = {
     'status.traffic.accepted': '受理したパケット',
     'status.traffic.ignored': '無視したパケット',
     'status.traffic.note':
-        '{niw} の起動以降の集計です。送信元が許可されていないパケットや、nginx のログ行でないパケットは無視されます。',
+        '{product} の起動以降の集計です。送信元が許可されていないパケットや、nginx のログ行でないパケットは無視されます。',
     'status.admin': '管理ページ',
     'status.admin.listening': '待ち受け',
     'status.admin.bind': '{host}、ポート {port}',
@@ -568,7 +568,7 @@ export const ja: Messages = {
         'パブリックアドレスの {host} で待ち受けています。パスワード入力がインターネットに公開されています。ADMIN_HOST を 127.0.0.1 またはプライベートアドレスに設定してください。',
     'status.check.bind.localhost': 'localhost で待ち受けています。',
     'status.check.bind.name':
-        '名前「{host}」で待ち受けています。これがプライベートアドレスかどうか、{niw} には判別できません。',
+        '名前「{host}」で待ち受けています。これがプライベートアドレスかどうか、{product} には判別できません。',
     'status.check.policy.title': 'ポリシーの取得元がレガシーヘッダーではない',
     'status.check.policy.file': 'ポリシーは設定ファイルから読み込まれ、訪問者は影響を与えられません。',
     'status.check.policy.secret':
@@ -577,14 +577,14 @@ export const ja: Messages = {
     'status.check.state.title': '状態ファイルのパーミッションが 0600',
     'status.check.state.none': '状態ファイルは使用されていません（STATE_FILE が未設定）。',
     'status.check.state.unreadable': '状態ファイルを調べられませんでした。',
-    'status.check.state.ok': '訪問者のアドレスが記録されたこのファイルを読めるのは、{niw} の実行ユーザーだけです。',
+    'status.check.state.ok': '訪問者のアドレスが記録されたこのファイルを読めるのは、{product} の実行ユーザーだけです。',
     'status.check.state.wrong':
-        'ファイルのパーミッションは {mode} です。訪問者のアドレスが記録されているため、{niw} の実行ユーザーだけが読めるようにすべきです（0600）。{niw} は次回の書き込み時にそのように設定します。',
+        'ファイルのパーミッションは {mode} です。訪問者のアドレスが記録されているため、{product} の実行ユーザーだけが読めるようにすべきです（0600）。{product} は次回の書き込み時にそのように設定します。',
     'status.check.alerts.title': 'アラート送信先の HTTPS',
     'status.check.alerts.off': 'アラートはオフです。',
     'status.check.alerts.ok': 'すべてのアラート送信先に HTTPS で接続しています。',
     'status.check.alerts.plain': {
-        other: '{hosts} には暗号化されていない http で接続しています。{niw} がこれを受け入れるのは、プライベートアドレスとドットのない名前だけです。訪問者のアドレスとラベルが暗号化されずに送信されるため、通信が自分のネットワーク内にとどまるようにしてください。',
+        other: '{hosts} には暗号化されていない http で接続しています。{product} がこれを受け入れるのは、プライベートアドレスとドットのない名前だけです。訪問者のアドレスとラベルが暗号化されずに送信されるため、通信が自分のネットワーク内にとどまるようにしてください。',
     },
     'status.check.lockout.title': '誤入力後のロックアウト',
     'status.check.lockout.detail':

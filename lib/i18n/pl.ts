@@ -152,8 +152,8 @@ export const pl: Messages = {
     'map.title': 'Mapa sieci',
     'map.empty':
         'Nikt nie jest teraz wpuszczony. Gdy ktoś się zaloguje, pojawi się tutaj z linią do każdej witryny, do której ma dostęp.',
-    'map.head.through': 'wpuszczeni przez {niw} · teraz: {total}',
-    'map.head.via': 'przez {niw}',
+    'map.head.through': 'wpuszczeni przez {product} · teraz: {total}',
+    'map.head.via': 'przez {product}',
     'map.noVisitors': 'brak odwiedzających',
     'map.visitors': plural(
         '{count} odwiedzający',
@@ -236,7 +236,7 @@ export const pl: Messages = {
     'site.rules': 'Dostęp trwa najwyżej {fixed} i kończy się po {idle} bez żądania; {keys}.',
     'site.rules.keys': plural('{count} klucz', '{count} klucze', '{count} kluczy', '{count} klucza'),
     'site.activity24h': 'Aktywność, ostatnie 24 godziny',
-    'site.chartsNote': 'Wykresy są trzymane w pamięci i zaczynają się od nowa po ponownym uruchomieniu {niw}.',
+    'site.chartsNote': 'Wykresy są trzymane w pamięci i zaczynają się od nowa po ponownym uruchomieniu {product}.',
     'site.visitors': 'Odwiedzający',
     'site.nobody': 'Nikt nie jest teraz wpuszczony.',
     'site.you': 'ty',
@@ -250,9 +250,9 @@ export const pl: Messages = {
     'site.notSinceStart': 'nieużywany od uruchomienia',
     'bykey.title': 'Według klucza',
     'bykey.basisBoth':
-        'Od uruchomienia {niw}, według ilości danych. Dla każdego klucza górny pasek, {down}wysłane, to dane wysłane do jego odwiedzających, a bledszy dolny pasek, {up}odebrane, to dane wysłane przez nich; oba są w tej samej skali.',
-    'bykey.basisData': 'Od uruchomienia {niw}, według ilości wysłanych danych.',
-    'bykey.basisRequests': 'Od uruchomienia {niw}, według liczby dopuszczonych żądań.',
+        'Od uruchomienia {product}, według ilości danych. Dla każdego klucza górny pasek, {down}wysłane, to dane wysłane do jego odwiedzających, a bledszy dolny pasek, {up}odebrane, to dane wysłane przez nich; oba są w tej samej skali.',
+    'bykey.basisData': 'Od uruchomienia {product}, według ilości wysłanych danych.',
+    'bykey.basisRequests': 'Od uruchomienia {product}, według liczby dopuszczonych żądań.',
     'bykey.empty': 'Nic jeszcze nie zliczono.',
     'bykey.unattributed': '(bez klucza)',
     'notFound.title': 'Nie znaleziono',
@@ -278,16 +278,16 @@ export const pl: Messages = {
     'visitor.events': 'Ostatnie zdarzenia',
     'visitor.noEvents': 'Dla tego adresu nic nie zapisano.',
     'visitor.eventsNote':
-        'Zdarzenia są trzymane tylko w pamięci; najstarsze są usuwane, a wszystkie przepadają po ponownym uruchomieniu {niw}.',
+        'Zdarzenia są trzymane tylko w pamięci; najstarsze są usuwane, a wszystkie przepadają po ponownym uruchomieniu {product}.',
 
     // ---- the activity feed ----
     'activity.note': plural(
-        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {niw} jest pusta.',
-        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {niw} jest pusta.',
-        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {niw} jest pusta.',
-        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {niw} jest pusta.',
+        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {product} jest pusta.',
+        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {product} jest pusta.',
+        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {product} jest pusta.',
+        'Ostatnie zdarzenia bezpieczeństwa (liczba: {count}), od najnowszych: logowania, wylogowania, wyrzucenia, zaproszenia, błędne klucze i nieudane logowania administratora. Są trzymane tylko w pamięci: lista mieści najwyżej 500 pozycji, a po ponownym uruchomieniu {product} jest pusta.',
     ),
-    'activity.empty': 'Od uruchomienia {niw} nic się nie wydarzyło.',
+    'activity.empty': 'Od uruchomienia {product} nic się nie wydarzyło.',
     'severity.info': 'Informacja',
     'severity.notice': 'Uwaga',
     'severity.warning': 'Ostrzeżenie',
@@ -313,7 +313,7 @@ export const pl: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Klucze są pokazywane według etykiety, nigdy w całości. Sumy są liczone od uruchomienia {niw}. Klucz bez etykiety jest pokazywany jako „klucz #N” z pierwszym i ostatnim znakiem.',
+        'Klucze są pokazywane według etykiety, nigdy w całości. Sumy są liczone od uruchomienia {product}. Klucz bez etykiety jest pokazywany jako „klucz #N” z pierwszym i ostatnim znakiem.',
     'keys.empty':
         'Nie są znane żadne klucze. Są wymieniane, gdy zasady pochodzą z pliku konfiguracyjnego (CONFIG_FILE), a witryna ma klucze.',
     'keys.neverExpires': 'Nie wygasa',
@@ -327,7 +327,7 @@ export const pl: Messages = {
     // ---- invites ----
     'invites.unavailable': 'Zaproszenia są niedostępne: wymagają zasad w pliku konfiguracyjnym (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Zaproszenia są trzymane tylko w pamięci i przepadną po ponownym uruchomieniu {niw}. Ustaw STATE_FILE, aby je zachować.',
+        'Zaproszenia są trzymane tylko w pamięci i przepadną po ponownym uruchomieniu {product}. Ustaw STATE_FILE, aby je zachować.',
     'invites.noKeys': 'Ta witryna nie ma kluczy, więc wpuszcza każdego i zaproszenia nie są jej potrzebne.',
     'invites.placeholder': 'Dla kogo?',
     'invites.linkWorksFor': 'Ważność linku',
@@ -375,12 +375,12 @@ export const pl: Messages = {
     'invites.created.body':
         'Dla „{label}” w witrynie „{site}”. Link można otworzyć po raz pierwszy do {until}. Po otwarciu działa tylko z tamtej sieci; czas dostępu: {duration}.',
     'invites.created.once':
-        '{b}Ten link jest pokazywany tylko raz.{/b} {niw} nie przechowuje tokenu, więc nie może pokazać go ponownie.',
+        '{b}Ten link jest pokazywany tylko raz.{/b} {product} nie przechowuje tokenu, więc nie może pokazać go ponownie.',
     'invites.created.qrLabel': 'Kod QR linku z zaproszenia',
     'invites.created.qrCaption':
         'Zeskanuj go urządzeniem gościa, aby otworzyć tam link. Dostęp otrzyma ta sieć, z której link zostanie otwarty najpierw.',
     'invites.created.qrRefused':
-        'Kod QR nie jest pokazany: link jest za długi, aby {niw} zmieścił go w kodzie (limit w bajtach: {max}). Skopiuj link.',
+        'Kod QR nie jest pokazany: link jest za długi, aby {product} zmieścił go w kodzie (limit w bajtach: {max}). Skopiuj link.',
     'invites.created.noPublicUrl':
         'Ta witryna nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku, bez kodu QR: dopisz ją do adresu witryny, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
 
@@ -389,7 +389,7 @@ export const pl: Messages = {
     'setup.pointer':
         'Tekst do wklejenia w proxy i przycisk „Sprawdź konfigurację” dla tej witryny są na {a}stronie Konfiguracja{/a}.',
     'setup.intro':
-        'Dla każdej witryny: tekst do wklejenia w odwrotne proxy oraz przycisk „Sprawdź konfigurację”, który pokazuje, czy proxy jest podłączone poprawnie. Fragmenty nie zawierają żadnego klucza, kodu ani hasła: tylko nazwę witryny, adres {niw}, porty i limity czasu.',
+        'Dla każdej witryny: tekst do wklejenia w odwrotne proxy oraz przycisk „Sprawdź konfigurację”, który pokazuje, czy proxy jest podłączone poprawnie. Fragmenty nie zawierają żadnego klucza, kodu ani hasła: tylko nazwę witryny, adres {product}, porty i limity czasu.',
     'setup.jump.label': 'Witryny na tej stronie',
     'setup.jump': 'Przejdź do:',
     'setup.once.title': 'Raz, dla wszystkich witryn',
@@ -398,7 +398,7 @@ export const pl: Messages = {
     'setup.once.nginx':
         'Zwykły nginx wymaga tego samego wiersza w bloku {c}http{/c}; tekst „Zwykły nginx” każdej witryny poniżej już go zawiera.',
     'setup.never': 'Nigdy',
-    'setup.sinceStart': 'od uruchomienia {niw}',
+    'setup.sinceStart': 'od uruchomienia {product}',
     'setup.lookedRight': 'Poprawne',
     'setup.lookedWrong': 'Błędne',
     'setup.check': 'Sprawdź konfigurację',
@@ -406,25 +406,25 @@ export const pl: Messages = {
     'setup.checkFor': 'Sprawdź konfigurację witryny {site}',
     'setup.checkAgainFor': 'Sprawdź ponownie konfigurację witryny {site}',
     'setup.checkNote':
-        'Pokazuje, że odwrotne proxy pyta {niw} o tę witrynę i przesyła to, czego {niw} potrzebuje. Tworzy link, który działa raz, przez {minutes} minut; jego otwarcie nikogo nie wpuszcza.',
+        'Pokazuje, że odwrotne proxy pyta {product} o tę witrynę i przesyła to, czego {product} potrzebuje. Tworzy link, który działa raz, przez {minutes} minut; jego otwarcie nikogo nie wpuszcza.',
     'setup.started': 'Sprawdzanie rozpoczęto o {time}.',
     'setup.open':
         'Otwórz ten link {b}na telefonie korzystającym z danych komórkowych, z wyłączonym Wi-Fi{/b}, aby żądanie przyszło spoza sieci domowej:',
     'setup.noPublicUrl':
         'Ta witryna nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku: wstaw przed nią adres witryny, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
     'setup.expect':
-        'Telefon najpewniej pokaże stronę błędu ("403 Forbidden"). Tak ma być: link nikogo nie wpuszcza, pozwala tylko {niw} zobaczyć, co przesyła proxy. Jest rejestrowany raz, działa do {time} i jest trzymany tylko w pamięci. Potem naciśnij „Odśwież” u góry tej strony (albo włącz „Na żywo”).',
+        'Telefon najpewniej pokaże stronę błędu ("403 Forbidden"). Tak ma być: link nikogo nie wpuszcza, pozwala tylko {product} zobaczyć, co przesyła proxy. Jest rejestrowany raz, działa do {time} i jest trzymany tylko w pamięci. Potem naciśnij „Odśwież” u góry tej strony (albo włącz „Na żywo”).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Ostrzeżenie',
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Informacja',
     'setup.badge.wait': 'Oczekiwanie',
-    'setup.verdict.pass': 'Wszystkie testy zaliczone: proxy przesyła {niw} to, czego potrzeba dla tej witryny.',
+    'setup.verdict.pass': 'Wszystkie testy zaliczone: proxy przesyła {product} to, czego potrzeba dla tej witryny.',
     'setup.verdict.warn': plural(
-        'Proxy dociera do {niw}, ale jest {count} ostrzeżenie: patrz niżej.',
-        'Proxy dociera do {niw}, ale są {count} ostrzeżenia: patrz niżej.',
-        'Proxy dociera do {niw}, ale jest {count} ostrzeżeń: patrz niżej.',
-        'Proxy dociera do {niw}, ale jest {count} ostrzeżenia: patrz niżej.',
+        'Proxy dociera do {product}, ale jest {count} ostrzeżenie: patrz niżej.',
+        'Proxy dociera do {product}, ale są {count} ostrzeżenia: patrz niżej.',
+        'Proxy dociera do {product}, ale jest {count} ostrzeżeń: patrz niżej.',
+        'Proxy dociera do {product}, ale jest {count} ostrzeżenia: patrz niżej.',
     ),
     'setup.verdict.fail': plural(
         'Znaleziono {count} problem.',
@@ -440,11 +440,11 @@ export const pl: Messages = {
     ),
     'setup.verdict.below': 'Przy każdej pozycji napisano niżej, co zmienić.',
     'setup.paste': 'Co wkleić w proxy',
-    'setup.upstreamExplicit': 'Adres {niw} w tych fragmentach, {address}, pochodzi z {c}PROXY_UPSTREAM{/c}.',
+    'setup.upstreamExplicit': 'Adres {product} w tych fragmentach, {address}, pochodzi z {c}PROXY_UPSTREAM{/c}.',
     'setup.upstreamDefault':
-        'W tych fragmentach podano {address}: {host} to nazwa kontenera {niw} w sieci Docker, którą dzieli on z proxy ({hostname} w przykładowym pliku compose), a {port} to {c}PORT{/c}. {niw} nie może wiedzieć, jak proxy do niego dociera. Jeśli pod inną nazwą lub adresem, zmień to we wklejanym tekście albo ustaw {c}PROXY_UPSTREAM{/c} (na przykład {example}), a fragmenty będą z niego korzystać.',
+        'W tych fragmentach podano {address}: {host} to nazwa kontenera {product} w sieci Docker, którą dzieli on z proxy ({hostname} w przykładowym pliku compose), a {port} to {c}PORT{/c}. {product} nie może wiedzieć, jak proxy do niego dociera. Jeśli pod inną nazwą lub adresem, zmień to we wklejanym tekście albo ustaw {c}PROXY_UPSTREAM{/c} (na przykład {example}), a fragmenty będą z niego korzystać.',
     'setup.headerMode':
-        'Ten {niw} bierze zasady z nagłówków żądania, więc proxy potrzebuje też wierszy {c}proxy_set_header x-nipw-...{/c} w tym samym bloku {c}location = /__auth{/c}. Zawierają one klucze, dlatego nigdy nie są tu pokazywane.',
+        'Ten {product} bierze zasady z nagłówków żądania, więc proxy potrzebuje też wierszy {c}proxy_set_header x-nipw-...{/c} w tym samym bloku {c}location = /__auth{/c}. Zawierają one klucze, dlatego nigdy nie są tu pokazywane.',
     'setup.npm.intro':
         'Edytuj hosta proxy, otwórz kartę {b}Advanced{/b} i wklej to w polu „Custom Nginx Configuration”:',
     'setup.npm.alsoOnce': 'Potrzebny jest też jeden wiersz dla całego Nginx Proxy Manager, {a}u góry tej strony{/a}.',
@@ -458,42 +458,42 @@ export const pl: Messages = {
         'Czeka już {max} sprawdzeń, a taki jest limit. Poczekaj, aż któreś się zakończy (kończą się po {minutes} minutach), i spróbuj ponownie.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'Żądanie dotarło do {niw}',
+    'probe.reached.title': 'Żądanie dotarło do {product}',
     'probe.reached.detail': 'O {time}, klient: {browser}.',
     'probe.browser.on': '{browser} w systemie {system}',
     'probe.browser.unknown': 'nieznany (brak User-Agent)',
     'probe.browser.other': 'inny klient',
     'probe.waiting.title': 'Oczekiwanie na otwarcie linku',
     'probe.waiting.detail': 'Nic jeszcze nie dotarło. Link działa do {time}.',
-    'probe.expired.title': 'Żadne żądanie z linkiem nie dotarło do {niw}',
+    'probe.expired.title': 'Żadne żądanie z linkiem nie dotarło do {product}',
     'probe.expired.detail':
-        'Link nie został otwarty na czas albo proxy nie zapytało o niego {niw}. Sprawdź, czy fragment jest zapisany na hoście proxy, który obsługuje tę witrynę, czy host jest włączony i czy pod adresem po proxy_pass proxy może połączyć się z {niw} (gdy nie może, w jego dzienniku błędów jest "host not found" albo "connect() failed"). Potem uruchom sprawdzanie ponownie.',
+        'Link nie został otwarty na czas albo proxy nie zapytało o niego {product}. Sprawdź, czy fragment jest zapisany na hoście proxy, który obsługuje tę witrynę, czy host jest włączony i czy pod adresem po proxy_pass proxy może połączyć się z {product} (gdy nie może, w jego dzienniku błędów jest "host not found" albo "connect() failed"). Potem uruchom sprawdzanie ponownie.',
     'probe.uri.ok.title': 'X-Original-URI dotarł',
-    'probe.uri.ok.detail': '{niw} zobaczył adres, o który prosił odwiedzający; to tam szuka klucza.',
+    'probe.uri.ok.detail': '{product} zobaczył adres, o który prosił odwiedzający; to tam szuka klucza.',
     'probe.uri.missing.title': 'Brak X-Original-URI',
-    'probe.uri.missing.detail': 'Żądanie dotyczące tej witryny dotarło do {niw} o {time} bez X-Original-URI.',
+    'probe.uri.missing.detail': 'Żądanie dotyczące tej witryny dotarło do {product} o {time} bez X-Original-URI.',
     'probe.uri.fix':
-        'Dodaj "proxy_set_header X-Original-URI $request_uri;" w bloku "location = /__auth". Bez tego {niw} nie widzi adresu, o który prosił odwiedzający, więc nie widzi ani tego linku, ani żadnego klucza.',
-    'probe.other.title': 'Proxy rzeczywiście pyta {niw} o tę witrynę',
+        'Dodaj "proxy_set_header X-Original-URI $request_uri;" w bloku "location = /__auth". Bez tego {product} nie widzi adresu, o który prosił odwiedzający, więc nie widzi ani tego linku, ani żadnego klucza.',
+    'probe.other.title': 'Proxy rzeczywiście pyta {product} o tę witrynę',
     'probe.other.detail': plural(
-        'Od rozpoczęcia sprawdzania do {niw} dotarło {count} żądanie dotyczące tej witryny, ale bez linku. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {niw} dotarły {count} żądania dotyczące tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {niw} dotarło {count} żądań dotyczących tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {niw} dotarło {count} żądania dotyczącego tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądanie dotyczące tej witryny, ale bez linku. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarły {count} żądania dotyczące tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądań dotyczących tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądania dotyczącego tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
     ),
     'probe.site.ok.title': 'Proxy zapytało o tę witrynę',
     'probe.site.other.title': 'Proxy zapytało o inną witrynę',
     'probe.site.other.impossible':
-        'Żądanie dotarło do {niw} jako {asked}, co nie jest dopuszczalną nazwą witryny (tylko litery i cyfry), a to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, co nie jest dopuszczalną nazwą witryny (tylko litery i cyfry), a to jest witryna {site}.',
     'probe.site.other.known':
-        'Żądanie dotarło do {niw} jako {asked}, czyli dla witryny {other}, a to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, czyli dla witryny {other}, a to jest witryna {site}.',
     'probe.site.other.unknown':
-        'Żądanie dotarło do {niw} jako {asked}, a takiej witryny {niw} nie zna; to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, a takiej witryny {product} nie zna; to jest witryna {site}.',
     'probe.site.other.fix':
         'Zmień koniec wiersza proxy_pass na {fix}. W obecnym stanie ten host proxy korzysta z kluczy i białej listy innej witryny albo jest odrzucany.',
     'probe.forwarded.missing.title': 'Brak X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Proxy nie podało, kim jest odwiedzający, więc {niw} odrzuca każde żądanie. Dodaj "proxy_set_header X-Forwarded-For $remote_addr;" w bloku "location = /__auth".',
+        'Proxy nie podało, kim jest odwiedzający, więc {product} odrzuca każde żądanie. Dodaj "proxy_set_header X-Forwarded-For $remote_addr;" w bloku "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For zawierał {count} adres',
         'X-Forwarded-For zawierał {count} adresy',
@@ -501,7 +501,7 @@ export const pl: Messages = {
         'X-Forwarded-For zawierał {count} adresu',
     ),
     'probe.forwarded.many.detail':
-        'Wartość: "{shown}". {niw} potrzebuje dokładnie jednego adresu i odrzuca listę. Użyj "proxy_set_header X-Forwarded-For $remote_addr;", a nie $proxy_add_x_forwarded_for, które dopisuje adres do tego, co przysłał odwiedzający.',
+        'Wartość: "{shown}". {product} potrzebuje dokładnie jednego adresu i odrzuca listę. Użyj "proxy_set_header X-Forwarded-For $remote_addr;", a nie $proxy_add_x_forwarded_for, które dopisuje adres do tego, co przysłał odwiedzający.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For nie był adresem IP',
     'probe.forwarded.invalid.detail': 'Wartość: "{shown}". Użyj "proxy_set_header X-Forwarded-For $remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For zawierał jeden poprawny adres',
@@ -516,14 +516,14 @@ export const pl: Messages = {
     'probe.address.countryUnknown': 'kraj nieznany',
     'probe.headers.needed.title': 'Nagłówki zasad dotarły',
     'probe.headers.needed.detail': plural(
-        'Z żądaniem przyszedł {count} nagłówek x-nipw-*, tak jak wymaga ten tryb. {niw} nie może stąd stwierdzić, czy ustawiło go proxy, czy odwiedzający.',
-        'Z żądaniem przyszły {count} nagłówki x-nipw-*, tak jak wymaga ten tryb. {niw} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
-        'Z żądaniem przyszło {count} nagłówków x-nipw-*, tak jak wymaga ten tryb. {niw} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
-        'Z żądaniem przyszło {count} nagłówka x-nipw-*, tak jak wymaga ten tryb. {niw} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
+        'Z żądaniem przyszedł {count} nagłówek x-nipw-*, tak jak wymaga ten tryb. {product} nie może stąd stwierdzić, czy ustawiło go proxy, czy odwiedzający.',
+        'Z żądaniem przyszły {count} nagłówki x-nipw-*, tak jak wymaga ten tryb. {product} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
+        'Z żądaniem przyszło {count} nagłówków x-nipw-*, tak jak wymaga ten tryb. {product} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
+        'Z żądaniem przyszło {count} nagłówka x-nipw-*, tak jak wymaga ten tryb. {product} nie może stąd stwierdzić, czy ustawiło je proxy, czy odwiedzający.',
     ),
     'probe.headers.missing.title': 'Nagłówki zasad nie dotarły',
     'probe.headers.missing.detail':
-        '{niw} bierze tu zasady z nagłówków x-nipw-*, a z żądaniem nie przyszedł żaden, więc zostało ono odrzucone. Dodaj dla nich wiersze proxy_set_header w bloku "location = /__auth".',
+        '{product} bierze tu zasady z nagłówków x-nipw-*, a z żądaniem nie przyszedł żaden, więc zostało ono odrzucone. Dodaj dla nich wiersze proxy_set_header w bloku "location = /__auth".',
     'probe.headers.none.title': 'Nie dotarły żadne nagłówki x-nipw-*',
     'probe.headers.none.detail': 'Zasady pochodzą z pliku konfiguracyjnego, więc nie są potrzebne.',
     'probe.headers.extra.title': 'Dotarły nagłówki x-nipw-*',
@@ -533,7 +533,7 @@ export const pl: Messages = {
         'Z żądaniem przyszło {count} nagłówków x-nipw-*. Zasady pochodzą z pliku konfiguracyjnego, więc niczego one nie zmieniają i można je usunąć z proxy; jeśli nie ustawia ich proxy, przysłał je odwiedzający, a proxy przekazało je dalej. Tutaj jest to nieszkodliwe, ale przy LEGACY_HEADERS pozwoliłoby odwiedzającemu napisać własne zasady.',
         'Z żądaniem przyszło {count} nagłówka x-nipw-*. Zasady pochodzą z pliku konfiguracyjnego, więc niczego one nie zmieniają i można je usunąć z proxy; jeśli nie ustawia ich proxy, przysłał je odwiedzający, a proxy przekazało je dalej. Tutaj jest to nieszkodliwe, ale przy LEGACY_HEADERS pozwoliłoby odwiedzającemu napisać własne zasady.',
     ),
-    'probe.answer.title': '{niw} odpowiedział: {status}',
+    'probe.answer.title': '{product} odpowiedział: {status}',
     'probe.answer.allowed':
         'Adres był już wpuszczony (albo witryna wpuszcza go bez klucza), więc telefon zobaczył witrynę. Samo sprawdzanie nikogo nie wpuszcza.',
     'probe.answer.refused':
@@ -547,7 +547,7 @@ export const pl: Messages = {
         'Jak skonfigurowana jest ta instancja i czy jej części działają. Nic na tej stronie nie jest tajne: klucze, sekrety kodów jednorazowych, hasła, tokeny i prywatna część adresów alertów nigdy nie są pokazywane.',
     'status.version': 'Wersja',
     'status.commit': 'Zbudowano z commita',
-    'status.commitUnknown': '(nie ustawiono: {niw} działa ze źródeł albo obraz zbudowano bez NIW_COMMIT)',
+    'status.commitUnknown': '(nie ustawiono: {product} działa ze źródeł albo obraz zbudowano bez {variable})',
     'status.started': 'Uruchomiono',
     'status.up': '(działa od {time})',
     'status.checklist': 'Lista kontrolna bezpieczeństwa',
@@ -598,13 +598,13 @@ export const pl: Messages = {
     'status.keys.expired': plural('{count} wygasł', '{count} wygasły', '{count} wygasło', '{count} wygasło'),
     'status.state': 'Plik stanu',
     'status.state.off':
-        'Wyłączony: białe listy i zaproszenia są trzymane tylko w pamięci i przepadają po ponownym uruchomieniu {niw} (nie ustawiono STATE_FILE).',
+        'Wyłączony: białe listy i zaproszenia są trzymane tylko w pamięci i przepadają po ponownym uruchomieniu {product} (nie ustawiono STATE_FILE).',
     'status.state.path': 'Ścieżka',
     'status.state.lastWrite': 'Ostatni udany zapis',
     'status.state.size': 'Rozmiar',
     'status.state.entries': 'Wpisy na białej liście',
     'status.state.failing':
-        'Ostatni zapis się nie powiódł; {niw} ponawia próbę co sekundę. Przyczyna jest w dzienniku.',
+        'Ostatni zapis się nie powiódł; {product} ponawia próbę co sekundę. Przyczyna jest w dzienniku.',
     'status.alerts': 'Alerty',
     'status.offUnset': 'Wyłączone (nie ustawiono {variable}).',
     'status.stateLabel': 'Stan',
@@ -630,7 +630,7 @@ export const pl: Messages = {
     'status.traffic.accepted': 'Pakiety przyjęte',
     'status.traffic.ignored': 'Pakiety zignorowane',
     'status.traffic.note':
-        'Liczone od uruchomienia {niw}. Pakiet jest ignorowany, gdy jego nadawca nie jest dozwolony albo gdy nie jest to wiersz dziennika nginx.',
+        'Liczone od uruchomienia {product}. Pakiet jest ignorowany, gdy jego nadawca nie jest dozwolony albo gdy nie jest to wiersz dziennika nginx.',
     'status.admin': 'Panel administratora',
     'status.admin.listening': 'Nasłuchuje na',
     'status.admin.bind': '{host}, port {port}',
@@ -648,7 +648,7 @@ export const pl: Messages = {
     'status.check.bind.public':
         'Nasłuchuje na {host}, czyli pod adresem publicznym: pytanie o hasło jest dostępne z internetu. Ustaw ADMIN_HOST na 127.0.0.1 lub na adres prywatny.',
     'status.check.bind.localhost': 'Nasłuchuje na localhost.',
-    'status.check.bind.name': 'Nasłuchuje na nazwie „{host}”; {niw} nie może stwierdzić, czy to adres prywatny.',
+    'status.check.bind.name': 'Nasłuchuje na nazwie „{host}”; {product} nie może stwierdzić, czy to adres prywatny.',
     'status.check.policy.title': 'Źródłem zasad nie są przestarzałe nagłówki',
     'status.check.policy.file': 'Zasady pochodzą z pliku konfiguracyjnego, na który odwiedzający nie mają wpływu.',
     'status.check.policy.secret':
@@ -658,17 +658,17 @@ export const pl: Messages = {
     'status.check.state.none': 'Plik stanu nie jest używany (nie ustawiono STATE_FILE).',
     'status.check.state.unreadable': 'Nie udało się sprawdzić pliku stanu.',
     'status.check.state.ok':
-        'Plik, który zawiera adresy odwiedzających, może czytać tylko użytkownik, jako który działa {niw}.',
+        'Plik, który zawiera adresy odwiedzających, może czytać tylko użytkownik, jako który działa {product}.',
     'status.check.state.wrong':
-        'Plik ma uprawnienia {mode}. Zawiera adresy odwiedzających, więc powinien go czytać tylko użytkownik, jako który działa {niw} (0600). {niw} ustawi to przy następnym zapisie.',
+        'Plik ma uprawnienia {mode}. Zawiera adresy odwiedzających, więc powinien go czytać tylko użytkownik, jako który działa {product} (0600). {product} ustawi to przy następnym zapisie.',
     'status.check.alerts.title': 'HTTPS dla celów alertów',
     'status.check.alerts.off': 'Alerty są wyłączone.',
     'status.check.alerts.ok': 'Połączenie z każdym celem alertów odbywa się przez HTTPS.',
     'status.check.alerts.plain': plural(
-        'Połączenie z {hosts} odbywa się zwykłym http, które {niw} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {niw} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {niw} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {niw} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
     ),
     'status.check.lockout.title': 'Blokada po błędnych próbach',
     'status.check.lockout.detail':

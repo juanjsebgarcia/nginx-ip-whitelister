@@ -39,7 +39,7 @@ const versionSection = (i: I18n, view: StatusView): Safe => {
     return h`<section class="card" aria-labelledby="version-title"><h2 id="version-title">${t('status.version')}</h2>
 <dl class="detail-list lines">
 ${item(t('status.version'), view.version)}
-${item(t('status.commit'), view.commit === undefined ? h`${t('common.unknown')} <span class="muted">${t('status.commitUnknown')}</span>` : h`<code title="${view.commit}">${view.commit.slice(0, 12)}</code>`)}
+${item(t('status.commit'), view.commit === undefined ? h`${t('common.unknown')} <span class="muted">${t('status.commitUnknown', { variable: 'NIW_COMMIT' })}</span>` : h`<code title="${view.commit}">${view.commit.slice(0, 12)}</code>`)}
 ${item('Node.js', view.node)}
 ${item(t('status.started'), h`<time datetime="${isoTime(view.startedAt)}">${i.dateTime(view.startedAt)}</time> <span class="muted">${t('status.up', { time: i.approx(view.uptime) })}</span>`)}
 ${item(t('status.geoip'), view.geoipMonth ?? unknown(i))}

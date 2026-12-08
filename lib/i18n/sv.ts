@@ -140,8 +140,8 @@ export const sv: Messages = {
     'map.title': 'Nätverkskarta',
     'map.empty':
         'Ingen är insläppt just nu. När någon loggar in ritas den ut här med en linje till varje webbplats den kan nå.',
-    'map.head.through': 'insläppta via {niw} · {total} nu',
-    'map.head.via': 'via {niw}',
+    'map.head.through': 'insläppta via {product} · {total} nu',
+    'map.head.via': 'via {product}',
     'map.noVisitors': 'inga besökare',
     'map.visitors': { one: '{count} besökare', other: '{count} besökare' },
     'map.idle': 'inaktiv',
@@ -203,7 +203,7 @@ export const sv: Messages = {
     'site.rules': 'Åtkomsten gäller i högst {fixed} och upphör efter {idle} utan anrop; {keys}.',
     'site.rules.keys': { one: '{count} nyckel', other: '{count} nycklar' },
     'site.activity24h': 'Aktivitet, senaste 24 timmarna',
-    'site.chartsNote': 'Diagrammen sparas i minnet och börjar om när {niw} startas om.',
+    'site.chartsNote': 'Diagrammen sparas i minnet och börjar om när {product} startas om.',
     'site.visitors': 'Besökare',
     'site.nobody': 'Ingen är insläppt just nu.',
     'site.you': 'du',
@@ -217,9 +217,9 @@ export const sv: Messages = {
     'site.notSinceStart': 'inte sedan start',
     'bykey.title': 'Per nyckel',
     'bykey.basisBoth':
-        'Sedan {niw} startade, efter data. För varje nyckel visar den övre stapeln, {down}ned, vad som skickades till dess besökare, och den blekare nedre stapeln, {up}upp, vad de skickade; båda har samma skala.',
-    'bykey.basisData': 'Sedan {niw} startade, efter skickade data.',
-    'bykey.basisRequests': 'Sedan {niw} startade, efter tillåtna anrop.',
+        'Sedan {product} startade, efter data. För varje nyckel visar den övre stapeln, {down}ned, vad som skickades till dess besökare, och den blekare nedre stapeln, {up}upp, vad de skickade; båda har samma skala.',
+    'bykey.basisData': 'Sedan {product} startade, efter skickade data.',
+    'bykey.basisRequests': 'Sedan {product} startade, efter tillåtna anrop.',
     'bykey.empty': 'Inget har räknats ännu.',
     'bykey.unattributed': '(ej tillskrivet)',
     'notFound.title': 'Hittades inte',
@@ -245,14 +245,14 @@ export const sv: Messages = {
     'visitor.events': 'Senaste händelser',
     'visitor.noEvents': 'Inget har registrerats för den här adressen.',
     'visitor.eventsNote':
-        'Händelser sparas bara i minnet; de äldsta tas bort, och alla går förlorade när {niw} startas om.',
+        'Händelser sparas bara i minnet; de äldsta tas bort, och alla går förlorade när {product} startas om.',
 
     // ---- the activity feed ----
     'activity.note': {
-        one: 'Den senaste säkerhetshändelsen ({count}), nyast först: inloggningar, utloggningar, utkastningar, inbjudningar, felaktiga nycklar och misslyckade admininloggningar. Händelserna sparas bara i minnet: listan rymmer högst 500 och börjar tom när {niw} startas om.',
-        other: 'De senaste {count} säkerhetshändelserna, nyast först: inloggningar, utloggningar, utkastningar, inbjudningar, felaktiga nycklar och misslyckade admininloggningar. Händelserna sparas bara i minnet: listan rymmer högst 500 och börjar tom när {niw} startas om.',
+        one: 'Den senaste säkerhetshändelsen ({count}), nyast först: inloggningar, utloggningar, utkastningar, inbjudningar, felaktiga nycklar och misslyckade admininloggningar. Händelserna sparas bara i minnet: listan rymmer högst 500 och börjar tom när {product} startas om.',
+        other: 'De senaste {count} säkerhetshändelserna, nyast först: inloggningar, utloggningar, utkastningar, inbjudningar, felaktiga nycklar och misslyckade admininloggningar. Händelserna sparas bara i minnet: listan rymmer högst 500 och börjar tom när {product} startas om.',
     },
-    'activity.empty': 'Inget har hänt sedan {niw} startade.',
+    'activity.empty': 'Inget har hänt sedan {product} startade.',
     'severity.info': 'Info',
     'severity.notice': 'Observera',
     'severity.warning': 'Varning',
@@ -278,7 +278,7 @@ export const sv: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Nycklar visas med etikett, aldrig i sin helhet. Summorna räknas från att {niw} startade. En nyckel utan etikett visas som ”nyckel #N” med sina första och sista tecken.',
+        'Nycklar visas med etikett, aldrig i sin helhet. Summorna räknas från att {product} startade. En nyckel utan etikett visas som ”nyckel #N” med sina första och sista tecken.',
     'keys.empty':
         'Inga nycklar är kända. De listas när policyn kommer från en konfigurationsfil (CONFIG_FILE) och en webbplats har nycklar.',
     'keys.neverExpires': 'Går aldrig ut',
@@ -293,7 +293,7 @@ export const sv: Messages = {
     'invites.unavailable':
         'Inbjudningar är inte tillgängliga: de kräver att policyn finns i en konfigurationsfil (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Inbjudningar sparas bara i minnet och går förlorade när {niw} startas om. Ange STATE_FILE för att behålla dem.',
+        'Inbjudningar sparas bara i minnet och går förlorade när {product} startas om. Ange STATE_FILE för att behålla dem.',
     'invites.noKeys':
         'Den här webbplatsen har inga nycklar, så den släpper in alla och har ingen användning för inbjudningar.',
     'invites.placeholder': 'Vem är den till?',
@@ -342,12 +342,12 @@ export const sv: Messages = {
     'invites.created.body':
         'För ”{label}” på webbplatsen ”{site}”. Länken kan öppnas första gången fram till {until}. När den har öppnats fungerar den bara från det nätverket, i {duration}.',
     'invites.created.once':
-        '{b}Länken visas bara en gång.{/b} {niw} sparar inte token och kan därför inte visa den igen.',
+        '{b}Länken visas bara en gång.{/b} {product} sparar inte token och kan därför inte visa den igen.',
     'invites.created.qrLabel': 'QR-kod för inbjudningslänken',
     'invites.created.qrCaption':
         'Skanna koden med gästens enhet för att öppna länken där. Det första nätverket som öppnar den är det som får åtkomst.',
     'invites.created.qrRefused':
-        'Ingen QR-kod visas: länken är längre än de {max} byte som {niw} kan lägga i en sådan. Kopiera länken i stället.',
+        'Ingen QR-kod visas: länken är längre än de {max} byte som {product} kan lägga i en sådan. Kopiera länken i stället.',
     'invites.created.noPublicUrl':
         'Den här webbplatsen har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas, utan QR-kod: lägg det efter webbplatsens adress, till exempel {c}https://your.domain{/c} följt av texten ovan.',
 
@@ -356,7 +356,7 @@ export const sv: Messages = {
     'setup.pointer':
         'Texten att klistra in i proxyn och knappen ”Kontrollera proxyn” för den här webbplatsen finns på {a}sidan Konfiguration{/a}.',
     'setup.intro':
-        'För varje webbplats: texten att klistra in i den omvända proxyn och knappen ”Kontrollera proxyn”, som visar om proxyn är rätt kopplad. Kodavsnitten innehåller ingen nyckel, kod eller lösenord: bara webbplatsens namn, adressen till {niw}, portar och tidsgränser.',
+        'För varje webbplats: texten att klistra in i den omvända proxyn och knappen ”Kontrollera proxyn”, som visar om proxyn är rätt kopplad. Kodavsnitten innehåller ingen nyckel, kod eller lösenord: bara webbplatsens namn, adressen till {product}, portar och tidsgränser.',
     'setup.jump.label': 'Webbplatser på den här sidan',
     'setup.jump': 'Hoppa till:',
     'setup.once.title': 'En gång, för alla webbplatser',
@@ -365,7 +365,7 @@ export const sv: Messages = {
     'setup.once.nginx':
         'Vanlig nginx behöver samma rad i sitt {c}http{/c}-block; texten under ”Vanlig nginx” för varje webbplats nedan innehåller den.',
     'setup.never': 'Aldrig',
-    'setup.sinceStart': 'sedan {niw} startade',
+    'setup.sinceStart': 'sedan {product} startade',
     'setup.lookedRight': 'Såg rätt ut',
     'setup.lookedWrong': 'Såg fel ut',
     'setup.check': 'Kontrollera proxyn',
@@ -373,34 +373,34 @@ export const sv: Messages = {
     'setup.checkFor': 'Kontrollera proxyn för webbplatsen {site}',
     'setup.checkAgainFor': 'Kontrollera igen för webbplatsen {site}',
     'setup.checkNote':
-        'Visar att den omvända proxyn frågar {niw} om den här webbplatsen och skickar det som {niw} behöver. En länk skapas som fungerar en gång, i {minutes} minuter; att öppna den släpper inte in någon.',
+        'Visar att den omvända proxyn frågar {product} om den här webbplatsen och skickar det som {product} behöver. En länk skapas som fungerar en gång, i {minutes} minuter; att öppna den släpper inte in någon.',
     'setup.started': 'Kontrollen startade {time}.',
     'setup.open':
         'Öppna länken {b}på en telefon som använder mobildata, med Wi-Fi avstängt{/b}, så att anropet kommer utifrån ditt hemnätverk:',
     'setup.noPublicUrl':
         'Den här webbplatsen har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas: sätt webbplatsens adress framför det, till exempel {c}https://your.domain{/c} följt av texten ovan.',
     'setup.expect':
-        'Telefonen visar troligen en felsida ("403 Forbidden"). Det är väntat: länken släpper inte in någon, den låter bara {niw} se vad proxyn skickar. Den registreras en gång, fungerar till {time} och sparas bara i minnet. Tryck sedan på Uppdatera överst på den här sidan (eller slå på Live).',
+        'Telefonen visar troligen en felsida ("403 Forbidden"). Det är väntat: länken släpper inte in någon, den låter bara {product} se vad proxyn skickar. Den registreras en gång, fungerar till {time} och sparas bara i minnet. Tryck sedan på Uppdatera överst på den här sidan (eller slå på Live).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Varning',
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Notering',
     'setup.badge.wait': 'Väntar',
-    'setup.verdict.pass': 'Alla kontroller godkända: proxyn skickar det som {niw} behöver för den här webbplatsen.',
+    'setup.verdict.pass': 'Alla kontroller godkända: proxyn skickar det som {product} behöver för den här webbplatsen.',
     'setup.verdict.warn': {
-        one: 'Proxyn når {niw}, med {count} varning: se nedan.',
-        other: 'Proxyn når {niw}, med {count} varningar: se nedan.',
+        one: 'Proxyn når {product}, med {count} varning: se nedan.',
+        other: 'Proxyn når {product}, med {count} varningar: se nedan.',
     },
     'setup.verdict.fail': { one: '{count} problem hittades.', other: '{count} problem hittades.' },
     'setup.verdict.alsoWarn': { one: 'Dessutom {count} varning.', other: 'Dessutom {count} varningar.' },
     'setup.verdict.below': 'Vid vart och ett står nedan vad som ska ändras.',
     'setup.paste': 'Att klistra in i proxyn',
     'setup.upstreamExplicit':
-        'Adressen till {niw} i de här kodavsnitten, {address}, kommer från {c}PROXY_UPSTREAM{/c}.',
+        'Adressen till {product} i de här kodavsnitten, {address}, kommer från {c}PROXY_UPSTREAM{/c}.',
     'setup.upstreamDefault':
-        'Kodavsnitten anger {address}: {host} är namnet på containern med {niw} i det Docker-nätverk som den delar med proxyn ({hostname} i exempelfilen för compose) och {port} är {c}PORT{/c}. {niw} kan inte veta hur din proxy når den. Om det sker via ett annat namn eller en annan adress, ändra det i texten du klistrar in, eller ange {c}PROXY_UPSTREAM{/c} (till exempel {example}) så används det i kodavsnitten.',
+        'Kodavsnitten anger {address}: {host} är namnet på containern med {product} i det Docker-nätverk som den delar med proxyn ({hostname} i exempelfilen för compose) och {port} är {c}PORT{/c}. {product} kan inte veta hur din proxy når den. Om det sker via ett annat namn eller en annan adress, ändra det i texten du klistrar in, eller ange {c}PROXY_UPSTREAM{/c} (till exempel {example}) så används det i kodavsnitten.',
     'setup.headerMode':
-        'Den här {niw}-instansen hämtar sin policy från anropshuvuden, så proxyn behöver också sina {c}proxy_set_header x-nipw-...{/c}-rader i samma {c}location = /__auth{/c}-block. De innehåller dina nycklar och visas därför aldrig här.',
+        'Den här instansen av {product} hämtar sin policy från anropshuvuden, så proxyn behöver också sina {c}proxy_set_header x-nipw-...{/c}-rader i samma {c}location = /__auth{/c}-block. De innehåller dina nycklar och visas därför aldrig här.',
     'setup.npm.intro':
         'Redigera proxyvärden, öppna fliken {b}Advanced{/b} och klistra in detta i ”Custom Nginx Configuration”:',
     'setup.npm.alsoOnce':
@@ -416,46 +416,46 @@ export const sv: Messages = {
         '{max} kontroller väntar redan, vilket är gränsen. Vänta tills en är klar (de avslutas efter {minutes} minuter) och försök igen.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'Anropet nådde {niw}',
+    'probe.reached.title': 'Anropet nådde {product}',
     'probe.reached.detail': '{time}, från {browser}.',
     'probe.browser.on': '{browser} på {system}',
     'probe.browser.unknown': 'okänd (ingen User-Agent)',
     'probe.browser.other': 'en annan klient',
     'probe.waiting.title': 'Väntar på att länken ska öppnas',
     'probe.waiting.detail': 'Inget har kommit in ännu. Länken fungerar till {time}.',
-    'probe.expired.title': 'Inget anrop med länken nådde {niw}',
+    'probe.expired.title': 'Inget anrop med länken nådde {product}',
     'probe.expired.detail':
-        'Länken öppnades inte i tid, eller så frågade proxyn aldrig {niw} om den. Kontrollera att kodavsnittet är sparat på den proxyvärd som betjänar den här webbplatsen, att värden är påslagen och att adressen efter proxy_pass är en där proxyn kan nå {niw} (i annat fall står det "host not found" eller "connect() failed" i proxyns fellogg). Kör sedan kontrollen igen.',
+        'Länken öppnades inte i tid, eller så frågade proxyn aldrig {product} om den. Kontrollera att kodavsnittet är sparat på den proxyvärd som betjänar den här webbplatsen, att värden är påslagen och att adressen efter proxy_pass är en där proxyn kan nå {product} (i annat fall står det "host not found" eller "connect() failed" i proxyns fellogg). Kör sedan kontrollen igen.',
     'probe.uri.ok.title': 'X-Original-URI kom fram',
-    'probe.uri.ok.detail': '{niw} såg adressen som besökaren bad om, och det är där den letar efter en nyckel.',
+    'probe.uri.ok.detail': '{product} såg adressen som besökaren bad om, och det är där den letar efter en nyckel.',
     'probe.uri.missing.title': 'Ingen X-Original-URI',
-    'probe.uri.missing.detail': 'Ett anrop för den här webbplatsen nådde {niw} {time} utan X-Original-URI.',
+    'probe.uri.missing.detail': 'Ett anrop för den här webbplatsen nådde {product} {time} utan X-Original-URI.',
     'probe.uri.fix':
-        'Lägg till "proxy_set_header X-Original-URI $request_uri;" i blocket "location = /__auth". Utan den kan {niw} inte se adressen som besökaren bad om, och ser därför varken den här länken eller någon nyckel.',
-    'probe.other.title': 'Proxyn frågar {niw} om den här webbplatsen',
+        'Lägg till "proxy_set_header X-Original-URI $request_uri;" i blocket "location = /__auth". Utan den kan {product} inte se adressen som besökaren bad om, och ser därför varken den här länken eller någon nyckel.',
+    'probe.other.title': 'Proxyn frågar {product} om den här webbplatsen',
     'probe.other.detail': {
-        one: '{count} anrop för den här webbplatsen har nått {niw} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
-        other: '{count} anrop för den här webbplatsen har nått {niw} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
+        one: '{count} anrop för den här webbplatsen har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
+        other: '{count} anrop för den här webbplatsen har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
     },
     'probe.site.ok.title': 'Proxyn frågade om den här webbplatsen',
     'probe.site.other.title': 'Proxyn frågade om en annan webbplats',
     'probe.site.other.impossible':
-        'Anropet nådde {niw} som {asked}, vilket inte är ett möjligt webbplatsnamn (bara bokstäver och siffror), men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket inte är ett möjligt webbplatsnamn (bara bokstäver och siffror), men det här är webbplatsen {site}.',
     'probe.site.other.known':
-        'Anropet nådde {niw} som {asked}, vilket är webbplatsen {other}, men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket är webbplatsen {other}, men det här är webbplatsen {site}.',
     'probe.site.other.unknown':
-        'Anropet nådde {niw} som {asked}, vilket inte är en webbplats som {niw} känner till, men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket inte är en webbplats som {product} känner till, men det här är webbplatsen {site}.',
     'probe.site.other.fix':
         'Ändra slutet av proxy_pass-raden till {fix}. Som det är nu delar den här proxyvärden den andra webbplatsens nycklar och vitlista, eller nekas.',
     'probe.forwarded.missing.title': 'Ingen X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Proxyn angav inte vem besökaren är, så {niw} nekar varje anrop. Lägg till "proxy_set_header X-Forwarded-For $remote_addr;" i blocket "location = /__auth".',
+        'Proxyn angav inte vem besökaren är, så {product} nekar varje anrop. Lägg till "proxy_set_header X-Forwarded-For $remote_addr;" i blocket "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For innehöll {count} adress',
         other: 'X-Forwarded-For innehöll {count} adresser',
     },
     'probe.forwarded.many.detail':
-        'Värdet var "{shown}". {niw} behöver exakt en adress och nekar en lista. Använd "proxy_set_header X-Forwarded-For $remote_addr;", inte $proxy_add_x_forwarded_for, som lägger till adressen efter det som besökaren skickade.',
+        'Värdet var "{shown}". {product} behöver exakt en adress och nekar en lista. Använd "proxy_set_header X-Forwarded-For $remote_addr;", inte $proxy_add_x_forwarded_for, som lägger till adressen efter det som besökaren skickade.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For var inte en IP-adress',
     'probe.forwarded.invalid.detail': 'Värdet var "{shown}". Använd "proxy_set_header X-Forwarded-For $remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For var en enda giltig adress',
@@ -470,12 +470,12 @@ export const sv: Messages = {
     'probe.address.countryUnknown': 'okänt land',
     'probe.headers.needed.title': 'Policyhuvuden kom fram',
     'probe.headers.needed.detail': {
-        one: '{count} x-nipw-*-huvud följde med anropet, som det här läget kräver. {niw} kan inte avgöra härifrån om det var proxyn eller besökaren som satte det.',
-        other: '{count} x-nipw-*-huvuden följde med anropet, som det här läget kräver. {niw} kan inte avgöra härifrån om det var proxyn eller besökaren som satte dem.',
+        one: '{count} x-nipw-*-huvud följde med anropet, som det här läget kräver. {product} kan inte avgöra härifrån om det var proxyn eller besökaren som satte det.',
+        other: '{count} x-nipw-*-huvuden följde med anropet, som det här läget kräver. {product} kan inte avgöra härifrån om det var proxyn eller besökaren som satte dem.',
     },
     'probe.headers.missing.title': 'Inga policyhuvuden kom fram',
     'probe.headers.missing.detail':
-        '{niw} hämtar här policyn från x-nipw-*-huvuden och inga följde med anropet, så det nekas. Lägg till proxy_set_header-raderna för dem i blocket "location = /__auth".',
+        '{product} hämtar här policyn från x-nipw-*-huvuden och inga följde med anropet, så det nekas. Lägg till proxy_set_header-raderna för dem i blocket "location = /__auth".',
     'probe.headers.none.title': 'Inga x-nipw-*-huvuden kom fram',
     'probe.headers.none.detail': 'Policyn kommer från konfigurationsfilen, så inga behövs.',
     'probe.headers.extra.title': 'x-nipw-*-huvuden kom fram',
@@ -483,7 +483,7 @@ export const sv: Messages = {
         one: '{count} x-nipw-*-huvud följde med anropet. Policyn kommer från konfigurationsfilen, så det ändrar ingenting och kan tas bort från proxyn; om proxyn inte sätter det gjorde besökaren det, och proxyn skickade det vidare. Det är ofarligt här, men skulle med LEGACY_HEADERS låta en besökare skriva sin egen policy.',
         other: '{count} x-nipw-*-huvuden följde med anropet. Policyn kommer från konfigurationsfilen, så de ändrar ingenting och kan tas bort från proxyn; om proxyn inte sätter dem gjorde besökaren det, och proxyn skickade dem vidare. Det är ofarligt här, men skulle med LEGACY_HEADERS låta en besökare skriva sin egen policy.',
     },
-    'probe.answer.title': '{niw} svarade {status}',
+    'probe.answer.title': '{product} svarade {status}',
     'probe.answer.allowed':
         'Adressen var redan insläppt (eller så släpper webbplatsen in den utan nyckel), så telefonen såg webbplatsen. Själva kontrollen släpper inte in någon.',
     'probe.answer.refused':
@@ -497,7 +497,7 @@ export const sv: Messages = {
         'Hur den här instansen är inställd och om dess delar fungerar. Inget på den här sidan är hemligt: nycklar, hemligheter för engångskoder, lösenord, token och den privata delen av larmadresser visas aldrig.',
     'status.version': 'Version',
     'status.commit': 'Byggd från commit',
-    'status.commitUnknown': '(inte angivet: {niw} körs från källkod, eller så byggdes avbilden utan NIW_COMMIT)',
+    'status.commitUnknown': '(inte angivet: {product} körs från källkod, eller så byggdes avbilden utan {variable})',
     'status.started': 'Startad',
     'status.up': '(igång i {time})',
     'status.checklist': 'Säkerhetschecklista',
@@ -533,13 +533,13 @@ export const sv: Messages = {
     'status.keys.expired': { one: '{count} utgången', other: '{count} utgångna' },
     'status.state': 'Tillståndsfil',
     'status.state.off':
-        'Av: vitlistor och inbjudningar sparas bara i minnet och går förlorade när {niw} startas om (STATE_FILE är inte angivet).',
+        'Av: vitlistor och inbjudningar sparas bara i minnet och går förlorade när {product} startas om (STATE_FILE är inte angivet).',
     'status.state.path': 'Sökväg',
     'status.state.lastWrite': 'Senaste lyckade skrivning',
     'status.state.size': 'Storlek',
     'status.state.entries': 'Poster i vitlistan',
     'status.state.failing':
-        'Den senaste skrivningen misslyckades; {niw} försöker igen varje sekund. Loggen anger varför.',
+        'Den senaste skrivningen misslyckades; {product} försöker igen varje sekund. Loggen anger varför.',
     'status.alerts': 'Larm',
     'status.offUnset': 'Av ({variable} är inte angivet).',
     'status.stateLabel': 'Läge',
@@ -565,7 +565,7 @@ export const sv: Messages = {
     'status.traffic.accepted': 'Godtagna paket',
     'status.traffic.ignored': 'Ignorerade paket',
     'status.traffic.note':
-        'Räknat sedan {niw} startade. Ett paket ignoreras när avsändaren inte är tillåten eller när det inte är en av loggraderna från nginx.',
+        'Räknat sedan {product} startade. Ett paket ignoreras när avsändaren inte är tillåten eller när det inte är en av loggraderna från nginx.',
     'status.admin': 'Adminsidor',
     'status.admin.listening': 'Lyssnar på',
     'status.admin.bind': '{host}, port {port}',
@@ -583,7 +583,7 @@ export const sv: Messages = {
     'status.check.bind.public':
         'De lyssnar på {host}, en publik adress: lösenordsfrågan är öppen mot internet. Sätt ADMIN_HOST till 127.0.0.1 eller till en privat adress.',
     'status.check.bind.localhost': 'De lyssnar på localhost.',
-    'status.check.bind.name': 'De lyssnar på namnet ”{host}”; {niw} kan inte avgöra om det är en privat adress.',
+    'status.check.bind.name': 'De lyssnar på namnet ”{host}”; {product} kan inte avgöra om det är en privat adress.',
     'status.check.policy.title': 'Policyns källa är inte äldre anropshuvuden',
     'status.check.policy.file': 'Policyn kommer från en konfigurationsfil, som besökare inte kan påverka.',
     'status.check.policy.secret': 'Policyn kommer från anropshuvuden med hemligt prefix, som besökare inte kan gissa.',
@@ -592,15 +592,15 @@ export const sv: Messages = {
     'status.check.state.none': 'Ingen tillståndsfil används (STATE_FILE är inte angivet).',
     'status.check.state.unreadable': 'Tillståndsfilen kunde inte undersökas.',
     'status.check.state.ok':
-        'Bara den användare som {niw} körs som kan läsa filen, som innehåller besökarnas adresser.',
+        'Bara den användare som {product} körs som kan läsa filen, som innehåller besökarnas adresser.',
     'status.check.state.wrong':
-        'Filen har behörigheterna {mode}. Den innehåller besökarnas adresser och bör därför bara kunna läsas av den användare som {niw} körs som (0600). {niw} ställer in det vid nästa skrivning.',
+        'Filen har behörigheterna {mode}. Den innehåller besökarnas adresser och bör därför bara kunna läsas av den användare som {product} körs som (0600). {product} ställer in det vid nästa skrivning.',
     'status.check.alerts.title': 'HTTPS för larmmål',
     'status.check.alerts.off': 'Larm är av.',
     'status.check.alerts.ok': 'Alla larmmål nås över HTTPS.',
     'status.check.alerts.plain': {
-        one: '{hosts} nås över okrypterad http, vilket {niw} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
-        other: '{hosts} nås över okrypterad http, vilket {niw} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
+        one: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
+        other: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
     },
     'status.check.lockout.title': 'Spärr efter felaktiga gissningar',
     'status.check.lockout.detail':

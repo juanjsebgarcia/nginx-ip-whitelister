@@ -148,8 +148,8 @@ export const ko: Messages = {
     'map.title': '네트워크 지도',
     'map.empty':
         '지금은 허용된 방문자가 없습니다. 누군가 로그인하면 접근할 수 있는 각 사이트와 선으로 이어져 여기에 그려집니다.',
-    'map.head.through': '{niw} 경유 허용 · 현재 {total}',
-    'map.head.via': '{niw} 경유',
+    'map.head.through': '{product} 경유 허용 · 현재 {total}',
+    'map.head.via': '{product} 경유',
     'map.noVisitors': '방문자 없음',
     'map.visitors': { other: '방문자 {count}명' },
     'map.idle': '유휴',
@@ -204,7 +204,7 @@ export const ko: Messages = {
     'site.rules': '허용은 최대 {fixed} 동안 유지되며, {idle} 동안 요청이 없으면 종료됩니다. {keys}.',
     'site.rules.keys': { other: '키 {count}개' },
     'site.activity24h': '활동, 최근 24시간',
-    'site.chartsNote': '차트는 메모리에 보관되며 {niw} 재시작 시 처음부터 다시 시작합니다.',
+    'site.chartsNote': '차트는 메모리에 보관되며 {product} 재시작 시 처음부터 다시 시작합니다.',
     'site.visitors': '방문자',
     'site.nobody': '지금은 허용된 방문자가 없습니다.',
     'site.you': '나',
@@ -218,9 +218,9 @@ export const ko: Messages = {
     'site.notSinceStart': '시작 이후 없음',
     'bykey.title': '키별',
     'bykey.basisBoth':
-        '{niw} 시작 이후, 데이터 기준. 키마다 위쪽 막대({down}다운로드)는 방문자에게 보낸 양이고, 아래쪽 옅은 막대({up}업로드)는 방문자가 보낸 양입니다. 둘 다 같은 눈금입니다.',
-    'bykey.basisData': '{niw} 시작 이후, 보낸 데이터 기준.',
-    'bykey.basisRequests': '{niw} 시작 이후, 허용된 요청 기준.',
+        '{product} 시작 이후, 데이터 기준. 키마다 위쪽 막대({down}다운로드)는 방문자에게 보낸 양이고, 아래쪽 옅은 막대({up}업로드)는 방문자가 보낸 양입니다. 둘 다 같은 눈금입니다.',
+    'bykey.basisData': '{product} 시작 이후, 보낸 데이터 기준.',
+    'bykey.basisRequests': '{product} 시작 이후, 허용된 요청 기준.',
     'bykey.empty': '아직 집계된 것이 없습니다.',
     'bykey.unattributed': '(키 미상)',
     'notFound.title': '찾을 수 없음',
@@ -245,13 +245,13 @@ export const ko: Messages = {
     'visitor.itsKey': '사용한 키',
     'visitor.events': '최근 이벤트',
     'visitor.noEvents': '이 주소에 대해 기록된 것이 없습니다.',
-    'visitor.eventsNote': '이벤트는 메모리에만 보관됩니다. 오래된 것부터 삭제되며 {niw} 재시작 시 모두 사라집니다.',
+    'visitor.eventsNote': '이벤트는 메모리에만 보관됩니다. 오래된 것부터 삭제되며 {product} 재시작 시 모두 사라집니다.',
 
     // ---- the activity feed ----
     'activity.note': {
-        other: '최근 보안 이벤트 {count}건, 최신순: 로그인, 로그아웃, 강제 퇴장, 초대, 잘못된 키, 관리자 로그인 실패. 메모리에만 보관됩니다. 목록은 최대 500건이며 {niw} 재시작 시 비워집니다.',
+        other: '최근 보안 이벤트 {count}건, 최신순: 로그인, 로그아웃, 강제 퇴장, 초대, 잘못된 키, 관리자 로그인 실패. 메모리에만 보관됩니다. 목록은 최대 500건이며 {product} 재시작 시 비워집니다.',
     },
-    'activity.empty': '{niw} 시작 이후 아무 일도 없었습니다.',
+    'activity.empty': '{product} 시작 이후 아무 일도 없었습니다.',
     'severity.info': '정보',
     'severity.notice': '주의',
     'severity.warning': '경고',
@@ -277,7 +277,7 @@ export const ko: Messages = {
 
     // ---- keys ----
     'keys.note':
-        '키는 레이블로만 표시되며 전체가 표시되는 일은 없습니다. 합계는 {niw} 시작 이후의 집계입니다. 레이블이 없는 키는 첫 글자와 마지막 글자와 함께 "키 #N"으로 표시됩니다.',
+        '키는 레이블로만 표시되며 전체가 표시되는 일은 없습니다. 합계는 {product} 시작 이후의 집계입니다. 레이블이 없는 키는 첫 글자와 마지막 글자와 함께 "키 #N"으로 표시됩니다.',
     'keys.empty': '알려진 키가 없습니다. 정책을 설정 파일(CONFIG_FILE)에서 가져오고 사이트에 키가 있을 때 나열됩니다.',
     'keys.neverExpires': '만료 없음',
     'keys.expired': '만료됨',
@@ -289,7 +289,8 @@ export const ko: Messages = {
 
     // ---- invites ----
     'invites.unavailable': '초대를 사용할 수 없습니다. 정책이 설정 파일(CONFIG_FILE)에 있어야 합니다.',
-    'invites.memoryOnly': '초대는 메모리에만 보관되며 {niw} 재시작 시 사라집니다. 유지하려면 STATE_FILE을 설정하세요.',
+    'invites.memoryOnly':
+        '초대는 메모리에만 보관되며 {product} 재시작 시 사라집니다. 유지하려면 STATE_FILE을 설정하세요.',
     'invites.noKeys': '이 사이트에는 키가 없어 누구나 허용되므로 초대가 필요 없습니다.',
     'invites.placeholder': '누구를 위한 초대인가요?',
     'invites.linkWorksFor': '링크 유효 기간',
@@ -335,12 +336,12 @@ export const ko: Messages = {
     'invites.created.body':
         '사이트 "{site}"의 "{label}"용입니다. 링크는 {until}까지 처음 열 수 있습니다. 한 번 열면 그 네트워크에서만 {duration} 동안 작동합니다.',
     'invites.created.once':
-        '{b}이 링크는 한 번만 표시됩니다.{/b} {niw}에는 토큰이 저장되지 않으므로 다시 표시할 수 없습니다.',
+        '{b}이 링크는 한 번만 표시됩니다.{/b} {product}에는 토큰이 저장되지 않으므로 다시 표시할 수 없습니다.',
     'invites.created.qrLabel': '초대 링크의 QR 코드',
     'invites.created.qrCaption':
         '손님의 기기로 스캔하면 그 기기에서 링크가 열립니다. 링크를 처음 연 네트워크가 접근 권한을 얻습니다.',
     'invites.created.qrRefused':
-        'QR 코드가 표시되지 않습니다. 링크가 {niw}에서 QR 코드 하나에 담을 수 있는 {max}바이트보다 깁니다. 대신 링크를 복사하세요.',
+        'QR 코드가 표시되지 않습니다. 링크가 {product}에서 QR 코드 하나에 담을 수 있는 {max}바이트보다 깁니다. 대신 링크를 복사하세요.',
     'invites.created.noPublicUrl':
         '이 사이트에는 {c}publicUrl{/c} 설정이 없어 QR 코드 없이 링크의 끝부분만 표시됩니다. 사이트 주소 뒤에 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
 
@@ -348,7 +349,7 @@ export const ko: Messages = {
     'setup.title': '프록시 설정',
     'setup.pointer': '이 사이트의 프록시에 붙여 넣을 텍스트와 "설정 확인" 버튼은 {a}설정 페이지{/a}에 있습니다.',
     'setup.intro':
-        '사이트마다 리버스 프록시에 붙여 넣을 텍스트와, 프록시가 올바르게 연결되었는지 확인하는 "설정 확인" 버튼이 있습니다. 스니펫에는 키, 코드, 비밀번호가 들어 있지 않습니다. 사이트 이름, {niw}의 주소, 포트, 제한 시간만 들어 있습니다.',
+        '사이트마다 리버스 프록시에 붙여 넣을 텍스트와, 프록시가 올바르게 연결되었는지 확인하는 "설정 확인" 버튼이 있습니다. 스니펫에는 키, 코드, 비밀번호가 들어 있지 않습니다. 사이트 이름, {product}의 주소, 포트, 제한 시간만 들어 있습니다.',
     'setup.jump.label': '이 페이지의 사이트',
     'setup.jump': '바로 가기:',
     'setup.once.title': '모든 사이트에 한 번만',
@@ -357,7 +358,7 @@ export const ko: Messages = {
     'setup.once.nginx':
         '일반 nginx는 같은 줄이 {c}http{/c} 블록에 필요합니다. 아래 각 사이트의 "일반 nginx" 텍스트에 포함되어 있습니다.',
     'setup.never': '없음',
-    'setup.sinceStart': '{niw} 시작 이후',
+    'setup.sinceStart': '{product} 시작 이후',
     'setup.lookedRight': '정상',
     'setup.lookedWrong': '문제 있음',
     'setup.check': '설정 확인',
@@ -365,32 +366,32 @@ export const ko: Messages = {
     'setup.checkFor': '사이트 {site} 설정 확인',
     'setup.checkAgainFor': '사이트 {site} 다시 확인',
     'setup.checkNote':
-        '리버스 프록시가 이 사이트에 대해 {niw}에 물어보고 필요한 정보를 보내는지 확인합니다. {minutes}분 동안 한 번만 작동하는 링크를 만듭니다. 이 링크를 열어도 아무도 허용되지 않습니다.',
+        '리버스 프록시가 이 사이트에 대해 {product}에 물어보고 필요한 정보를 보내는지 확인합니다. {minutes}분 동안 한 번만 작동하는 링크를 만듭니다. 이 링크를 열어도 아무도 허용되지 않습니다.',
     'setup.started': '{time}에 확인을 시작했습니다.',
     'setup.open':
         '이 링크를 {b}Wi-Fi를 끄고 모바일 데이터를 쓰는 휴대폰{/b}에서 여세요. 요청이 집 네트워크 밖에서 오도록 하기 위해서입니다:',
     'setup.noPublicUrl':
         '이 사이트에는 {c}publicUrl{/c} 설정이 없어 링크의 끝부분만 표시됩니다. 그 앞에 사이트 주소를 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
     'setup.expect':
-        '휴대폰에는 대개 오류 페이지("403 Forbidden")가 표시됩니다. 정상입니다. 이 링크는 아무도 허용하지 않으며, 프록시가 보내는 내용을 {niw}에서 확인하는 용도일 뿐입니다. 한 번만 기록되고 {time}까지 작동하며 메모리에만 보관됩니다. 그런 다음 이 페이지 위쪽의 "새로 고침"을 누르세요(또는 "실시간"을 켜세요).',
+        '휴대폰에는 대개 오류 페이지("403 Forbidden")가 표시됩니다. 정상입니다. 이 링크는 아무도 허용하지 않으며, 프록시가 보내는 내용을 {product}에서 확인하는 용도일 뿐입니다. 한 번만 기록되고 {time}까지 작동하며 메모리에만 보관됩니다. 그런 다음 이 페이지 위쪽의 "새로 고침"을 누르세요(또는 "실시간"을 켜세요).',
     'setup.badge.pass': '정상',
     'setup.badge.warn': '경고',
     'setup.badge.fail': '문제',
     'setup.badge.info': '참고',
     'setup.badge.wait': '기다리는 중',
-    'setup.verdict.pass': '모든 확인을 통과했습니다. 프록시가 이 사이트에 필요한 정보를 {niw}에 보내고 있습니다.',
+    'setup.verdict.pass': '모든 확인을 통과했습니다. 프록시가 이 사이트에 필요한 정보를 {product}에 보내고 있습니다.',
     'setup.verdict.warn': {
-        other: '프록시가 {niw}에 도달하지만 경고가 {count}건 있습니다. 아래를 보세요.',
+        other: '프록시가 {product}에 도달하지만 경고가 {count}건 있습니다. 아래를 보세요.',
     },
     'setup.verdict.fail': { other: '문제 {count}건이 발견되었습니다.' },
     'setup.verdict.alsoWarn': { other: '경고도 {count}건 있습니다.' },
     'setup.verdict.below': '무엇을 바꿔야 하는지는 아래에 각각 나와 있습니다.',
     'setup.paste': '프록시에 붙여 넣을 내용',
-    'setup.upstreamExplicit': '이 스니펫에 쓰인 {niw}의 주소 {address}의 출처는 {c}PROXY_UPSTREAM{/c}입니다.',
+    'setup.upstreamExplicit': '이 스니펫에 쓰인 {product}의 주소 {address}의 출처는 {c}PROXY_UPSTREAM{/c}입니다.',
     'setup.upstreamDefault':
-        '이 스니펫의 주소는 {address}입니다. {host} 부분은 프록시와 공유하는 Docker 네트워크에서 {niw} 컨테이너의 이름이고(예시 compose 파일에서는 {hostname}), {port} 부분은 {c}PORT{/c} 값입니다. 프록시가 어떤 경로로 접속하는지 {niw}에서는 알 수 없습니다. 다른 이름이나 주소를 쓴다면 붙여 넣는 텍스트에서 바꾸거나 {c}PROXY_UPSTREAM{/c}을 설정하세요(예: {example}). 그러면 이 스니펫에 반영됩니다.',
+        '이 스니펫의 주소는 {address}입니다. {host} 부분은 프록시와 공유하는 Docker 네트워크에서 {product} 컨테이너의 이름이고(예시 compose 파일에서는 {hostname}), {port} 부분은 {c}PORT{/c} 값입니다. 프록시가 어떤 경로로 접속하는지 {product}에서는 알 수 없습니다. 다른 이름이나 주소를 쓴다면 붙여 넣는 텍스트에서 바꾸거나 {c}PROXY_UPSTREAM{/c}을 설정하세요(예: {example}). 그러면 이 스니펫에 반영됩니다.',
     'setup.headerMode':
-        '이 {niw} 인스턴스는 정책을 요청 헤더에서 가져오므로, 프록시의 같은 {c}location = /__auth{/c} 블록 안에 {c}proxy_set_header x-nipw-...{/c} 줄도 필요합니다. 그 줄에는 키가 들어 있으므로 여기에 표시되지 않습니다.',
+        '이 {product} 인스턴스는 정책을 요청 헤더에서 가져오므로, 프록시의 같은 {c}location = /__auth{/c} 블록 안에 {c}proxy_set_header x-nipw-...{/c} 줄도 필요합니다. 그 줄에는 키가 들어 있으므로 여기에 표시되지 않습니다.',
     'setup.npm.intro':
         '프록시 호스트를 편집하고 {b}Advanced{/b} 탭을 열어 "Custom Nginx Configuration"에 다음을 붙여 넣으세요:',
     'setup.npm.alsoOnce': 'Nginx Proxy Manager 전체에 한 번 넣는 줄도 필요합니다({a}이 페이지 위쪽{/a} 참고).',
@@ -404,42 +405,42 @@ export const ko: Messages = {
         '이미 한도인 {max}건의 확인이 기다리는 중입니다. 하나가 끝나기를 기다렸다가({minutes}분 뒤 종료됨) 다시 시도하세요.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': '요청이 {niw}에 도달했습니다',
+    'probe.reached.title': '요청이 {product}에 도달했습니다',
     'probe.reached.detail': '{time}, 클라이언트: {browser}.',
     'probe.browser.on': '{system}의 {browser}',
     'probe.browser.unknown': '알 수 없음(User-Agent 없음)',
     'probe.browser.other': '다른 클라이언트',
     'probe.waiting.title': '링크가 열리기를 기다리는 중',
     'probe.waiting.detail': '아직 아무것도 도착하지 않았습니다. 링크는 {time}까지 작동합니다.',
-    'probe.expired.title': '링크가 포함된 요청이 {niw}에 도달하지 않았습니다',
+    'probe.expired.title': '링크가 포함된 요청이 {product}에 도달하지 않았습니다',
     'probe.expired.detail':
-        '링크가 제시간에 열리지 않았거나 프록시가 {niw}에 물어보지 않았습니다. 스니펫이 이 사이트를 제공하는 프록시 호스트에 저장되어 있는지, 그 호스트가 켜져 있는지, proxy_pass 뒤의 주소로 프록시가 {niw}에 도달할 수 있는지 확인하세요(도달할 수 없으면 프록시의 오류 로그에 "host not found" 또는 "connect() failed"가 남습니다). 그런 다음 확인을 다시 실행하세요.',
+        '링크가 제시간에 열리지 않았거나 프록시가 {product}에 물어보지 않았습니다. 스니펫이 이 사이트를 제공하는 프록시 호스트에 저장되어 있는지, 그 호스트가 켜져 있는지, proxy_pass 뒤의 주소로 프록시가 {product}에 도달할 수 있는지 확인하세요(도달할 수 없으면 프록시의 오류 로그에 "host not found" 또는 "connect() failed"가 남습니다). 그런 다음 확인을 다시 실행하세요.',
     'probe.uri.ok.title': 'X-Original-URI 도착함',
-    'probe.uri.ok.detail': '방문자가 요청한 주소가 {niw}에 전달되었습니다. 키는 그 주소에서 찾습니다.',
+    'probe.uri.ok.detail': '방문자가 요청한 주소가 {product}에 전달되었습니다. 키는 그 주소에서 찾습니다.',
     'probe.uri.missing.title': 'X-Original-URI 없음',
-    'probe.uri.missing.detail': '이 사이트에 대한 요청이 {time}에 X-Original-URI 없이 {niw}에 도달했습니다.',
+    'probe.uri.missing.detail': '이 사이트에 대한 요청이 {time}에 X-Original-URI 없이 {product}에 도달했습니다.',
     'probe.uri.fix':
-        '"location = /__auth" 블록 안에 "proxy_set_header X-Original-URI $request_uri;"를 추가하세요. 이 줄이 없으면 방문자가 요청한 주소가 {niw}에 전달되지 않아 이 링크도 키도 볼 수 없습니다.',
-    'probe.other.title': '프록시가 이 사이트에 대해 {niw}에 물어보고 있습니다',
+        '"location = /__auth" 블록 안에 "proxy_set_header X-Original-URI $request_uri;"를 추가하세요. 이 줄이 없으면 방문자가 요청한 주소가 {product}에 전달되지 않아 이 링크도 키도 볼 수 없습니다.',
+    'probe.other.title': '프록시가 이 사이트에 대해 {product}에 물어보고 있습니다',
     'probe.other.detail': {
-        other: '확인을 시작한 뒤 이 사이트에 대한 요청 {count}건이 {niw}에 도달했지만 링크가 포함된 것은 없습니다. 링크를 열었다면 X-Original-URI가 전체 주소를 전달하지 않는 것입니다. $request_uri여야 합니다($uri는 "?" 뒤를 모두 빼 버립니다).',
+        other: '확인을 시작한 뒤 이 사이트에 대한 요청 {count}건이 {product}에 도달했지만 링크가 포함된 것은 없습니다. 링크를 열었다면 X-Original-URI가 전체 주소를 전달하지 않는 것입니다. $request_uri여야 합니다($uri는 "?" 뒤를 모두 빼 버립니다).',
     },
     'probe.site.ok.title': '프록시가 이 사이트에 대해 물어보았습니다',
     'probe.site.other.title': '프록시가 다른 사이트에 대해 물어보았습니다',
     'probe.site.other.impossible':
-        '요청이 {niw}에 {asked} 형태로 도달했습니다. 사이트 이름이 될 수 없는 값이지만(영문자와 숫자만 가능) 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. 사이트 이름이 될 수 없는 값이지만(영문자와 숫자만 가능) 여기는 {site} 사이트입니다.',
     'probe.site.other.known':
-        '요청이 {niw}에 {asked} 형태로 도달했습니다. 이것은 {other} 사이트이지만 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. 이것은 {other} 사이트이지만 여기는 {site} 사이트입니다.',
     'probe.site.other.unknown':
-        '요청이 {niw}에 {asked} 형태로 도달했습니다. {niw}에 등록되지 않은 사이트이지만 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. {product}에 등록되지 않은 사이트이지만 여기는 {site} 사이트입니다.',
     'probe.site.other.fix':
         'proxy_pass 줄의 끝을 다음과 같이 바꾸세요: {fix}. 지금 상태로는 이 프록시 호스트가 다른 사이트의 키와 화이트리스트를 함께 쓰거나 거부됩니다.',
     'probe.forwarded.missing.title': 'X-Forwarded-For 없음',
     'probe.forwarded.missing.detail':
-        '프록시가 방문자가 누구인지 알려 주지 않아 {niw}에서 모든 요청이 거부됩니다. "location = /__auth" 블록 안에 "proxy_set_header X-Forwarded-For $remote_addr;"를 추가하세요.',
+        '프록시가 방문자가 누구인지 알려 주지 않아 {product}에서 모든 요청이 거부됩니다. "location = /__auth" 블록 안에 "proxy_set_header X-Forwarded-For $remote_addr;"를 추가하세요.',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For에 주소가 {count}개 있었습니다' },
     'probe.forwarded.many.detail':
-        '값: "{shown}". {niw}에는 주소가 정확히 하나만 필요하며 목록은 거부됩니다. "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요. $proxy_add_x_forwarded_for는 방문자가 보낸 값에 덧붙이므로 쓰면 안 됩니다.',
+        '값: "{shown}". {product}에는 주소가 정확히 하나만 필요하며 목록은 거부됩니다. "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요. $proxy_add_x_forwarded_for는 방문자가 보낸 값에 덧붙이므로 쓰면 안 됩니다.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For가 IP 주소가 아니었습니다',
     'probe.forwarded.invalid.detail': '값: "{shown}". "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요.',
     'probe.forwarded.one.title': 'X-Forwarded-For는 유효한 주소 하나였습니다',
@@ -454,18 +455,18 @@ export const ko: Messages = {
     'probe.address.countryUnknown': '국가 알 수 없음',
     'probe.headers.needed.title': '정책 헤더 도착함',
     'probe.headers.needed.detail': {
-        other: '이 모드에 필요한 대로 x-nipw-* 헤더 {count}개가 요청과 함께 왔습니다. 프록시가 설정했는지 방문자가 설정했는지는 {niw}에서 알 수 없습니다.',
+        other: '이 모드에 필요한 대로 x-nipw-* 헤더 {count}개가 요청과 함께 왔습니다. 프록시가 설정했는지 방문자가 설정했는지는 {product}에서 알 수 없습니다.',
     },
     'probe.headers.missing.title': '정책 헤더가 도착하지 않음',
     'probe.headers.missing.detail':
-        '{niw}는 여기서 정책을 x-nipw-* 헤더에서 가져오는데 요청에 하나도 없어 거부됩니다. "location = /__auth" 블록 안에 해당 proxy_set_header 줄을 추가하세요.',
+        '여기서는 정책을 x-nipw-* 헤더에서 가져오는데 요청에 하나도 없어 {product}에서 거부됩니다. "location = /__auth" 블록 안에 해당 proxy_set_header 줄을 추가하세요.',
     'probe.headers.none.title': 'x-nipw-* 헤더가 도착하지 않음',
     'probe.headers.none.detail': '정책을 설정 파일에서 가져오므로 필요하지 않습니다.',
     'probe.headers.extra.title': 'x-nipw-* 헤더 도착함',
     'probe.headers.extra.detail': {
         other: 'x-nipw-* 헤더 {count}개가 요청과 함께 왔습니다. 정책을 설정 파일에서 가져오므로 아무 영향이 없으며 프록시에서 제거해도 됩니다. 프록시가 설정하지 않았다면 방문자가 보낸 것을 프록시가 그대로 전달한 것입니다. 여기서는 해가 없지만, LEGACY_HEADERS를 쓰는 경우에는 방문자가 자기 정책을 직접 쓸 수 있게 됩니다.',
     },
-    'probe.answer.title': '{niw}의 응답: {status}',
+    'probe.answer.title': '{product}의 응답: {status}',
     'probe.answer.allowed':
         '주소가 이미 허용되어 있었으므로(또는 사이트가 키 없이 허용하므로) 휴대폰에 사이트가 표시되었습니다. 확인 자체는 아무도 허용하지 않습니다.',
     'probe.answer.refused':
@@ -479,7 +480,7 @@ export const ko: Messages = {
         '이 인스턴스가 어떻게 설정되어 있는지, 각 부분이 작동하는지 보여 줍니다. 이 페이지에 비밀 정보는 없습니다. 키, 일회용 코드 시크릿, 비밀번호, 토큰, 알림 주소의 비공개 부분은 표시되지 않습니다.',
     'status.version': '버전',
     'status.commit': '빌드 커밋',
-    'status.commitUnknown': '(설정되지 않음: {niw} 소스에서 실행 중이거나 NIW_COMMIT 없이 이미지가 빌드됨)',
+    'status.commitUnknown': '(설정되지 않음: {product} 소스에서 실행 중이거나 {variable} 없이 이미지가 빌드됨)',
     'status.started': '시작',
     'status.up': '(가동 {time})',
     'status.checklist': '보안 점검 목록',
@@ -514,12 +515,12 @@ export const ko: Messages = {
     'status.keys.expired': { other: '만료됨 {count}개' },
     'status.state': '상태 파일',
     'status.state.off':
-        '꺼짐: 화이트리스트와 초대는 메모리에만 보관되며 {niw} 재시작 시 사라집니다(STATE_FILE이 설정되지 않음).',
+        '꺼짐: 화이트리스트와 초대는 메모리에만 보관되며 {product} 재시작 시 사라집니다(STATE_FILE이 설정되지 않음).',
     'status.state.path': '경로',
     'status.state.lastWrite': '마지막으로 성공한 쓰기',
     'status.state.size': '크기',
     'status.state.entries': '화이트리스트 항목',
-    'status.state.failing': '최근 쓰기에 실패했습니다. {niw}에서 1초마다 다시 시도합니다. 이유는 로그에 있습니다.',
+    'status.state.failing': '최근 쓰기에 실패했습니다. {product}에서 1초마다 다시 시도합니다. 이유는 로그에 있습니다.',
     'status.alerts': '알림',
     'status.offUnset': '꺼짐({variable} 설정되지 않음).',
     'status.stateLabel': '상태',
@@ -545,7 +546,7 @@ export const ko: Messages = {
     'status.traffic.accepted': '수락한 패킷',
     'status.traffic.ignored': '무시한 패킷',
     'status.traffic.note':
-        '{niw} 시작 이후의 집계입니다. 보낸 쪽이 허용되지 않았거나 nginx의 로그 줄이 아닌 패킷은 무시됩니다.',
+        '{product} 시작 이후의 집계입니다. 보낸 쪽이 허용되지 않았거나 nginx의 로그 줄이 아닌 패킷은 무시됩니다.',
     'status.admin': '관리 페이지',
     'status.admin.listening': '수신 대기',
     'status.admin.bind': '{host}, 포트 {port}',
@@ -563,7 +564,7 @@ export const ko: Messages = {
     'status.check.bind.public':
         '공인 주소인 {host}에서 수신 대기합니다. 비밀번호 입력 창이 인터넷에 열려 있습니다. ADMIN_HOST를 127.0.0.1 또는 사설 주소로 설정하세요.',
     'status.check.bind.localhost': 'localhost에서 수신 대기합니다.',
-    'status.check.bind.name': '"{host}" 이름에서 수신 대기합니다. 사설 주소인지 {niw}에서는 알 수 없습니다.',
+    'status.check.bind.name': '"{host}" 이름에서 수신 대기합니다. 사설 주소인지 {product}에서는 알 수 없습니다.',
     'status.check.policy.title': '정책 출처가 레거시 헤더가 아님',
     'status.check.policy.file': '정책을 설정 파일에서 가져오며, 방문자가 영향을 줄 수 없습니다.',
     'status.check.policy.secret': '정책을 비밀 접두사가 붙은 요청 헤더에서 가져오며, 방문자가 추측할 수 없습니다.',
@@ -571,14 +572,14 @@ export const ko: Messages = {
     'status.check.state.title': '상태 파일 권한이 0600임',
     'status.check.state.none': '상태 파일을 사용하지 않습니다(STATE_FILE이 설정되지 않음).',
     'status.check.state.unreadable': '상태 파일을 확인할 수 없었습니다.',
-    'status.check.state.ok': '방문자 주소가 담긴 이 파일은 {niw} 실행 사용자만 읽을 수 있습니다.',
+    'status.check.state.ok': '방문자 주소가 담긴 이 파일은 {product} 실행 사용자만 읽을 수 있습니다.',
     'status.check.state.wrong':
-        '파일 권한: {mode}. 방문자 주소가 담겨 있으므로 {niw} 실행 사용자만 읽을 수 있어야 합니다(0600). 다음 쓰기 때 {niw}에서 그렇게 설정합니다.',
+        '파일 권한: {mode}. 방문자 주소가 담겨 있으므로 {product} 실행 사용자만 읽을 수 있어야 합니다(0600). 다음 쓰기 때 {product}에서 그렇게 설정합니다.',
     'status.check.alerts.title': '알림 대상의 HTTPS',
     'status.check.alerts.off': '알림이 꺼져 있습니다.',
     'status.check.alerts.ok': '모든 알림 대상에 HTTPS로 연결합니다.',
     'status.check.alerts.plain': {
-        other: '{hosts}: 암호화되지 않은 http로 연결합니다. {niw}에서는 사설 주소와 점이 없는 이름에만 이를 허용합니다. 방문자 주소와 레이블이 암호화 없이 전송되므로 트래픽이 내 네트워크 안에 머물게 하세요.',
+        other: '{hosts}: 암호화되지 않은 http로 연결합니다. {product}에서는 사설 주소와 점이 없는 이름에만 이를 허용합니다. 방문자 주소와 레이블이 암호화 없이 전송되므로 트래픽이 내 네트워크 안에 머물게 하세요.',
     },
     'status.check.lockout.title': '잘못된 시도 후 잠금',
     'status.check.lockout.detail':

@@ -142,8 +142,8 @@ export const tr: Messages = {
     'map.title': 'Ağ haritası',
     'map.empty':
         'Şu anda içeride kimse yok. Biri giriş yaptığında, ulaşabildiği her siteye uzanan bir çizgiyle burada gösterilir.',
-    'map.head.through': '{niw} üzerinden içeri alınanlar · şu anda {total}',
-    'map.head.via': '{niw} üzerinden',
+    'map.head.through': '{product} üzerinden içeri alınanlar · şu anda {total}',
+    'map.head.via': '{product} üzerinden',
     'map.noVisitors': 'ziyaretçi yok',
     'map.visitors': plural('{count} ziyaretçi'),
     'map.idle': 'boşta',
@@ -196,7 +196,7 @@ export const tr: Messages = {
     'site.rules': 'Erişim en fazla {fixed} sürer ve {idle} boyunca istek gelmezse sona erer; {keys}.',
     'site.rules.keys': plural('{count} anahtar'),
     'site.activity24h': 'Etkinlik, son 24 saat',
-    'site.chartsNote': 'Grafikler bellekte tutulur ve {niw} yeniden başlatıldığında sıfırlanır.',
+    'site.chartsNote': 'Grafikler bellekte tutulur ve {product} yeniden başlatıldığında sıfırlanır.',
     'site.visitors': 'Ziyaretçiler',
     'site.nobody': 'Şu anda içeride kimse yok.',
     'site.you': 'siz',
@@ -210,9 +210,9 @@ export const tr: Messages = {
     'site.notSinceStart': 'başlangıçtan beri yok',
     'bykey.title': 'Anahtara göre',
     'bykey.basisBoth':
-        '{niw} başlatıldığından beri, veriye göre. Her anahtar için üstteki çubuk, {down}indirme, ziyaretçilerine gönderileni; alttaki daha soluk çubuk, {up}yükleme, onların gönderdiğini gösterir; ikisi de aynı ölçektedir.',
-    'bykey.basisData': '{niw} başlatıldığından beri, gönderilen veriye göre.',
-    'bykey.basisRequests': '{niw} başlatıldığından beri, izin verilen isteklere göre.',
+        '{product} başlatıldığından beri, veriye göre. Her anahtar için üstteki çubuk, {down}indirme, ziyaretçilerine gönderileni; alttaki daha soluk çubuk, {up}yükleme, onların gönderdiğini gösterir; ikisi de aynı ölçektedir.',
+    'bykey.basisData': '{product} başlatıldığından beri, gönderilen veriye göre.',
+    'bykey.basisRequests': '{product} başlatıldığından beri, izin verilen isteklere göre.',
     'bykey.empty': 'Henüz bir şey sayılmadı.',
     'bykey.unattributed': '(ilişkilendirilmemiş)',
     'notFound.title': 'Bulunamadı',
@@ -238,13 +238,13 @@ export const tr: Messages = {
     'visitor.events': 'Son olaylar',
     'visitor.noEvents': 'Bu adres için hiçbir şey kaydedilmedi.',
     'visitor.eventsNote':
-        'Olaylar yalnızca bellekte tutulur; en eskileri atılır ve {niw} yeniden başlatıldığında hepsi kaybolur.',
+        'Olaylar yalnızca bellekte tutulur; en eskileri atılır ve {product} yeniden başlatıldığında hepsi kaybolur.',
 
     // ---- the activity feed ----
     'activity.note': plural(
-        'En yeniden eskiye son {count} güvenlik olayı: girişler, çıkışlar, çıkarmalar, davetler, yanlış anahtarlar ve başarısız yönetici girişleri. Yalnızca bellekte tutulur: liste en çok 500 olay alır ve {niw} yeniden başlatıldığında boş başlar.',
+        'En yeniden eskiye son {count} güvenlik olayı: girişler, çıkışlar, çıkarmalar, davetler, yanlış anahtarlar ve başarısız yönetici girişleri. Yalnızca bellekte tutulur: liste en çok 500 olay alır ve {product} yeniden başlatıldığında boş başlar.',
     ),
-    'activity.empty': '{niw} başlatıldığından beri hiçbir şey olmadı.',
+    'activity.empty': '{product} başlatıldığından beri hiçbir şey olmadı.',
     'severity.info': 'Bilgi',
     'severity.notice': 'Bildirim',
     'severity.warning': 'Uyarı',
@@ -270,7 +270,7 @@ export const tr: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Anahtarlar etiketleriyle gösterilir, hiçbir zaman tam olarak gösterilmez. Toplamlar {niw} başlatıldığından beri sayılır. Etiketsiz bir anahtar, ilk ve son karakterleriyle birlikte “anahtar #N” olarak gösterilir.',
+        'Anahtarlar etiketleriyle gösterilir, hiçbir zaman tam olarak gösterilmez. Toplamlar {product} başlatıldığından beri sayılır. Etiketsiz bir anahtar, ilk ve son karakterleriyle birlikte “anahtar #N” olarak gösterilir.',
     'keys.empty':
         'Bilinen anahtar yok. Anahtarlar, ilke bir yapılandırma dosyasından (CONFIG_FILE) geldiğinde ve bir sitenin anahtarları olduğunda listelenir.',
     'keys.neverExpires': 'Süresiz',
@@ -284,7 +284,7 @@ export const tr: Messages = {
     // ---- invites ----
     'invites.unavailable': 'Davetler kullanılamıyor: ilkenin bir yapılandırma dosyasında (CONFIG_FILE) olması gerekir.',
     'invites.memoryOnly':
-        'Davetler yalnızca bellekte tutulur ve {niw} yeniden başlatıldığında kaybolur. Kalıcı olmaları için STATE_FILE ayarını yapın.',
+        'Davetler yalnızca bellekte tutulur ve {product} yeniden başlatıldığında kaybolur. Kalıcı olmaları için STATE_FILE ayarını yapın.',
     'invites.noKeys': 'Bu sitenin anahtarı yok; herkesi içeri alır, bu yüzden davete gerek yoktur.',
     'invites.placeholder': 'Kimin için?',
     'invites.linkWorksFor': 'Bağlantının geçerlilik süresi',
@@ -332,12 +332,12 @@ export const tr: Messages = {
     'invites.created.body':
         '“{label}” için, “{site}” sitesinde. Bağlantının ilk kez açılabileceği son an: {until}. Açıldıktan sonra yalnızca o ağdan ve {duration} boyunca çalışır.',
     'invites.created.once':
-        '{b}Bu bağlantı yalnızca bir kez gösterilir.{/b} {niw} belirteci saklamaz, bu yüzden bağlantıyı yeniden gösteremez.',
+        '{b}Bu bağlantı yalnızca bir kez gösterilir.{/b} {product} belirteci saklamaz, bu yüzden bağlantıyı yeniden gösteremez.',
     'invites.created.qrLabel': 'Davet bağlantısının QR kodu',
     'invites.created.qrCaption':
         'Bağlantıyı konuğun cihazında açmak için bu kodu o cihazla tarayın. Erişimi, bağlantıyı ilk açan ağ alır.',
     'invites.created.qrRefused':
-        'QR kodu gösterilmiyor: bağlantı, {niw} tarafından bir koda sığdırılabilen {max} bayttan uzun. Bunun yerine bağlantıyı kopyalayın.',
+        'QR kodu gösterilmiyor: bağlantı, {product} tarafından bir koda sığdırılabilen {max} bayttan uzun. Bunun yerine bağlantıyı kopyalayın.',
     'invites.created.noPublicUrl':
         'Bu sitenin {c}publicUrl{/c} ayarı yok, bu yüzden QR kodu olmadan yalnızca bağlantının sonu gösteriliyor: bunu sitenin adresine ekleyin, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
 
@@ -346,7 +346,7 @@ export const tr: Messages = {
     'setup.pointer':
         'Proxy’ye yapıştırılacak metin ve bu sitenin “Kurulumu denetle” düğmesi {a}Kurulum sayfasındadır{/a}.',
     'setup.intro':
-        'Her site için: ters proxy’ye yapıştırılacak metin ve proxy’nin doğru bağlanıp bağlanmadığını kanıtlayan bir “Kurulumu denetle” düğmesi. Yapılandırma parçalarında anahtar, kod veya parola bulunmaz: yalnızca sitenin adı, {niw} adresi, bağlantı noktaları ve zaman aşımları vardır.',
+        'Her site için: ters proxy’ye yapıştırılacak metin ve proxy’nin doğru bağlanıp bağlanmadığını kanıtlayan bir “Kurulumu denetle” düğmesi. Yapılandırma parçalarında anahtar, kod veya parola bulunmaz: yalnızca sitenin adı, {product} adresi, bağlantı noktaları ve zaman aşımları vardır.',
     'setup.jump.label': 'Bu sayfadaki siteler',
     'setup.jump': 'Şuraya git:',
     'setup.once.title': 'Bir kez, tüm siteler için',
@@ -355,7 +355,7 @@ export const tr: Messages = {
     'setup.once.nginx':
         'Yalın nginx için aynı satır {c}http{/c} bloğunda gerekir; aşağıda her sitenin “Yalın nginx” metni bunu içerir.',
     'setup.never': 'Hiç',
-    'setup.sinceStart': '{niw} başlatıldığından beri',
+    'setup.sinceStart': '{product} başlatıldığından beri',
     'setup.lookedRight': 'Doğru görünüyordu',
     'setup.lookedWrong': 'Yanlış görünüyordu',
     'setup.check': 'Kurulumu denetle',
@@ -363,31 +363,31 @@ export const tr: Messages = {
     'setup.checkFor': '{site} sitesinin kurulumunu denetle',
     'setup.checkAgainFor': '{site} sitesini yeniden denetle',
     'setup.checkNote':
-        'Ters proxy’nin bu siteyi {niw} hizmetine sorduğunu ve gereken bilgileri gönderdiğini kanıtlar. {minutes} dakika boyunca ve yalnızca bir kez çalışan bir bağlantı oluşturur; bu bağlantıyı açmak kimseyi içeri almaz.',
+        'Ters proxy’nin bu siteyi {product} hizmetine sorduğunu ve gereken bilgileri gönderdiğini kanıtlar. {minutes} dakika boyunca ve yalnızca bir kez çalışan bir bağlantı oluşturur; bu bağlantıyı açmak kimseyi içeri almaz.',
     'setup.started': 'Denetim başladı: {time}.',
     'setup.open':
         'İsteğin ev ağınızın dışından gelmesi için bu bağlantıyı {b}Wi-Fi’si kapalı, mobil veri kullanan bir telefonda{/b} açın:',
     'setup.noPublicUrl':
         'Bu sitenin {c}publicUrl{/c} ayarı yok, bu yüzden yalnızca bağlantının sonu gösteriliyor: başına sitenin adresini koyun, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
     'setup.expect':
-        'Telefon büyük olasılıkla bir hata sayfası ("403 Forbidden") gösterecek. Bu beklenen bir durumdur: bağlantı kimseyi içeri almaz, yalnızca proxy’nin ne gönderdiğini {niw} tarafına gösterir. Bir kez kaydedilir, şu zamana kadar çalışır: {time}; yalnızca bellekte tutulur. Sonrasında bu sayfanın üstündeki Yenile düğmesine basın (veya Canlı seçeneğini açın).',
+        'Telefon büyük olasılıkla bir hata sayfası ("403 Forbidden") gösterecek. Bu beklenen bir durumdur: bağlantı kimseyi içeri almaz, yalnızca proxy’nin ne gönderdiğini {product} tarafına gösterir. Bir kez kaydedilir, şu zamana kadar çalışır: {time}; yalnızca bellekte tutulur. Sonrasında bu sayfanın üstündeki Yenile düğmesine basın (veya Canlı seçeneğini açın).',
     'setup.badge.pass': 'Tamam',
     'setup.badge.warn': 'Uyarı',
     'setup.badge.fail': 'Sorun',
     'setup.badge.info': 'Not',
     'setup.badge.wait': 'Bekleniyor',
-    'setup.verdict.pass': 'Tüm denetimler başarılı: proxy, bu site için gerekenleri {niw} hizmetine gönderiyor.',
-    'setup.verdict.warn': plural('Proxy, {niw} hizmetine ulaşıyor; {count} uyarı var: aşağıya bakın.'),
+    'setup.verdict.pass': 'Tüm denetimler başarılı: proxy, bu site için gerekenleri {product} hizmetine gönderiyor.',
+    'setup.verdict.warn': plural('Proxy, {product} hizmetine ulaşıyor; {count} uyarı var: aşağıya bakın.'),
     'setup.verdict.fail': plural('{count} sorun bulundu.'),
     'setup.verdict.alsoWarn': plural('Ayrıca {count} uyarı var.'),
     'setup.verdict.below': 'Her biri için neyin değiştirileceği aşağıda yazıyor.',
     'setup.paste': 'Proxy’ye yapıştırılacak metin',
     'setup.upstreamExplicit':
-        'Bu yapılandırma parçalarındaki {niw} adresi, {address}, {c}PROXY_UPSTREAM{/c} ayarından gelir.',
+        'Bu yapılandırma parçalarındaki {product} adresi, {address}, {c}PROXY_UPSTREAM{/c} ayarından gelir.',
     'setup.upstreamDefault':
-        'Bu yapılandırma parçalarında {address} yazıyor: {host}, {niw} kapsayıcısının proxy ile paylaştığı Docker ağındaki adıdır (örnek compose dosyasında {hostname}), {port} ise {c}PORT{/c} değeridir. {niw}, proxy’nizin kendisine nasıl ulaştığını bilemez. Başka bir ad veya adres kullanılıyorsa yapıştırdığınız metinde değiştirin ya da {c}PROXY_UPSTREAM{/c} ayarını yapın (örneğin {example}); bu parçalar o değeri kullanır.',
+        'Bu yapılandırma parçalarında {address} yazıyor: {host}, {product} kapsayıcısının proxy ile paylaştığı Docker ağındaki adıdır (örnek compose dosyasında {hostname}), {port} ise {c}PORT{/c} değeridir. {product}, proxy’nizin kendisine nasıl ulaştığını bilemez. Başka bir ad veya adres kullanılıyorsa yapıştırdığınız metinde değiştirin ya da {c}PROXY_UPSTREAM{/c} ayarını yapın (örneğin {example}); bu parçalar o değeri kullanır.',
     'setup.headerMode':
-        'Bu {niw} ilkesini istek başlıklarından alır; bu yüzden proxy’de aynı {c}location = /__auth{/c} bloğunun içinde {c}proxy_set_header x-nipw-...{/c} satırları da gerekir. Bu satırlar anahtarlarınızı içerdiğinden burada hiçbir zaman gösterilmez.',
+        'Bu {product} ilkesini istek başlıklarından alır; bu yüzden proxy’de aynı {c}location = /__auth{/c} bloğunun içinde {c}proxy_set_header x-nipw-...{/c} satırları da gerekir. Bu satırlar anahtarlarınızı içerdiğinden burada hiçbir zaman gösterilmez.',
     'setup.npm.intro':
         'Proxy host’u düzenleyin, {b}Advanced{/b} sekmesini açın ve bunu “Custom Nginx Configuration” alanına yapıştırın:',
     'setup.npm.alsoOnce':
@@ -403,42 +403,43 @@ export const tr: Messages = {
         'Zaten {max} denetim bekliyor; sınır budur. Birinin bitmesini bekleyin ({minutes} dakika sonra sona ererler) ve yeniden deneyin.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': 'İstek {niw} hizmetine ulaştı',
+    'probe.reached.title': 'İstek {product} hizmetine ulaştı',
     'probe.reached.detail': 'Zaman: {time}; istemci: {browser}.',
     'probe.browser.on': '{system} üzerinde {browser}',
     'probe.browser.unknown': 'bilinmiyor (User-Agent yok)',
     'probe.browser.other': 'başka bir istemci',
     'probe.waiting.title': 'Bağlantının açılması bekleniyor',
     'probe.waiting.detail': 'Henüz bir şey gelmedi. Bağlantı şu zamana kadar çalışır: {time}.',
-    'probe.expired.title': 'Bağlantıyı taşıyan hiçbir istek {niw} hizmetine ulaşmadı',
+    'probe.expired.title': 'Bağlantıyı taşıyan hiçbir istek {product} hizmetine ulaşmadı',
     'probe.expired.detail':
-        'Bağlantı zamanında açılmadı ya da proxy bunu {niw} hizmetine hiç sormadı. Yapılandırma parçasının bu siteyi sunan proxy host’a kaydedildiğini, host’un açık olduğunu ve proxy_pass satırından sonraki adresin, proxy’nin {niw} hizmetine ulaşabildiği bir adres olduğunu denetleyin (öyle değilse proxy’nin hata günlüğünde "host not found" veya "connect() failed" yazar). Ardından denetimi yeniden çalıştırın.',
+        'Bağlantı zamanında açılmadı ya da proxy bunu {product} hizmetine hiç sormadı. Yapılandırma parçasının bu siteyi sunan proxy host’a kaydedildiğini, host’un açık olduğunu ve proxy_pass satırından sonraki adresin, proxy’nin {product} hizmetine ulaşabildiği bir adres olduğunu denetleyin (öyle değilse proxy’nin hata günlüğünde "host not found" veya "connect() failed" yazar). Ardından denetimi yeniden çalıştırın.',
     'probe.uri.ok.title': 'X-Original-URI geldi',
-    'probe.uri.ok.detail': '{niw}, ziyaretçinin istediği adresi gördü; anahtarı da orada arar.',
+    'probe.uri.ok.detail': '{product}, ziyaretçinin istediği adresi gördü; anahtarı da orada arar.',
     'probe.uri.missing.title': 'X-Original-URI yok',
-    'probe.uri.missing.detail': 'Bu site için bir istek {niw} hizmetine X-Original-URI olmadan ulaştı (zaman: {time}).',
+    'probe.uri.missing.detail':
+        'Bu site için bir istek {product} hizmetine X-Original-URI olmadan ulaştı (zaman: {time}).',
     'probe.uri.fix':
-        '"location = /__auth" bloğunun içine "proxy_set_header X-Original-URI $request_uri;" satırını ekleyin. Bu satır olmadan {niw}, ziyaretçinin istediği adresi göremez; dolayısıyla ne bu bağlantıyı ne de herhangi bir anahtarı görebilir.',
-    'probe.other.title': 'Proxy bu siteyi {niw} hizmetine soruyor',
+        '"location = /__auth" bloğunun içine "proxy_set_header X-Original-URI $request_uri;" satırını ekleyin. Bu satır olmadan {product}, ziyaretçinin istediği adresi göremez; dolayısıyla ne bu bağlantıyı ne de herhangi bir anahtarı görebilir.',
+    'probe.other.title': 'Proxy bu siteyi {product} hizmetine soruyor',
     'probe.other.detail': plural(
-        'Denetim başladığından beri bu site için {niw} hizmetine {count} istek ulaştı, hiçbiri bağlantıyı taşımıyordu. Bağlantı açıldıysa X-Original-URI adresin tamamını taşımıyor: değeri $request_uri olmalıdır ("?" işaretinden sonraki her şeyi atan $uri değil).',
+        'Denetim başladığından beri bu site için {product} hizmetine {count} istek ulaştı, hiçbiri bağlantıyı taşımıyordu. Bağlantı açıldıysa X-Original-URI adresin tamamını taşımıyor: değeri $request_uri olmalıdır ("?" işaretinden sonraki her şeyi atan $uri değil).',
     ),
     'probe.site.ok.title': 'Proxy bu siteyi sordu',
     'probe.site.other.title': 'Proxy başka bir siteyi sordu',
     'probe.site.other.impossible':
-        'İstek {niw} hizmetine {asked} olarak ulaştı; bu geçerli bir site adı olamaz (yalnızca harf ve rakam), oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; bu geçerli bir site adı olamaz (yalnızca harf ve rakam), oysa burası {site} sitesi.',
     'probe.site.other.known':
-        'İstek {niw} hizmetine {asked} olarak ulaştı; bu {other} sitesidir, oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; bu {other} sitesidir, oysa burası {site} sitesi.',
     'probe.site.other.unknown':
-        'İstek {niw} hizmetine {asked} olarak ulaştı; {niw} böyle bir site tanımıyor, oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; {product} böyle bir site tanımıyor, oysa burası {site} sitesi.',
     'probe.site.other.fix':
         'proxy_pass satırının sonunu şöyle değiştirin: {fix}. Bu haliyle bu proxy host, diğer sitenin anahtarlarını ve beyaz listesini paylaşır ya da reddedilir.',
     'probe.forwarded.missing.title': 'X-Forwarded-For yok',
     'probe.forwarded.missing.detail':
-        'Proxy ziyaretçinin kim olduğunu bildirmedi, bu yüzden {niw} her isteği reddeder. "location = /__auth" bloğunun içine "proxy_set_header X-Forwarded-For $remote_addr;" satırını ekleyin.',
+        'Proxy ziyaretçinin kim olduğunu bildirmedi, bu yüzden {product} her isteği reddeder. "location = /__auth" bloğunun içine "proxy_set_header X-Forwarded-For $remote_addr;" satırını ekleyin.',
     'probe.forwarded.many.title': plural('X-Forwarded-For içinde {count} adres vardı'),
     'probe.forwarded.many.detail':
-        'Değeri "{shown}" idi. {niw} tam olarak bir adres ister ve listeyi reddeder. Ziyaretçinin gönderdiğinin üzerine ekleme yapan $proxy_add_x_forwarded_for yerine "proxy_set_header X-Forwarded-For $remote_addr;" kullanın.',
+        'Değeri "{shown}" idi. {product} tam olarak bir adres ister ve listeyi reddeder. Ziyaretçinin gönderdiğinin üzerine ekleme yapan $proxy_add_x_forwarded_for yerine "proxy_set_header X-Forwarded-For $remote_addr;" kullanın.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For bir IP adresi değildi',
     'probe.forwarded.invalid.detail':
         'Değeri "{shown}" idi. "proxy_set_header X-Forwarded-For $remote_addr;" kullanın.',
@@ -454,18 +455,18 @@ export const tr: Messages = {
     'probe.address.countryUnknown': 'ülke bilinmiyor',
     'probe.headers.needed.title': 'İlke başlıkları geldi',
     'probe.headers.needed.detail': plural(
-        'Bu kipin gerektirdiği gibi, istekle birlikte {count} x-nipw-* başlığı geldi. {niw}, bunları proxy’nin mi ziyaretçinin mi eklediğini buradan anlayamaz.',
+        'Bu kipin gerektirdiği gibi, istekle birlikte {count} x-nipw-* başlığı geldi. {product}, bunları proxy’nin mi ziyaretçinin mi eklediğini buradan anlayamaz.',
     ),
     'probe.headers.missing.title': 'İlke başlığı gelmedi',
     'probe.headers.missing.detail':
-        '{niw} burada ilkeyi x-nipw-* başlıklarından alır ve istekle birlikte hiçbiri gelmedi, bu yüzden istek reddedilir. Bu başlıkların proxy_set_header satırlarını "location = /__auth" bloğunun içine ekleyin.',
+        '{product} burada ilkeyi x-nipw-* başlıklarından alır ve istekle birlikte hiçbiri gelmedi, bu yüzden istek reddedilir. Bu başlıkların proxy_set_header satırlarını "location = /__auth" bloğunun içine ekleyin.',
     'probe.headers.none.title': 'x-nipw-* başlığı gelmedi',
     'probe.headers.none.detail': 'İlke yapılandırma dosyasından gelir, bu yüzden hiçbiri gerekmez.',
     'probe.headers.extra.title': 'x-nipw-* başlıkları geldi',
     'probe.headers.extra.detail': plural(
         'İstekle birlikte {count} x-nipw-* başlığı geldi. İlke yapılandırma dosyasından gelir; bu yüzden bunlar hiçbir şeyi değiştirmez ve proxy’den kaldırılabilir. Proxy eklemiyorsa ziyaretçi eklemiş, proxy de olduğu gibi iletmiştir. Burada zararsızdır; LEGACY_HEADERS açıkken ise bir ziyaretçinin kendi ilkesini yazmasına olanak verirdi.',
     ),
-    'probe.answer.title': '{niw} şu yanıtı verdi: {status}',
+    'probe.answer.title': '{product} şu yanıtı verdi: {status}',
     'probe.answer.allowed':
         'Adres zaten içeri alınmıştı (veya site onu anahtarsız içeri alıyor), bu yüzden telefon siteyi gördü. Denetimin kendisi kimseyi içeri almaz.',
     'probe.answer.refused':
@@ -479,7 +480,8 @@ export const tr: Messages = {
         'Bu kurulumun nasıl yapılandırıldığı ve parçalarının çalışıp çalışmadığı. Bu sayfadaki hiçbir şey gizli değildir: anahtarlar, tek kullanımlık kod sırları, parolalar, belirteçler ve uyarı bildirimi adreslerinin gizli kısmı hiçbir zaman gösterilmez.',
     'status.version': 'Sürüm',
     'status.commit': 'Derlendiği commit',
-    'status.commitUnknown': '(ayarlanmadı: {niw} kaynak koddan çalışıyor ya da imaj NIW_COMMIT olmadan oluşturuldu)',
+    'status.commitUnknown':
+        '(ayarlanmadı: {product} kaynak koddan çalışıyor ya da imaj {variable} olmadan oluşturuldu)',
     'status.started': 'Başlatıldı',
     'status.up': '(çalışma süresi: {time})',
     'status.checklist': 'Güvenlik denetim listesi',
@@ -515,12 +517,12 @@ export const tr: Messages = {
     'status.keys.expired': plural('{count} tanesinin süresi doldu'),
     'status.state': 'Durum dosyası',
     'status.state.off':
-        'Kapalı: beyaz listeler ve davetler yalnızca bellekte tutulur ve {niw} yeniden başlatıldığında kaybolur (STATE_FILE ayarlanmadı).',
+        'Kapalı: beyaz listeler ve davetler yalnızca bellekte tutulur ve {product} yeniden başlatıldığında kaybolur (STATE_FILE ayarlanmadı).',
     'status.state.path': 'Yol',
     'status.state.lastWrite': 'Son başarılı yazma',
     'status.state.size': 'Boyut',
     'status.state.entries': 'Beyaz liste kayıtları',
-    'status.state.failing': 'Son yazma başarısız oldu; {niw} her saniye yeniden dener. Nedeni günlükte yazar.',
+    'status.state.failing': 'Son yazma başarısız oldu; {product} her saniye yeniden dener. Nedeni günlükte yazar.',
     'status.alerts': 'Uyarı bildirimleri',
     'status.offUnset': 'Kapalı ({variable} ayarlanmadı).',
     'status.stateLabel': 'Durum',
@@ -546,7 +548,7 @@ export const tr: Messages = {
     'status.traffic.accepted': 'Kabul edilen paketler',
     'status.traffic.ignored': 'Yok sayılan paketler',
     'status.traffic.note':
-        '{niw} başlatıldığından beri sayılır. Göndereni izinli olmayan veya nginx’in günlük satırlarından biri olmayan paket yok sayılır.',
+        '{product} başlatıldığından beri sayılır. Göndereni izinli olmayan veya nginx’in günlük satırlarından biri olmayan paket yok sayılır.',
     'status.admin': 'Yönetim sayfaları',
     'status.admin.listening': 'Dinlenen adres',
     'status.admin.bind': '{host}, bağlantı noktası {port}',
@@ -564,7 +566,7 @@ export const tr: Messages = {
     'status.check.bind.public':
         'Dinlenen adres {host}: genel bir adres, yani parola istemi internete açık. ADMIN_HOST değerini 127.0.0.1 veya özel bir adres yapın.',
     'status.check.bind.localhost': 'Dinlenen adres localhost.',
-    'status.check.bind.name': 'Dinlenen ad “{host}”; {niw} bunun özel bir adres olup olmadığını bilemez.',
+    'status.check.bind.name': 'Dinlenen ad “{host}”; {product} bunun özel bir adres olup olmadığını bilemez.',
     'status.check.policy.title': 'İlke kaynağı eski tür başlıklar değil',
     'status.check.policy.file': 'İlke, ziyaretçilerin etkileyemeyeceği bir yapılandırma dosyasından gelir.',
     'status.check.policy.secret': 'İlke, ziyaretçilerin tahmin edemeyeceği gizli ön ekli istek başlıklarından gelir.',
@@ -573,14 +575,14 @@ export const tr: Messages = {
     'status.check.state.none': 'Durum dosyası kullanılmıyor (STATE_FILE ayarlanmadı).',
     'status.check.state.unreadable': 'Durum dosyası incelenemedi.',
     'status.check.state.ok':
-        'Ziyaretçi adreslerini listeleyen bu dosyayı yalnızca {niw} hizmetini çalıştıran kullanıcı okuyabilir.',
+        'Ziyaretçi adreslerini listeleyen bu dosyayı yalnızca {product} hizmetini çalıştıran kullanıcı okuyabilir.',
     'status.check.state.wrong':
-        'Dosyanın izinleri {mode}. Dosya ziyaretçi adreslerini listeler, bu yüzden yalnızca {niw} kullanıcısı okuyabilmelidir (0600). {niw} bunu bir sonraki yazmada düzeltir.',
+        'Dosyanın izinleri {mode}. Dosya ziyaretçi adreslerini listeler, bu yüzden yalnızca {product} kullanıcısı okuyabilmelidir (0600). {product} bunu bir sonraki yazmada düzeltir.',
     'status.check.alerts.title': 'Uyarı bildirimi hedefleri için HTTPS',
     'status.check.alerts.off': 'Uyarı bildirimleri kapalı.',
     'status.check.alerts.ok': 'Tüm uyarı bildirimi hedeflerine HTTPS üzerinden ulaşılıyor.',
     'status.check.alerts.plain': plural(
-        'Şifrelenmemiş http ile ulaşılan hedef: {hosts}. {niw} bunu yalnızca özel adresler ve noktasız adlar için kabul eder. Ziyaretçi adresleri ve etiketleri şifrelenmeden gönderilir; trafiğin kendi ağınızda kaldığından emin olun.',
+        'Şifrelenmemiş http ile ulaşılan hedef: {hosts}. {product} bunu yalnızca özel adresler ve noktasız adlar için kabul eder. Ziyaretçi adresleri ve etiketleri şifrelenmeden gönderilir; trafiğin kendi ağınızda kaldığından emin olun.',
     ),
     'status.check.lockout.title': 'Yanlış denemelerden sonra kilitleme',
     'status.check.lockout.detail':

@@ -4,7 +4,7 @@ import type { Messages } from './en-GB.ts';
 //
 // Inserted values (names, addresses, times, counted phrases) are kept in their
 // basic form: they stand after a colon, after an inflected head noun
-// ("sivustolle {site}", "palvelun {niw} kautta") or as the subject.
+// ("sivustolle {site}", "palvelun {product} kautta") or as the subject.
 //
 // Glossary:
 //   site      -> sivusto
@@ -153,8 +153,8 @@ export const fi: Messages = {
     'map.title': 'Verkkokartta',
     'map.empty':
         'Ketään ei ole juuri nyt päästetty sisään. Kun joku kirjautuu, hänet piirretään tähän, ja viiva yhdistää hänet jokaiseen sivustoon, jolle hän pääsee.',
-    'map.head.through': 'sisään palvelun {niw} kautta · nyt {total}',
-    'map.head.via': 'palvelun {niw} kautta',
+    'map.head.through': 'sisään palvelun {product} kautta · nyt {total}',
+    'map.head.via': 'palvelun {product} kautta',
     'map.noVisitors': 'ei kävijöitä',
     'map.visitors': { one: '{count} kävijä', other: '{count} kävijää' },
     'map.idle': 'jouten',
@@ -217,7 +217,7 @@ export const fi: Messages = {
     'site.rules': 'Pääsy kestää enintään {fixed}; joutoaikaraja: {idle}; {keys}.',
     'site.rules.keys': { one: '{count} avain', other: '{count} avainta' },
     'site.activity24h': 'Toiminta, viimeiset 24 tuntia',
-    'site.chartsNote': 'Kaaviot säilytetään vain muistissa, ja ne alkavat alusta, kun {niw} käynnistyy uudelleen.',
+    'site.chartsNote': 'Kaaviot säilytetään vain muistissa, ja ne alkavat alusta, kun {product} käynnistyy uudelleen.',
     'site.visitors': 'Kävijät',
     'site.nobody': 'Ketään ei ole juuri nyt päästetty sisään.',
     'site.you': 'sinä',
@@ -231,9 +231,9 @@ export const fi: Messages = {
     'site.notSinceStart': 'ei käynnistyksen jälkeen',
     'bykey.title': 'Avaimittain',
     'bykey.basisBoth':
-        'Siitä lähtien, kun {niw} käynnistyi, datamäärän mukaan. Kunkin avaimen ylempi palkki, {down}alas, on sen kävijöille lähetetty data ja vaaleampi alempi palkki, {up}ylös, heidän lähettämänsä data; molemmissa on sama asteikko.',
-    'bykey.basisData': 'Siitä lähtien, kun {niw} käynnistyi, lähetetyn datan mukaan.',
-    'bykey.basisRequests': 'Siitä lähtien, kun {niw} käynnistyi, sallittujen pyyntöjen mukaan.',
+        'Siitä lähtien, kun {product} käynnistyi, datamäärän mukaan. Kunkin avaimen ylempi palkki, {down}alas, on sen kävijöille lähetetty data ja vaaleampi alempi palkki, {up}ylös, heidän lähettämänsä data; molemmissa on sama asteikko.',
+    'bykey.basisData': 'Siitä lähtien, kun {product} käynnistyi, lähetetyn datan mukaan.',
+    'bykey.basisRequests': 'Siitä lähtien, kun {product} käynnistyi, sallittujen pyyntöjen mukaan.',
     'bykey.empty': 'Mitään ei ole vielä laskettu.',
     'bykey.unattributed': '(kohdistamaton)',
     'notFound.title': 'Ei löytynyt',
@@ -259,14 +259,14 @@ export const fi: Messages = {
     'visitor.events': 'Viimeisimmät tapahtumat',
     'visitor.noEvents': 'Tästä osoitteesta ei ole kirjattu mitään.',
     'visitor.eventsNote':
-        'Tapahtumat säilytetään vain muistissa; vanhimmat pudotetaan pois, ja kaikki katoavat, kun {niw} käynnistyy uudelleen.',
+        'Tapahtumat säilytetään vain muistissa; vanhimmat pudotetaan pois, ja kaikki katoavat, kun {product} käynnistyy uudelleen.',
 
     // ---- the activity feed ----
     'activity.note': {
-        one: 'Viimeisin tietoturvatapahtuma ({count}), uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {niw} käynnistyy uudelleen.',
-        other: 'Viimeisimmät {count} tietoturvatapahtumaa, uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {niw} käynnistyy uudelleen.',
+        one: 'Viimeisin tietoturvatapahtuma ({count}), uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {product} käynnistyy uudelleen.',
+        other: 'Viimeisimmät {count} tietoturvatapahtumaa, uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {product} käynnistyy uudelleen.',
     },
-    'activity.empty': 'Mitään ei ole tapahtunut sen jälkeen, kun {niw} käynnistyi.',
+    'activity.empty': 'Mitään ei ole tapahtunut sen jälkeen, kun {product} käynnistyi.',
     'severity.info': 'Tieto',
     'severity.notice': 'Huomio',
     'severity.warning': 'Varoitus',
@@ -294,7 +294,7 @@ export const fi: Messages = {
 
     // ---- keys ----
     'keys.note':
-        'Avaimet näytetään nimellä, ei koskaan kokonaan. Summat lasketaan siitä lähtien, kun {niw} käynnistyi. Nimetön avain näytetään muodossa ”avain #N” sekä ensimmäiset ja viimeiset merkkinsä.',
+        'Avaimet näytetään nimellä, ei koskaan kokonaan. Summat lasketaan siitä lähtien, kun {product} käynnistyi. Nimetön avain näytetään muodossa ”avain #N” sekä ensimmäiset ja viimeiset merkkinsä.',
     'keys.empty':
         'Avaimia ei ole tiedossa. Ne luetellaan, kun käytäntö tulee asetustiedostosta (CONFIG_FILE) ja sivustolla on avaimia.',
     'keys.neverExpires': 'Ei vanhene',
@@ -309,7 +309,7 @@ export const fi: Messages = {
     'invites.unavailable':
         'Kutsut eivät ole käytettävissä: ne vaativat, että käytäntö on asetustiedostossa (CONFIG_FILE).',
     'invites.memoryOnly':
-        'Kutsut säilytetään vain muistissa, ja ne katoavat, kun {niw} käynnistyy uudelleen. Aseta STATE_FILE, jotta ne säilyvät.',
+        'Kutsut säilytetään vain muistissa, ja ne katoavat, kun {product} käynnistyy uudelleen. Aseta STATE_FILE, jotta ne säilyvät.',
     'invites.noKeys': 'Tällä sivustolla ei ole avaimia, joten se päästää kaikki sisään eikä tarvitse kutsuja.',
     'invites.placeholder': 'Kenelle kutsu on?',
     'invites.linkWorksFor': 'Linkin voimassaolo',
@@ -357,12 +357,12 @@ export const fi: Messages = {
     'invites.created.body':
         'Kutsu ”{label}” sivustolle ”{site}”. Linkin voi avata ensimmäisen kerran viimeistään {until}. Avaamisen jälkeen se toimii vain siitä verkosta. Pääsyn kesto: {duration}.',
     'invites.created.once':
-        '{b}Tämä linkki näytetään vain kerran.{/b} {niw} ei säilytä tunnistetta, joten se ei voi näyttää linkkiä uudelleen.',
+        '{b}Tämä linkki näytetään vain kerran.{/b} {product} ei säilytä tunnistetta, joten se ei voi näyttää linkkiä uudelleen.',
     'invites.created.qrLabel': 'Kutsulinkin QR-koodi',
     'invites.created.qrCaption':
         'Skannaa tämä vieraan laitteella, niin linkki avautuu siinä. Pääsyn saa se verkko, joka avaa linkin ensimmäisenä.',
     'invites.created.qrRefused':
-        'QR-koodia ei näytetä: linkki on pidempi kuin {max} tavua, eikä {niw} saa pidempää mahtumaan koodiin. Kopioi linkki sen sijaan.',
+        'QR-koodia ei näytetä: linkki on pidempi kuin {max} tavua, eikä {product} saa pidempää mahtumaan koodiin. Kopioi linkki sen sijaan.',
     'invites.created.noPublicUrl':
         'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa ilman QR-koodia: lisää se sivuston osoitteen perään, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
 
@@ -371,7 +371,7 @@ export const fi: Messages = {
     'setup.pointer':
         'Välityspalvelimeen liitettävä teksti ja tämän sivuston Tarkista määritys -painike ovat {a}Määritys-sivulla{/a}.',
     'setup.intro':
-        'Jokaiselle sivustolle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain sivuston nimi, osoite, josta {niw} löytyy, portit ja aikakatkaisut.',
+        'Jokaiselle sivustolle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain sivuston nimi, osoite, josta {product} löytyy, portit ja aikakatkaisut.',
     'setup.jump.label': 'Tämän sivun sivustot',
     'setup.jump': 'Siirry:',
     'setup.once.title': 'Kerran, kaikille sivustoille',
@@ -380,7 +380,7 @@ export const fi: Messages = {
     'setup.once.nginx':
         'Pelkkä nginx tarvitsee saman rivin {c}http{/c}-lohkoonsa; kunkin sivuston Pelkkä nginx -teksti alla sisältää sen.',
     'setup.never': 'Ei koskaan',
-    'setup.sinceStart': 'sen jälkeen, kun {niw} käynnistyi',
+    'setup.sinceStart': 'sen jälkeen, kun {product} käynnistyi',
     'setup.lookedRight': 'Näytti oikealta',
     'setup.lookedWrong': 'Näytti väärältä',
     'setup.check': 'Tarkista määritys',
@@ -388,35 +388,35 @@ export const fi: Messages = {
     'setup.checkFor': 'Tarkista määritys: sivusto {site}',
     'setup.checkAgainFor': 'Tarkista uudelleen: sivusto {site}',
     'setup.checkNote':
-        'Osoittaa, että {niw} saa käänteiseltä välityspalvelimelta kyselyn tästä sivustosta ja kaikki tarvitsemansa tiedot. Tarkistus luo linkin, joka toimii kerran, {minutes} minuutin ajan; sen avaaminen ei päästä ketään sisään.',
+        'Osoittaa, että {product} saa käänteiseltä välityspalvelimelta kyselyn tästä sivustosta ja kaikki tarvitsemansa tiedot. Tarkistus luo linkin, joka toimii kerran, {minutes} minuutin ajan; sen avaaminen ei päästä ketään sisään.',
     'setup.started': 'Tarkistus aloitettu {time}.',
     'setup.open':
         'Avaa tämä linkki {b}puhelimella, joka käyttää mobiilidataa ja jonka Wi-Fi on pois päältä{/b}, jotta pyyntö tulee kotiverkkosi ulkopuolelta:',
     'setup.noPublicUrl':
         'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa: lisää sivuston osoite sen eteen, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
     'setup.expect':
-        'Puhelin näyttää todennäköisesti virhesivun ("403 Forbidden"). Se on odotettua: linkki ei päästä ketään sisään, vaan sen avulla {niw} näkee, mitä välityspalvelin lähettää. Linkki kirjataan kerran, sen voimassaolo päättyy {time}, ja se säilyy vain muistissa. Paina sen jälkeen tämän sivun yläreunasta Päivitä (tai kytke Live päälle).',
+        'Puhelin näyttää todennäköisesti virhesivun ("403 Forbidden"). Se on odotettua: linkki ei päästä ketään sisään, vaan sen avulla {product} näkee, mitä välityspalvelin lähettää. Linkki kirjataan kerran, sen voimassaolo päättyy {time}, ja se säilyy vain muistissa. Paina sen jälkeen tämän sivun yläreunasta Päivitä (tai kytke Live päälle).',
     'setup.badge.pass': 'OK',
     'setup.badge.warn': 'Varoitus',
     'setup.badge.fail': 'Ongelma',
     'setup.badge.info': 'Huomautus',
     'setup.badge.wait': 'Odottaa',
     'setup.verdict.pass':
-        'Kaikki tarkistukset läpäisty: {niw} saa välityspalvelimelta kaiken, mitä se tarvitsee tätä sivustoa varten.',
+        'Kaikki tarkistukset läpäisty: {product} saa välityspalvelimelta kaiken, mitä se tarvitsee tätä sivustoa varten.',
     'setup.verdict.warn': {
-        one: 'Välityspalvelin tavoittaa palvelun {niw}, mutta varoituksia on {count}: katso alla.',
-        other: 'Välityspalvelin tavoittaa palvelun {niw}, mutta varoituksia on {count}: katso alla.',
+        one: 'Välityspalvelin tavoittaa palvelun {product}, mutta varoituksia on {count}: katso alla.',
+        other: 'Välityspalvelin tavoittaa palvelun {product}, mutta varoituksia on {count}: katso alla.',
     },
     'setup.verdict.fail': { one: '{count} ongelma löytyi.', other: '{count} ongelmaa löytyi.' },
     'setup.verdict.alsoWarn': { one: 'Lisäksi {count} varoitus.', other: 'Lisäksi {count} varoitusta.' },
     'setup.verdict.below': 'Kunkin kohdalla kerrotaan alla, mitä pitää muuttaa.',
     'setup.paste': 'Välityspalvelimeen liitettävä teksti',
     'setup.upstreamExplicit':
-        'Näissä katkelmissa {niw} on osoitteessa {address}, joka tulee asetuksesta {c}PROXY_UPSTREAM{/c}.',
+        'Näissä katkelmissa {product} on osoitteessa {address}, joka tulee asetuksesta {c}PROXY_UPSTREAM{/c}.',
     'setup.upstreamDefault':
-        'Näissä katkelmissa lukee {address}: {host} on sen kontin nimi, jossa {niw} toimii Docker-verkossa, jonka se jakaa välityspalvelimen kanssa (esimerkin compose-tiedostossa {hostname}), ja {port} on {c}PORT{/c}. {niw} ei voi tietää, miten välityspalvelimesi tavoittaa sen. Jos se tapahtuu toisella nimellä tai osoitteella, muuta se liitettävään tekstiin tai aseta {c}PROXY_UPSTREAM{/c} (esimerkiksi {example}), niin katkelmat käyttävät sitä.',
+        'Näissä katkelmissa lukee {address}: {host} on sen kontin nimi, jossa {product} toimii Docker-verkossa, jonka se jakaa välityspalvelimen kanssa (esimerkin compose-tiedostossa {hostname}), ja {port} on {c}PORT{/c}. {product} ei voi tietää, miten välityspalvelimesi tavoittaa sen. Jos se tapahtuu toisella nimellä tai osoitteella, muuta se liitettävään tekstiin tai aseta {c}PROXY_UPSTREAM{/c} (esimerkiksi {example}), niin katkelmat käyttävät sitä.',
     'setup.headerMode':
-        'Tämä {niw} ottaa käytäntönsä pyynnön otsakkeista, joten välityspalvelin tarvitsee myös {c}proxy_set_header x-nipw-...{/c}-rivinsä samaan {c}location = /__auth{/c}-lohkoon. Niissä on avaimesi, joten niitä ei koskaan näytetä tässä.',
+        'Tämä {product} ottaa käytäntönsä pyynnön otsakkeista, joten välityspalvelin tarvitsee myös {c}proxy_set_header x-nipw-...{/c}-rivinsä samaan {c}location = /__auth{/c}-lohkoon. Niissä on avaimesi, joten niitä ei koskaan näytetä tässä.',
     'setup.npm.intro':
         'Muokkaa Proxy Host -kohdetta, avaa sen {b}Advanced{/b}-välilehti ja liitä tämä kenttään ”Custom Nginx Configuration”:',
     'setup.npm.alsoOnce':
@@ -431,47 +431,47 @@ export const fi: Messages = {
         'Jo {max} tarkistusta odottaa, mikä on yläraja. Odota, että jokin niistä päättyy (ne päättyvät {minutes} minuutin kuluttua), ja yritä uudelleen.',
 
     // ---- what the setup checker found ----
-    'probe.reached.title': '{niw} sai pyynnön',
+    'probe.reached.title': '{product} sai pyynnön',
     'probe.reached.detail': '{time}, lähettäjä: {browser}.',
     'probe.browser.on': '{browser}, {system}',
     'probe.browser.unknown': 'tuntematon (ei User-Agent-otsaketta)',
     'probe.browser.other': 'muu asiakasohjelma',
     'probe.waiting.title': 'Odotetaan linkin avaamista',
     'probe.waiting.detail': 'Mitään ei ole vielä saapunut. Linkin voimassaolo päättyy {time}.',
-    'probe.expired.title': '{niw} ei saanut yhtään pyyntöä, jossa linkki olisi ollut',
+    'probe.expired.title': '{product} ei saanut yhtään pyyntöä, jossa linkki olisi ollut',
     'probe.expired.detail':
-        'Linkkiä ei avattu ajoissa, tai {niw} ei koskaan saanut siitä kyselyä välityspalvelimelta. Tarkista, että katkelma on tallennettu siihen Proxy Host -kohteeseen, joka palvelee tätä sivustoa, että kohde on päällä ja että proxy_pass-sanan jälkeinen osoite on sellainen, josta välityspalvelin tavoittaa palvelun {niw} (muuten sen virhelokissa lukee "host not found" tai "connect() failed"). Aja sitten tarkistus uudelleen.',
+        'Linkkiä ei avattu ajoissa, tai {product} ei koskaan saanut siitä kyselyä välityspalvelimelta. Tarkista, että katkelma on tallennettu siihen Proxy Host -kohteeseen, joka palvelee tätä sivustoa, että kohde on päällä ja että proxy_pass-sanan jälkeinen osoite on sellainen, josta välityspalvelin tavoittaa palvelun {product} (muuten sen virhelokissa lukee "host not found" tai "connect() failed"). Aja sitten tarkistus uudelleen.',
     'probe.uri.ok.title': 'X-Original-URI saapui',
-    'probe.uri.ok.detail': '{niw} näki osoitteen, jota kävijä pyysi; siitä se etsii avainta.',
+    'probe.uri.ok.detail': '{product} näki osoitteen, jota kävijä pyysi; siitä se etsii avainta.',
     'probe.uri.missing.title': 'Ei X-Original-URI-otsaketta',
     'probe.uri.missing.detail':
-        '{niw} sai tätä sivustoa koskevan pyynnön ilman X-Original-URI-otsaketta. Ajankohta: {time}.',
+        '{product} sai tätä sivustoa koskevan pyynnön ilman X-Original-URI-otsaketta. Ajankohta: {time}.',
     'probe.uri.fix':
-        'Lisää "proxy_set_header X-Original-URI $request_uri;" lohkoon "location = /__auth". Ilman sitä {niw} ei näe osoitetta, jota kävijä pyysi, joten se ei näe tätä linkkiä eikä yhtäkään avainta.',
-    'probe.other.title': '{niw} saa välityspalvelimelta kyselyjä tästä sivustosta',
+        'Lisää "proxy_set_header X-Original-URI $request_uri;" lohkoon "location = /__auth". Ilman sitä {product} ei näe osoitetta, jota kävijä pyysi, joten se ei näe tätä linkkiä eikä yhtäkään avainta.',
+    'probe.other.title': '{product} saa välityspalvelimelta kyselyjä tästä sivustosta',
     'probe.other.detail': {
-        one: '{niw} on saanut tarkistuksen alettua {count} tätä sivustoa koskevan pyynnön, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
-        other: '{niw} on saanut tarkistuksen alettua {count} tätä sivustoa koskevaa pyyntöä, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+        one: '{product} on saanut tarkistuksen alettua {count} tätä sivustoa koskevan pyynnön, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+        other: '{product} on saanut tarkistuksen alettua {count} tätä sivustoa koskevaa pyyntöä, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
     },
     'probe.site.ok.title': 'Välityspalvelin kysyi tästä sivustosta',
     'probe.site.other.title': 'Välityspalvelin kysyi toisesta sivustosta',
     'probe.site.other.impossible':
-        '{niw} sai pyynnön muodossa {asked}, mikä ei ole mahdollinen sivuston nimi (vain kirjaimia ja numeroita), mutta tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mikä ei ole mahdollinen sivuston nimi (vain kirjaimia ja numeroita), mutta tämä on sivusto {site}.',
     'probe.site.other.known':
-        '{niw} sai pyynnön muodossa {asked}, mikä tarkoittaa sivustoa {other}, mutta tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mikä tarkoittaa sivustoa {other}, mutta tämä on sivusto {site}.',
     'probe.site.other.unknown':
-        '{niw} sai pyynnön muodossa {asked}, mutta se ei tunne sellaista sivustoa; tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mutta se ei tunne sellaista sivustoa; tämä on sivusto {site}.',
     'probe.site.other.fix':
         'Muuta proxy_pass-rivin lopuksi {fix}. Nykyisellään tämä Proxy Host -kohde jakaa toisen sivuston avaimet ja sallittujen listan, tai se hylätään.',
     'probe.forwarded.missing.title': 'Ei X-Forwarded-For-otsaketta',
     'probe.forwarded.missing.detail':
-        'Välityspalvelin ei kertonut, kuka kävijä on, joten {niw} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $remote_addr;" lohkoon "location = /__auth".',
+        'Välityspalvelin ei kertonut, kuka kävijä on, joten {product} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $remote_addr;" lohkoon "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For sisälsi {count} osoitteen',
         other: 'X-Forwarded-For sisälsi {count} osoitetta',
     },
     'probe.forwarded.many.detail':
-        'Arvo oli "{shown}". {niw} tarvitsee täsmälleen yhden osoitteen ja hylkää listan. Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;", älä muuttujaa $proxy_add_x_forwarded_for, joka lisää osoitteen kävijän lähettämän arvon perään.',
+        'Arvo oli "{shown}". {product} tarvitsee täsmälleen yhden osoitteen ja hylkää listan. Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;", älä muuttujaa $proxy_add_x_forwarded_for, joka lisää osoitteen kävijän lähettämän arvon perään.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For ei ollut IP-osoite',
     'probe.forwarded.invalid.detail':
         'Arvo oli "{shown}". Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;".',
@@ -487,12 +487,12 @@ export const fi: Messages = {
     'probe.address.countryUnknown': 'maa tuntematon',
     'probe.headers.needed.title': 'Käytäntöotsakkeet saapuivat',
     'probe.headers.needed.detail': {
-        one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake, kuten tämä tila vaatii. {niw} ei pysty täältä päättelemään, asettiko sen välityspalvelin vai kävijä.',
-        other: 'Pyynnön mukana tuli {count} x-nipw-*-otsaketta, kuten tämä tila vaatii. {niw} ei pysty täältä päättelemään, asettiko ne välityspalvelin vai kävijä.',
+        one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake, kuten tämä tila vaatii. {product} ei pysty täältä päättelemään, asettiko sen välityspalvelin vai kävijä.',
+        other: 'Pyynnön mukana tuli {count} x-nipw-*-otsaketta, kuten tämä tila vaatii. {product} ei pysty täältä päättelemään, asettiko ne välityspalvelin vai kävijä.',
     },
     'probe.headers.missing.title': 'Käytäntöotsakkeita ei saapunut',
     'probe.headers.missing.detail':
-        '{niw} ottaa käytännön täällä x-nipw-*-otsakkeista, eikä pyynnön mukana tullut yhtään, joten pyyntö hylätään. Lisää niiden proxy_set_header-rivit lohkoon "location = /__auth".',
+        '{product} ottaa käytännön täällä x-nipw-*-otsakkeista, eikä pyynnön mukana tullut yhtään, joten pyyntö hylätään. Lisää niiden proxy_set_header-rivit lohkoon "location = /__auth".',
     'probe.headers.none.title': 'x-nipw-*-otsakkeita ei saapunut',
     'probe.headers.none.detail': 'Käytäntö tulee asetustiedostosta, joten niitä ei tarvita.',
     'probe.headers.extra.title': 'x-nipw-*-otsakkeita saapui',
@@ -500,7 +500,7 @@ export const fi: Messages = {
         one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake. Käytäntö tulee asetustiedostosta, joten otsake ei muuta mitään ja sen voi poistaa välityspalvelimesta; jos välityspalvelin ei aseta sitä, sen lähetti kävijä, ja välityspalvelin välitti sen eteenpäin. Täällä se on harmitonta, mutta LEGACY_HEADERS-tilassa kävijä voisi näin kirjoittaa oman käytäntönsä.',
         other: 'Pyynnön mukana tuli {count} x-nipw-*-otsaketta. Käytäntö tulee asetustiedostosta, joten otsakkeet eivät muuta mitään ja ne voi poistaa välityspalvelimesta; jos välityspalvelin ei aseta niitä, ne lähetti kävijä, ja välityspalvelin välitti ne eteenpäin. Täällä se on harmitonta, mutta LEGACY_HEADERS-tilassa kävijä voisi näin kirjoittaa oman käytäntönsä.',
     },
-    'probe.answer.title': '{niw} vastasi {status}',
+    'probe.answer.title': '{product} vastasi {status}',
     'probe.answer.allowed':
         'Osoite oli jo päästetty sisään (tai sivusto päästää sen sisään ilman avainta), joten puhelin näki sivuston. Itse tarkistus ei päästä ketään sisään.',
     'probe.answer.refused':
@@ -515,7 +515,7 @@ export const fi: Messages = {
     'status.version': 'Versio',
     'status.commit': 'Koottu commitista',
     'status.commitUnknown':
-        '(ei asetettu: {niw} toimii lähdekoodista, tai levykuva koottiin ilman NIW_COMMIT-asetusta)',
+        '(ei asetettu: {product} toimii lähdekoodista, tai levykuva koottiin ilman {variable}-asetusta)',
     'status.started': 'Käynnistetty',
     'status.up': '(käynnissä {time})',
     'status.checklist': 'Tietoturvan tarkistuslista',
@@ -554,13 +554,13 @@ export const fi: Messages = {
     'status.keys.expired': { one: '{count} vanhentunut', other: '{count} vanhentunutta' },
     'status.state': 'Tilatiedosto',
     'status.state.off':
-        'Pois: sallittujen listat ja kutsut säilytetään vain muistissa, ja ne katoavat, kun {niw} käynnistyy uudelleen (STATE_FILE ei ole asetettu).',
+        'Pois: sallittujen listat ja kutsut säilytetään vain muistissa, ja ne katoavat, kun {product} käynnistyy uudelleen (STATE_FILE ei ole asetettu).',
     'status.state.path': 'Polku',
     'status.state.lastWrite': 'Viimeisin onnistunut kirjoitus',
     'status.state.size': 'Koko',
     'status.state.entries': 'Sallittujen listan merkinnät',
     'status.state.failing':
-        'Viimeisin kirjoitus epäonnistui; {niw} yrittää uudelleen sekunnin välein. Syy näkyy lokista.',
+        'Viimeisin kirjoitus epäonnistui; {product} yrittää uudelleen sekunnin välein. Syy näkyy lokista.',
     'status.alerts': 'Hälytykset',
     'status.offUnset': 'Pois ({variable} ei ole asetettu).',
     'status.stateLabel': 'Tila',
@@ -586,7 +586,7 @@ export const fi: Messages = {
     'status.traffic.accepted': 'Hyväksytyt paketit',
     'status.traffic.ignored': 'Ohitetut paketit',
     'status.traffic.note':
-        'Laskettu siitä lähtien, kun {niw} käynnistyi. Paketti ohitetaan, kun sen lähettäjä ei ole sallittu tai se ei ole nginx-lokirivi.',
+        'Laskettu siitä lähtien, kun {product} käynnistyi. Paketti ohitetaan, kun sen lähettäjä ei ole sallittu tai se ei ole nginx-lokirivi.',
     'status.admin': 'Hallintasivut',
     'status.admin.listening': 'Kuuntelee',
     'status.admin.bind': '{host}, portti {port}',
@@ -604,7 +604,7 @@ export const fi: Messages = {
     'status.check.bind.public':
         'Ne kuuntelevat osoitetta {host}, joka on julkinen: salasanakysely on avoinna internetiin. Aseta ADMIN_HOST arvoon 127.0.0.1 tai yksityisosoitteeseen.',
     'status.check.bind.localhost': 'Ne kuuntelevat localhost-osoitetta.',
-    'status.check.bind.name': 'Ne kuuntelevat nimeä ”{host}”; {niw} ei pysty päättelemään, onko se yksityisosoite.',
+    'status.check.bind.name': 'Ne kuuntelevat nimeä ”{host}”; {product} ei pysty päättelemään, onko se yksityisosoite.',
     'status.check.policy.title': 'Käytännön lähde ei ole vanhan tyylin otsakkeet',
     'status.check.policy.file': 'Käytäntö tulee asetustiedostosta, johon kävijät eivät voi vaikuttaa.',
     'status.check.policy.secret':
@@ -614,15 +614,15 @@ export const fi: Messages = {
     'status.check.state.none': 'Tilatiedostoa ei käytetä (STATE_FILE ei ole asetettu).',
     'status.check.state.unreadable': 'Tilatiedostoa ei voitu tutkia.',
     'status.check.state.ok':
-        'Tiedoston, jossa luetellaan kävijöiden osoitteet, voi lukea vain käyttäjä, jona {niw} toimii.',
+        'Tiedoston, jossa luetellaan kävijöiden osoitteet, voi lukea vain käyttäjä, jona {product} toimii.',
     'status.check.state.wrong':
-        'Tiedoston oikeudet ovat {mode}. Siinä luetellaan kävijöiden osoitteet, joten sen pitäisi olla vain sen käyttäjän luettavissa, jona {niw} toimii (0600). {niw} asettaa oikeudet seuraavalla kirjoituskerralla.',
+        'Tiedoston oikeudet ovat {mode}. Siinä luetellaan kävijöiden osoitteet, joten sen pitäisi olla vain sen käyttäjän luettavissa, jona {product} toimii (0600). {product} asettaa oikeudet seuraavalla kirjoituskerralla.',
     'status.check.alerts.title': 'HTTPS hälytysten kohteissa',
     'status.check.alerts.off': 'Hälytykset ovat pois päältä.',
     'status.check.alerts.ok': 'Jokaiseen hälytysten kohteeseen otetaan yhteys HTTPS-yhteydellä.',
     'status.check.alerts.plain': {
-        one: 'Salaamaton http on käytössä: {hosts}. {niw} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
-        other: 'Salaamaton http on käytössä: {hosts}. {niw} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+        one: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+        other: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
     },
     'status.check.lockout.title': 'Lukitus väärien arvausten jälkeen',
     'status.check.lockout.detail':

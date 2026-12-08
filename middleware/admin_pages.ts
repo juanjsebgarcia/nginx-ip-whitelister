@@ -348,7 +348,7 @@ export const sitePage =
             t('common.siteNamed', { name: site.name }),
             here,
             h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <span>${site.name}</span></nav>
-<h1>${t('common.siteQuoted', { name: site.name })}</h1>
+<h1>${frame.i.h('common.siteQuoted', { name: site.name })}</h1>
 <p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">${t('site.activity24h')}</h2>
 <div class="charts">${charts(i, snapshot, site)}</div>
