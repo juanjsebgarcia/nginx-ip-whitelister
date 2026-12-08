@@ -84,11 +84,14 @@ By default everything is held in memory, and restarting NIW empties every whitel
      proxy_connect_timeout 5s;
      proxy_read_timeout 10s;
 
+     # "jellyfin" selects the site; replace niw:3000 with NIW's address
      proxy_pass http://niw:3000/verify?jellyfin;
    }
    ```
 
 4. Open `https://your.domain/?paste-a-long-random-key-here`. Your IP is now whitelisted.
+
+With the [admin pages](#admin-pages) on, each site's page shows this text with the site's own name filled in, ready to copy, and has a ["Check setup" button](#checking-the-setup) that tells you whether the proxy is wired correctly.
 
 ## Configuration
 
@@ -114,6 +117,7 @@ By default everything is held in memory, and restarting NIW empties every whitel
 | `TRAFFIC_SYSLOG_HOST` | same as `HOST` | Address the traffic listener binds to. |
 | `TRAFFIC_SYSLOG_ALLOW` | private and loopback ranges | Comma-separated IPs or CIDR ranges that may send traffic logs. |
 | `TRAFFIC_UPLOAD` | `false` | `true` also counts what visitors send (uploads), shown as "up" next to "down". Needs `TRAFFIC_SYSLOG_PORT`. |
+| `PROXY_UPSTREAM` | `http://niw:<PORT>` | The address the reverse proxy reaches NIW at, for example `http://niw:3000` or `http://192.168.1.10:3000`. Only used in the [snippets the admin pages show](#snippets-on-the-admin-pages); it changes nothing about how NIW listens. `http` or `https`, a host name or IP address and an optional port, with nothing after it. |
 | `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
@@ -277,6 +281,49 @@ location = /__auth {
 
 Use `$remote_addr`, not `$proxy_add_x_forwarded_for`. When the visitor sends no `X-Forwarded-For` of their own, Nginx passes on just their address and NIW accepts it; when they do send one, Nginx appends to it, NIW sees a comma-separated list and refuses the request. So that setting works for most visitors and fails for some. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
 
+### Snippets on the admin pages
+
+With the [admin pages](#admin-pages) on, every site's page has a "Proxy setup" section with the text above made for that site, each with a copy button (the text can also be selected and copied without scripts):
+
+- **Nginx Proxy Manager:** what to paste into the proxy host's "Advanced" tab. With [traffic accounting](#traffic-accounting-optional) on it includes the site's `set $niw_site` and `access_log` lines with the right port, and the page also shows the one `log_format` line that goes in `/data/nginx/custom/http_top.conf`.
+- **Plain nginx:** the same lines, with comments saying which block each part belongs in.
+- **Caddy:** the block below, marked untested.
+
+NIW cannot know the address the proxy reaches it at. The snippets say `http://niw:<PORT>`, where `niw` is the name of NIW's container on the Docker network it shares with the proxy (`hostname: niw` in [`docker-compose.yaml`](docker-compose.yaml)), and the page says so. If your proxy uses another name or address, set `PROXY_UPSTREAM` (for example `PROXY_UPSTREAM=http://192.168.1.10:3000`) and the snippets use that.
+
+The snippets hold only site names, NIW's address, ports and timeouts: never a key, a TOTP secret, a token or the admin password. In the header modes the `proxy_set_header x-nipw-...` lines hold keys, so the page reminds you of them and does not show them.
+
+### Checking the setup
+
+The same section has a **Check setup** button, which proves whether the proxy is wired correctly instead of leaving you to guess:
+
+1. Press "Check setup" on the site's page. The page shows a link, `<publicUrl>/?niw-probe=<token>` (or `/?niw-probe=<token>` to put after the site's address when the site has no [`publicUrl`](#policy-in-a-config-file)).
+2. Open the link on a phone that is using mobile data, with Wi-Fi off, so that the request comes from outside your home network. The phone will most likely show "403 Forbidden", which is expected: **the link lets nobody in**. It only lets NIW see what the proxy sends.
+3. Press Refresh on the site's page (or switch Live on). It shows a checklist, and for everything that is wrong, what to change:
+
+| Check | What a problem looks like |
+|---|---|
+| The request reached NIW | Nothing arrived within 10 minutes: the snippet is not on that proxy host, or the address after `proxy_pass` is wrong. |
+| `X-Original-URI` arrived | "No X-Original-URI: add `proxy_set_header X-Original-URI $request_uri;`". NIW notices this from the site's other requests, as it cannot see the link without that header. |
+| The proxy asked for this site | "Request reached NIW as /verify?default but this is the jellyfin site". |
+| `X-Forwarded-For` was one valid address | Missing, not an IP address, or a list of several: "use `$remote_addr`, not `$proxy_add_x_forwarded_for`". |
+| The address was a visitor's, and public | "X-Forwarded-For was 172.18.0.5, which is your proxy's own address: use `$remote_addr`". A private address is a warning: the link was opened from the home network, or something in front of the proxy hides the visitors' addresses. |
+| `x-nipw-*` headers | With a config file none should arrive. If some did, the proxy passes a visitor's headers through: harmless with a config file, dangerous with `LEGACY_HEADERS`. |
+
+It also shows the browser family that opened the link (such as "Chrome on Android") and the answer NIW gave.
+
+What the check cannot see: a phone sends no `X-Forwarded-For` of its own, and then `$proxy_add_x_forwarded_for` produces the same single address as `$remote_addr`. So a pass does not prove which of the two the proxy uses; compare the proxy host with the snippet.
+
+The section also says when the proxy **last asked NIW about the site** in ordinary traffic and whether that request looked right, and the Sites page has the same in a column, so a site that the proxy has never asked about ("Never") stands out.
+
+How it is kept safe:
+
+- A check can only be started from the admin pages (a POST with the per-process token). The token in the link is 32 random bytes; it works once, for 10 minutes, and at most 20 can be waiting at a time (one per site).
+- The request that carries the link is judged as a visit **without a key**: NIW takes the query off before any other step sees it and answers exactly as it would for that visitor otherwise (403 for a stranger). It is not counted as a wrong key, so it cannot lock you out.
+- A link with an unknown or expired token is not special in any way: it is a wrong key like any other, counted and [limited](#using-it) as such. Guessing a live token means guessing 256 bits.
+- The token and the results live in memory only. They are never written to the logs, the state file, the alerts or the activity feed, and they are gone when NIW restarts.
+- Nothing new is served on the `/verify` port: the checker only writes down what the proxy sent, and only when the admin pages are on.
+
 ### Caddy
 
 Adapted from upstream's example and not yet tested against this fork.
@@ -317,7 +364,7 @@ The password is sent with HTTP Basic authentication, which is only as private as
 **Pages.** The header has the product name and the navigation; on a narrow screen tables turn into stacked cards.
 
 - **Overview** (`/admin/`): one card per site with the visitors now, the data today (or the requests today, without [traffic accounting](#traffic-accounting-optional)), the pending invites and the latest login, and a small chart of the requests over the last 24 hours (and of the bytes, with traffic accounting). With `TRAFFIC_UPLOAD`, data is shown everywhere as two amounts, ↓ down and ↑ up, and the upload has a chart of its own.
-- **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), and the site's [invites](#invites). An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
+- **Sites** (`/admin/sites`, and one page per site): the site's visitors with address, country, who (the key's label with its colour chip), when they signed in, the fixed and the idle time left, when they were last seen, and (with traffic accounting) requests and data, each with a Kick button, and "Kick everyone". Under it a "By key" section with a bar per key, in the key's colour, of data (or requests), the site's [invites](#invites), and a "Proxy setup" section with the [text to paste into the reverse proxy](#snippets-on-the-admin-pages), the ["Check setup" button](#checking-the-setup) and when the proxy last asked about the site. An address links to its **visitor page**: how it was let in (which key or invite), its country, when its access ends, the latest events about it, and Kick.
 - **Keys** (`/admin/keys`): every key of the config file, by label, or "key #N" with its first and last characters when it has none (never the whole key), with its colour, its expiry (flagged "Expires soon" within 7 days, and "Expired"), when it was last used, the addresses on it now and its totals since NIW started. Keys are only listed when the policy is in a config file.
 - **Invites** (`/admin/invites`): the [invites](#invites) of every site.
 - **Activity** (`/admin/activity`): the latest security events, newest first: logins, logouts, kicks, invites made, opened, refused from another network and revoked, wrong keys or codes, lockouts, and wrong admin passwords. It is fed by the same calls that raise the [alerts](#alerts), so the two always agree. Repeats of the same failure within a minute count as one line.
@@ -330,7 +377,7 @@ The "Who" column shows the label of the key an address logged in with. A key wit
 
 **What is kept, and where.** The charts and the activity feed are in memory only: they start empty when NIW restarts (the pages say so). The charts hold requests and bytes per site and per key in 5-minute buckets for 24 hours (288 buckets of two numbers, or three with `TRAFFIC_UPLOAD`, at most 100 site series and 400 key series); the feed holds the latest 500 events. Neither is written to the state file. The requests in the charts are the ones nginx logs with [traffic accounting](#traffic-accounting-optional), or without it the requests that `/verify` let through.
 
-**Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke.
+**Security.** All pages are server-rendered with every value escaped, and are sent with a strict Content-Security-Policy (`default-src 'none'`, a per-response nonce for the one style sheet and one script, no inline styles or handlers, no external assets: fonts, charts and icons are system fonts and inline SVG). Everything that changes something is a POST with the per-process token in the form body, never in a link: kick, theme, invite create and revoke, and starting a setup check.
 
 ## Invites
 
@@ -457,7 +504,7 @@ access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
 - `up` is optional. A `log_format` from before it existed, without `"up":$request_length`, keeps working: its lines count as download only. With `TRAFFIC_UPLOAD` off NIW does not look at the field at all, so the format above is safe to use either way.
 - Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If NIW may be unreachable by name at that moment, use its IP address.
 
-**Nginx Proxy Manager.** The `set` and `access_log` lines go in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` line in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and reload NPM. This was checked against the documentation only, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
+**Nginx Proxy Manager.** The `set` and `access_log` lines go in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` line in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and restart NPM. NPM's own `nginx.conf` agrees: its `http` block has `include /data/nginx/custom/http_top[.]conf;` before it includes the proxy hosts, and the "Advanced" tab's text is put at `server` level of the proxy host. This was checked against the documentation and NPM's source, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown. The [admin pages show both pieces](#snippets-on-the-admin-pages) for each site, with the right port.
 
 What is shown, on the [admin pages](#admin-pages):
 
@@ -583,7 +630,7 @@ The code is TypeScript, run directly by Node's built-in type stripping (Node 24.
 | `npm run test:e2e` | the end-to-end tests (needs Docker), described below |
 | `npm run check` | typecheck, lint, format check and `npm test`, which is what CI runs |
 
-The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. `npm run test:e2e` needs Docker. It builds NIW's image, starts it behind a real nginx configured as in [Reverse proxy setup](#reverse-proxy-setup) (stack in `e2e/`), and attacks it from outside like a visitor would: no key, right and wrong keys, logout, separate sites, forged `x-nipw-*` and `X-Forwarded-For` headers, key isolation and timeouts, one-time codes, country and `ipExclude` rules, malformed requests, the admin port, the setup check (against a correct and two deliberately wrong server blocks), and NIW being down. It also checks that keys stay out of NIW's logs. The visitors are extra addresses on a private Docker network, so each test can come from its own IP address. The stack is always removed afterwards; it takes about a minute, and a separate workflow runs it on every pull request. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
 
 ### Releasing
 

@@ -22,6 +22,7 @@ import type { Safe } from '../lib/html.ts';
 import { formatTimestamp, humanInterval } from '../lib/time.ts';
 import { formatBytes } from '../lib/traffic.ts';
 import { hiddenFields, invitesPage, siteInvitesSection } from './admin_invites.ts';
+import { lastRequest, setupSection } from './admin_setup.ts';
 
 // The read-only admin pages. Each handler takes a snapshot of the live state
 // (lib/admin_model.ts), turns it into markup with the escaping `h` builder
@@ -186,7 +187,7 @@ ${
     snapshot.sites.length === 0
         ? h`<p class="note card">No site has been used yet.</p>`
         : h`<div class="table-wrap"><table class="cards">
-<thead><tr><th scope="col">Site</th><th scope="col">Visitors now</th><th scope="col">Keys</th><th scope="col">Pending invites</th><th scope="col">Latest login</th></tr></thead>
+<thead><tr><th scope="col">Site</th><th scope="col">Visitors now</th><th scope="col">Keys</th><th scope="col">Pending invites</th><th scope="col">Latest login</th><th scope="col">Last request from the proxy</th></tr></thead>
 <tbody>${snapshot.sites.map(
               (site) => h`<tr>
 <td data-label="Site"><a href="${siteHref(site.name)}">${site.name}</a></td>
@@ -194,6 +195,7 @@ ${
 <td data-label="Keys">${site.policy ? site.keys.length : 'unknown'}</td>
 <td data-label="Pending invites">${snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : '-'}</td>
 <td data-label="Latest login">${latestLogin(site, snapshot.now)}</td>
+<td data-label="Last request from the proxy">${lastRequest(ctx, site.name, snapshot.now)}</td>
 </tr>`,
           )}</tbody></table></div>`
 }`,
@@ -337,7 +339,8 @@ ${
 <tbody>${site.visitors.map((visitor) => visitorRow(ctx, snapshot, site, visitor, you))}</tbody></table></div>`
 }</section>
 ${byKeySection(snapshot, site)}
-${siteInvitesSection(ctx, res, site.name)}`,
+${siteInvitesSection(ctx, res, site.name)}
+${setupSection(ctx, site.name, snapshot.now)}`,
         );
         res.locals.logger.info('Viewed a site.');
     };

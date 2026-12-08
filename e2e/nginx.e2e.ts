@@ -45,7 +45,7 @@ const loggedIn = new Set<string>();
 
 before(async () => {
     const addresses = [
-        ...Array.from({ length: 60 }, (_, i) => `${SUBNET}.${100 + i}/24`),
+        ...Array.from({ length: 70 }, (_, i) => `${SUBNET}.${100 + i}/24`),
         `${EXCLUDED_IP}/24`,
         ...[...GB_IPS, US_IP, AU_IP].map((ip) => `${ip}/32`),
     ];
@@ -370,6 +370,126 @@ const rawRequest = (payload: string): Promise<string> =>
         });
         socket.write(payload, 'latin1');
     });
+
+// ---- the setup checker of the admin pages ----
+
+const adminCurl = (...args: string[]) =>
+    inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
+const sitePage = async (site: string) => (await adminCurl(`http://niw:3001/admin/sites/${site}`)).stdout;
+
+// Presses "Check setup" on a site's page and returns the end of the link it shows.
+const startCheck = async (site: string): Promise<{ link: string; token: string }> => {
+    const csrf = /name="token" value="([\w-]+)"/.exec(await sitePage(site))?.[1];
+    assert.ok(csrf, 'the site page has forms with a token');
+    const started = await adminCurl(
+        '-o',
+        '/dev/null',
+        '-w',
+        '%{http_code} %{redirect_url}',
+        '--data-urlencode',
+        `token=${csrf}`,
+        '--data-urlencode',
+        `site=${site}`,
+        'http://niw:3001/admin/setup-check',
+    );
+    assert.match(started.stdout, new RegExp(`^303 .*/admin/sites/${site}#setup$`));
+    const link = /<code id="probe-link"[^>]*>([^<]*)<\/code>/.exec(await sitePage(site))?.[1] ?? '';
+    const token = /^\/\?niw-probe=([\w-]{43})$/.exec(link)?.[1];
+    assert.ok(token, `no probe link on the page: ${link}`);
+    return { link, token };
+};
+
+// the rows of the checklist: id to state
+const checksOf = (page: string): Record<string, string> =>
+    Object.fromEntries(
+        [...page.matchAll(/<li class="check ck-(\w+)" data-check="([\w-]+)"/g)].map((row) => [
+            row[2] ?? '',
+            row[1] ?? '',
+        ]),
+    );
+const probeTokens: string[] = [];
+
+test('setup check: the documented nginx block passes every check, and the link lets nobody in', async () => {
+    const [phone] = GB_IPS;
+    assert.ok(phone);
+    assert.match(await sitePage('nourisite'), /data-last-request><span class="badge st-pending">Never/);
+    const { link, token } = await startCheck('jellyfin');
+    probeTokens.push(token);
+    assert.match(await sitePage('jellyfin'), /data-probe="waiting"/);
+
+    // a stranger with the link gets what any stranger gets, again and again
+    for (let i = 0; i < 12; i++) {
+        const seen = await visit({ from: phone, site: 'jellyfin', path: link });
+        assert.equal(seen.status, 403);
+        refused(seen);
+    }
+    refused(await keyless(phone, 'jellyfin'));
+
+    const page = await sitePage('jellyfin');
+    assert.match(page, /data-probe="seen"/);
+    assert.match(page, /All checks passed/);
+    assert.deepEqual(checksOf(page), {
+        reached: 'pass',
+        'original-uri': 'pass',
+        site: 'pass',
+        forwarded: 'pass',
+        'visitor-address': 'pass',
+        'policy-headers': 'pass',
+        answer: 'info',
+    });
+    assert.ok(page.includes(`${phone} (GB)`), 'the address and country of the phone are shown');
+    assert.ok(page.includes('NIW answered 403'));
+    assert.ok(!page.includes(token), 'the token is still on the page after use');
+    assert.match(page, /data-last-request>.*Looked right/);
+
+    // twelve opens of the link did not count as wrong keys: the address can still log in
+    allowed(await login(phone, 'jellyfin', 'jellyfin-key-basic-0000000001'), 'jellyfin');
+    await visit({ from: phone, site: 'jellyfin', path: '/?LOGOUT' });
+    loggedIn.delete(phone);
+});
+
+test('setup check: $proxy_add_x_forwarded_for is named when the visitor sends an X-Forwarded-For', async () => {
+    const { link, token } = await startCheck('xffsite');
+    probeTokens.push(token);
+    const seen = await visit({
+        from: freshIp(),
+        site: 'xffsite',
+        path: link,
+        headers: { 'X-Forwarded-For': '1.2.3.4' },
+    });
+    assert.equal(seen.status, 403);
+    const page = await sitePage('xffsite');
+    assert.match(page, /data-probe="seen"/);
+    assert.equal(checksOf(page)['forwarded'], 'fail');
+    assert.match(page, /1 problem found/);
+    assert.match(page, /X-Forwarded-For held 2 addresses/);
+    assert.match(page, /not \$proxy_add_x_forwarded_for/);
+});
+
+test('setup check: a server block without X-Original-URI is found out', async () => {
+    const { link, token } = await startCheck('nourisite');
+    probeTokens.push(token);
+    const seen = await visit({ from: freshIp(), site: 'nourisite', path: link });
+    assert.equal(seen.status, 403);
+    const page = await sitePage('nourisite');
+    // NIW never saw the link, so the check is still waiting, but it saw the request
+    assert.match(page, /data-probe="waiting"/);
+    assert.deepEqual(checksOf(page), { reached: 'wait', 'original-uri': 'fail' });
+    assert.match(page, /proxy_set_header X-Original-URI \$request_uri;/);
+    assert.match(page, /data-last-request>.*Looked wrong.*no X-Original-URI/);
+});
+
+test('setup check: the tokens are in no log line of NIW and in no alert', async () => {
+    const logs = await compose('logs', 'niw', '--no-color');
+    assert.equal(logs.code, 0, logs.stderr);
+    const alerts = (await inVisitor(['curl', '-sS', 'http://webhook:8080/received'])).stdout;
+    assert.equal(probeTokens.length, 3);
+    for (const token of probeTokens) {
+        assert.ok(!logs.stdout.includes(token), 'a probe token appears in the NIW log');
+        assert.ok(!alerts.includes(token), 'a probe token was sent in an alert');
+    }
+    assert.ok(!logs.stdout.includes('niw-probe'), 'the probe query appears in the NIW log');
+});
 
 test('malformed requests do not reach the backend and NIW stays up', async () => {
     for (const urlPath of [

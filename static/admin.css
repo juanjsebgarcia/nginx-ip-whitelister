@@ -940,6 +940,91 @@ td button {
     flex: 1 1 100%;
 }
 
+/* ---- proxy setup: snippets and the setup check ---- */
+
+.setup h3 {
+    margin: 20px 0 6px;
+}
+
+.setup details {
+    border-top: 1px solid var(--border);
+    padding: 8px 0;
+}
+
+.setup summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 4px 0;
+}
+
+.snippet {
+    margin: 8px 0 12px;
+}
+
+.snippet pre {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.45;
+    user-select: all;
+}
+
+.copyable {
+    word-break: break-all;
+    font-weight: 700;
+    background: var(--surface-2);
+    padding: 8px 10px;
+    border-radius: 8px;
+    display: block;
+    flex: 1 1 100%;
+}
+
+.probe {
+    margin-top: 12px;
+}
+
+p.ok {
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.checks {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.check {
+    padding: 9px 0 9px 12px;
+    border-bottom: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+}
+
+.check .detail {
+    display: block;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+}
+
+.check.ck-pass {
+    border-left-color: var(--ok-text);
+}
+
+.check.ck-warn {
+    border-left-color: var(--warn-text);
+}
+
+.check.ck-fail {
+    border-left-color: var(--bad-text);
+}
+
 /* ---- detail list and feed ---- */
 
 .detail-list {

@@ -15,6 +15,8 @@ import { keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
 import type { AccessKey, Policy, PolicyProvider } from './policy.ts';
+import type { ProbeStore } from './probes.ts';
+import type { ProxyFacts } from './snippets.ts';
 import type { Clock } from './time.ts';
 import { NO_LABEL, formatBytes } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
@@ -39,6 +41,9 @@ export interface AdminDeps {
     traffic: TrafficCounter | undefined;
     history: History;
     activity: ActivityLog;
+    // the setup checker, and what the snippets need to know (lib/probes.ts, lib/snippets.ts)
+    probes: ProbeStore;
+    proxy: ProxyFacts;
     hasher: KeyHasher;
     countryOf: CountryLookup;
 }
@@ -396,6 +401,7 @@ export const buildSnapshot = (deps: AdminDeps): Snapshot => {
         structure.push(
             `t:${name}:${siteHistory?.totalRequests ?? 0}:${siteHistory?.totalBytes ?? 0}:${siteHistory?.totalUp ?? 0}`,
         );
+        structure.push(`p:${name}:${deps.probes.revision(name)}`);
         structure.push(`s:${name}:${visitors.map((visitor) => `${visitor.store}/${visitor.ip}`).join(',')}`);
         putSiteValues(values, view, nowMs, deps.traffic !== undefined, uploadOn);
     }

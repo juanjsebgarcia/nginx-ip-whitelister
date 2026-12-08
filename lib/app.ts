@@ -12,6 +12,7 @@ import {
     visitorPage,
     invitesRoute,
 } from '../middleware/admin_pages.ts';
+import { SETUP_CHECK_ROUTE, adminSetupCheck } from '../middleware/admin_setup.ts';
 import { adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
@@ -28,6 +29,7 @@ import { verifyInvite } from '../middleware/verify_invite.ts';
 import { verifyKey } from '../middleware/verify_key.ts';
 import { verifyLockout } from '../middleware/verify_lockout.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
+import { verifyProbe } from '../middleware/verify_probe.ts';
 import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
 import { verifyTOTP } from '../middleware/verify_totp.ts';
 import { noAlerts } from './alerts.ts';
@@ -38,6 +40,9 @@ import { createCountryLookup } from './geo.ts';
 import { NO_LABEL } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
 import type { PolicyProvider } from './policy.ts';
+import { ProbeStore } from './probes.ts';
+import { DEFAULT_PROXY_FACTS } from './snippets.ts';
+import type { ProxyFacts } from './snippets.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
 import { KeyHasher } from './keys.ts';
@@ -66,6 +71,8 @@ export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 // `alerts` receives the events worth a notification (lib/alerts.ts); the
 // default does nothing. `traffic`, when given, counts the bytes nginx reports
 // per visitor and key, and the admin page shows them (lib/traffic.ts).
+// `proxy` is what is known about how the proxy reaches NIW, for the snippets
+// the admin pages offer (lib/snippets.ts).
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
@@ -75,6 +82,7 @@ export const createApp = (
     stateFile?: string,
     traffic?: TrafficCounter,
     defaultTheme: Theme = 'auto',
+    proxy: ProxyFacts = DEFAULT_PROXY_FACTS,
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
     // What the admin pages draw: the activity feed is fed by the same calls
@@ -82,6 +90,9 @@ export const createApp = (
     // it, by the requests /verify allows). Only kept when there are admin pages.
     const activity = adminPassword ? new ActivityLog(now) : undefined;
     const history = adminPassword ? new History(now, { upload: traffic?.upload ?? false }) : undefined;
+    // The setup checker is part of the admin pages: without them nothing is
+    // recorded and /verify has no extra step.
+    const probes = adminPassword ? new ProbeStore(now) : undefined;
     const alerts = activity ? recordActivity(alertSender, activity, now) : alertSender;
     traffic?.attach(
         whitelistStore,
@@ -221,6 +232,8 @@ export const createApp = (
             res.locals.logger.addMeta('host', first('x-forwarded-host'));
             res.locals.originalURI = first('x-original-uri');
         },
+        // only records what the proxy sent; see the file for what it must never do
+        ...(probes ? [verifyProbe(now, probes, policyProvider, countryOf)] : []),
         verifyForwardedIP,
         verifyGetPolicy(policyProvider),
 
@@ -251,10 +264,10 @@ export const createApp = (
     if (persistence) app.persistence = persistence;
 
     // ---- the admin app: separate port, always behind a password ----
-    if (adminPassword && activity && history) {
+    if (adminPassword && activity && history && probes) {
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
-        const postRoutes = /^\/admin\/(delete|theme|invites\/(create|revoke))\/?$/;
+        const postRoutes = /^\/admin\/(delete|theme|setup-check|invites\/(create|revoke))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
@@ -265,6 +278,8 @@ export const createApp = (
             traffic,
             history,
             activity,
+            probes,
+            proxy,
             hasher: keyHasher,
             countryOf,
             csrfToken,
@@ -291,6 +306,7 @@ export const createApp = (
         admin.use(/^\/admin\/invites\/?$/, invitesRoute(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
+        admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
         addFallbackHandlers(admin);

@@ -44,6 +44,9 @@
     },
     "invitesite": {
       "keys": ["invitesite-key-000000000000001"]
+    },
+    "nourisite": {
+      "keys": ["nourisite-key-0000000000000001"]
     }
   }
 }

@@ -78,6 +78,11 @@ try {
         settings.stateFile ?? undefined,
         traffic,
         settings.admin?.theme,
+        {
+            upstream: settings.proxyUpstream,
+            port: settings.port,
+            trafficPort: settings.traffic?.port ?? null,
+        },
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();
