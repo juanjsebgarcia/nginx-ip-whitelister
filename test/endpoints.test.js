@@ -29,7 +29,7 @@ test('POST method gets 405', async t => {
 });
 
 test('unparsable request gets 400 instead of hanging', async t => {
-    const server = appMaker('crit', LOG_LEVELS, LEGACY_HEADERS).__server;
+    const server = appMaker('crit', LOG_LEVELS, LEGACY_HEADERS).server;
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => closeServer(server));
     const res = await send({port: server.address().port, path: '//', timeout: 2000});

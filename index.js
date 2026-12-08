@@ -6,7 +6,6 @@ process.on('uncaughtException', e => {
     process.exit(1);
 });
 
-import dotenv from 'dotenv';
 import appMaker from './lib/app.js';
 import factories from './lib/factories.js';
 import readSettings from './lib/settings.js';
@@ -16,7 +15,14 @@ import fs from 'node:fs';
 import PJSON from './package.json' with {type: 'json'};
 const VERSION = PJSON?.version;
 
-dotenv.config({quiet: true});
+// Optional .env file. Variables already in the environment keep priority over
+// the file. No file is the normal case (Docker), so that is not an error.
+try {
+    process.loadEnvFile();
+}
+catch (e) {
+    if (e.code !== 'ENOENT') console.error('Could not read the .env file:', e.message);
+}
 const LOG_LEVEL = String(process.env.LOG_LEVEL).toLowerCase();
 const ALLOWED_LOG_LEVELS = ['debug', 'info', 'notice', 'warn', 'error', 'crit'];
 

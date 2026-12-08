@@ -103,7 +103,7 @@ Everything is held in memory. Restarting NIW empties every whitelist.
 
 Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
 
-When running outside Docker you can put these in a `.env` file next to `index.js` (see [`.env.example`](.env.example)).
+When running outside Docker you can put these in a `.env` file in the directory you start NIW from (see [`.env.example`](.env.example)). A missing `.env` file is fine; variables already set in the environment win over the file.
 
 ### Policy in a config file
 

@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { createTOTP } from 'totp-auth';
+import { createTOTP } from '../lib/totp.js';
 import { startApp, login, KEY_LIST_ONE, IPV4_ONE, IPV4_TWO, TOTP_SECRET } from './helpers.js';
 
 test('TOTP is required to log in but not on later requests', async t => {
