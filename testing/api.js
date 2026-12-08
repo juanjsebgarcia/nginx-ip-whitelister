@@ -1,17 +1,29 @@
 import appMaker from '../lib/app.js';
+import readSettings from '../lib/settings.js';
+import { parseConfig, filePolicyProvider, headerPolicyProvider } from '../lib/policy.js';
+import { parseInterval } from '../lib/time.js';
+import { Netmask } from 'netmask';
 import supertest from 'supertest';
 import http from 'node:http';
 import { createTOTP } from 'totp-auth';
 
-const request = (logLevel) => supertest(
-    appMaker(
-        logLevel || 'crit',
-        ['debug', 'info', 'notice', 'warn', 'error', 'crit']
-    ).__server
-);
+const LOG_LEVELS = ['debug', 'info', 'notice', 'warn', 'error', 'crit'];
+const ADMIN_PASSWORD = 'correct horse battery';
+const ADMIN_AUTH = 'Basic ' + Buffer.from(`admin:${ADMIN_PASSWORD}`).toString('base64');
+const netmaskFactory = notation => new Netmask(notation);
+// most tests describe the policy with plain x-nipw-* headers, as a proxy would
+const LEGACY_HEADERS = headerPolicyProvider('x-nipw-', parseInterval);
 
-async function testcase(description, tests, logLevel) {
-    const R = request(logLevel);
+// R talks to the verify app, R.admin to the admin app of the same instance
+const request = (logLevel, policyProvider) => {
+    const app = appMaker(logLevel || 'crit', LOG_LEVELS, policyProvider || LEGACY_HEADERS, ADMIN_PASSWORD);
+    const R = supertest(app.__server);
+    R.admin = supertest(app.admin.__server);
+    return R;
+};
+
+async function testcase(description, tests, logLevel, policyProvider) {
+    const R = request(logLevel, policyProvider);
     for (let i = 0; i < tests.length; i++) {
         const isLast = !(i < tests.length - 1);
         try {
@@ -37,7 +49,7 @@ const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const adminToken = async R => {
-    const page = await R.get('/admin/whitelist').expect(200);
+    const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
     return page.text.match(/token=([\w-]+)/)[1];
 };
 const login = (R, ip) => R
@@ -81,12 +93,12 @@ await testcase("POST method gets 405",
         .expect(405, "METHOD NOT ALLOWED")
 ]);
 
-await testcase("request without any config gets allowed",
+await testcase("request without any policy headers gets denied",
 [
     R => R
         .get('/verify')
         .set('x-forwarded-for', IPV4_ONE)
-        .expect(200)
+        .expect(403)
 ]);
 
 await testcase("legacy netmask-allow header denies good requests",
@@ -309,7 +321,7 @@ await testcase("admin IP delete removes previously allowed IP",
         .expect(200),
     async R => {
         const token = await adminToken(R);
-        await R.post(`/admin/delete?ip=${IPV4_ONE}&whitelist=&token=${token}`).expect(303);
+        await R.admin.post(`/admin/delete?ip=${IPV4_ONE}&whitelist=&token=${token}`).set('authorization', ADMIN_AUTH).expect(303);
     },
     R => R
         .get('/verify')
@@ -333,7 +345,7 @@ await testcase("admin list cleanup removes previously allowed IP",
         .expect(200),
     async R => {
         const token = await adminToken(R);
-        await R.post(`/admin/delete?ip=all&whitelist=&token=${token}`).expect(303);
+        await R.admin.post(`/admin/delete?ip=all&whitelist=&token=${token}`).set('authorization', ADMIN_AUTH).expect(303);
     },
     R => R
         .get('/verify')
@@ -436,7 +448,7 @@ await testcase("admin page escapes its output and sets a strict CSP",
 [
     R => login(R, IPV4_ONE).expect(200),
     async R => {
-        const page = await R.get('/admin/whitelist').expect(200);
+        const page = await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200);
         if (!/default-src 'none'/.test(page.headers['content-security-policy'] || '')) throw new Error('no CSP');
         if (page.text.includes(KEY_LIST_ONE[0])) throw new Error('full key shown');
         if (page.text.includes('Goo..ey1')) throw new Error('short key partly shown');
@@ -446,9 +458,9 @@ await testcase("admin page escapes its output and sets a strict CSP",
 await testcase("admin delete refuses GET and requests without the token",
 [
     R => login(R, IPV4_ONE).expect(200),
-    R => R.get(`/admin/delete?ip=all&whitelist=`).expect(405),
-    R => R.post(`/admin/delete?ip=all&whitelist=`).expect(403),
-    R => R.post(`/admin/delete?ip=all&whitelist=&token=wrong`).expect(403),
+    R => R.admin.get(`/admin/delete?ip=all&whitelist=`).set('authorization', ADMIN_AUTH).expect(405),
+    R => R.admin.post(`/admin/delete?ip=all&whitelist=`).set('authorization', ADMIN_AUTH).expect(403),
+    R => R.admin.post(`/admin/delete?ip=all&whitelist=&token=wrong`).set('authorization', ADMIN_AUTH).expect(403),
     R => R.get('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(200),
     R => R.post('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(405),
 ]);
@@ -472,7 +484,7 @@ await testcase("access keys are scrubbed from the logs",
 await testcase("unparsable request gets 400 instead of hanging",
 [
     async () => {
-        const server = appMaker('crit', ['debug', 'info', 'notice', 'warn', 'error', 'crit']).__server;
+        const server = appMaker('crit', LOG_LEVELS, LEGACY_HEADERS).__server;
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         try {
             const status = await new Promise((resolve, reject) => {
@@ -498,4 +510,157 @@ await testcase("country codes in headers are case-insensitive",
     R => R.get('/verify').set('x-forwarded-for', IPV4_US).set('x-nipw-geoip-allow', 'us').expect(200),
     R => R.get('/verify').set('x-forwarded-for', IPV4_US).set('x-nipw-geoip-allow', 'de').expect(403),
     R => R.get('/verify').set('x-forwarded-for', IPV4_US).set('x-nipw-geoip-deny', 'us').expect(403),
+]);
+
+// ---- admin pages: own port, password ----
+
+await testcase("admin pages are not served on the verify port",
+[
+    R => R.get('/admin/whitelist').expect(404),
+    R => R.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(404),
+    R => R.post('/admin/delete?ip=all&whitelist=').expect(405),
+]);
+
+await testcase("admin pages need the password",
+[
+    R => R.admin.get('/admin/whitelist').expect(401),
+    R => R.admin.get('/admin/whitelist').set('authorization', 'Basic ' + Buffer.from('admin:wrong').toString('base64')).expect(401),
+    R => R.admin.get('/admin/whitelist').set('authorization', 'Basic ' + Buffer.from(`root:${ADMIN_PASSWORD}`).toString('base64')).expect(401),
+    R => R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(200),
+    R => R.admin.get('/').set('authorization', ADMIN_AUTH).expect(303),
+    R => R.admin.get('/verify').set('authorization', ADMIN_AUTH).expect(404),
+]);
+
+await testcase("repeated wrong admin passwords get locked out",
+[
+    async R => {
+        const wrong = 'Basic ' + Buffer.from('admin:wrong').toString('base64');
+        for (let i = 0; i < 10; i++) await R.admin.get('/admin/whitelist').set('authorization', wrong).expect(401);
+        await R.admin.get('/admin/whitelist').set('authorization', ADMIN_AUTH).expect(429);
+    },
+]);
+
+await testcase("without an admin password there is no admin app",
+[
+    async () => {
+        if (appMaker('crit', LOG_LEVELS, LEGACY_HEADERS).admin) throw new Error('admin app exists');
+    },
+]);
+
+// ---- policy from a config file ----
+
+const CONFIG = JSON.stringify({
+    sites: {
+        default: {keys: [KEY_LIST_ONE[0]], slidingTimeout: '30m'},
+        jellyfin: {keys: KEY_LIST_TWO, keyIsolation: false, geoAllow: ['us'], ipExclude: ['192.168.0.0/16']},
+    },
+});
+const FILE_POLICY = filePolicyProvider(parseConfig(CONFIG, parseInterval, netmaskFactory).sites);
+const visit = (R, path, ip, uri) => R.get(path).set('x-forwarded-for', ip).set('x-original-uri', uri);
+
+await testcase("config file: each site uses its own keys",
+[
+    R => visit(R, '/verify', IPV4_ONE, `/?${KEY_LIST_TWO[0]}`).expect(403),
+    R => visit(R, '/verify', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).expect(200),
+    R => visit(R, '/verify', IPV4_ONE, '/').expect(200),
+    R => visit(R, '/verify?jellyfin', IPV4_US, `/?${KEY_LIST_ONE[0]}`).expect(403),
+    R => visit(R, '/verify?jellyfin', IPV4_US, `/?${KEY_LIST_TWO[0]}`).expect(200),
+], undefined, FILE_POLICY);
+
+await testcase("config file: geo and exclusion rules apply",
+[
+    R => visit(R, '/verify?jellyfin', '192.168.1.5', '/').expect(200),
+    R => visit(R, '/verify?jellyfin', '5.1.80.1', `/?${KEY_LIST_TWO[0]}`).expect(403),
+], undefined, FILE_POLICY);
+
+await testcase("config file: unknown or malformed site names are denied",
+[
+    R => visit(R, '/verify?unknown', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).expect(403),
+    R => visit(R, '/verify?bad-name', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).expect(403),
+    R => visit(R, '/verify?a=b', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).expect(403),
+], undefined, FILE_POLICY);
+
+await testcase("config file: headers sent by a visitor change nothing",
+[
+    R => visit(R, '/verify', IPV4_ONE, '/').set('x-nipw-ip-exclude', '0.0.0.0/0').expect(403),
+    R => visit(R, '/verify', IPV4_ONE, '/?mine').set('x-nipw-key', 'mine').expect(403),
+    R => visit(R, '/verify', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).expect(200),
+    R => visit(R, '/verify', IPV4_TWO, `/?${KEY_LIST_ONE[0]}`).set('x-nipw-key-isolation', 'disabled').expect(403),
+], undefined, FILE_POLICY);
+
+await testcase("config file: mistakes are refused at load",
+[
+    async () => {
+        const bad = {
+            'not json': '{',
+            'no sites': '{}',
+            'empty sites': '{"sites":{}}',
+            'unknown top-level': '{"sites":{"default":{"keys":["k"]}},"extra":1}',
+            'unknown setting': '{"sites":{"default":{"keys":["k"],"key":"x"}}}',
+            'bad site name': '{"sites":{"my-site":{"keys":["k"]}}}',
+            'no rules': '{"sites":{"default":{}}}',
+            'empty keys only': '{"sites":{"default":{"keys":[]}}}',
+            'blank key': '{"sites":{"default":{"keys":[""]}}}',
+            'key with colon': '{"sites":{"default":{"keys":["a:b"]}}}',
+            'key is logout': '{"sites":{"default":{"keys":["LOGOUT"]}}}',
+            'keys not a list': '{"sites":{"default":{"keys":"k"}}}',
+            'bad interval': '{"sites":{"default":{"keys":["k"],"fixedTimeout":"soon"}}}',
+            'numeric interval': '{"sites":{"default":{"keys":["k"],"fixedTimeout":60}}}',
+            'bad country': '{"sites":{"default":{"keys":["k"],"geoAllow":["Germany"]}}}',
+            'bad range': '{"sites":{"default":{"keys":["k"],"ipExclude":["everyone"]}}}',
+            'bad totp': '{"sites":{"default":{"keys":["k"],"totp":["not base32!"]}}}',
+            'bad isolation': '{"sites":{"default":{"keys":["k"],"keyIsolation":"disabled"}}}',
+        };
+        for (const [what, text] of Object.entries(bad)) {
+            let accepted = true;
+            try { parseConfig(text, parseInterval, netmaskFactory); } catch { accepted = false; }
+            if (accepted) throw new Error(`accepted a config with: ${what}`);
+        }
+        const {warnings} = parseConfig('{"sites":{"default":{"keys":["short"]},"open":{"geoAllow":["GB"]}}}', parseInterval, netmaskFactory);
+        if (warnings.length !== 2) throw new Error(`expected 2 warnings, got ${warnings.length}`);
+    },
+]);
+
+// ---- policy from secret-prefixed headers ----
+
+const SECRET = 'k3j9x7q2m5v8b1n4';
+const SECRET_HEADERS = headerPolicyProvider(`x-nipw-${SECRET}-`, parseInterval);
+
+await testcase("secret header prefix: only prefixed headers count",
+[
+    R => visit(R, '/verify', IPV4_ONE, `/?${KEY_LIST_ONE[0]}`).set(`x-nipw-${SECRET}-key`, KEY_LIST_ONE).expect(200),
+    R => visit(R, '/verify', IPV4_TWO, '/').set(`x-nipw-${SECRET}-key`, KEY_LIST_ONE).set('x-nipw-ip-exclude', '0.0.0.0/0').expect(403),
+    R => visit(R, '/verify', IPV4_TWO, '/?mine').set(`x-nipw-${SECRET}-key`, KEY_LIST_ONE).set('x-nipw-key', 'mine').expect(403),
+    R => visit(R, '/verify', IPV4_TWO, `/?${KEY_LIST_ONE[0]}`).set('x-nipw-key', KEY_LIST_ONE).expect(403),
+], undefined, SECRET_HEADERS);
+
+// ---- settings from the environment ----
+
+await testcase("settings: unsafe or incomplete environments are refused",
+[
+    async () => {
+        const read = () => CONFIG;
+        const settings = env => readSettings(env, read, parseInterval, netmaskFactory);
+        const refused = {
+            'no policy source': {},
+            'two policy sources': {CONFIG_FILE: '/x', HEADER_SECRET: SECRET},
+            'short header secret': {HEADER_SECRET: 'abc'},
+            'uppercase header secret': {HEADER_SECRET: SECRET.toUpperCase()},
+            'admin port without password': {CONFIG_FILE: '/x', ADMIN_PORT: '3001'},
+            'admin password without port': {CONFIG_FILE: '/x', ADMIN_PASSWORD: ADMIN_PASSWORD},
+            'short admin password': {CONFIG_FILE: '/x', ADMIN_PORT: '3001', ADMIN_PASSWORD: 'short'},
+            'admin port same as port': {CONFIG_FILE: '/x', PORT: '3001', ADMIN_PORT: '3001', ADMIN_PASSWORD: ADMIN_PASSWORD},
+        };
+        for (const [what, env] of Object.entries(refused)) {
+            let accepted = true;
+            try { settings(env); } catch { accepted = false; }
+            if (accepted) throw new Error(`accepted: ${what}`);
+        }
+        if (settings({CONFIG_FILE: '/x'}).admin !== null) throw new Error('admin on without being asked');
+        if (settings({CONFIG_FILE: '/x', ADMIN_PORT: '3001', ADMIN_PASSWORD}).admin.port !== 3001) throw new Error('admin settings lost');
+        if (settings({LEGACY_HEADERS: 'true'}).warnings.length !== 1) throw new Error('legacy mode must warn');
+        let unreadable = false;
+        try { readSettings({CONFIG_FILE: '/x'}, () => { throw new Error('ENOENT'); }, parseInterval, netmaskFactory); } catch { unreadable = true; }
+        if (!unreadable) throw new Error('unreadable config file accepted');
+    },
 ]);
