@@ -26,6 +26,7 @@ import type { Alerter } from './alerts.ts';
 import type { AppResponse, WhitelistStore } from './context.ts';
 import { parseRange } from './cidr.ts';
 import { createCountryLookup } from './geo.ts';
+import type { TrafficCounter } from './traffic.ts';
 import type { PolicyProvider } from './policy.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
@@ -55,7 +56,8 @@ export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 // given, the admin pages are built as a second app in `app.admin`, to be
 // served on their own port; otherwise there are no admin pages at all.
 // `alerts` receives the events worth a notification (lib/alerts.ts); the
-// default does nothing.
+// default does nothing. `traffic`, when given, counts the bytes nginx reports
+// per visitor and key, and the admin page shows them (lib/traffic.ts).
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
@@ -63,8 +65,10 @@ export const createApp = (
     now: Clock = Date.now,
     alerts: Alerter = noAlerts(),
     stateFile?: string,
+    traffic?: TrafficCounter,
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
+    traffic?.attach(whitelistStore);
     const totpThrottle = new Throttle(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
@@ -238,7 +242,7 @@ export const createApp = (
         });
         admin.use(
             /^\/admin\/whitelist\/?$/,
-            adminWhitelist(now, countryOf, htmlResources, csrfToken, (res, write) => {
+            adminWhitelist(now, countryOf, htmlResources, csrfToken, traffic, (res, write) => {
                 invitesSection(inviteAdmin, res, write);
             }),
         );

@@ -353,6 +353,53 @@ test('a key pasted into the path is refused, and is redacted in the log', async 
     refused(await visit({ from: freshIp(), site: 'jellyfin', path: '/jellyfin-key-basic-0000000001/page' }));
 });
 
+// Traffic accounting: nginx sends its access log over syslog and the admin
+// page shows the bytes per visitor and per key. UDP and the log are
+// asynchronous, so the page is polled; the lower bound allows for headers.
+test('traffic accounting: bytes sent to a visitor show up for the visitor and for the key', async () => {
+    const BLOB_BYTES = 102_400;
+    const FETCHES = 3;
+    const visitor = freshIp();
+    allowed(await login(visitor, 'jellyfin', 'jellyfin-key-traffic-00000009'), 'jellyfin');
+    for (let i = 0; i < FETCHES; i++) {
+        const seen = await visit({ from: visitor, site: 'jellyfin', path: '/blob' });
+        assert.equal(seen.status, 200);
+        assert.equal(seen.body.length, BLOB_BYTES);
+    }
+
+    const toBytes = (amount: string, unit: string) =>
+        Number(amount) * ({ B: 1, kB: 1e3, MB: 1e6, GB: 1e9 }[unit] ?? Number.NaN);
+    const page = () =>
+        inVisitor([
+            'curl',
+            '-s',
+            '--max-time',
+            '10',
+            '-u',
+            `admin:${ADMIN_PASSWORD}`,
+            'http://niw:3001/admin/whitelist',
+        ]);
+    let visitorBytes = 0;
+    let keyBytes = 0;
+    for (
+        let attempt = 0;
+        attempt < 20 && (visitorBytes < BLOB_BYTES * FETCHES || keyBytes < BLOB_BYTES * FETCHES);
+        attempt++
+    ) {
+        await sleep(500);
+        const html = (await page()).stdout;
+        const row = html.split('<tr>').find((part) => part.includes(`>${visitor}<td>`)) ?? '';
+        const mine = /<td>([\d.]+) (B|kB|MB|GB)<td>(\d+)<td>/.exec(row);
+        visitorBytes = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
+        const key = /<tr><td>Traffic<td><progress[^>]*><\/progress> ([\d.]+) (B|kB|MB|GB)<td>(\d+)/.exec(html);
+        keyBytes = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
+    }
+    // at least the bodies of the three fetches (the display rounds to 0.1 of a unit)
+    const lowerBound = BLOB_BYTES * FETCHES * 0.99;
+    assert.ok(visitorBytes >= lowerBound, `the visitor shows ${visitorBytes} bytes`);
+    assert.ok(keyBytes >= lowerBound, `the key shows ${keyBytes} bytes`);
+});
+
 test('keys never appear in the logs of NIW; the redaction marker does', async () => {
     const logs = await compose('logs', 'niw', '--no-color');
     assert.equal(logs.code, 0, logs.stderr);

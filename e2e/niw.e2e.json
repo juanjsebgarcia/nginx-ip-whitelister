@@ -10,7 +10,8 @@
         "jellyfin-key-sites-0000000006",
         "jellyfin-key-cross-site-000007",
         "jellyfin-key-restart-0000008",
-        { "label": "Mum", "key": "jellyfin-key-alerts-000000008" }
+        { "label": "Mum", "key": "jellyfin-key-alerts-000000008" },
+        { "label": "Traffic", "key": "jellyfin-key-traffic-00000009" }
       ]
     },
     "default": {
