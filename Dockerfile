@@ -5,9 +5,15 @@ COPY lib ./lib
 COPY middleware ./middleware
 COPY static ./static
 RUN npm ci --omit=dev
+# the directory for STATE_FILE: it is made here because the final image has no shell
+RUN mkdir /state
 
 FROM gcr.io/distroless/nodejs26-debian13
 COPY --from=build /opt/niw /opt/niw
+# World-writable, so that a named volume mounted here (it copies this
+# directory's owner and mode) is writable whatever `user:` the container runs
+# as. A bind mount does not copy it: see the README.
+COPY --from=build --chown=65532:65532 --chmod=777 /state /state
 WORKDIR /opt/niw
 # distroless ships an unprivileged "nonroot" user (65532); never run as root
 USER 65532:65532

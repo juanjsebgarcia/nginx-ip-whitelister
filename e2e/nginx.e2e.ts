@@ -417,6 +417,31 @@ test('a key of another site, tried on this one, is not logged either', async () 
     assert.ok(!logs.stdout.includes(CROSS_SITE_KEY), 'the key of another site appears in the NIW log');
 });
 
+// Waits until NIW answers on its own port again after a stop or restart.
+const waitForNiw = async () => {
+    let answer = '';
+    for (let attempt = 0; attempt < 30 && answer !== '200'; attempt++) {
+        answer = (await inVisitor(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://niw:3000/approve']))
+            .stdout;
+        if (answer !== '200') await sleep(500);
+    }
+    assert.equal(answer, '200', 'NIW did not come back');
+};
+
+test('a restart of NIW keeps the visitors who were let in, and lets nobody else in', async () => {
+    const [visitor, stranger] = [freshIp(), freshIp()];
+    allowed(await login(visitor, 'jellyfin', 'jellyfin-key-restart-0000008'), 'jellyfin');
+    allowed(await keyless(visitor, 'jellyfin'), 'jellyfin');
+
+    // the process starts afresh; only the state file on the volume carries the whitelist over
+    const restart = await compose('restart', '--timeout', '5', 'niw');
+    assert.equal(restart.code, 0, restart.stderr);
+    await waitForNiw();
+
+    allowed(await keyless(visitor, 'jellyfin'), 'jellyfin', 'the visitor was locked out by the restart');
+    refused(await keyless(stranger, 'jellyfin'));
+});
+
 test('admin: unreachable through nginx; the page needs the password and lists the logged-in visitors', async () => {
     // nginx does not publish or forward the admin port
     for (const urlPath of ['/admin', '/admin/', '/admin/whitelist']) {
@@ -468,12 +493,6 @@ test('with NIW down, nginx refuses everything; when it is back, it works again',
         const start = await run('docker', ['start', containerOf('niw')]);
         assert.equal(start.code, 0, start.stderr);
     }
-    let answer = '';
-    for (let attempt = 0; attempt < 30 && answer !== '200'; attempt++) {
-        answer = (await inVisitor(['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://niw:3000/approve']))
-            .stdout;
-        if (answer !== '200') await sleep(500);
-    }
-    assert.equal(answer, '200', 'NIW did not come back');
+    await waitForNiw();
     allowed(await keyless(EXCLUDED_IP, 'exclsite'), 'exclsite');
 });

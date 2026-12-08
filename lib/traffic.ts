@@ -230,7 +230,7 @@ export class TrafficCounter {
         entry.traffic = add(entry.traffic, bytes, nowMs);
 
         const labels = this.#labels.get(site) ?? new Map<string, Totals>();
-        const label = entry.label ?? NO_LABEL;
+        const label = entry.label ?? entry.keyHint ?? NO_LABEL;
         touch(labels, label, add(labels.get(label), bytes, nowMs), this.#maxLabels);
         touch(this.#labels, site, labels, this.#maxSites);
         // the label cap is for all sites together

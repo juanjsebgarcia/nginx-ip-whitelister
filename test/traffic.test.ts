@@ -187,7 +187,7 @@ test('counting: bytes go to the visitor entry and its key label; the rest is una
         counter.labelsOf('films').map(([label, totals]) => [label, totals.bytes, totals.requests]),
         [
             ['Mum', 1500, 2],
-            ['(no label)', 7, 1],
+            ['a-p..ugh', 7, 1],
         ],
     );
     assert.deepEqual(counter.labelsOf('films')[0]?.[1], {
@@ -235,7 +235,7 @@ test('memory is bounded: oldest sites and labels are dropped', () => {
     store.set('films', whitelist);
     counter.attach(store);
     for (let i = 0; i < 10; i++) {
-        whitelist.set(`1.1.1.${i}`, { createdAt: 0, lastModifiedAt: 0, usedKey: 'k', label: `L${i}`, countryCode: '' });
+        whitelist.set(`1.1.1.${i}`, { createdAt: 0, lastModifiedAt: 0, keyHash: 'k', label: `L${i}`, countryCode: '' });
         counter.record({ site: 'films', ip: `1.1.1.${i}`, bytes: 1 });
     }
     assert.deepEqual(

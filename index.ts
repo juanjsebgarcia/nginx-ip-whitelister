@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { createAlerter } from './lib/alerts.ts';
 import { createApp } from './lib/app.ts';
+import type { App } from './lib/app.ts';
 import { parseRange } from './lib/cidr.ts';
 import { createCountryLookup } from './lib/geo.ts';
 import { loadDotEnv } from './lib/env.ts';
@@ -64,7 +65,38 @@ const traffic = settings.traffic
       })
     : undefined;
 
-const app = createApp(logLevel, settings.policyProvider, settings.admin?.password, Date.now, alerts, traffic);
+let app: App;
+try {
+    app = createApp(
+        logLevel,
+        settings.policyProvider,
+        settings.admin?.password,
+        Date.now,
+        alerts,
+        settings.stateFile ?? undefined,
+        traffic,
+    );
+    // writes the file once, so a directory that cannot be written stops the start
+    app.persistence?.start();
+} catch (e) {
+    // a state file that cannot be used must not be replaced by an empty one
+    globalLogger.crit(e instanceof Error ? e.message : String(e));
+    process.exit(1);
+}
+
+const persistence = app.persistence;
+if (persistence) {
+    globalLogger.notice(`Whitelists are kept in ${settings.stateFile ?? ''}.`);
+    // save what changed since the last write, then leave at once: Docker gives
+    // 10 seconds before it kills the process
+    for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+        process.once(signal, () => {
+            persistence.flush();
+            globalLogger.notice(`Received ${signal}: whitelists saved, exiting.`);
+            process.exit(0);
+        });
+    }
+}
 
 globalLogger.notice(`Listening on ${settings.host}:${settings.port}.`);
 app.listen(settings.port, settings.host);
