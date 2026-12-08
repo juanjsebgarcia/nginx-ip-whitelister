@@ -1,0 +1,64 @@
+import type { ServerResponse } from 'node:http';
+import type { Policy } from './policy.ts';
+import type { Handler } from './router.ts';
+import type { StructLogger } from './structLogger.ts';
+
+// One IP that has been let in. The timeouts are only filled in once the
+// policy that applies has been seen on a later request.
+export interface WhitelistEntry {
+    createdAt: number;
+    lastModifiedAt: number;
+    usedKey: string;
+    countryCode: string;
+    fixedTimeout?: number;
+    slidingTimeout?: number;
+}
+
+// IP address to entry.
+export type Whitelist = Map<string, WhitelistEntry>;
+
+// Whitelist name ('' is the default whitelist) to whitelist.
+export type WhitelistStore = Map<string, Whitelist>;
+
+// What the handlers of one request know about it, kept in `res.locals`. The
+// first handler of each app creates it; the /verify handlers then fill in the
+// optional parts in the order they run.
+export interface RequestContext {
+    url: URL;
+    logger: StructLogger;
+    remoteIP: string | undefined;
+    whitelistStore: WhitelistStore;
+
+    // /verify: what the proxy tells us about the visitor
+    forwardedIP: string;
+    originalURI: string;
+    // the whitelist name asked for ('' is the default whitelist)
+    storeName: string;
+    // the key and TOTP code the visitor put in the URL
+    visitorKey: string;
+    visitorTOTP: string;
+    ipCountryCode: string;
+    // set once the policy has been found / the whitelist selected
+    policy?: Policy;
+    whitelist?: Whitelist;
+}
+
+export interface AppResponse extends ServerResponse {
+    locals: RequestContext;
+}
+
+// A step of a request chain, as the middleware files export them.
+export type AppHandler = Handler<AppResponse>;
+
+// The policy and whitelist exist from the moment their handlers have run, and
+// every handler that needs them comes after those. Asking too early is a
+// programming error, and throwing makes the request fail closed.
+export const policyOf = (res: AppResponse): Policy => {
+    if (!res.locals.policy) throw new Error('policy requested before it was looked up');
+    return res.locals.policy;
+};
+
+export const whitelistOf = (res: AppResponse): Whitelist => {
+    if (!res.locals.whitelist) throw new Error('whitelist requested before it was selected');
+    return res.locals.whitelist;
+};

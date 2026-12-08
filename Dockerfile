@@ -1,6 +1,6 @@
 FROM node:26 AS build
 WORKDIR /opt/niw
-COPY LICENSE index.js dbip-country-lite.mmdb package.json package-lock.json ./
+COPY LICENSE index.ts dbip-country-lite.mmdb package.json package-lock.json ./
 COPY lib ./lib
 COPY middleware ./middleware
 COPY static ./static
@@ -11,4 +11,4 @@ COPY --from=build /opt/niw /opt/niw
 WORKDIR /opt/niw
 # distroless ships an unprivileged "nonroot" user (65532); never run as root
 USER 65532:65532
-CMD ["index.js"]
+CMD ["index.ts"]

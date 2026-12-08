@@ -3,7 +3,9 @@ body {
 }
 
 * {
-    font-family: "Consolas", "Monaco", "Andale Mono", "Source Code Pro", "Cambridge", "Liberation Mono", "Fira Mono", "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Droid Sans Mono", monospace;
+    font-family:
+        'Consolas', 'Monaco', 'Andale Mono', 'Source Code Pro', 'Cambridge', 'Liberation Mono', 'Fira Mono',
+        'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Droid Sans Mono', monospace;
     font-size: 12px;
 }
 
@@ -42,7 +44,8 @@ table {
 tbody tr:nth-child(odd) td {
     background: #e8e8e8 !important;
 }
-td, th {
+td,
+th {
     font-weight: bold;
     text-align: right;
     background: #f9f9f9;
@@ -50,7 +53,7 @@ td, th {
 }
 th {
     color: #999;
-    font-family: "San Jose";
+    font-family: 'San Jose';
 }
 td.you {
     color: red;
@@ -77,7 +80,7 @@ table button.kill {
 }
 
 table button.del {
-    background: #fFcA28;
+    background: #ffca28;
     color: #000;
 }
 

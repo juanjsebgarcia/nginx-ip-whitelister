@@ -290,12 +290,12 @@ docker build --tag nginx-ip-whitelister .
 
 ### Without Docker
 
-Needs Node.js 24 or newer.
+Needs Node.js 24.12 or newer. NIW is written in TypeScript and Node runs the `.ts` files as they are, so there is nothing to build.
 
 ```
 npm ci --omit=dev
 cp .env.example .env   # then edit it
-node index.js
+node index.ts
 ```
 
 ### GeoIP database
@@ -334,10 +334,20 @@ Fixed without needing action:
 
 ```
 npm ci
-npm test
+npm run check
 ```
 
-The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.js` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.js`. Every pull request runs them and builds the image; merging to `master` publishes it.
+The code is TypeScript, run directly by Node's built-in type stripping (Node 24.12 or newer), so there is no build step: `npm start` is `node index.ts`. `tsc` is only used to check types. Because of that, the code sticks to syntax that can simply be erased (no `enum`, no `namespace`, no constructor parameter properties), and relative imports spell out the `.ts` extension.
+
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | `tsc`, type checking only |
+| `npm run lint` | ESLint with type-aware rules (`eslint.config.js`) |
+| `npm run format` / `npm run format:check` | Prettier, rewriting or only checking |
+| `npm test` | the test suite |
+| `npm run check` | all four of the above, which is what CI runs |
+
+The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.ts`. Every pull request runs the checks and builds the image, and starts that image to check that it answers; merging to `master` publishes it.
 
 ### Releasing
 
