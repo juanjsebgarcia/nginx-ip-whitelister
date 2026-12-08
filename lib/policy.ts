@@ -32,7 +32,26 @@ export const DEFAULT_SLIDING_TIMEOUT = 5 * 60 * 1000;
 
 // Returns the policy for a whitelist name ('' is the default whitelist), or
 // null when there is none, which makes the request fail.
-export type PolicyProvider = (req: IncomingMessage, siteName: string) => Policy | null;
+//
+// `secrets` lists every key and TOTP secret the provider knows without seeing
+// a request, longest first. The app hides all of them in every log line, so a
+// visitor who tries a key of another site does not get it logged. It is
+// required here so that a new kind of provider cannot forget to say what it
+// knows; a provider that learns its secrets from each request (headers) says [].
+export type PolicyProvider = ((req: IncomingMessage, siteName: string) => Policy | null) & {
+    readonly secrets: readonly string[];
+};
+
+// What must never be logged for this policy: its keys and its TOTP secrets.
+export const secretsOf = (policy: Policy): string[] => [
+    ...policy.accessKeys.map(({ key }) => key),
+    ...policy.totpSecrets,
+];
+
+// Distinct, non-empty, longest first: when one secret contains another,
+// hiding the shorter one first would leave the rest of the longer one visible.
+export const sortedSecrets = (secrets: Iterable<string>): string[] =>
+    [...new Set(secrets)].filter((secret) => secret !== '').sort((a, b) => b.length - a.length);
 
 // Turns "30m" and the like into milliseconds, or null if it does not parse.
 export type IntervalParser = (text: string) => number | null;
@@ -219,17 +238,17 @@ export const parseConfig = (text: string, parseInterval: IntervalParser, parseRa
 
 // Policy from the config file: `/verify` uses the site called "default",
 // `/verify?name` uses the site called "name". Unknown names get no policy.
-export const filePolicyProvider =
-    (sites: ReadonlyMap<string, Policy>): PolicyProvider =>
-    (_req, siteName) =>
-        sites.get(siteName || DEFAULT_SITE) ?? null;
+export const filePolicyProvider = (sites: ReadonlyMap<string, Policy>): PolicyProvider =>
+    Object.assign((_req: IncomingMessage, siteName: string) => sites.get(siteName || DEFAULT_SITE) ?? null, {
+        // every site's secrets, built once at startup
+        secrets: sortedSecrets([...sites.values()].flatMap(secretsOf)),
+    });
 
 // Policy from request headers named `<prefix>key`, `<prefix>totp` and so on.
 // With a secret in the prefix a visitor cannot guess the names, so cannot
 // supply policy of their own.
-export const headerPolicyProvider =
-    (prefix: string, parseInterval: IntervalParser): PolicyProvider =>
-    (req) => {
+export const headerPolicyProvider = (prefix: string, parseInterval: IntervalParser): PolicyProvider => {
+    const provider = (req: IncomingMessage): Policy | null => {
         const getHeaders = (name: string): string[] => req.headersDistinct[prefix + name] ?? [];
         const policy: Policy = {
             accessKeys: getHeaders('key').map((key) => ({ key })),
@@ -250,3 +269,8 @@ export const headerPolicyProvider =
         if (isEmptyPolicy(policy) && !policy.anyLegacyNetmasks) return null;
         return policy;
     };
+    // The keys arrive with each request, for whichever site the proxy is asking
+    // about, so nothing is known in advance. The request's own keys are hidden
+    // by the verify handler once they are read.
+    return Object.assign(provider, { secrets: [] });
+};

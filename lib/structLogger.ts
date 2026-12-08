@@ -20,14 +20,19 @@ export class StructLogger {
     readonly #makeTimestamp: () => string;
     readonly #level: LogLevel;
     readonly #rank: number;
+    // secrets known before the request (shared by all loggers, not copied) ...
+    readonly #alwaysScrub: readonly string[];
+    // ... and the ones this request brought with it, longest first
     readonly #scrubStrings: string[] = [];
     readonly #messages: string[][] = [];
     readonly #metadata = new Map<string, unknown>();
     #elevateToRank = NaN;
 
-    // An unknown `logLevel` falls back to "info".
-    constructor(logLevel: string, makeTimestamp: () => string) {
+    // An unknown `logLevel` falls back to "info". `alwaysScrub` is hidden in
+    // everything this logger prints; list longer secrets first.
+    constructor(logLevel: string, makeTimestamp: () => string, alwaysScrub: readonly string[] = []) {
         this.#makeTimestamp = makeTimestamp;
+        this.#alwaysScrub = alwaysScrub;
         this.#level = isLogLevel(logLevel) ? logLevel : 'info';
         this.#rank = LOG_LEVELS.indexOf(this.#level);
     }
@@ -44,7 +49,9 @@ export class StructLogger {
 
     // From now on this string is replaced by [REDACTED] in queued messages and scrubbed metadata.
     addScrubString(secret: string): void {
-        if (secret) this.#scrubStrings.push(secret);
+        if (!secret) return;
+        this.#scrubStrings.push(secret);
+        this.#scrubStrings.sort((a, b) => b.length - a.length);
     }
 
     // Adds to the message of the next flush without printing anything yet.
@@ -83,7 +90,8 @@ export class StructLogger {
     }
 
     #scrub(text: string): string {
-        return this.#scrubStrings.reduce((scrubbed, secret) => scrubbed.replaceAll(secret, '[REDACTED]'), text);
+        const hide = (scrubbed: string, secret: string) => scrubbed.replaceAll(secret, '[REDACTED]');
+        return this.#scrubStrings.reduce(hide, this.#alwaysScrub.reduce(hide, text));
     }
 
     // Prints (when the level allows it) and always clears the queued messages

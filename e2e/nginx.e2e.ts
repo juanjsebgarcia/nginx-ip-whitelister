@@ -200,11 +200,11 @@ test('the $proxy_add_x_forwarded_for mistake is refused when the visitor sends a
     refused(await keyless(visitor, 'xffsite', { headers: { 'X-Forwarded-For': '1.2.3.4' } }));
 });
 
-// The README says $proxy_add_x_forwarded_for "is refused". That is only true
-// for requests that carry an X-Forwarded-For of their own: without one nginx
-// sends just the visitor's address, which is exactly one valid IP, so NIW
-// cannot tell it from the documented setup and (rightly) accepts it. Nothing
-// the visitor sends can get it past NIW with a chosen address.
+// Refusal happens only for requests that carry an X-Forwarded-For of their own
+// (as the README says): without one nginx sends just the visitor's address,
+// which is exactly one valid IP, so NIW cannot tell it from the documented
+// setup and (rightly) accepts it. Nothing the visitor sends can get it past
+// NIW with a chosen address.
 test('the $proxy_add_x_forwarded_for site works for a visitor who sends no X-Forwarded-For', async () => {
     allowed(await login(freshIp(), 'xffsite', 'xffsite-key-00000000000000001'), 'xffsite');
 });
@@ -314,6 +314,13 @@ test('malformed requests do not reach the backend and NIW stays up', async () =>
 
 // ---- after everything else ----
 
+// The query string is not logged at all, so the redaction marker only shows
+// up when a key is somewhere else in the URL, such as a pasted path. This
+// request makes sure that redaction itself is still exercised.
+test('a key pasted into the path is refused, and is redacted in the log', async () => {
+    refused(await visit({ from: freshIp(), site: 'jellyfin', path: '/jellyfin-key-basic-0000000001/page' }));
+});
+
 test('keys never appear in the logs of NIW; the redaction marker does', async () => {
     const logs = await compose('logs', 'niw', '--no-color');
     assert.equal(logs.code, 0, logs.stderr);
@@ -324,12 +331,9 @@ test('keys never appear in the logs of NIW; the redaction marker does', async ()
     }
 });
 
-// Known gap, found by these tests: NIW only redacts the keys of the site a
-// request is for, so a key of another site that a visitor tries here (a typo
-// between two sites, or a key passed around) is logged in clear text in the
-// request's orig_uri. Marked todo so that the run stays green until it is
-// fixed; remove `todo` then.
-test('a key of another site, tried on this one, is not logged either', { todo: 'logged in clear today' }, async () => {
+// A key of another site that a visitor tries here (a typo between two sites,
+// or a key passed around) must not be logged either.
+test('a key of another site, tried on this one, is not logged either', async () => {
     const logs = await compose('logs', 'niw', '--no-color');
     assert.ok(!logs.stdout.includes(CROSS_SITE_KEY), 'the key of another site appears in the NIW log');
 });
@@ -375,8 +379,9 @@ test('with NIW down, nginx refuses everything; when it is back, it works again',
     assert.equal(stop.code, 0, stop.stderr);
     try {
         const visitor = freshIp();
-        // nginx may wait a while for the vanished container before giving up
-        const patient = { timeoutSeconds: 30 };
+        // the README snippet makes nginx give up connecting after 5 seconds
+        // (its own default is 60), so a visitor is refused well within this
+        const patient = { timeoutSeconds: 15 };
         const seen = await login(visitor, 'jellyfin', 'jellyfin-key-basic-0000000001', patient);
         refused(seen);
         assert.equal(seen.status, 500, 'nginx answers 500 when the auth subrequest fails');
