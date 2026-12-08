@@ -546,6 +546,28 @@ export const ptPT: Messages = {
     'status.state.entries': 'Entradas na lista de permissões',
     'status.state.failing':
         'A última escrita falhou; o {product} tenta de novo a cada segundo. O registo indica o motivo.',
+    'site.chartsNote.kept': 'Os gráficos são guardados no ficheiro de estado e mantêm-se após um reinício.',
+    'visitor.eventsNote.kept': 'Os eventos são guardados no ficheiro de estado durante 90 dias.',
+    'activity.note.kept':
+        'Eventos de segurança, do mais recente para o mais antigo. São mostrados 500 no máximo; o ficheiro de estado guarda-os durante 90 dias.',
+    'activity.empty.kept': 'Ainda não aconteceu nada.',
+    'keys.note.kept':
+        'As chaves são mostradas pela etiqueta, nunca por inteiro. Os totais contam desde o início do histórico de tráfego. Uma chave sem etiqueta é mostrada como «chave #N», com o primeiro e o último carácter.',
+    'event.trafficReset': 'O histórico de tráfego e os totais foram eliminados a partir das páginas de administração',
+    'status.state.memory': 'em memória',
+    'status.state.schema': 'Versão do esquema',
+    'status.state.lastFlush': 'Última gravação do tráfego',
+    'status.state.rows': 'Linhas por tabela',
+    'status.state.oldest': 'Dados de tráfego mais antigos',
+    'status.reset.button': 'Repor os dados de tráfego',
+    'status.reset.note':
+        'Elimina o histórico de tráfego e os totais, depois de pedir confirmação. Quem tem acesso e os convites são mantidos.',
+    'status.reset.title': 'Repor os dados de tráfego?',
+    'status.reset.warning':
+        'Isto elimina todo o histórico de tráfego e os totais. Quem tem acesso e os convites são mantidos.',
+    'status.reset.confirm': 'Eliminar os dados de tráfego',
+    'status.reset.cancel': 'Cancelar',
+    'status.reset.done': 'O histórico de tráfego e os totais foram eliminados.',
     'status.alerts': 'Alertas',
     'status.offUnset': 'Desligado ({variable} não está definido).',
     'status.stateLabel': 'Estado',

@@ -22,7 +22,7 @@ import type { TrafficCounter } from './traffic.ts';
 import type { Theme } from './admin_html.ts';
 import type { I18n, Locale } from './i18n.ts';
 import type { Alerter } from './alerts.ts';
-import type { Persistence } from './state.ts';
+import type { Store } from './store.ts';
 import type { StatusInfo } from './status.ts';
 
 // Everything the admin pages show, worked out once per request from the live
@@ -39,7 +39,7 @@ export interface AdminDeps {
     store: WhitelistStore;
     policyProvider: PolicyProvider;
     invites: InviteStore | undefined;
-    // whether invites survive a restart (STATE_FILE is set)
+    // whether anything survives a restart (STATE_FILE is set)
     persistent: boolean;
     traffic: TrafficCounter | undefined;
     history: History;
@@ -49,9 +49,9 @@ export interface AdminDeps {
     proxy: ProxyFacts;
     hasher: KeyHasher;
     countryOf: CountryLookup;
-    // for the Status page: where alerts go, and the state file when there is one
+    // for the Status page: where alerts go, and the state database
     alerts: Alerter;
-    persistence: Persistence | undefined;
+    persistence: Store;
     status: {
         info: StatusInfo;
         startedAt: number;

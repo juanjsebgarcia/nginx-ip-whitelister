@@ -540,6 +540,28 @@ export const sv: Messages = {
     'status.state.entries': 'Poster i vitlistan',
     'status.state.failing':
         'Den senaste skrivningen misslyckades; {product} försöker igen varje sekund. Loggen anger varför.',
+    'site.chartsNote.kept': 'Diagrammen sparas i tillståndsfilen och finns kvar efter en omstart.',
+    'visitor.eventsNote.kept': 'Händelser sparas i tillståndsfilen i 90 dagar.',
+    'activity.note.kept':
+        'Säkerhetshändelser, de senaste först. Högst 500 visas; tillståndsfilen sparar dem i 90 dagar.',
+    'activity.empty.kept': 'Inget har hänt ännu.',
+    'keys.note.kept':
+        'Nycklar visas med etikett, aldrig i sin helhet. Summorna räknas från att trafikhistoriken började. En nyckel utan etikett visas som ”nyckel #N” med sina första och sista tecken.',
+    'event.trafficReset': 'Trafikhistoriken och summorna raderades via adminsidorna',
+    'status.state.memory': 'i minnet',
+    'status.state.schema': 'Schemaversion',
+    'status.state.lastFlush': 'Trafik senast sparad',
+    'status.state.rows': 'Rader per tabell',
+    'status.state.oldest': 'Äldsta trafikdata',
+    'status.reset.button': 'Nollställ trafikdata',
+    'status.reset.note':
+        'Raderar trafikhistoriken och summorna efter en extra bekräftelse. Vilka som är insläppta och inbjudningarna behålls.',
+    'status.reset.title': 'Nollställa trafikdata?',
+    'status.reset.warning':
+        'Detta raderar all trafikhistorik och alla summor. Vilka som är insläppta och inbjudningarna behålls.',
+    'status.reset.confirm': 'Radera trafikdata',
+    'status.reset.cancel': 'Avbryt',
+    'status.reset.done': 'Trafikhistoriken och summorna raderades.',
     'status.alerts': 'Larm',
     'status.offUnset': 'Av ({variable} är inte angivet).',
     'status.stateLabel': 'Läge',

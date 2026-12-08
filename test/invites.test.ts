@@ -4,13 +4,26 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { createAlerter } from '../lib/alerts.ts';
 import type { DeliveryRequest } from '../lib/alerts.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, hashToken } from '../lib/invites.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, adminToken, IPV4_ONE, IPV4_TWO, IPV4_US, TOTP_SECRET, startApp, visit } from './helpers.ts';
+import {
+    ADMIN_AUTH,
+    adminToken,
+    dumpDatabase,
+    IPV4_ONE,
+    IPV4_TWO,
+    IPV4_US,
+    legacyState,
+    queryDatabase,
+    TOTP_SECRET,
+    startApp,
+    visit,
+} from './helpers.ts';
 import type { Client } from './helpers.ts';
 import { decodeQr, svgModules } from './qr_decode.ts';
 
@@ -38,7 +51,7 @@ const CONFIG = {
 const sites = (config: Record<string, unknown> = CONFIG) =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites: config }), parseInterval, parseRange).sites);
 
-const tempFile = (t: TestContext, name = 'state.json'): string => {
+const tempFile = (t: TestContext, name = 'state.db'): string => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niw-invites-'));
     t.after(() => {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -673,15 +686,15 @@ test('the token is never stored, written or logged; only its hash is', async (t)
         await redeem(r.R, token, IPV4_TWO).expect(403);
         await plain(r.R, IPV4_ONE).expect(200);
         await r.settle();
-        r.R.app.persistence?.flush();
+        r.R.app.persistence.flush();
     });
     assert.ok(r);
     assert.equal(token.length, 43);
     assert.ok(!logs.includes(token), 'the token is in the log');
     assert.ok(logs.includes('Invite created'), 'the creation is logged, without the token');
     assert.ok(logs.includes('Invite redeemed'));
-    const saved = fs.readFileSync(file, 'utf8');
-    assert.ok(!saved.includes(token), 'the token is in the state file');
+    const saved = dumpDatabase(file);
+    assert.ok(!saved.includes(token), 'the token is in the state database');
     assert.ok(saved.includes(hashToken(token)), 'its hash is');
     assert.ok(!JSON.stringify(r.hooks).includes(token), 'the token was sent in a webhook');
     assert.ok(!JSON.stringify(r.ntfy).includes(token), 'the token was sent to ntfy');
@@ -717,7 +730,7 @@ test('a restart keeps pending and redeemed invites, their binding, and revocatio
     assert.equal(ids.length, 3);
     // newest first: dropped, waiting, used
     await first.revoke(ids[0] ?? '').expect(303);
-    first.R.app.persistence?.flush();
+    first.R.app.persistence.flush();
 
     clock.now += 5 * HOUR;
     const second = await rig(t, { stateFile: file, clock });
@@ -743,35 +756,31 @@ test('a revoked invite does not bring its whitelist entry back after a restart',
     const first = await rig(t, { stateFile: file });
     const { token } = await first.create();
     await redeem(first.R, token, IPV4_ONE).expect(200);
-    first.R.app.persistence?.flush();
-    // the entry is in the file; the invite is then revoked and the file edited back, as a crash would leave it
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { invites: { revokedAt?: number }[] };
-    saved.invites[0] = { ...saved.invites[0], revokedAt: Date.now() };
-    fs.writeFileSync(file, JSON.stringify(saved));
+    first.R.app.persistence.flush();
+    // the entry is in the database; the invite alone is then revoked there, as a crash could leave it
+    const db = new DatabaseSync(file);
+    assert.equal(db.prepare('UPDATE invites SET revoked_at = ?').run(Date.now()).changes, 1);
+    db.close();
     const second = await rig(t, { stateFile: file });
     await plain(second.R, IPV4_ONE).expect(403);
 });
 
-test('a version 2 state file is read, and rewritten as version 3 with an empty invites section', async (t) => {
-    const file = tempFile(t);
+test('a version 2 state file is imported with no invites, and invites work from then on', async (t) => {
+    const file = tempFile(t, 'state.json');
     const clock = { now: Date.UTC(2030, 0, 1, 12) };
-    const first = await rig(t, { stateFile: file, clock });
-    await visit(first.R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
-    first.R.app.persistence?.flush();
-    // what the previous release wrote: the same document at version 2, without the section
-    const document = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
-    delete document['invites'];
-    document['version'] = 2;
-    fs.writeFileSync(file, JSON.stringify(document));
+    // what the release before invites wrote: version 2, without the section
+    fs.writeFileSync(file, legacyState({ default: { [IPV4_ONE]: { key: MUM_KEY, at: clock.now } } }, { version: 2 }));
 
     clock.now += MINUTE;
     const second = await rig(t, { stateFile: file, clock });
     await plain(second.R, IPV4_ONE).expect(200);
-    second.R.app.persistence?.start();
-    const migrated = JSON.parse(fs.readFileSync(file, 'utf8')) as { version: number; invites: unknown[] };
-    assert.equal(migrated.version, 3);
-    assert.deepEqual(migrated.invites, []);
+    second.R.app.persistence.start();
+    const database = file.replace(/\.json$/, '.db');
+    const invites = () => queryDatabase(database, 'SELECT COUNT(*) AS n FROM invites')[0]?.['n'];
+    assert.equal(invites(), 0);
     assert.equal((await second.create()).status, 200, 'and invites work from then on');
+    second.R.app.persistence.flush();
+    assert.equal(invites(), 1);
 });
 
 test('a state file of an unknown or newer version is still refused, and so is a damaged invites section', async (t) => {
@@ -807,10 +816,11 @@ test('a state file of an unknown or newer version is still refused, and so is a 
         },
     };
     for (const [name, content] of Object.entries(bad)) {
-        const file = tempFile(t);
+        const file = tempFile(t, 'state.json');
         fs.writeFileSync(file, JSON.stringify(content));
         await assert.rejects(startApp(t, { policy: sites(), stateFile: file }), /move the file aside/, name);
         assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify(content), `${name}: the file was changed`);
+        assert.deepEqual(fs.readdirSync(path.dirname(file)), ['state.json'], `${name}: a database was made`);
     }
 });
 
@@ -819,7 +829,7 @@ test('invites of sites that are gone from the config are dropped on start, with 
     const first = await rig(t, { stateFile: file });
     const { token } = await first.create({ site: 'plain' });
     await redeem(first.R, token, IPV4_ONE, '/verify?plain').expect(200);
-    first.R.app.persistence?.flush();
+    first.R.app.persistence.flush();
     const logs = await captureLogs(async () => {
         const second = await rig(t, { stateFile: file, policy: sites({ default: CONFIG.default }) });
         await plain(second.R, IPV4_ONE, '/verify?plain').expect(403);

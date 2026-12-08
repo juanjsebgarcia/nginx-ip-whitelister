@@ -36,7 +36,7 @@ export interface Settings {
     policyOrigin: PolicyOrigin;
     policyProvider: PolicyProvider;
     admin: AdminSettings | null;
-    // where the whitelists are kept across restarts; null keeps them in memory only
+    // where the state database is kept; null keeps everything in memory only
     stateFile: string | null;
     // where notifications go; null when alerts are off
     alerts: AlertSettings | null;

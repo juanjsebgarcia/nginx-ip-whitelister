@@ -543,6 +543,28 @@ export const ptBR: Messages = {
     'status.state.size': 'Tamanho',
     'status.state.entries': 'Entradas na lista de permissões',
     'status.state.failing': 'A última gravação falhou; o {product} tenta de novo a cada segundo. O log diz o motivo.',
+    'site.chartsNote.kept': 'Os gráficos ficam no arquivo de estado e são mantidos após uma reinicialização.',
+    'visitor.eventsNote.kept': 'Os eventos ficam no arquivo de estado por 90 dias.',
+    'activity.note.kept':
+        'Eventos de segurança, do mais recente para o mais antigo. São mostrados no máximo 500; o arquivo de estado os guarda por 90 dias.',
+    'activity.empty.kept': 'Ainda não aconteceu nada.',
+    'keys.note.kept':
+        'As chaves são mostradas pelo rótulo, nunca por inteiro. Os totais contam desde o início do histórico de tráfego. Uma chave sem rótulo aparece como “chave #N”, com o primeiro e o último caractere.',
+    'event.trafficReset': 'O histórico de tráfego e os totais foram excluídos pelas páginas de administração',
+    'status.state.memory': 'na memória',
+    'status.state.schema': 'Versão do esquema',
+    'status.state.lastFlush': 'Última gravação do tráfego',
+    'status.state.rows': 'Linhas por tabela',
+    'status.state.oldest': 'Dados de tráfego mais antigos',
+    'status.reset.button': 'Redefinir os dados de tráfego',
+    'status.reset.note':
+        'Exclui o histórico de tráfego e os totais, depois de pedir confirmação. Quem está liberado e os convites são mantidos.',
+    'status.reset.title': 'Redefinir os dados de tráfego?',
+    'status.reset.warning':
+        'Isso exclui todo o histórico de tráfego e os totais. Quem está liberado e os convites são mantidos.',
+    'status.reset.confirm': 'Excluir os dados de tráfego',
+    'status.reset.cancel': 'Cancelar',
+    'status.reset.done': 'O histórico de tráfego e os totais foram excluídos.',
     'status.alerts': 'Alertas',
     'status.offUnset': 'Desativado ({variable} não está definido).',
     'status.stateLabel': 'Estado',

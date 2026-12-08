@@ -539,6 +539,28 @@ export const da: Messages = {
     'status.state.entries': 'Poster på hvidlisten',
     'status.state.failing':
         'Den seneste skrivning mislykkedes; {product} prøver igen hvert sekund. Loggen siger hvorfor.',
+    'site.chartsNote.kept': 'Diagrammerne gemmes i tilstandsfilen og overlever en genstart.',
+    'visitor.eventsNote.kept': 'Hændelser gemmes i tilstandsfilen i 90 dage.',
+    'activity.note.kept':
+        'Sikkerhedshændelser, de nyeste først. Der vises højst 500; tilstandsfilen gemmer dem i 90 dage.',
+    'activity.empty.kept': 'Der er ikke sket noget endnu.',
+    'keys.note.kept':
+        'Nøgler vises ved deres etiket, aldrig i fuld længde. Totalerne tæller, fra trafikhistorikken begyndte. En nøgle uden etiket vises som ”nøgle #N” med sine første og sidste tegn.',
+    'event.trafficReset': 'Trafikhistorikken og totalerne blev slettet fra adminsiderne',
+    'status.state.memory': 'i hukommelsen',
+    'status.state.schema': 'Skemaversion',
+    'status.state.lastFlush': 'Trafik senest gemt',
+    'status.state.rows': 'Rækker pr. tabel',
+    'status.state.oldest': 'Ældste trafikdata',
+    'status.reset.button': 'Nulstil trafikdata',
+    'status.reset.note':
+        'Sletter trafikhistorikken og totalerne efter en ekstra bekræftelse. Hvem der er lukket ind, og invitationerne bevares.',
+    'status.reset.title': 'Nulstil trafikdata?',
+    'status.reset.warning':
+        'Dette sletter al trafikhistorik og alle totaler. Hvem der er lukket ind, og invitationerne bevares.',
+    'status.reset.confirm': 'Slet trafikdata',
+    'status.reset.cancel': 'Annuller',
+    'status.reset.done': 'Trafikhistorikken og totalerne blev slettet.',
     'status.alerts': 'Alarmer',
     'status.offUnset': 'Fra ({variable} er ikke angivet).',
     'status.stateLabel': 'Tilstand',

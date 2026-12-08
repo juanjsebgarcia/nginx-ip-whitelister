@@ -20,7 +20,7 @@ import {
 } from '../lib/probes.ts';
 import type { Check, Observation, Probe } from '../lib/probes.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, IPV4_ONE, IPV4_US, adminToken, startApp, visit } from './helpers.ts';
+import { ADMIN_AUTH, IPV4_ONE, IPV4_US, adminToken, dumpDatabase, startApp, visit } from './helpers.ts';
 
 const MUM_KEY = 'mum-key-0000000000000001';
 const FILMS_KEY = 'films-key-000000000000004';
@@ -550,11 +550,11 @@ const tempDir = (t: TestContext): string => {
 };
 
 test('the token is in no log line, state file, alert or activity event', async (t) => {
-    const stateFile = path.join(tempDir(t), 'state.json');
+    const stateFile = path.join(tempDir(t), 'state.db');
     const { alerts, calls } = spyAlerts();
     let tokens: string[] = [];
     const R = await startApp(t, { policy: policy(), alerts, stateFile, logLevel: 'debug' });
-    R.app.persistence?.start();
+    R.app.persistence.start();
     const logs = await captureLogs(async () => {
         const used = await startCheck(R, 'default');
         const unused = await startCheck(R, 'films');
@@ -581,9 +581,9 @@ test('the token is in no log line, state file, alert or activity event', async (
             for (const token of tokens) assert.ok(!page.text.includes(token), `${path} shows a probe token`);
         }
     });
-    R.app.persistence?.flush();
-    const saved = fs.readFileSync(stateFile, 'utf8');
-    assert.ok(saved.includes(IPV4_ONE), 'the state file was not written');
+    R.app.persistence.flush();
+    const saved = dumpDatabase(stateFile);
+    assert.ok(saved.includes(IPV4_ONE), 'the state database was not written');
     assert.ok(logs.includes('"setup_check":"default"'), 'the probe request is not marked in the log');
     assert.ok(logs.includes('Setup check started.'));
     assert.equal(calls.length, 1, calls.join('\n'));

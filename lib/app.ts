@@ -13,7 +13,15 @@ import {
     invitesRoute,
 } from '../middleware/admin_pages.ts';
 import { SETUP_CHECK_ROUTE, SETUP_ROUTE, adminSetupCheck, setupPage } from '../middleware/admin_setup.ts';
-import { TEST_ALERT_ROUTE, adminTestAlert, statusPage } from '../middleware/admin_status.ts';
+import {
+    RESET_TRAFFIC_CONFIRM_ROUTE,
+    RESET_TRAFFIC_ROUTE,
+    TEST_ALERT_ROUTE,
+    adminResetTraffic,
+    adminResetTrafficConfirm,
+    adminTestAlert,
+    statusPage,
+} from '../middleware/admin_status.ts';
 import { adminLanguage, adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
@@ -49,7 +57,7 @@ import type { ProxyFacts } from './snippets.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
 import { KeyHasher } from './keys.ts';
-import { Persistence } from './state.ts';
+import { Store } from './store.ts';
 import { readGeoipMonth } from './status.ts';
 import type { StatusInfo } from './status.ts';
 import type { Clock } from './time.ts';
@@ -67,7 +75,8 @@ loadResources(fs.readFileSync('./static/admin.css', 'utf8'), fs.readFileSync('./
 type AppRouter = Router<AppResponse>;
 
 // The verify app, with the admin app (when there is one) attached.
-export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
+// `persistence` is the state database: the caller starts its saving.
+export type App = AppRouter & { admin?: AppRouter; persistence: Store };
 
 // Builds the app. `policyProvider(req, whitelistName)` returns the rules a
 // /verify request is judged by (see lib/policy.ts). When `adminPassword` is
@@ -78,7 +87,9 @@ export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 // per visitor and key, and the admin page shows them (lib/traffic.ts).
 // `statusInfo` is what the admin Status page shows and only the entry point
 // knows (lib/status.ts). `proxy` is what is known about how the proxy reaches
-// NIW, for the snippets the admin pages offer (lib/snippets.ts).
+// NIW, for the snippets the admin pages offer (lib/snippets.ts). `stateFile` is
+// where the state database is kept (lib/store.ts); without it the database is
+// in memory and a restart loses everything.
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
@@ -96,43 +107,48 @@ export const createApp = (
     const whitelistStore: WhitelistStore = new Map();
     // What the admin pages draw: the activity feed is fed by the same calls
     // that raise the alerts, and the charts by the traffic log (or, without
-    // it, by the requests /verify allows). Only kept when there are admin pages.
+    // it, by the requests /verify allows). Only kept in memory when there are
+    // admin pages; the state database gets the traffic either way.
     const activity = adminPassword ? new ActivityLog(now) : undefined;
     const history = adminPassword ? new History(now, { upload: traffic?.upload ?? false }) : undefined;
     // The setup checker is part of the admin pages: without them nothing is
     // recorded and /verify has no extra step.
     const probes = adminPassword ? new ProbeStore(now) : undefined;
     const alerts = activity ? recordActivity(alertSender, activity, now) : alertSender;
-    traffic?.attach(
-        whitelistStore,
-        history &&
-            ((site, label, bytes, up) => {
-                history.add(siteOf(site), label, 1, bytes, up);
-            }),
-    );
     const guesses = newGuessThrottle(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
     const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()), policyProvider.secrets);
 
-    // With a state file the whitelists are loaded now, and the caller starts
-    // the saving. A file that cannot be used throws, so the app does not start.
+    // Everything that is kept is loaded from the state database now, and the
+    // caller starts the saving. A database that cannot be used throws, so the
+    // app does not start.
     const keyHasher = new KeyHasher();
     // Invites need to know their sites in advance, which only the config file does.
     const invites = policyProvider.lookup ? new InviteStore(now) : undefined;
-    const persistence = stateFile
-        ? new Persistence({
-              file: stateFile,
-              store: whitelistStore,
-              now,
-              hasher: keyHasher,
-              keys: policyProvider.configuredKeys ?? [],
-              logger: newLogger(),
-              ...(invites ? { invites } : {}),
-              ...(policyProvider.lookup ? { lookup: policyProvider.lookup } : {}),
-          })
-        : undefined;
-    persistence?.load();
+    const persistence = new Store({
+        store: whitelistStore,
+        now,
+        hasher: keyHasher,
+        keys: policyProvider.configuredKeys ?? [],
+        logger: newLogger(),
+        ...(stateFile === undefined ? {} : { file: stateFile }),
+        ...(invites ? { invites } : {}),
+        ...(policyProvider.lookup ? { lookup: policyProvider.lookup } : {}),
+        ...(activity ? { activity } : {}),
+        ...(history ? { history } : {}),
+        ...(traffic ? { traffic } : {}),
+    });
+    // The traffic log can name any site (UDP can be spoofed). The history in
+    // memory forgets the least used; the database only takes sites that exist,
+    // so that made-up names cannot fill it.
+    const { lookup } = policyProvider;
+    const knownSite = lookup ? (site: string) => lookup(site) !== null : (site: string) => whitelistStore.has(site);
+    traffic?.attach(whitelistStore, (site, label, bytes, up, ip) => {
+        history?.add(siteOf(site), label, 1, bytes, up);
+        if (knownSite(site)) persistence.count(siteOf(site), label, ip, 1, bytes, up);
+    });
+    persistence.load();
 
     // stuff common to all routes of both apps
     const addCommonHandlers = (app: AppRouter) => {
@@ -196,7 +212,7 @@ export const createApp = (
     };
 
     // ---- the verify app: what the reverse proxy talks to ----
-    const app: App = new Router<AppResponse>(routerOptions);
+    const app: App = Object.assign(new Router<AppResponse>(routerOptions), { persistence });
     addCommonHandlers(app);
     app.use(null, rejectOtherMethods());
 
@@ -225,12 +241,14 @@ export const createApp = (
         // the charts of the admin pages count the requests that were let
         // through; with traffic accounting on, nginx's log does that instead
         (_req, res) => {
-            if (!history || traffic) return;
+            if (traffic) return;
             res.once('finish', () => {
                 if (res.statusCode !== 200) return;
                 const { forwardedIP, whitelist, storeName } = res.locals;
                 const entry = whitelist?.get(forwardedIP);
-                history.add(siteOf(storeName), entry && (entry.label ?? entry.keyHint ?? NO_LABEL), 1, 0);
+                const label = entry && (entry.label ?? entry.keyHint ?? NO_LABEL);
+                history?.add(siteOf(storeName), label, 1, 0);
+                persistence.count(siteOf(storeName), label, entry && forwardedIP, 1, 0, 0);
             });
         },
         // what the proxy tells us about the visitor
@@ -270,21 +288,20 @@ export const createApp = (
         },
     );
     addFallbackHandlers(app);
-    if (persistence) app.persistence = persistence;
 
     // ---- the admin app: separate port, always behind a password ----
     if (adminPassword && activity && history && probes) {
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
         const postRoutes =
-            /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/test-alert)\/?$/;
+            /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
             store: whitelistStore,
             policyProvider,
             invites,
-            persistent: persistence !== undefined,
+            persistent: persistence.persistent,
             traffic,
             history,
             activity,
@@ -325,6 +342,8 @@ export const createApp = (
         admin.use(/^\/admin\/invites\/?$/, invitesRoute(ctx));
         admin.use(/^\/admin\/status\/?$/, statusPage(ctx));
         admin.use(new RegExp(`^${TEST_ALERT_ROUTE}/?$`), adminTestAlert(ctx));
+        admin.use(new RegExp(`^${RESET_TRAFFIC_ROUTE}/?$`), adminResetTraffic(ctx));
+        admin.use(new RegExp(`^${RESET_TRAFFIC_CONFIRM_ROUTE}/?$`), adminResetTrafficConfirm(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
         admin.use(/^\/admin\/language\/?$/, adminLanguage(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));

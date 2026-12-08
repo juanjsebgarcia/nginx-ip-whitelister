@@ -6,7 +6,9 @@ import type { Clock } from './time.ts';
 // The feed on the admin "Activity" page: what happened, newest first. It is
 // fed by the same calls that raise the alerts (see `recordActivity`), plus the
 // few admin actions that have no alert, so there is one source of truth for
-// "what happened". It lives in memory only and is bounded.
+// "what happened". The list in memory is bounded; the state database keeps
+// every event for longer (lib/store.ts is told about each one through
+// `onChange`) and hands the latest back after a restart.
 
 export const MAX_EVENTS = 500;
 // repeats of the same failure within this time are one event with a count
@@ -31,7 +33,8 @@ export type ActivityKind =
     | 'admin_login_failed'
     | 'admin_lockout'
     | 'test_alert_ok'
-    | 'test_alert_failed';
+    | 'test_alert_failed'
+    | 'traffic_reset';
 
 export interface ActivityEvent {
     // 1, 2, 3 ... for as long as the process runs
@@ -66,6 +69,7 @@ const SEVERITY: Readonly<Record<ActivityKind, Severity>> = {
     admin_lockout: 'alert',
     test_alert_ok: 'info',
     test_alert_failed: 'warning',
+    traffic_reset: 'notice',
 };
 
 const COALESCED: readonly ActivityKind[] = ['failed_attempt', 'admin_login_failed'];
@@ -81,6 +85,8 @@ export class ActivityLog {
     readonly #events: ActivityEvent[] = [];
     readonly #keyUse = new Map<string, number>();
     #seq = 0;
+    // told about every event that is added, and again when a repeat is counted on it
+    onChange: ((event: ActivityEvent) => void) | undefined;
 
     constructor(now: Clock, max = MAX_EVENTS) {
         this.#now = now;
@@ -101,13 +107,14 @@ export class ActivityLog {
             last.count++;
             last.at = at;
             last.seq = ++this.#seq;
+            this.onChange?.(last);
             return;
         }
         const site = cut(event.site);
         const ip = cut(event.ip);
         const label = cut(event.label);
         const country = cut(event.country);
-        this.#events.push({
+        const added: ActivityEvent = {
             seq: ++this.#seq,
             at,
             kind: event.kind,
@@ -117,8 +124,20 @@ export class ActivityLog {
             ...(label === undefined ? {} : { label }),
             ...(country ? { country } : {}),
             count: 1,
-        });
+        };
+        this.#events.push(added);
         while (this.#events.length > this.#max) this.#events.shift();
+        this.onChange?.(added);
+    }
+
+    // Puts back the events of an earlier run, oldest first, as they were. It
+    // returns them as they are now held, so that a repeat counted on the last
+    // one can be told to whoever keeps them.
+    restore(events: readonly Omit<ActivityEvent, 'seq'>[]): ActivityEvent[] {
+        const restored = events.slice(-this.#max).map((event) => ({ ...event, seq: ++this.#seq }));
+        this.#events.push(...restored);
+        while (this.#events.length > this.#max) this.#events.shift();
+        return restored;
     }
 
     // newest first
@@ -137,11 +156,11 @@ export class ActivityLog {
     }
 
     // when a configured key (site, position in its list) was last logged in with
-    noteKeyUse(site: string, index: number): void {
+    noteKeyUse(site: string, index: number, at = this.#now()): void {
         if (index < 0) return;
         const id = `${site}\0${index}`;
         this.#keyUse.delete(id);
-        this.#keyUse.set(id, this.#now());
+        this.#keyUse.set(id, at);
         if (this.#keyUse.size > MAX_KEY_USES) {
             const oldest = this.#keyUse.keys().next();
             if (!oldest.done) this.#keyUse.delete(oldest.value);

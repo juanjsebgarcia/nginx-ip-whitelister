@@ -1,8 +1,10 @@
 import type { Clock } from './time.ts';
 
 // What the charts on the admin pages are drawn from: requests and bytes per
-// site and per key, in fixed 5-minute buckets for the last 24 hours. It lives
-// in memory only and starts empty when NIW restarts.
+// site and per key, in fixed 5-minute buckets for the last 24 hours, and the
+// totals of each. It is the copy in memory that the pages read: the state
+// database holds the same counts (lib/store.ts) and fills this in again after
+// a restart.
 //
 // Memory is bounded twice: a series is two arrays of 288 numbers (three when
 // upload traffic is counted), and there are at most `maxSites` + `maxKeys` series (the least recently updated is
@@ -21,7 +23,7 @@ export interface SeriesView {
     up?: number[];
     // the start of the first bucket (epoch ms)
     start: number;
-    // since NIW started, whatever has left the 24 hour window
+    // since the traffic history began, whatever has left the 24 hour window
     totalRequests: number;
     totalBytes: number;
     totalUp: number;
@@ -125,6 +127,40 @@ export class History {
         };
         write(this.#sites, site, this.#maxSites);
         if (label !== undefined) write(this.#keys, `${site}\0${label}`, this.#maxKeys);
+    }
+
+    // Puts back what an earlier run counted: the buckets of the last 24 hours
+    // (`at` is any moment inside a bucket; older ones are ignored) and the
+    // totals, which include those buckets. Without a label it is the site's
+    // own series.
+    restore(
+        site: string,
+        label: string | undefined,
+        points: readonly { at: number; requests: number; bytes: number; up: number }[],
+        totals: { requests: number; bytes: number; up: number },
+    ): void {
+        const now = Math.floor(this.#now() / BUCKET_MS);
+        const series = new Series(this.#upload);
+        series.advance(now);
+        for (const point of points) {
+            const bucket = Math.floor(point.at / BUCKET_MS);
+            if (bucket > now || bucket <= now - BUCKET_COUNT) continue;
+            const slot = bucket % BUCKET_COUNT;
+            series.requests[slot] = (series.requests[slot] ?? 0) + point.requests;
+            series.bytes[slot] = (series.bytes[slot] ?? 0) + point.bytes;
+            if (series.up) series.up[slot] = (series.up[slot] ?? 0) + point.up;
+        }
+        series.totalRequests = totals.requests;
+        series.totalBytes = totals.bytes;
+        series.totalUp = series.up ? totals.up : 0;
+        if (label === undefined) touch(this.#sites, site, series, this.#maxSites);
+        else touch(this.#keys, `${site}\0${label}`, series, this.#maxKeys);
+    }
+
+    // Forgets everything: the charts and the totals start again.
+    clear(): void {
+        this.#sites.clear();
+        this.#keys.clear();
     }
 
     site(site: string): SeriesView | undefined {
