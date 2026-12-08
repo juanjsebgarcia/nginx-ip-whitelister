@@ -1,7 +1,18 @@
 import type { IncomingMessage } from 'node:http';
 import type { ActivityEvent } from '../lib/activity.ts';
 import { ago, count, isoTime, stamp } from '../lib/admin_format.ts';
-import { bar, live, sendPage, sparkline, themeOf, who } from '../lib/admin_html.ts';
+import {
+    arrow,
+    bar,
+    direction,
+    directionKey,
+    downUp,
+    live,
+    sendPage,
+    sparkline,
+    themeOf,
+    who,
+} from '../lib/admin_html.ts';
 import type { Section } from '../lib/admin_html.ts';
 import { buildSnapshot, liveId, siteByName } from '../lib/admin_model.ts';
 import type { AdminContext, KeyView, SiteView, Snapshot, VisitorView } from '../lib/admin_model.ts';
@@ -66,13 +77,29 @@ const stat = (label: string, value: Safe): Safe => h`<div><dt>${label}</dt><dd>$
 
 const describeRequests = (value: number): string => `${count(value)} requests`;
 const describeBytes = (value: number): string => formatBytes(value);
+const describeDown = (value: number): string => `${formatBytes(value)} sent to visitors`;
+const describeUp = (value: number): string => `${formatBytes(value)} received from visitors`;
+
+// The "Data" heading of a table: it names the two directions when both are shown.
+const dataHeading = (snapshot: Snapshot): Safe =>
+    h`<th scope="col">Data${snapshot.uploadOn ? directionKey() : ''}</th>`;
+
+// One amount of data that the live refresh keeps up to date, or the pair
+// (down, then up) when uploads are counted. `down` and `up` are live ids.
+const liveData = (snapshot: Snapshot, down: string, up: string): Safe =>
+    snapshot.uploadOn ? downUp(live(snapshot.values, down), live(snapshot.values, up)) : live(snapshot.values, down);
 
 const charts = (snapshot: Snapshot, site: SiteView): Safe => {
     const requests = h`<figure class="chart"><figcaption>Requests, last 24 hours</figcaption>${sparkline(liveId.chart(site.name, 'requests'), site.requestsChart, describeRequests, 'requests')}</figure>`;
-    const bytes = snapshot.trafficOn
-        ? h`<figure class="chart"><figcaption>Data, last 24 hours</figcaption>${sparkline(liveId.chart(site.name, 'bytes'), site.bytesChart, describeBytes, 'bytes')}</figure>`
+    const bytes = !snapshot.trafficOn
+        ? ''
+        : snapshot.uploadOn
+          ? h`<figure class="chart"><figcaption>${arrow('down')}Data down, last 24 hours</figcaption>${sparkline(liveId.chart(site.name, 'bytes'), site.bytesChart, describeDown, 'bytes')}</figure>`
+          : h`<figure class="chart"><figcaption>Data, last 24 hours</figcaption>${sparkline(liveId.chart(site.name, 'bytes'), site.bytesChart, describeBytes, 'bytes')}</figure>`;
+    const up = snapshot.uploadOn
+        ? h`<figure class="chart"><figcaption>${arrow('up')}Data up, last 24 hours</figcaption>${sparkline(liveId.chart(site.name, 'up'), site.upChart, describeUp, 'bytes up')}</figure>`
         : '';
-    return h`${requests}${bytes}`;
+    return h`${requests}${bytes}${up}`;
 };
 
 const notFound = (frame: Frame, section: Section, what: string, back: string, backText: string): void => {
@@ -104,7 +131,10 @@ const siteCard = (snapshot: Snapshot, site: SiteView): Safe => {
 ${stat('Visitors now', live(values, liveId.site(site.name, 'visitors')))}
 ${
     snapshot.trafficOn
-        ? stat('Data today', live(values, liveId.site(site.name, 'data-today')))
+        ? stat(
+              'Data today',
+              liveData(snapshot, liveId.site(site.name, 'data-today'), liveId.site(site.name, 'up-today')),
+          )
         : stat('Requests today', live(values, liveId.site(site.name, 'requests-today')))
 }
 ${stat('Pending invites', snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : h`not available`)}
@@ -201,7 +231,7 @@ const visitorRow = (ctx: AdminContext, snapshot: Snapshot, site: SiteView, visit
 <td data-label="Last seen">${live(values, id('seen'))}</td>
 ${
     snapshot.trafficOn
-        ? h`<td data-label="Requests">${live(values, id('requests'))}</td><td data-label="Data">${live(values, id('data'))}</td>`
+        ? h`<td data-label="Requests">${live(values, id('requests'))}</td><td data-label="Data">${liveData(snapshot, id('data'), id('data-up'))}</td>`
         : ''
 }
 <td class="actions">${kickForm(ctx, { whitelist: visitor.store, ip: visitor.ip }, next, 'Kick', visitor.ip, `Kick out ${visitor.ip}? It has to log in again.`)}</td>
@@ -210,25 +240,43 @@ ${
 
 const byKeySection = (snapshot: Snapshot, site: SiteView): Safe => {
     const useBytes = snapshot.trafficOn;
+    const both = snapshot.uploadOn;
+    // one scale for both directions, so that the two bars of a row can be compared
     const largest = Math.max(
         1,
-        ...site.byKey.map((row) => (useBytes ? row.bytes : row.requests)),
+        ...site.byKey.map((row) => (useBytes ? Math.max(row.bytes, both ? row.up : 0) : row.requests)),
         useBytes ? (site.unattributed?.bytes ?? 0) : 0,
+        both ? (site.unattributed?.up ?? 0) : 0,
     );
-    const row = (name: Safe, colour: Parameters<typeof bar>[1], requests: number, bytes: number, active: Safe) =>
-        h`<tr><td data-label="Key">${name}</td>
-<td data-label="${useBytes ? 'Data' : 'Requests'}"><span class="barcell">${bar((useBytes ? bytes : requests) / largest, colour)}<span class="barvalue">${useBytes ? formatBytes(bytes) : count(requests)}</span></span></td>
+    const row = (
+        name: Safe,
+        colour: Parameters<typeof bar>[1],
+        amounts: { requests: number; bytes: number; up: number },
+        active: Safe,
+    ) => {
+        const { requests, bytes, up } = amounts;
+        const cell = both
+            ? h`<span class="barpair"><span class="barcell">${direction('down')}${bar(bytes / largest, colour)}<span class="barvalue">${formatBytes(bytes)}</span></span><span class="barcell">${direction('up')}${bar(up / largest, colour, 'up')}<span class="barvalue up">${formatBytes(up)}</span></span></span>`
+            : h`<span class="barcell">${bar((useBytes ? bytes : requests) / largest, colour)}<span class="barvalue">${useBytes ? formatBytes(bytes) : count(requests)}</span></span>`;
+        return h`<tr><td data-label="Key">${name}</td>
+<td data-label="${useBytes ? 'Data' : 'Requests'}">${cell}</td>
 ${useBytes ? h`<td data-label="Requests">${count(requests)}</td>` : ''}
 <td data-label="Active IPs">${active}</td></tr>`;
+    };
+    const basis = both
+        ? h`by data. For each key the upper bar, ${arrow('down')}down, is what was sent to its visitors, and the paler lower bar, ${arrow('up')}up, what they sent; both are on the same scale`
+        : useBytes
+          ? h`by data sent`
+          : h`by requests allowed`;
     return h`<section class="card" aria-labelledby="bykey-title"><h2 id="bykey-title">By key</h2>
-<p class="note">Since NIW started, ${useBytes ? 'by data sent' : 'by requests allowed'}.</p>
+<p class="note">Since NIW started, ${basis}.</p>
 ${
     site.byKey.length === 0 && !site.unattributed
         ? h`<p class="note">Nothing counted yet.</p>`
         : h`<div class="table-wrap"><table class="by-key cards">
-<thead><tr><th scope="col">Key</th><th scope="col">${useBytes ? 'Data' : 'Requests'}</th>${useBytes ? h`<th scope="col">Requests</th>` : ''}<th scope="col">Active IPs</th></tr></thead>
-<tbody>${site.byKey.map((entry) => row(who(entry.name, entry.colour), entry.colour, entry.requests, entry.bytes, h`${entry.activeIps}`))}
-${site.unattributed ? row(h`<span class="muted">(unattributed)</span>`, 'slate', site.unattributed.requests, site.unattributed.bytes, h`-`) : ''}</tbody></table></div>`
+<thead><tr><th scope="col">Key</th>${useBytes ? dataHeading(snapshot) : h`<th scope="col">Requests</th>`}${useBytes ? h`<th scope="col">Requests</th>` : ''}<th scope="col">Active IPs</th></tr></thead>
+<tbody>${site.byKey.map((entry) => row(who(entry.name, entry.colour), entry.colour, entry, h`${entry.activeIps}`))}
+${site.unattributed ? row(h`<span class="muted">(unattributed)</span>`, 'slate', site.unattributed, h`-`) : ''}</tbody></table></div>`
 }</section>`;
 };
 
@@ -284,7 +332,7 @@ ${
         ? h`<p class="note">Nobody is let in right now.</p>`
         : h`<div class="table-wrap"><table class="visitors cards">
 <thead><tr><th scope="col">IP</th><th scope="col">Who</th><th scope="col">Country</th><th scope="col">Signed in</th><th scope="col">Time left</th><th scope="col">Idle left</th><th scope="col">Last seen</th>${
-              snapshot.trafficOn ? h`<th scope="col">Requests</th><th scope="col">Data</th>` : ''
+              snapshot.trafficOn ? h`<th scope="col">Requests</th>${dataHeading(snapshot)}` : ''
           }<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
 <tbody>${site.visitors.map((visitor) => visitorRow(ctx, snapshot, site, visitor, you))}</tbody></table></div>`
 }</section>
@@ -393,7 +441,7 @@ ${visitor.keyLeft === undefined ? '' : dwell('Its key', h`${expiryNote(visitor)}
 ${dwell('Last seen', h`<time datetime="${isoTime(visitor.lastSeen)}">${formatTimestamp(visitor.lastSeen)}</time> (${live(values, id('seen'))})`)}
 ${
     snapshot.trafficOn
-        ? h`${dwell('Requests', live(values, id('requests')))}${dwell('Data', live(values, id('data')))}`
+        ? h`${dwell('Requests', live(values, id('requests')))}${dwell('Data', liveData(snapshot, id('data'), id('data-up')))}`
         : ''
 }
 </dl></section>
@@ -448,7 +496,7 @@ const keyRow = (snapshot: Snapshot, key: KeyView): Safe => {
 <td data-label="Last used">${live(values, id('last'))}</td>
 <td data-label="Active IPs">${live(values, id('active'))}</td>
 <td data-label="Requests">${live(values, id('requests'))}</td>
-${snapshot.trafficOn ? h`<td data-label="Data">${live(values, id('data'))}</td>` : ''}
+${snapshot.trafficOn ? h`<td data-label="Data">${liveData(snapshot, id('data'), id('data-up'))}</td>` : ''}
 </tr>`;
 };
 
@@ -474,7 +522,7 @@ ${
                   site,
               ) => h`<section class="card" aria-labelledby="keys-${site.name}"><h2 id="keys-${site.name}">Site <a href="${siteHref(site.name)}">${site.name}</a></h2>
 <div class="table-wrap"><table class="keys cards">
-<thead><tr><th scope="col">Key</th><th scope="col">Colour</th><th scope="col">Expiry</th><th scope="col">Last used</th><th scope="col">Active IPs</th><th scope="col">Requests</th>${snapshot.trafficOn ? h`<th scope="col">Data</th>` : ''}</tr></thead>
+<thead><tr><th scope="col">Key</th><th scope="col">Colour</th><th scope="col">Expiry</th><th scope="col">Last used</th><th scope="col">Active IPs</th><th scope="col">Requests</th>${snapshot.trafficOn ? dataHeading(snapshot) : ''}</tr></thead>
 <tbody>${site.keys.map((key) => keyRow(snapshot, key))}</tbody></table></div></section>`,
           )
 }`,

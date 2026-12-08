@@ -81,13 +81,13 @@ export const createApp = (
     // that raise the alerts, and the charts by the traffic log (or, without
     // it, by the requests /verify allows). Only kept when there are admin pages.
     const activity = adminPassword ? new ActivityLog(now) : undefined;
-    const history = adminPassword ? new History(now) : undefined;
+    const history = adminPassword ? new History(now, { upload: traffic?.upload ?? false }) : undefined;
     const alerts = activity ? recordActivity(alertSender, activity, now) : alertSender;
     traffic?.attach(
         whitelistStore,
         history &&
-            ((site, label, bytes) => {
-                history.add(siteOf(site), label, 1, bytes);
+            ((site, label, bytes, up) => {
+                history.add(siteOf(site), label, 1, bytes, up);
             }),
     );
     const guesses = newGuessThrottle(now);

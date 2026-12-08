@@ -35,6 +35,8 @@ services:
       - ALERT_WEBHOOK_URL=http://webhook:8080/hook
       # nginx's access log arrives here over UDP (private source addresses are allowed by default)
       - TRAFFIC_SYSLOG_PORT=5514
+      # also count what visitors send (the "up" field of the log format)
+      - TRAFFIC_UPLOAD=true
     networks:
       e2e:
         ipv4_address: 172.29.250.3
