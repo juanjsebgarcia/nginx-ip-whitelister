@@ -126,6 +126,7 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
     "jellyfin": {
       "keys": [
         { "label": "Mum", "key": "one-key-per-person" },
+        { "label": "Dave's TV", "key": "a-key-for-the-tv", "expires": "2027-01-05" },
         "another-key"
       ],
       "keyIsolation": true,
@@ -141,7 +142,8 @@ Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the 
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `keys` | list of strings or objects | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. A key is either a plain string or an object `{"label": "Mum", "key": "the-secret"}`; both kinds can be mixed in one list. The label says who the key was given to: it is shown on the [admin page](#admin-pages) and in the logs, so you never need to show the key itself. A label is 1 to 64 printable characters, without control characters, and must be different from the other labels of the site (capitals do not count). Nothing else is allowed inside the object. |
+| `keys` | list of strings or objects | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. A key is either a plain string or an object `{"label": "Mum", "key": "the-secret"}`; both kinds can be mixed in one list. The label says who the key was given to: it is shown on the [admin page](#admin-pages) and in the logs, so you never need to show the key itself. A label is 1 to 64 printable characters, without control characters, and must be different from the other labels of the site (capitals do not count). Nothing else is allowed inside the object except `expires`, described below. |
+| `keys[].expires` | date or date-time | never | Only inside a key object. The key stops working at this time. A plain date such as `2027-01-05` means the whole of that day, in the server's time zone (`TZ`): the key works until midnight at its end. A date-time must carry an offset or `Z`, for example `2027-01-05T18:00:00Z` or `2027-01-05T18:00:00+01:00`; one without it is refused at start-up, like any other mistake. See [Key expiry](#key-expiry). |
 | `keyIsolation` | `true`/`false` | `true` | A key can be in use by only one IP at a time within the site. |
 | `totp` | list of base32 secrets | none | Require a one-time code as well as the key when logging in. |
 | `geoAllow` | list of country codes | none | Only these countries may connect. Unknown countries are refused. |
@@ -157,6 +159,14 @@ Notes:
 - Country codes are [two-letter ISO 3166-1 codes](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and are not case-sensitive. Private addresses always pass the country rules. GeoIP data is approximate; expect the occasional wrong answer.
 - The file holds secrets. Keep it readable only by the user NIW runs as, and mount it read-only.
 - The file is read once at start. Restart NIW after editing it (which also empties the whitelists).
+
+#### Key expiry
+
+An expired key never matches: the visitor gets the normal refusal, and the log line (at `warn`) carries the key's label and says the key expired. Plain-string keys have no expiry.
+
+An IP that logged in with an expiring key does not outlive the key: its entry's fixed timeout is cut short at the key's expiry time, and the whitelist check enforces that on every request, so the address loses access at that moment. The [admin page](#admin-pages) shows "key ends in ..." under such an entry.
+
+At start-up NIW warns, by label, about every key that has already expired and every key that expires within 7 days. A site whose keys have all expired still starts, so that a forgotten date does not take the whole service down; it just refuses every login.
 
 ### Policy in secret-prefixed headers
 
@@ -178,7 +188,7 @@ proxy_set_header x-nipw-0f3a9c2b7d5e4a61-sliding-timeout "30m";
 | `fixed-timeout` | no | `fixedTimeout` |
 | `sliding-timeout` | no | `slidingTimeout` |
 
-Keys given in headers are plain strings: there is no way to label them. Use the config file if you want labels.
+Keys given in headers are plain strings: there is no way to label them or give them an expiry date. Use the config file if you want either.
 
 A request that arrives with no policy headers at all is refused, so a proxy host that was not configured fails closed.
 
@@ -266,7 +276,7 @@ Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin` with the pas
 
 The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port over the local machine, a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS.
 
-The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full.
+The "Who" column shows the label of the key an address logged in with. A key without a label shows its first and last three characters, or `(hidden)` when it is shorter than 16 characters; a key is never shown in full. When the key has an expiry date, the column also says how long is left ("key ends in 2d 3h"), and the first "(expires in)" column never shows more than that.
 
 ![Admin overview](admin_overview.png)
 
@@ -316,11 +326,12 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
   "newCountry": false,
   "firstUseSinceStart": true,
   "fixedExpiresAt": "2030-01-01T12:15:00.000Z",
-  "slidingExpiresAt": "2030-01-01T10:20:00.000Z"
+  "slidingExpiresAt": "2030-01-01T10:20:00.000Z",
+  "keyExpiresAt": "2030-01-05T00:00:00.000Z"
 }
 ```
 
-- `login`: as above. `site` is `default` for the default whitelist. `label` is the key's label, or `key #N` for a key without one, where N counts from 0 in the site's `keys` list, as the log lines do. `country` is `null` when unknown. `fixedExpiresAt` is when the entry ends whatever happens; `slidingExpiresAt` is when it ends if the visitor stops (it moves on while they keep using it).
+- `login`: as above. `site` is `default` for the default whitelist. `label` is the key's label, or `key #N` for a key without one, where N counts from 0 in the site's `keys` list, as the log lines do. `country` is `null` when unknown. `fixedExpiresAt` is when the entry ends whatever happens (never later than the key's expiry); `keyExpiresAt` is when the key stops working, and is left out for a key without an `expires` date (the ntfy text mentions it only when it is within 7 days); `slidingExpiresAt` is when it ends if the visitor stops (it moves on while they keep using it).
 - `failures`: `site`, `ip`, `network`, `attempts` (10) and `windowSeconds` (600).
 - `admin_lockout`: `ip`, `attempts` and `windowSeconds`.
 - `logout`: `site`, `label` (`null` for a key without one) and `ip`.
@@ -338,9 +349,9 @@ In this order; the first rule that applies decides.
 4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
 5. The site has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
 6. The key in the URL is `LOGOUT`: the IP is removed from the whitelist and **refused**.
-7. The IP is in the whitelist and has not timed out: **allowed**.
+7. The IP is in the whitelist, has not timed out and the key it logged in with has not expired: **allowed**.
 8. `totp` is set and the code in the URL is wrong or missing, or the IP has made too many wrong attempts: **refused**.
-9. The key in the URL is not one of the site's keys: **refused**.
+9. The key in the URL is not one of the site's keys, or is a key that has expired: **refused**.
 10. `keyIsolation` is on and another IP is currently using that key: **refused**.
 11. Otherwise the IP is added to the whitelist and **allowed**.
 

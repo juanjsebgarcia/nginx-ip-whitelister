@@ -1,5 +1,6 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
+import { entryExpired } from '../lib/expiry.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Clock } from '../lib/time.ts';
 
@@ -12,17 +13,22 @@ export const verifyKey =
             logger.queue('No keys defined.');
             return;
         }
-        const locatedKey = visitorKey ? policy.accessKeys.findIndex(({ key }) => key === visitorKey) : -1;
+        const nowMs = now();
+        // an expired key never matches
+        const locatedKey = visitorKey
+            ? policy.accessKeys.findIndex(
+                  ({ key, expiresAt }) => key === visitorKey && (expiresAt === undefined || nowMs < expiresAt),
+              )
+            : -1;
         if (locatedKey !== -1) {
             // Entries are otherwise only removed when their own IP comes back,
             // so drop the expired ones here: they must not keep a key locked
             // (key isolation) and must not pile up in memory.
             const whitelist = whitelistOf(res);
-            const nowMs = now();
             const fixedTimeout = policy.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
             const slidingTimeout = policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
             for (const [ip, entry] of whitelist) {
-                if (nowMs - entry.createdAt >= fixedTimeout || nowMs - entry.lastModifiedAt >= slidingTimeout) {
+                if (entryExpired(entry, nowMs, fixedTimeout, slidingTimeout)) {
                     whitelist.delete(ip);
                 }
             }
@@ -38,7 +44,8 @@ export const verifyKey =
             }
             res.locals.keyIndex = locatedKey;
             logger.elevate('notice');
-            const label = policy.accessKeys[locatedKey]?.label;
+            const { label, expiresAt } = policy.accessKeys[locatedKey] ?? {};
+            if (expiresAt !== undefined) res.locals.keyExpiresAt = expiresAt;
             if (label === undefined) {
                 logger.queue(`Matched key #${locatedKey}.`);
             } else {
@@ -52,6 +59,15 @@ export const verifyKey =
         // alerts: only an attempt that presented a key counts, not a plain visit
         if (visitorKey) res.locals.alerts.failure(res.locals.forwardedIP, res.locals.storeName);
         res.statusCode = 403;
-        logger.warn('No keys matched. Rejected.');
+        const expired = visitorKey
+            ? policy.accessKeys.find(({ key, expiresAt }) => key === visitorKey && expiresAt !== undefined)
+            : undefined;
+        if (expired?.label !== undefined) {
+            // the label is logged, never the key
+            logger.addMeta('key_label', expired.label, true);
+            logger.warn('No keys matched: the key presented has expired. Rejected.');
+        } else {
+            logger.warn('No keys matched. Rejected.');
+        }
         res.end();
     };

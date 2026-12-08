@@ -183,6 +183,8 @@ interface StartOptions {
     logLevel?: string;
     policy?: PolicyProvider;
     alerts?: Alerter;
+    // the clock the app judges expiry by; tests move it instead of sleeping
+    now?: () => number;
 }
 
 // Starts the app, with its admin pages, on ephemeral ports and closes it when
@@ -190,9 +192,9 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, alerts }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, alerts);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];

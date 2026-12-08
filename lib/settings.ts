@@ -1,6 +1,7 @@
 import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
-import { filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
+import type { Clock } from './time.ts';
+import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
 
 const HEADER_SECRET = /^[a-z0-9]{16,64}$/;
@@ -36,6 +37,7 @@ export const readSettings = (
     readFile: (path: string) => string,
     parseInterval: IntervalParser,
     parseRange: RangeParser,
+    now: Clock = Date.now,
 ): Settings => {
     const port = parseInt(env['PORT'] ?? '') || 3000;
     const host = env['HOST'] ?? '';
@@ -66,7 +68,7 @@ export const readSettings = (
         const config = parseConfig(text, parseInterval, parseRange);
         policySource = `config file ${configFile} (sites: ${[...config.sites.keys()].join(', ')})`;
         policyProvider = filePolicyProvider(config.sites);
-        warnings.push(...config.warnings);
+        warnings.push(...config.warnings, ...expiryWarnings(config.sites, now()));
     } else if (headerSecret) {
         if (!HEADER_SECRET.test(headerSecret)) {
             throw new Error('HEADER_SECRET must be 16 to 64 lowercase letters and digits.');

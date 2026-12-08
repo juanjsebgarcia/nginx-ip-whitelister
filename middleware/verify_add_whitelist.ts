@@ -8,13 +8,14 @@ export const verifyAddWhitelist =
     (_req, res) => {
         if (policyOf(res).accessKeys.length === 0) return;
 
-        const { logger, forwardedIP, visitorKey, keyLabel, ipCountryCode } = res.locals;
+        const { logger, forwardedIP, visitorKey, keyLabel, keyExpiresAt, ipCountryCode } = res.locals;
         const nowMs = now();
         whitelistOf(res).set(forwardedIP, {
             createdAt: nowMs,
             lastModifiedAt: nowMs,
             usedKey: visitorKey,
             ...(keyLabel === undefined ? {} : { label: keyLabel }),
+            ...(keyExpiresAt === undefined ? {} : { keyExpiresAt }),
             countryCode: ipCountryCode,
         });
         logger.elevate('notice');
@@ -30,5 +31,6 @@ export const verifyAddWhitelist =
             country: ipCountryCode,
             fixedTimeout: policyOf(res).fixedTimeout ?? DEFAULT_FIXED_TIMEOUT,
             slidingTimeout: policyOf(res).slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT,
+            ...(keyExpiresAt === undefined ? {} : { keyExpiresAt }),
         });
     };

@@ -26,6 +26,8 @@ const MAX_KEYS_REMEMBERED = 1000;
 const MAX_NETWORKS_PER_KEY = 64;
 const MAX_COUNTRIES_PER_KEY = 16;
 const WEBHOOK_SCHEMA_VERSION = 1;
+// the ntfy text mentions a key's expiry only when it is this close
+const KEY_EXPIRY_NOTICE_MS = 7 * 24 * 3600 * 1000;
 
 // ---- settings ----
 
@@ -132,6 +134,8 @@ export interface LoginAlert {
     country: string;
     fixedTimeout: number;
     slidingTimeout: number;
+    // when the key stops working (epoch ms), if it has an expiry
+    keyExpiresAt?: number;
 }
 
 export interface Alerter {
@@ -378,13 +382,21 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             const site = siteName(alert.site);
             const where = country ? `${alert.ip} (${country})` : alert.ip;
             const unusual = newNetwork || newCountry;
+            // an entry never outlives its key, so the key's expiry caps the fixed end
+            const fixedEnd = Math.min(at + alert.fixedTimeout, alert.keyExpiresAt ?? Infinity);
+            const keyLeft = alert.keyExpiresAt === undefined ? undefined : alert.keyExpiresAt - at;
+            const keyNote =
+                keyLeft !== undefined && keyLeft <= KEY_EXPIRY_NOTICE_MS
+                    ? `\nThis key expires in ${humanInterval(Math.max(keyLeft, 1000))}.`
+                    : '';
             const flag = newCountry ? ' - new country for this key' : newNetwork ? ' - new network for this key' : '';
             dispatch({
                 event: 'login',
                 title: unusual ? 'login (new network)' : 'login',
                 text:
                     `${label} logged in on ${site} from ${where}${flag}\n` +
-                    `Access ends ${humanInterval(alert.fixedTimeout)} after login, or after ${humanInterval(alert.slidingTimeout)} without use.`,
+                    `Access ends ${humanInterval(fixedEnd - at)} after login, or after ${humanInterval(alert.slidingTimeout)} without use.` +
+                    keyNote,
                 priority: unusual ? 'high' : 'default',
                 tags: unusual ? ['key', 'warning'] : ['key'],
                 data: {
@@ -397,8 +409,11 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
                     newNetwork,
                     newCountry,
                     firstUseSinceStart: firstUse,
-                    fixedExpiresAt: new Date(at + alert.fixedTimeout).toISOString(),
+                    fixedExpiresAt: new Date(fixedEnd).toISOString(),
                     slidingExpiresAt: new Date(at + alert.slidingTimeout).toISOString(),
+                    ...(alert.keyExpiresAt === undefined
+                        ? {}
+                        : { keyExpiresAt: new Date(alert.keyExpiresAt).toISOString() }),
                 },
             });
         },

@@ -54,7 +54,7 @@ if (settings.alerts) {
     globalLogger.notice(`Alerts are sent to ${origins.join(' and ')}.`);
 }
 
-const app = createApp(logLevel, settings.policyProvider, settings.admin?.password, alerts);
+const app = createApp(logLevel, settings.policyProvider, settings.admin?.password, Date.now, alerts);
 
 globalLogger.notice(`Listening on ${settings.host}:${settings.port}.`);
 app.listen(settings.port, settings.host);

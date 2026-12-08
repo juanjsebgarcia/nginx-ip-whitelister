@@ -536,3 +536,46 @@ test('app: the admin lockout raises one alert', async (t) => {
         ['admin_lockout'],
     );
 });
+
+// ---- key expiry ----
+
+test('login: fixedExpiresAt is capped at the key expiry, which is reported as keyExpiresAt', async () => {
+    const { alerter, sent, hooks, clock, settle } = rig();
+    const keyExpiresAt = clock.ms + 30 * 60 * 1000; // sooner than the 2h fixed timeout
+    alerter.login({ ...loginAlert('81.2.69.160'), keyExpiresAt });
+    alerter.login({ ...loginAlert('81.2.69.161', DAVE_KEY, "Dave's TV"), keyExpiresAt: clock.ms + 3 * 3600 * 1000 });
+    alerter.login({ ...loginAlert('81.2.69.162', PLAIN_KEY), keyExpiresAt: clock.ms + 30 * 24 * 3600 * 1000 });
+    alerter.login(loginAlert('81.2.69.163', 'another-key-of-no-expiry-0000'));
+    await settle();
+    const [capped, later, far, none] = hooks();
+    assert.ok(capped && later && far && none);
+    assert.equal(capped['fixedExpiresAt'], '2030-01-01T00:30:00.000Z');
+    assert.equal(capped['keyExpiresAt'], '2030-01-01T00:30:00.000Z');
+    assert.equal(later['fixedExpiresAt'], '2030-01-01T02:00:00.000Z', 'a later key expiry does not extend the entry');
+    assert.equal(later['keyExpiresAt'], '2030-01-01T03:00:00.000Z');
+    assert.equal(far['keyExpiresAt'], '2030-01-31T00:00:00.000Z');
+    assert.ok(!('keyExpiresAt' in none), 'no keyExpiresAt for a key without expiry');
+    const [n0, n1, n2, n3] = sent.filter((r) => r.destination === 'ntfy');
+    assert.ok(n0 && n1 && n2 && n3);
+    assert.ok(n0.body.includes('Access ends 30m after login'), n0.body);
+    assert.ok(n0.body.includes('This key expires in 30m'), n0.body);
+    assert.ok(n1.body.includes('This key expires in 3h'), n1.body);
+    assert.ok(!n2.body.includes('expires'), 'a key more than 7 days away is not mentioned');
+    assert.ok(!n3.body.includes('expires'));
+});
+
+test('app: a login with an expiring key reports its expiry', async (t) => {
+    const r = rig({ webhookUrl: WEBHOOK });
+    const expires = new Date(r.clock.ms + 60 * 60 * 1000).toISOString();
+    const keys = [{ label: 'Mum', key: MUM_KEY, expires }, PLAIN_KEY];
+    const provider = filePolicyProvider(
+        parseConfig(JSON.stringify({ sites: { default: { keys } } }), parseInterval, parseRange).sites,
+    );
+    const R = await startApp(t, { policy: provider, alerts: r.alerter, now: () => r.clock.ms });
+    await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    await visit(R, '/verify', IPV4_TWO, `/?${PLAIN_KEY}`).expect(200);
+    await r.settle();
+    assert.equal(r.hooks()[0]?.['keyExpiresAt'], expires);
+    assert.equal(r.hooks()[0]?.['fixedExpiresAt'], expires);
+    assert.ok(!('keyExpiresAt' in (r.hooks()[1] ?? {})));
+});

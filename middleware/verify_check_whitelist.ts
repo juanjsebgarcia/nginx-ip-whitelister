@@ -1,5 +1,6 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
+import { entryExpired, keyExpired } from '../lib/expiry.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Clock } from '../lib/time.ts';
 
@@ -21,7 +22,7 @@ export const verifyCheckWhitelist =
         const nowMs = now();
         const fixedTimeout = policy.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
         const slidingTimeout = policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
-        if (nowMs - entry.createdAt < fixedTimeout && nowMs - entry.lastModifiedAt < slidingTimeout) {
+        if (!entryExpired(entry, nowMs, fixedTimeout, slidingTimeout)) {
             whitelist.set(forwardedIP, { ...entry, lastModifiedAt: nowMs, fixedTimeout, slidingTimeout });
 
             res.statusCode = 200;
@@ -33,5 +34,7 @@ export const verifyCheckWhitelist =
         // entry has expired, remove from whitelist, will resume normal checks
         whitelist.delete(forwardedIP);
         logger.elevate('notice');
-        logger.queue('IP found but expired, deleted.');
+        logger.queue(
+            keyExpired(entry, nowMs) ? 'IP found but its key expired, deleted.' : 'IP found but expired, deleted.',
+        );
     };

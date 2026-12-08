@@ -34,8 +34,6 @@ const htmlResources = {
     js: fs.readFileSync('./static/script.js'),
 };
 
-const now: Clock = Date.now;
-
 type AppRouter = Router<AppResponse>;
 
 // The verify app, with the admin app (when there is one) attached.
@@ -51,6 +49,7 @@ export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
     adminPassword?: string,
+    now: Clock = Date.now,
     alerts: Alerter = noAlerts(),
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
