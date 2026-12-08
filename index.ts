@@ -6,6 +6,7 @@ import { parseRange } from './lib/cidr.ts';
 import { createCountryLookup } from './lib/geo.ts';
 import { loadDotEnv } from './lib/env.ts';
 import { readSettings } from './lib/settings.ts';
+import { readCommit } from './lib/status.ts';
 import type { Settings } from './lib/settings.ts';
 import { TrafficCounter, startTrafficListener } from './lib/traffic.ts';
 import { StructLogger } from './lib/structLogger.ts';
@@ -24,7 +25,11 @@ loadDotEnv();
 const logLevel = (process.env['LOG_LEVEL'] ?? '').toLowerCase();
 
 const globalLogger = new StructLogger(logLevel, () => formatTimestamp(Date.now()));
-globalLogger.notice(`App version ${packageJson.version} is starting.`);
+// set when the image is built (see the Dockerfile); not there when run from source
+const commit = readCommit(process.env);
+globalLogger.notice(
+    `App version ${packageJson.version}${commit ? ` (commit ${commit.slice(0, 12)})` : ''} is starting.`,
+);
 globalLogger.notice(`Log level is '${globalLogger.getLogLevel()}'.`);
 
 let settings: Settings;
@@ -78,6 +83,12 @@ try {
         settings.stateFile ?? undefined,
         traffic,
         settings.admin?.theme,
+        {
+            policy: settings.policyOrigin,
+            ...(commit === undefined ? {} : { commit }),
+            ...(settings.admin ? { admin: { port: settings.admin.port, host: settings.admin.host } } : {}),
+            ...(settings.traffic ? { traffic: { port: settings.traffic.port, host: settings.traffic.host } } : {}),
+        },
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();
