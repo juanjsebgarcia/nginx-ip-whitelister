@@ -11,7 +11,7 @@ import { parseInterval } from '../lib/time.ts';
 const root = new URL('../', import.meta.url);
 const template = fs.readFileSync(new URL('unraid/nginx-pinhole.xml', root), 'utf8');
 const readme = fs.readFileSync(new URL('README.md', root), 'utf8');
-const exampleConfig = fs.readFileSync(new URL('niw.example.json', root), 'utf8');
+const exampleConfig = fs.readFileSync(new URL('pinhole.example.json', root), 'utf8');
 
 interface Entry {
     attributes: Record<string, string>;
@@ -89,7 +89,7 @@ test('the defaults of the template start the app, empty variables included', () 
         parseInterval,
         parseRange,
     );
-    assert.deepEqual(read, ['/config/niw.json']);
+    assert.deepEqual(read, ['/config/pinhole.json']);
     assert.equal(settings.stateFile, env['STATE_FILE']);
     assert.equal(settings.alerts, null);
     assert.equal(settings.traffic, null);

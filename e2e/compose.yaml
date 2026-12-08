@@ -1,4 +1,4 @@
-# Test stack for `npm run test:e2e`: NIW's own image behind a real nginx.
+# Test stack for `npm run test:e2e`: Nginx Pinhole's own image behind a real nginx.
 #
 # Where the visitors come from: nginx must see many different, chosen source
 # addresses, and some of them must be public (private addresses always pass
@@ -10,23 +10,23 @@
 # network. This keeps nginx exactly as documented: it sees the real TCP peer
 # address as $remote_addr and nothing trusts a header for it (no realip module,
 # so there is nothing to misconfigure and nothing the tests could weaken).
-name: niw-e2e
+name: pinhole-e2e
 
 services:
-  niw:
+  nginx-pinhole:
     build: ..
     init: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges]
     read_only: true
     volumes:
-      - ./niw.e2e.json:/config/niw.json:ro
-      - niw-state:/state
+      - ./pinhole.e2e.json:/config/pinhole.json:ro
+      - pinhole-state:/state
     environment:
       - PORT=3000
       - HOST=0.0.0.0
       - LOG_LEVEL=debug
-      - CONFIG_FILE=/config/niw.json
+      - CONFIG_FILE=/config/pinhole.json
       - STATE_FILE=/state/state.db
       # test-only password; the admin port is not published
       - ADMIN_PORT=3001
@@ -56,7 +56,7 @@ services:
   nginx:
     # nginx 1.30.8 when these tests were written
     image: nginx:stable-alpine
-    depends_on: [niw]
+    depends_on: [nginx-pinhole]
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
@@ -97,7 +97,7 @@ services:
         ipv4_address: 172.29.250.4
 
 volumes:
-  niw-state:
+  pinhole-state:
 
 networks:
   e2e:

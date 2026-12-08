@@ -142,7 +142,7 @@ test(
     },
 );
 
-test('entries that expired while NIW was stopped are ignored, with a warning', async (t) => {
+test('entries that expired while Nginx Pinhole was stopped are ignored, with a warning', async (t) => {
     const file = path.join(tempDir(t), 'state.db');
     const clock = { now: Date.UTC(2027, 0, 5, 12) };
     const first = await startApp(t, { policy: sites(CONFIG), now: () => clock.now, stateFile: file });
@@ -159,7 +159,7 @@ test('entries that expired while NIW was stopped are ignored, with a warning', a
         });
         await visit(second, '/verify', IPV4_ONE, '/').expect(403);
     });
-    assert.ok(logs.includes('expired while NIW was stopped'), 'a warning says so');
+    assert.ok(logs.includes('expired while Nginx Pinhole was stopped'), 'a warning says so');
 });
 
 test('entries of removed sites, removed keys and expired keys are dropped, with a notice', async (t) => {
@@ -442,7 +442,7 @@ const waitUntilUp = async (port: number): Promise<void> => {
 
 test('SIGTERM writes the whitelists and the counters, and the process exits at once', async (t) => {
     const dir = tempDir(t);
-    const configFile = path.join(dir, 'niw.json');
+    const configFile = path.join(dir, 'pinhole.json');
     const stateFile = path.join(dir, 'state.db');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     const port = await freePort();
@@ -467,7 +467,7 @@ test('SIGTERM writes the whitelists and the counters, and the process exits at o
     assert.ok(!first.output().includes('Warning'), first.output());
     // the write-ahead log was folded into the database, which was closed
     // (looked at first: reading the database below makes a new log)
-    assert.deepEqual(fs.readdirSync(dir).sort(), ['niw.json', 'state.db']);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['pinhole.json', 'state.db']);
     assert.deepEqual(savedEntries(stateFile), { default: [IPV4_ONE] });
     assert.deepEqual(
         queryDatabase(stateFile, 'SELECT site, key_label, ip, requests FROM traffic_day').map((row) => ({ ...row })),
@@ -497,7 +497,7 @@ test('SIGTERM writes the whitelists and the counters, and the process exits at o
 
 test('without STATE_FILE the process still stops at once on SIGTERM, and writes no file', async (t) => {
     const dir = tempDir(t);
-    const configFile = path.join(dir, 'niw.json');
+    const configFile = path.join(dir, 'pinhole.json');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     const port = await freePort();
     const proc = startProcess({ CONFIG_FILE: configFile, PORT: String(port) });
@@ -505,12 +505,12 @@ test('without STATE_FILE the process still stops at once on SIGTERM, and writes 
     await waitUntilUp(port);
     proc.child.kill('SIGTERM');
     assert.equal((await proc.exited).code, 0, proc.output());
-    assert.deepEqual(fs.readdirSync(dir), ['niw.json']);
+    assert.deepEqual(fs.readdirSync(dir), ['pinhole.json']);
 });
 
 test('a corrupt state file makes the process exit 1 with one crit line', async (t) => {
     const dir = tempDir(t);
-    const configFile = path.join(dir, 'niw.json');
+    const configFile = path.join(dir, 'pinhole.json');
     const stateFile = path.join(dir, 'state.db');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     fs.writeFileSync(stateFile, 'garbage');
@@ -527,9 +527,9 @@ test('a corrupt state file makes the process exit 1 with one crit line', async (
     assert.equal(fs.readFileSync(stateFile, 'utf8'), 'garbage');
 });
 
-test('a database written by a newer NIW makes the process exit 1 with one crit line, and is left alone', async (t) => {
+test('a database written by a newer version of Nginx Pinhole makes the process exit 1 with one crit line, and is left alone', async (t) => {
     const dir = tempDir(t);
-    const configFile = path.join(dir, 'niw.json');
+    const configFile = path.join(dir, 'pinhole.json');
     const stateFile = path.join(dir, 'state.db');
     fs.writeFileSync(configFile, JSON.stringify({ sites: CONFIG }));
     // what a later version would leave: one more migration than this one knows
@@ -543,7 +543,7 @@ test('a database written by a newer NIW makes the process exit 1 with one crit l
 
     await assert.rejects(
         startApp(t, { policy: sites(CONFIG), stateFile }),
-        /written by a newer NIW \(schema version 2; this NIW knows up to 1\)\. Update NIW, or move the file aside/,
+        /written by a newer version of Nginx Pinhole \(schema version 2; this one knows up to 1\)\. Update Nginx Pinhole, or move the file aside/,
     );
     const proc = startProcess({ CONFIG_FILE: configFile, STATE_FILE: stateFile, PORT: String(await freePort()) });
     t.after(() => proc.child.kill('SIGKILL'));
@@ -553,6 +553,6 @@ test('a database written by a newer NIW makes the process exit 1 with one crit l
         .split('\n')
         .filter((line) => line.includes('"level":"crit"'));
     assert.equal(crit.length, 1);
-    assert.ok(crit[0]?.includes('newer NIW'));
+    assert.ok(crit[0]?.includes('newer version of Nginx Pinhole'));
     assert.ok(fs.readFileSync(stateFile).equals(before), 'the database was changed');
 });

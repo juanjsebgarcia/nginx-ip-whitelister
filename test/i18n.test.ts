@@ -23,7 +23,7 @@ const NASTY = '<img src=x onerror=alert(1)>';
 // as they are in every language.
 const DATA = [
     // a setting the Status page names
-    'NIW_COMMIT',
+    'PINHOLE_COMMIT',
     'Mum',
     'Oma',
     'default',
@@ -244,7 +244,7 @@ test('no message spells out the name of the product, so that it can change in on
     for (const { tag, messages } of LOCALES) {
         for (const [key, message] of Object.entries(messages as Record<string, string | Record<string, string>>)) {
             for (const text of typeof message === 'string' ? [message] : Object.values(message)) {
-                assert.ok(!/niw/i.test(text.replace(/x-nipw/gi, '')), `${tag} ${key}: names the product`);
+                assert.ok(!/niw|pinhole/i.test(text.replace(/x-nipw/gi, '')), `${tag} ${key}: names the product`);
                 assert.ok(!text.includes(PRODUCT_NAME), `${tag} ${key}: names the product`);
                 // nothing is hung on the name but the English "'s": it may become one of several words
                 assert.ok(!/\{product\}(?!['’]s\b)[-'’:][\p{L}]/u.test(text), `${tag} ${key}: an ending on the name`);

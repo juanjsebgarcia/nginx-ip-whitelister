@@ -16,7 +16,7 @@ import { randomToken } from './tokens.ts';
 
 // The only place that names the product on the admin pages: the logo, the
 // titles, and every message that mentions it ({product} in lib/i18n).
-export const PRODUCT_NAME = 'NIW';
+export const PRODUCT_NAME = 'Nginx Pinhole';
 
 // The name of each theme is the message "theme.<value>" (lib/i18n/en-GB.ts).
 export const THEMES = [

@@ -4,7 +4,7 @@ package-lock.json
 *.md
 LICENSE
 # files users copy and edit by hand
-niw.example.json
+pinhole.example.json
 docker-compose.yaml
 # workflow files are edited by several people; leave their layout alone
 .github

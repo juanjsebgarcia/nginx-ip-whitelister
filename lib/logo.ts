@@ -7,20 +7,25 @@ import type { Safe } from './html.ts';
 // header (coloured by the theme), as static/logo.svg and static/logo-mark.svg
 // (fixed colours, written by `npm run logo`), and as the favicon.
 
-// The letters of the product name, upright, each on a box 50 high that starts
-// at its top left corner. `outline` continues a path from that corner, with
-// relative moves sideways, so that a letter can be placed anywhere. These are
-// the only shapes to replace when the name changes; the first one is also the
-// compact mark.
+// The letters of the logo ("NPH", for Nginx PinHole), upright, each on a box
+// 50 high that starts at its top left corner. `outline` continues a path from
+// that corner, with relative moves sideways, so that a letter can be placed
+// anywhere. Every stem is 16 wide. The inside of the P is a second outline
+// drawn the other way round, which is what makes it a hole. These are the only
+// shapes to replace when the name changes.
 interface Letter {
     width: number;
     outline: string;
 }
 const LETTERS: readonly Letter[] = [
     { width: 46, outline: 'h19l11 20.4V0h16v50h-19l-11-20.4V50h-16z' },
-    { width: 16, outline: 'h16v50h-16z' },
-    { width: 68, outline: 'h16v27l11-17h14l11 17V0h16v50h-18l-16-24-16 24h-18z' },
+    { width: 44, outline: 'h37l7 7v18l-7 7h-21v18h-16zm16 11v10h12v-10z' },
+    { width: 46, outline: 'h16v19h14V0h16v50h-16V31h-14v19h-16z' },
 ];
+// The letter of the compact mark: the P, the letter the name does not share
+// with nginx, and the only one of the three with a closed shape, which stays
+// recognisable when the mark is 16 pixels wide.
+const MARK_LETTER = 1;
 
 const HEIGHT = 50;
 const LETTER_GAP = 6;
@@ -118,7 +123,7 @@ export const wordmarkFile = (name: string, colours: LogoColours = LOGO_COLOURS):
     wordmarkShapes('fill', colours) +
     `</svg>\n`;
 
-// The compact mark: the first letter with short stripes, on a dark tile so
+// The compact mark: one letter with short stripes, on a dark tile so
 // that it reads on a light and on a dark tab bar alike.
 const MARK_SIZE = 64;
 const MARK_STRIPES: readonly { x: number; y: number }[] = [
@@ -130,8 +135,8 @@ const MARK_STRIPE_END = -6;
 
 // static/logo-mark.svg, which is also the favicon.
 export const markFile = (name: string): string => {
-    const letter = LETTERS[0];
-    if (letter === undefined) throw new Error('the logo needs at least one letter');
+    const letter = LETTERS[MARK_LETTER];
+    if (letter === undefined) throw new Error('the logo has no letter for the mark');
     const left = Math.min(...MARK_STRIPES.map((stripe) => stripe.x - SLANT * (stripe.y + STRIPE_HEIGHT)));
     const width = letter.width - left;
     const scale = Math.min((MARK_SIZE - 10) / width, (MARK_SIZE - 20) / HEIGHT);
