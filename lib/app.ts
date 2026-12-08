@@ -18,6 +18,7 @@ import { parseRange } from './cidr.ts';
 import { createCountryLookup } from './geo.ts';
 import type { PolicyProvider } from './policy.ts';
 import { Router } from './router.ts';
+import { KeyHasher } from './keys.ts';
 import { Persistence } from './state.ts';
 import type { Clock } from './time.ts';
 import { formatTimestamp } from './time.ts';
@@ -57,11 +58,14 @@ export const createApp = (
 
     // With a state file the whitelists are loaded now, and the caller starts
     // the saving. A file that cannot be used throws, so the app does not start.
+    const keyHasher = new KeyHasher();
     const persistence = stateFile
         ? new Persistence({
               file: stateFile,
               store: whitelistStore,
               now,
+              hasher: keyHasher,
+              keys: policyProvider.configuredKeys ?? [],
               logger: newLogger(),
               ...(policyProvider.lookup ? { lookup: policyProvider.lookup } : {}),
           })
@@ -175,7 +179,7 @@ export const createApp = (
         // TOTP is part of logging in, so it comes after the whitelist check:
         // an IP that is already whitelisted is not asked for a code again
         verifyTOTP(createTOTP, totpThrottle),
-        verifyKey(now),
+        verifyKey(now, keyHasher),
         verifyAddWhitelist(now),
 
         (_req, res) => {

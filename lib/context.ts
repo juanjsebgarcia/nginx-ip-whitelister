@@ -46,6 +46,8 @@ export interface RequestContext {
     visitorKey: string;
     visitorTOTP: string;
     // the label of the key that matched, when it has one
+    // the hash of that key (see KeyHasher)
+    keyHash?: string;
     keyLabel?: string;
     // when that key expires, if it has an expiry
     keyExpiresAt?: number;

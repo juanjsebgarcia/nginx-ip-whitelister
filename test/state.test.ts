@@ -7,7 +7,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { parseRange } from '../lib/cidr.ts';
-import { hashKey } from '../lib/keys.ts';
+import { KeyHasher, hashKey } from '../lib/keys.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
 import { parseInterval } from '../lib/time.ts';
@@ -16,6 +16,7 @@ import { adminToken, send, startApp, visit, ADMIN_AUTH, IPV4_ONE, IPV4_TWO } fro
 const MUM_KEY = 'mums-secret-key-0123456789';
 const TV_KEY = 'daves-tv-secret-9876543210';
 const OTHER_KEY = 'other-site-secret-1122334455';
+const SALT = Buffer.alloc(16, 7).toString('base64');
 const MINUTE = 60 * 1000;
 
 const sites = (config: Record<string, unknown>) =>
@@ -47,6 +48,7 @@ const captureLogs = async (action: () => unknown): Promise<string> => {
 
 interface Saved {
     version: number;
+    salt: string;
     whitelists: Record<string, Record<string, Record<string, unknown>>>;
 }
 const readSaved = (file: string): Saved => JSON.parse(fs.readFileSync(file, 'utf8')) as Saved;
@@ -81,9 +83,17 @@ test('the file holds a hash of each key, never a key, and is private to its owne
     const text = fs.readFileSync(file, 'utf8');
     for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(key), 'a key is in the state file');
     assert.ok(!text.includes('Mum'), 'the label is not stored either');
-    assert.ok(text.includes(hashKey(MUM_KEY)) && text.includes(hashKey(OTHER_KEY)), 'the hashes are stored');
-    assert.equal(hashKey(MUM_KEY).length, 64);
-    assert.equal(readSaved(file).version, 1);
+    // no plain SHA-256 of any key, and not the key as such
+    for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(hashKey(key)), 'a plain hash is stored');
+    const saved = readSaved(file);
+    assert.equal(saved.version, 2);
+    const salt = Buffer.from(saved.salt, 'base64');
+    assert.equal(salt.length, 16, 'a 16 byte salt is stored');
+    // what is stored is scrypt(key, salt)
+    const hasher = new KeyHasher();
+    hasher.setSalt(salt);
+    assert.ok(text.includes(hasher.hash(MUM_KEY)) && text.includes(hasher.hash(OTHER_KEY)), 'the hashes are stored');
+    assert.equal(hasher.hash(MUM_KEY).length, 64);
     if (process.platform !== 'win32') {
         assert.equal(fs.statSync(file).mode & 0o777, 0o600);
         // a file that already exists with looser permissions is tightened
@@ -176,24 +186,29 @@ test('a file that cannot be understood stops the start, and is left alone', asyn
     const goodEntry = {
         createdAt: 1,
         lastModifiedAt: 1,
-        keyHash: hashKey(MUM_KEY),
+        keyHash: hashKey(MUM_KEY), // any 64 hex digits will do here
         countryCode: '',
     };
     const bad: Record<string, string> = {
-        'not json': '{"version":1,',
+        'not json': '{"version":2,',
         'empty file': '',
         'an array': '[]',
         'no version': JSON.stringify({ whitelists: {} }),
-        'unknown version': JSON.stringify({ version: 2, whitelists: {} }),
-        'no whitelists': JSON.stringify({ version: 1 }),
-        'bad site name': JSON.stringify({ version: 1, whitelists: { 'a-b': {} } }),
-        'bad ip': JSON.stringify({ version: 1, whitelists: { default: { nonsense: goodEntry } } }),
+        'unknown version': JSON.stringify({ version: 3, salt: SALT, whitelists: {} }),
+        'the old version 1': JSON.stringify({ version: 1, whitelists: {} }),
+        'no salt': JSON.stringify({ version: 2, whitelists: {} }),
+        'short salt': JSON.stringify({ version: 2, salt: 'AAAA', whitelists: {} }),
+        'no whitelists': JSON.stringify({ version: 2, salt: SALT }),
+        'bad site name': JSON.stringify({ version: 2, salt: SALT, whitelists: { 'a-b': {} } }),
+        'bad ip': JSON.stringify({ version: 2, salt: SALT, whitelists: { default: { nonsense: goodEntry } } }),
         'a key instead of a hash': JSON.stringify({
-            version: 1,
+            version: 2,
+            salt: SALT,
             whitelists: { default: { [IPV4_ONE]: { ...goodEntry, keyHash: MUM_KEY } } },
         }),
         'bad time': JSON.stringify({
-            version: 1,
+            version: 2,
+            salt: SALT,
             whitelists: { default: { [IPV4_ONE]: { ...goodEntry, createdAt: 'yesterday' } } },
         }),
     };
@@ -210,6 +225,26 @@ test('a file that cannot be understood stops the start, and is left alone', asyn
         assert.match(thrown.message, /move the file aside/, `${name}: the message tells the operator what to do`);
         assert.equal(fs.readFileSync(file, 'utf8'), content, `${name}: the file was changed`);
     }
+});
+
+test('every state file gets its own random salt, and keeps it', async (t) => {
+    const dir = tempDir(t);
+    const salts = new Set<string>();
+    for (const name of ['a.json', 'b.json', 'c.json']) {
+        const file = path.join(dir, name);
+        const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
+        R.app.persistence?.start();
+        salts.add(readSaved(file).salt);
+    }
+    assert.equal(salts.size, 3, 'two files share a salt');
+
+    // a restart reads the salt back and does not make a new one
+    const file = path.join(dir, 'a.json');
+    const before = readSaved(file).salt;
+    const R = await startApp(t, { policy: sites(CONFIG), stateFile: file });
+    await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    R.app.persistence?.flush();
+    assert.equal(readSaved(file).salt, before);
 });
 
 test('a missing file is a first run; the first write creates it', async (t) => {

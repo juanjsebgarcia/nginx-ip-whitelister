@@ -1,9 +1,11 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
 import { entryExpired } from './expiry.ts';
 import { normaliseIP } from './ip.ts';
-import { hashKey, keyHint } from './keys.ts';
+import { SALT_BYTES, keyHint } from './keys.ts';
+import type { KeyHasher } from './keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
 import type { AccessKey, Policy } from './policy.ts';
 import type { StructLogger } from './structLogger.ts';
@@ -13,13 +15,16 @@ import type { Clock } from './time.ts';
 // of thing worth keeping. Today there is one section, "whitelists"; a later
 // section (invites, say) is added next to it under a new version.
 //
-//   { "version": 1, "savedAt": <epoch ms>,
+//   { "version": 2, "savedAt": <epoch ms>, "salt": "<base64, 16 random bytes>",
 //     "whitelists": { "<site>": { "<ip>": <entry>, ... }, ... } }
 //
-// An entry holds the SHA-256 of the key it logged in with and never the key.
-// The label and the key's expiry are not stored: they are looked up again from
-// the policy, by that hash, when the file is loaded.
-export const STATE_VERSION = 1;
+// An entry holds scrypt(key, salt) of the key it logged in with and never the
+// key. The salt is made when the file is first created. The label and the
+// key's expiry are not stored: they are looked up again from the policy, by
+// that hash, when the file is loaded.
+//
+// Version 1 held a plain SHA-256 of the key. It is not read any more.
+export const STATE_VERSION = 2;
 
 // Structural changes (someone logged in, was removed, expired) are written at
 // the next tick. A change that only moves `lastModifiedAt` (every request
@@ -70,7 +75,7 @@ const storedEntry = (site: string, ip: string, raw: unknown): StoredEntry => {
 };
 
 // Checks the whole document; throws on the first thing that is not as written.
-export const parseState = (text: string): StoredWhitelists => {
+export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhitelists } => {
     let document: unknown;
     try {
         document = JSON.parse(text);
@@ -78,11 +83,18 @@ export const parseState = (text: string): StoredWhitelists => {
         throw corrupt('it is not valid JSON');
     }
     if (!isRecord(document)) throw corrupt('it is not a JSON object');
+    if (document['version'] === 1) {
+        throw corrupt(
+            'it was written by an older NIW (version 1), which stored keys in a form that is no longer used. Visitors will have to log in again',
+        );
+    }
     if (document['version'] !== STATE_VERSION) {
         throw corrupt(
             `it has version ${JSON.stringify(document['version'])}, and only version ${STATE_VERSION} is known`,
         );
     }
+    const salt = typeof document['salt'] === 'string' ? Buffer.from(document['salt'], 'base64') : undefined;
+    if (salt?.length !== SALT_BYTES) throw corrupt('it has no valid "salt"');
     const sections = document['whitelists'];
     if (!isRecord(sections)) throw corrupt('it has no "whitelists" section');
     const result: StoredWhitelists = {};
@@ -102,7 +114,7 @@ export const parseState = (text: string): StoredWhitelists => {
         }
         Object.defineProperty(result, site, { value: entries, enumerable: true, writable: true, configurable: true });
     }
-    return result;
+    return { salt, whitelists: result };
 };
 
 const toStored = (entry: WhitelistEntry): StoredEntry => ({
@@ -163,6 +175,10 @@ export interface PersistenceOptions {
     store: WhitelistStore;
     now: Clock;
     logger: StructLogger;
+    // makes the (salted, slow) key hashes; given its salt here, once
+    hasher: KeyHasher;
+    // the keys of the config file, hashed once now (none in the header modes)
+    keys?: readonly string[];
     // the policy of a whitelist name, when the policy is known without a
     // request (config file mode); without it entries are restored unchecked
     lookup?: (siteName: string) => Policy | null;
@@ -177,6 +193,7 @@ export class Persistence {
     #lastFull = '';
     #lastWriteAt = 0;
     #failing = false;
+    #salt: Buffer = Buffer.alloc(0);
 
     constructor(options: PersistenceOptions) {
         this.#options = options;
@@ -186,7 +203,7 @@ export class Persistence {
     // that cannot be understood stops the start, so that it is never silently
     // replaced by an empty one.
     load(): void {
-        const { file, store, now, logger, lookup } = this.#options;
+        const { file, store, now, logger, lookup, hasher } = this.#options;
         // left behind by a crash between writing and renaming; never complete
         fs.rmSync(`${file}.tmp`, { force: true });
 
@@ -196,6 +213,7 @@ export class Persistence {
         } catch (e) {
             if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
                 logger.notice(`State file ${file} does not exist yet; starting with empty whitelists.`);
+                this.#prepare(crypto.randomBytes(SALT_BYTES));
                 return;
             }
             throw new Error(`Cannot read STATE_FILE "${file}": ${e instanceof Error ? e.message : String(e)}`, {
@@ -205,7 +223,9 @@ export class Persistence {
 
         let stored: StoredWhitelists;
         try {
-            stored = parseState(text);
+            const parsed = parseState(text);
+            stored = parsed.whitelists;
+            this.#prepare(parsed.salt);
         } catch (e) {
             throw new Error(
                 `STATE_FILE "${file}" is not usable: ${e instanceof Error ? e.message : String(e)}. ` +
@@ -228,7 +248,7 @@ export class Persistence {
                 continue;
             }
             const keys = new Map<string, AccessKey>();
-            for (const accessKey of policy?.accessKeys ?? []) keys.set(hashKey(accessKey.key), accessKey);
+            for (const accessKey of policy?.accessKeys ?? []) keys.set(hasher.hash(accessKey.key), accessKey);
 
             for (const [ip, saved] of Object.entries(entries)) {
                 const entry: WhitelistEntry = { ...saved };
@@ -286,6 +306,15 @@ export class Persistence {
         }
         const { structural, full } = this.#current();
         this.#remember(structural, full);
+    }
+
+    // Sets the salt and makes the hashes of the configured keys, once. This is
+    // the slow part of start-up (see the README for the cost per key).
+    #prepare(salt: Buffer): void {
+        const { hasher, keys = [] } = this.#options;
+        this.#salt = salt;
+        hasher.setSalt(salt);
+        hasher.prime(keys);
     }
 
     // Writes the file once (so a directory that cannot be written stops the
@@ -349,7 +378,12 @@ export class Persistence {
     #write(): void {
         const { file, store, now } = this.#options;
         const whitelists = snapshot(store, true);
-        const text = JSON.stringify({ version: STATE_VERSION, savedAt: now(), whitelists }, null, 2) + '\n';
+        const text =
+            JSON.stringify(
+                { version: STATE_VERSION, savedAt: now(), salt: this.#salt.toString('base64'), whitelists },
+                null,
+                2,
+            ) + '\n';
         writeFileAtomically(file, text);
         const { structural, full } = this.#current();
         this.#remember(structural, full);

@@ -1,12 +1,12 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { entryExpired } from '../lib/expiry.ts';
-import { hashKey } from '../lib/keys.ts';
+import type { KeyHasher } from '../lib/keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Clock } from '../lib/time.ts';
 
 export const verifyKey =
-    (now: Clock): AppHandler =>
+    (now: Clock, hasher: KeyHasher): AppHandler =>
     (_req, res) => {
         const { logger, visitorKey } = res.locals;
         const policy = policyOf(res);
@@ -22,6 +22,8 @@ export const verifyKey =
               )
             : -1;
         if (locatedKey !== -1) {
+            const keyHash = hasher.hash(visitorKey);
+            res.locals.keyHash = keyHash;
             // Entries are otherwise only removed when their own IP comes back,
             // so drop the expired ones here: they must not keep a key locked
             // (key isolation) and must not pile up in memory.
@@ -34,9 +36,8 @@ export const verifyKey =
                 }
             }
             if (policy.keyIsolation) {
-                const visitorHash = hashKey(visitorKey);
                 for (const [ip, entry] of whitelist) {
-                    if (visitorHash === entry.keyHash) {
+                    if (keyHash === entry.keyHash) {
                         res.statusCode = 403;
                         logger.warn(`Key is being used by IP ${ip}. Rejected.`);
                         res.end();
