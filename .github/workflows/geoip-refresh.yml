@@ -1,0 +1,87 @@
+name: Refresh GeoIP database
+
+# DB-IP publishes a new free "lite" country database at the start of each
+# month. This fetches it, checks it, and merges it through a pull request so
+# there is a record of every refresh. It then starts the image build, because
+# a merge made with the workflow's own token does not trigger other workflows.
+
+on:
+  schedule:
+    - cron: '17 5 3 * *' # 05:17 UTC on the 3rd of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: geoip-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Download this month's database
+        id: fetch
+        run: |
+          set -euo pipefail
+          month="$(date -u +%Y-%m)"
+          if [ "$(cat dbip-country-lite.version)" = "$month" ]; then
+            echo "Already on $month."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl --fail --silent --show-error --location --max-time 120 \
+            --output db.mmdb.gz \
+            "https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz"
+          gunzip --force db.mmdb.gz
+          mv db.mmdb dbip-country-lite.mmdb
+          echo "$month" > dbip-country-lite.version
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check the new database and run the tests
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          size="$(stat --format=%s dbip-country-lite.mmdb)"
+          if [ "$size" -lt 4000000 ] || [ "$size" -gt 40000000 ]; then
+            echo "Unexpected database size: $size bytes" >&2
+            exit 1
+          fi
+          npm ci --ignore-scripts
+          npm test
+
+      - name: Open and merge the pull request
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          MONTH: ${{ steps.fetch.outputs.month }}
+        run: |
+          set -euo pipefail
+          branch="geoip/${MONTH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add dbip-country-lite.mmdb dbip-country-lite.version
+          git commit --message "chore(geoip): refresh DB-IP country database to ${MONTH}"
+          git push --force origin "$branch"
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$branch" \
+            --title "chore(geoip): refresh DB-IP country database to ${MONTH}" \
+            --body "Monthly refresh of the bundled DB-IP lite country database. The size check and the test suite passed against the new file before this was opened."
+          gh pr merge "$branch" --squash --delete-branch
+
+      - name: Build and publish the image
+        if: steps.fetch.outputs.changed == 'true'
+        run: gh workflow run docker.yml --ref "${{ github.event.repository.default_branch }}"

@@ -542,6 +542,7 @@ Compared to upstream 1.7.0:
 * Expired whitelist entries no longer keep their key locked under key isolation, and are removed instead of accumulating.
 * A request with an unparsable URL or `Host` header gets a 400 instead of a connection that never answers.
 * Country codes in the allow/deny headers are case-insensitive.
+* The bundled GeoIP database is refreshed monthly by a scheduled job, which also publishes a new image.
 * The container image runs as an unprivileged user by default, and is built and published by GitHub Actions on every merge to `master`.
 
 Still open: NIW reads its policy from request headers that a visitor can also send. See [the warning in section 6.0](#60-warning-clients-can-send-x-nipw--headers-too).
