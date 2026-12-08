@@ -317,6 +317,11 @@ test('the theme is set by a POST, kept in a cookie and read back; unknown values
     assert.ok(!paper.text.includes('<html lang="en" data-theme'), 'a paper cookie falls back to automatic');
     assert.ok(!paper.text.includes('value="paper"'));
     await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: 'paper' }).expect(403);
+    // and so was "bios"
+    const bios = await get(R, '/admin/').set('cookie', 'admin_theme=bios').expect(200);
+    assert.ok(!bios.text.includes('<html lang="en" data-theme'), 'a bios cookie falls back to automatic');
+    assert.ok(!bios.text.includes('value="bios"'));
+    await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: 'bios' }).expect(403);
 });
 
 test('the themes: the sensible four and the silly five, by name and label', () => {
@@ -330,13 +335,13 @@ test('the themes: the sensible four and the silly five, by name and label', () =
             ['rain', 'Digital rain'],
             ['hackerman', 'Hackerman'],
             ['router', 'Router, 2004'],
-            ['bios', 'BIOS setup'],
+            ['console', 'Console grey'],
             ['teletext', 'Teletext'],
         ],
     );
 });
 
-test('every page renders in every theme, strict, with the places for decoration empty and hidden from screen readers', async (t) => {
+test('every page renders in every theme, strict, with the place for decoration empty and hidden from screen readers', async (t) => {
     const { R, token } = await busyApp(t);
     const created = (theme: string) =>
         R.admin
@@ -356,12 +361,12 @@ test('every page renders in every theme, strict, with the places for decoration 
                 page.text,
                 /<span class="deco deco-head" aria-hidden="true"><span class="deco-clock" data-clock>\d\d:\d\d:\d\d<\/span><\/span>/,
             );
-            assert.ok(page.text.includes('<div class="deco deco-foot" aria-hidden="true"></div>'));
+            assert.ok(!page.text.includes('deco-foot'));
         }
         // the page that shows a link once, and the error pages
         const once = await created(value);
         assertStrict(once, `${value} show-once`);
-        assert.ok(once.text.includes('id="invite-link"') && once.text.includes('deco-foot'));
+        assert.ok(once.text.includes('id="invite-link"') && once.text.includes('deco-head'));
         for (const path of ['/admin/sites/nope', '/admin/visitor?site=default&ip=203.0.113.200']) {
             const missing = await get(R, path).set('cookie', `admin_theme=${value}`).expect(404);
             assertStrict(missing, `${value} ${path}`);
@@ -433,11 +438,13 @@ test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) 
     assert.equal(read({ ADMIN_THEME: ' Teletext ' }).admin?.theme, 'teletext');
     for (const { value } of THEMES) assert.equal(read({ ADMIN_THEME: value }).admin?.theme, value);
     assert.throws(() => read({ ADMIN_THEME: 'neon' }), /ADMIN_THEME must be one of/);
-    // "paper" has been removed and is refused like any other unknown name
-    assert.throws(
-        () => read({ ADMIN_THEME: 'paper' }),
-        /ADMIN_THEME must be one of auto, light, dark, contrast, rain, hackerman, router, bios, teletext\./,
-    );
+    // "paper" and "bios" have been removed and are refused like any other unknown name
+    for (const gone of ['paper', 'bios', 'BIOS']) {
+        assert.throws(
+            () => read({ ADMIN_THEME: gone }),
+            /ADMIN_THEME must be one of auto, light, dark, contrast, rain, hackerman, router, console, teletext\./,
+        );
+    }
     const { createApp } = await import('../lib/app.ts');
     const app = createApp(
         'crit',
@@ -541,7 +548,7 @@ test('the html builder escapes every interpolated string and nothing else', () =
     assert.equal(String(h`${null}${undefined}${false}${3}`), '3');
 });
 
-test('the style sheet has a narrow-screen layout and a block of colours for every theme, and no paper', () => {
+test('the style sheet has a narrow-screen layout and a block of colours for every theme, and no paper or bios', () => {
     const css = fs.readFileSync('./static/admin.css', 'utf8');
     assert.match(css, /@media \(max-width: \d+px\)/);
     assert.match(css, /prefers-color-scheme: dark/);
@@ -557,7 +564,7 @@ test('the style sheet has a narrow-screen layout and a block of colours for ever
             name,
         );
     }
-    assert.ok(!/paper/i.test(css));
+    assert.ok(!/paper|bios/i.test(css));
     // the silly themes use the fonts of the device, and move only when motion is welcome
     assert.ok(!css.includes('@font-face'));
     const still = css
@@ -565,7 +572,6 @@ test('the style sheet has a narrow-screen layout and a block of colours for ever
         .replace(/@media \(prefers-reduced-motion: no-preference\) \{[^]*?\n\}\n/g, '');
     assert.ok(!/animation|transition|@keyframes/.test(still), 'animation outside the reduced-motion guard');
     assert.match(css, /\.deco \{\n {4}display: none;/);
-    assert.ok(css.includes("content: 'F1 Help  Esc Exit  F10 Save and Exit'"));
     assert.ok(css.includes("content: 'P100'"));
     assert.ok(css.includes('--accent: #81d4b8'), 'mint accent in the light theme');
     assert.ok(
