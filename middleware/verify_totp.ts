@@ -36,7 +36,10 @@ export const verifyTOTP =
             }
         }
         // only count requests that actually presented a code
-        if (visitorTOTP) throttle.fail(forwardedIP);
+        if (visitorTOTP) {
+            throttle.fail(forwardedIP);
+            res.locals.alerts.failure(forwardedIP, res.locals.storeName);
+        }
         res.statusCode = 403;
         logger.debug('TOTP matched zero secrets. Rejected.');
         res.end();

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import { createAlerter } from './lib/alerts.ts';
 import { createApp } from './lib/app.ts';
 import { parseRange } from './lib/cidr.ts';
+import { createCountryLookup } from './lib/geo.ts';
 import { loadDotEnv } from './lib/env.ts';
 import { readSettings } from './lib/settings.ts';
 import type { Settings } from './lib/settings.ts';
@@ -36,7 +38,23 @@ settings.warnings.forEach((warning) => {
 });
 globalLogger.notice(`Policy comes from ${settings.policySource}.`);
 
-const app = createApp(logLevel, settings.policyProvider, settings.admin?.password);
+const alertLogger = new StructLogger(logLevel, () => formatTimestamp(Date.now()), settings.policyProvider.secrets);
+const alerts = createAlerter(settings.alerts, {
+    now: Date.now,
+    countryOf: createCountryLookup(fs.readFileSync('./dbip-country-lite.mmdb')),
+    warn: (message) => {
+        alertLogger.warn(message);
+    },
+});
+if (settings.alerts) {
+    // only the host: the path of an ntfy topic or a webhook is a secret
+    const origins = [settings.alerts.webhookUrl, settings.alerts.ntfyUrl].flatMap((url) =>
+        url ? [new URL(url).origin] : [],
+    );
+    globalLogger.notice(`Alerts are sent to ${origins.join(' and ')}.`);
+}
+
+const app = createApp(logLevel, settings.policyProvider, settings.admin?.password, alerts);
 
 globalLogger.notice(`Listening on ${settings.host}:${settings.port}.`);
 app.listen(settings.port, settings.host);

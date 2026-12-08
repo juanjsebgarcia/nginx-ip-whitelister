@@ -15,9 +15,11 @@ import { createTOTP } from '../lib/totp.ts';
 import { PUBLISHED_PORT, compose, containerOf, inVisitor, run } from './stack.ts';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'niw.e2e.json'), 'utf8')) as {
-    sites: Record<string, { keys: string[]; totp?: string[] }>;
+    sites: Record<string, { keys: (string | { label: string; key: string })[]; totp?: string[] }>;
 };
-const allKeys = Object.values(config.sites).flatMap((site) => site.keys);
+const allKeys = Object.values(config.sites).flatMap((site) =>
+    site.keys.map((key) => (typeof key === 'string' ? key : key.key)),
+);
 const ADMIN_PASSWORD = 'e2e-admin-password-not-a-secret';
 const BACKEND = 'BACKEND';
 const SUBNET = '172.29.250';
@@ -134,6 +136,30 @@ test('logging out removes the visitor', async () => {
     refused(await visit({ from: visitor, site: 'jellyfin', path: '/?LOGOUT' }));
     loggedIn.delete(visitor);
     refused(await keyless(visitor, 'jellyfin'));
+});
+
+test('alerts: a login sends exactly one webhook with the label and never the key', async () => {
+    const visitor = freshIp();
+    const key = 'jellyfin-key-alerts-000000008';
+    allowed(await login(visitor, 'jellyfin', key), 'jellyfin');
+    allowed(await keyless(visitor, 'jellyfin'), 'jellyfin');
+    // delivery is asynchronous: wait for the alert, then a little longer in
+    // case a second one follows
+    const fetchAlerts = async () => (await inVisitor(['curl', '-sS', 'http://webhook:8080/received'])).stdout;
+    const forVisitor = (raw: string) =>
+        (JSON.parse(raw) as Record<string, unknown>[]).filter((alert) => alert['ip'] === visitor);
+    for (let attempt = 0; attempt < 20 && forVisitor(await fetchAlerts()).length === 0; attempt++) await sleep(250);
+    await sleep(500);
+    const raw = await fetchAlerts();
+    const mine = forVisitor(raw);
+    assert.equal(mine.length, 1, `expected one alert for ${visitor}: ${raw}`);
+    const [alert] = mine;
+    assert.ok(alert);
+    assert.equal(alert['event'], 'login');
+    assert.equal(alert['label'], 'Mum');
+    assert.equal(alert['site'], 'jellyfin');
+    assert.equal(alert['version'], 1);
+    for (const secret of allKeys) assert.ok(!raw.includes(secret), `the key ${secret} was sent in an alert`);
 });
 
 test('sites are separate: a visitor whitelisted on one is refused on the other', async () => {

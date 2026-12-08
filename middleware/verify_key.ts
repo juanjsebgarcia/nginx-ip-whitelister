@@ -36,6 +36,7 @@ export const verifyKey =
                     }
                 }
             }
+            res.locals.keyIndex = locatedKey;
             logger.elevate('notice');
             const label = policy.accessKeys[locatedKey]?.label;
             if (label === undefined) {
@@ -48,6 +49,8 @@ export const verifyKey =
             }
             return;
         }
+        // alerts: only an attempt that presented a key counts, not a plain visit
+        if (visitorKey) res.locals.alerts.failure(res.locals.forwardedIP, res.locals.storeName);
         res.statusCode = 403;
         logger.warn('No keys matched. Rejected.');
         res.end();

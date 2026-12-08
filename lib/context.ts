@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import type { Alerter } from './alerts.ts';
 import type { Policy } from './policy.ts';
 import type { Handler } from './router.ts';
 import type { StructLogger } from './structLogger.ts';
@@ -30,6 +31,8 @@ export interface RequestContext {
     logger: StructLogger;
     remoteIP: string | undefined;
     whitelistStore: WhitelistStore;
+    // notifications for security-relevant events; does nothing when alerts are off
+    alerts: Alerter;
 
     // /verify: what the proxy tells us about the visitor
     forwardedIP: string;
@@ -41,6 +44,8 @@ export interface RequestContext {
     visitorTOTP: string;
     // the label of the key that matched, when it has one
     keyLabel?: string;
+    // the position of the matched key in the site's key list
+    keyIndex?: number;
     ipCountryCode: string;
     // set once the policy has been found / the whitelist selected
     policy?: Policy;

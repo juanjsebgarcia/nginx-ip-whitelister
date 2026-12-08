@@ -28,15 +28,18 @@ export class Throttle {
         return entry !== undefined && entry.count >= this.#maxFailures;
     }
 
-    fail(ip: string): void {
+    // Returns true for the failure that reaches the limit, and only for that
+    // one, so callers can raise a single alert per lockout.
+    fail(ip: string): boolean {
         const now = this.#now();
         const [bucket, entry] = this.#get(ip, now);
         if (entry) {
             entry.count++;
-            return;
+            return entry.count === this.#maxFailures;
         }
         if (this.#failures.size >= this.#maxEntries) this.#sweep(now);
         this.#failures.set(bucket, { count: 1, firstAt: now });
+        return this.#maxFailures === 1;
     }
 
     reset(ip: string): void {
