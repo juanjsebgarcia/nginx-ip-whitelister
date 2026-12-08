@@ -786,6 +786,11 @@ figcaption {
     fill: var(--chart-2);
 }
 
+/* upload: the same colour as download, told apart by a dashed line */
+.spark.up .line {
+    stroke-dasharray: 5 3;
+}
+
 .tip {
     position: absolute;
     top: 14px;
@@ -876,6 +881,40 @@ figcaption {
 
 .bar-fill {
     fill: var(--c);
+}
+
+.bar-fill.up {
+    opacity: 0.55;
+}
+
+/* a download bar with the upload bar under it */
+.barpair {
+    display: grid;
+    gap: 3px;
+}
+
+.arrow {
+    font-size: 0.85em;
+    color: var(--muted);
+    margin-right: 2px;
+}
+
+.updown {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.updown .dir {
+    white-space: nowrap;
+}
+
+.dir-key {
+    color: var(--muted);
+    font-weight: normal;
+    font-size: 0.85em;
+    white-space: nowrap;
 }
 
 .barcell {

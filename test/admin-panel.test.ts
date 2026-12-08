@@ -123,11 +123,13 @@ test('every page renders for an empty instance', async (t) => {
     for (const path of PAGES) assertStrict(await get(empty, path).expect(200), path);
 });
 
-for (const trafficOn of [false, true]) {
-    test(`every page renders for a busy instance (traffic ${trafficOn ? 'on' : 'off'}), escaped and strict`, async (t) => {
-        const counter = trafficOn ? new TrafficCounter({ now: Date.now }) : undefined;
+for (const mode of ['off', 'on', 'on with upload'] as const) {
+    test(`every page renders for a busy instance (traffic ${mode}), escaped and strict`, async (t) => {
+        const trafficOn = mode !== 'off';
+        const upload = mode === 'on with upload';
+        const counter = trafficOn ? new TrafficCounter({ now: Date.now, upload }) : undefined;
         const { R } = await busyApp(t, counter);
-        counter?.record({ site: 'default', ip: IPV4_ONE, bytes: 1_500_000 });
+        counter?.record({ site: 'default', ip: IPV4_ONE, bytes: 1_500_000, up: 2_500_000 });
         counter?.record({ site: 'default', ip: '9.9.9.9', bytes: 10 });
         const pages = [
             ...PAGES,
@@ -143,7 +145,8 @@ for (const trafficOn of [false, true]) {
         assert.ok(site.includes('&lt;img src=x onerror=alert(1)&gt;'), 'the label is shown, escaped');
         assert.ok(site.includes('Mum') && site.includes('c-pink'), 'the configured colour');
         assert.ok(site.includes(IPV4_ONE) && site.includes('2001:db8::7'));
-        assert.equal(site.includes('<th scope="col">Data</th>'), trafficOn);
+        assert.equal(site.includes('<th scope="col">Data</th>'), trafficOn && !upload);
+        assert.equal(site.includes('data-up">2.5 MB<'), upload);
         const keys = (await get(R, '/admin/keys').expect(200)).text;
         assert.match(keys, /Expires soon/, 'a key that ends within 7 days is flagged');
         assert.match(keys, /Valid/);
@@ -155,6 +158,7 @@ for (const trafficOn of [false, true]) {
         assert.ok(overview.includes('Visitors now') && overview.includes('Latest login'));
         assert.ok(overview.includes('data-chart="c|default|requests"'));
         assert.equal(overview.includes('data-chart="c|default|bytes"'), trafficOn);
+        assert.equal(overview.includes('data-chart="c|default|up"'), upload);
         assert.ok(overview.includes('<svg') && overview.includes('<polyline'));
     });
 }

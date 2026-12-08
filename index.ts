@@ -59,6 +59,7 @@ if (settings.alerts) {
 const traffic = settings.traffic
     ? new TrafficCounter({
           now: Date.now,
+          upload: settings.traffic.upload,
           debug: (message) => {
               alertLogger.debug(message);
           },
@@ -123,6 +124,8 @@ if (traffic && settings.traffic) {
     listener.on('listening', () => {
         listening = true;
         const { address, port } = listener.address();
-        globalLogger.notice(`Traffic accounting: listening for nginx syslog on udp ${address}:${port}.`);
+        globalLogger.notice(
+            `Traffic accounting: listening for nginx syslog on udp ${address}:${port}${traffic.upload ? ', counting uploads too' : ''}.`,
+        );
     });
 }

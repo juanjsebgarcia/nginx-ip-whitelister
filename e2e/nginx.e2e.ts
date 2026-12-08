@@ -411,9 +411,10 @@ test('a key pasted into the path is refused, and is redacted in the log', async 
 });
 
 // Traffic accounting: nginx sends its access log over syslog and the admin
-// page shows the bytes per visitor and per key. UDP and the log are
-// asynchronous, so the page is polled; the lower bound allows for headers.
-test('traffic accounting: bytes sent to a visitor show up for the visitor and for the key', async () => {
+// page shows the bytes per visitor and per key, down (sent to the visitor) and
+// up (received from it, TRAFFIC_UPLOAD) apart. UDP and the log are
+// asynchronous, so the page is polled; the lower bounds allow for headers.
+test('traffic accounting: bytes sent to and by a visitor show up for the visitor and for the key', async () => {
     const BLOB_BYTES = 102_400;
     const FETCHES = 3;
     const visitor = freshIp();
@@ -456,6 +457,32 @@ test('traffic accounting: bytes sent to a visitor show up for the visitor and fo
     const lowerBound = BLOB_BYTES * FETCHES * 0.99;
     assert.ok(visitorBytes >= lowerBound, `the visitor shows ${visitorBytes} bytes`);
     assert.ok(keyBytes >= lowerBound, `the key shows ${keyBytes} bytes`);
+
+    // upload: one POST with a body of a known size, through nginx to the backend
+    const UPLOAD_BYTES = 200_000;
+    const posted = await inVisitor([
+        'sh',
+        '-c',
+        `head -c ${UPLOAD_BYTES} /dev/zero | curl -sS --max-time 15 --interface ${visitor} -H 'Host: jellyfin.e2e' -H 'Content-Type: application/octet-stream' --data-binary @- -o /dev/null -w '%{http_code}' http://nginx/`,
+    ]);
+    assert.equal(posted.stdout, '200', `the upload was not accepted: ${posted.stderr}`);
+    let visitorUp = 0;
+    let keyUp = 0;
+    for (let attempt = 0; attempt < 20 && (visitorUp < UPLOAD_BYTES || keyUp < UPLOAD_BYTES); attempt++) {
+        await sleep(500);
+        const html = (await page()).stdout;
+        const mine = new RegExp(
+            `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data-up">([\\d.]+) (B|kB|MB|GB)<`,
+        ).exec(html);
+        visitorUp = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
+        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue up">([\d.]+) (B|kB|MB|GB)</.exec(html);
+        keyUp = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
+    }
+    // at least the posted body; the request lines and headers of this visitor's
+    // few requests come on top, and are far smaller than what it downloaded
+    assert.ok(visitorUp >= UPLOAD_BYTES * 0.99, `the visitor shows ${visitorUp} bytes up`);
+    assert.ok(keyUp >= UPLOAD_BYTES * 0.99, `the key shows ${keyUp} bytes up`);
+    assert.ok(visitorUp < UPLOAD_BYTES + 20_000, `up is not the download count: ${visitorUp}`);
 });
 
 test('keys never appear in the logs of NIW; the redaction marker does', async () => {

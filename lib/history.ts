@@ -4,8 +4,8 @@ import type { Clock } from './time.ts';
 // site and per key, in fixed 5-minute buckets for the last 24 hours. It lives
 // in memory only and starts empty when NIW restarts.
 //
-// Memory is bounded twice: a series is two arrays of 288 numbers, and there
-// are at most `maxSites` + `maxKeys` series (the least recently updated is
+// Memory is bounded twice: a series is two arrays of 288 numbers (three when
+// upload traffic is counted), and there are at most `maxSites` + `maxKeys` series (the least recently updated is
 // dropped first), so spoofed or misconfigured senders cannot grow it.
 
 export const BUCKET_MS = 5 * 60 * 1000;
@@ -17,20 +17,29 @@ export interface SeriesView {
     // oldest first; the last bucket is the one `now` falls in
     requests: number[];
     bytes: number[];
+    // what visitors sent; only there when upload traffic is counted
+    up?: number[];
     // the start of the first bucket (epoch ms)
     start: number;
     // since NIW started, whatever has left the 24 hour window
     totalRequests: number;
     totalBytes: number;
+    totalUp: number;
 }
 
 class Series {
     readonly requests = new Float64Array(BUCKET_COUNT);
     readonly bytes = new Float64Array(BUCKET_COUNT);
+    readonly up: Float64Array | undefined;
     // the number of the newest bucket that has been written or read
     head = -Infinity;
     totalRequests = 0;
     totalBytes = 0;
+    totalUp = 0;
+
+    constructor(upload: boolean) {
+        this.up = upload ? new Float64Array(BUCKET_COUNT) : undefined;
+    }
 
     // Moves the window forward to `bucket`, emptying the slots that it reuses.
     advance(bucket: number): void {
@@ -40,6 +49,7 @@ class Series {
             const slot = (bucket - gap + i) % BUCKET_COUNT;
             this.requests[slot] = 0;
             this.bytes[slot] = 0;
+            if (this.up) this.up[slot] = 0;
         }
         this.head = bucket;
     }
@@ -48,17 +58,21 @@ class Series {
         this.advance(bucket);
         const requests: number[] = [];
         const bytes: number[] = [];
+        const up: number[] | undefined = this.up && [];
         for (let b = bucket - BUCKET_COUNT + 1; b <= bucket; b++) {
             const slot = ((b % BUCKET_COUNT) + BUCKET_COUNT) % BUCKET_COUNT;
             requests.push(this.requests[slot] ?? 0);
             bytes.push(this.bytes[slot] ?? 0);
+            up?.push(this.up?.[slot] ?? 0);
         }
         return {
             requests,
             bytes,
+            ...(up ? { up } : {}),
             start: (bucket - BUCKET_COUNT + 1) * BUCKET_MS,
             totalRequests: this.totalRequests,
             totalBytes: this.totalBytes,
+            totalUp: this.totalUp,
         };
     }
 }
@@ -78,10 +92,13 @@ export class History {
     readonly #now: Clock;
     readonly #maxSites: number;
     readonly #maxKeys: number;
+    readonly #upload: boolean;
     readonly #sites = new Map<string, Series>();
     readonly #keys = new Map<string, Series>();
 
-    constructor(now: Clock, { maxSites = MAX_SITE_SERIES, maxKeys = MAX_KEY_SERIES } = {}) {
+    // `upload` makes every series keep the bytes visitors sent as well.
+    constructor(now: Clock, { maxSites = MAX_SITE_SERIES, maxKeys = MAX_KEY_SERIES, upload = false } = {}) {
+        this.#upload = upload;
         this.#now = now;
         this.#maxSites = maxSites;
         this.#maxKeys = maxKeys;
@@ -89,17 +106,21 @@ export class History {
 
     // Counts `requests` and `bytes` for a site and, when the key's label is
     // known, for that key as well. Site names are the display names ("default"
-    // for the default whitelist).
-    add(site: string, label: string | undefined, requests: number, bytes: number): void {
+    // for the default whitelist). `up` is dropped unless upload is counted.
+    add(site: string, label: string | undefined, requests: number, bytes: number, up = 0): void {
         const bucket = Math.floor(this.#now() / BUCKET_MS);
         const write = (map: Map<string, Series>, id: string, max: number) => {
-            const series = map.get(id) ?? new Series();
+            const series = map.get(id) ?? new Series(this.#upload);
             series.advance(bucket);
             const slot = bucket % BUCKET_COUNT;
             series.requests[slot] = (series.requests[slot] ?? 0) + requests;
             series.bytes[slot] = (series.bytes[slot] ?? 0) + bytes;
             series.totalRequests += requests;
             series.totalBytes += bytes;
+            if (series.up) {
+                series.up[slot] = (series.up[slot] ?? 0) + up;
+                series.totalUp += up;
+            }
             touch(map, id, series, max);
         };
         write(this.#sites, site, this.#maxSites);
@@ -126,16 +147,21 @@ export class History {
 }
 
 // The sum of the buckets that start at or after `since` (epoch ms).
-export const sumSince = (view: SeriesView | undefined, since: number): { requests: number; bytes: number } => {
+export const sumSince = (
+    view: SeriesView | undefined,
+    since: number,
+): { requests: number; bytes: number; up: number } => {
     let requests = 0;
     let bytes = 0;
-    if (!view) return { requests, bytes };
+    let up = 0;
+    if (!view) return { requests, bytes, up };
     for (let i = 0; i < view.requests.length; i++) {
         if (view.start + (i + 1) * BUCKET_MS <= since) continue;
         requests += view.requests[i] ?? 0;
         bytes += view.bytes[i] ?? 0;
+        up += view.up?.[i] ?? 0;
     }
-    return { requests, bytes };
+    return { requests, bytes, up };
 };
 
 // Adds up groups of `size` buckets, so that a chart of 288 buckets can be
