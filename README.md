@@ -266,6 +266,8 @@ If NIW is down, or answers anything other than 200, the proxy refuses the reques
 
 Two more endpoints exist for testing a proxy setup: `/approve` always answers 200 and `/reject` always answers 403.
 
+`/healthz` answers 200 with the body `OK`, and nothing else (no version, no name), so that something can check NIW is alive without learning what it is. Like every other path it only answers GET. Hits are logged at `debug` level only, so polling does not fill the log.
+
 ## Running and building
 
 ### Docker
@@ -281,6 +283,8 @@ docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
 - Images are built for `amd64` and `arm64`, and run as an unprivileged user.
 
 [`docker-compose.yaml`](docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges. The simplest networking is to put NIW and the reverse proxy on the same Docker network and not publish NIW's port at all.
+
+The image has a built-in health check: every 30 seconds Docker runs `node healthcheck.ts`, which asks `/healthz` on `PORT` (on `HOST` instead of `127.0.0.1` when `HOST` names one specific interface) and fails if it does not get `OK` within 2 seconds. `docker ps` shows the result as `healthy` or `unhealthy`. You can run the same check yourself, outside Docker too, with `node healthcheck.ts`: it prints nothing and exits 0 when all is well, and prints one line and exits 1 otherwise.
 
 To build the image yourself:
 
