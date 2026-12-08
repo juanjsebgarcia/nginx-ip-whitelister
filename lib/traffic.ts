@@ -186,6 +186,7 @@ export class TrafficCounter {
     readonly #unattributed = new Map<string, Totals>();
     #lastDebug = -Infinity;
     #ignored = 0;
+    #accepted = 0;
 
     constructor({
         now,
@@ -213,6 +214,11 @@ export class TrafficCounter {
         return this.#ignored;
     }
 
+    // Messages that were counted since the process started.
+    get accepted(): number {
+        return this.#accepted;
+    }
+
     // One datagram from `source`: checks the sender against `allow` (null:
     // private and loopback addresses), parses it and counts it.
     ingest(datagram: string, source: string, allow: IPRange[] | null): Outcome {
@@ -222,6 +228,7 @@ export class TrafficCounter {
             return this.#reject('rejected-source', `Traffic message from ${from} is not in the allow-list.`);
         const message = datagram.length > MAX_MESSAGE_LENGTH ? null : parseTrafficMessage(parseSyslog(datagram) ?? '');
         if (!message) return this.#reject('unparsable', `Traffic message from ${from} could not be read.`);
+        this.#accepted++;
         this.record(message);
         return 'recorded';
     }

@@ -532,6 +532,64 @@ test('admin: unreachable through nginx; the pages need the password and list the
     for (const key of allKeys) assert.ok(!everything.includes(key));
 });
 
+// The Status page's button, pressed the way a browser does it: the form is
+// posted with the page's token, and the redirect leads back to the page.
+test('status: "Send test alert" delivers exactly one test event to the webhook receiver', async () => {
+    const admin = (...args: string[]) =>
+        inVisitor(['curl', '-sS', '--max-time', '15', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
+    const received = async () =>
+        JSON.parse((await inVisitor(['curl', '-sS', 'http://webhook:8080/received'])).stdout) as Record<
+            string,
+            unknown
+        >[];
+    const testsIn = (alerts: Record<string, unknown>[]) => alerts.filter((alert) => alert['event'] === 'test');
+    assert.equal(testsIn(await received()).length, 0, 'a test event before the button was pressed');
+
+    const status = await admin('http://niw:3001/admin/status');
+    assert.ok(status.stdout.includes('<h1>Status</h1>'), status.stdout.slice(0, 300));
+    // the destination is shown by scheme and host; its path is not
+    assert.ok(status.stdout.includes('<code>http://webhook:8080</code>'), 'the webhook host is not on the page');
+    assert.ok(!status.stdout.includes('webhook:8080/hook'), 'the webhook path is on the page');
+    const csrf = /name="token" value="([\w-]+)"/.exec(status.stdout)?.[1];
+    assert.ok(csrf, 'the status page has a form with a token');
+
+    // without the token nothing is sent
+    const refused = await admin(
+        '-o',
+        '/dev/null',
+        '-w',
+        '%{http_code}',
+        '--data-urlencode',
+        'destination=webhook',
+        'http://niw:3001/admin/status/test-alert',
+    );
+    assert.equal(refused.stdout, '403');
+
+    const pressed = await admin(
+        '--location',
+        '--data-urlencode',
+        `token=${csrf}`,
+        '--data-urlencode',
+        'destination=webhook',
+        'http://niw:3001/admin/status/test-alert',
+    );
+    // the answer is awaited, so the page that follows already knows how it went
+    assert.ok(pressed.stdout.includes('Test alert sent to webhook:8080: OK'), pressed.stdout.slice(0, 300));
+
+    // a little longer, in case a second one follows
+    await sleep(500);
+    const alerts = await received();
+    const tests = testsIn(alerts);
+    assert.equal(tests.length, 1, `expected one test event: ${JSON.stringify(alerts)}`);
+    const [sent] = tests;
+    assert.ok(sent);
+    assert.equal(sent['version'], 1);
+    assert.match(String(sent['message']), /^This is a test from the admin panel at /);
+
+    const activity = await admin('http://niw:3001/admin/activity');
+    assert.ok(activity.stdout.includes('Test alert sent to webhook:8080: OK'), 'the test is not in the activity feed');
+});
+
 // Every admin page, loaded from inside the network as a visitor container
 // would: 200 and the strict CSP, and no key in any of them.
 test('admin: every page loads with the password, with the strict CSP, and shows no key', async () => {
@@ -543,6 +601,7 @@ test('admin: every page loads with the password, with the strict CSP, and shows 
         '/admin/keys',
         '/admin/invites',
         '/admin/activity',
+        '/admin/status',
     ];
     for (const path of paths) {
         const reply = await inVisitor([
