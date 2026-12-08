@@ -14,7 +14,7 @@ import {
     startTrafficListener,
 } from '../lib/traffic.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, sleep, startApp, visit } from './helpers.ts';
+import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, login as headerLogin, sleep, startApp, visit } from './helpers.ts';
 
 const JSON_LINE = '{"site":"films","ip":"1.2.3.4","bytes":1500,"status":200}';
 // what nginx 1.30 really sends (see the README), with and without a hostname
@@ -306,4 +306,23 @@ test('the listener receives a datagram and counts it', async (t) => {
     for (let i = 0; i < 50 && counter.labelsOf('films').length === 0; i++) await sleep(20);
     assert.equal(counter.labelsOf('films')[0]?.[1].bytes, 4242);
     assert.deepEqual(errors, []);
+});
+
+test('the default whitelist is "default" or an empty site; a whitelist really named default keeps its name', async (t) => {
+    const { counter } = counterRig();
+    const R = await startApp(t, { traffic: counter });
+    await headerLogin(R, IPV4_ONE).expect(200);
+    counter.record({ site: 'default', ip: IPV4_ONE, bytes: 10 });
+    counter.record({ site: '', ip: IPV4_ONE, bytes: 5 });
+    assert.deepEqual(
+        counter.labelsOf('').map(([, totals]) => [totals.bytes, totals.requests]),
+        [[15, 2]],
+    );
+    assert.equal(counter.unattributedOf('default'), undefined);
+
+    const named = counterRig().counter;
+    const entry: WhitelistEntry = { createdAt: 0, lastModifiedAt: 0, keyHash: 'k', label: 'L', countryCode: '' };
+    named.attach(new Map([['default', new Map([[IPV4_ONE, entry]])]]));
+    named.record({ site: 'default', ip: IPV4_ONE, bytes: 7 });
+    assert.equal(named.labelsOf('default')[0]?.[1].bytes, 7);
 });

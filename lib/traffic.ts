@@ -220,7 +220,11 @@ export class TrafficCounter {
 
     // Counts the bytes for the whitelist entry of (site, ip), and for its key's
     // label; without an entry they go to the site's "unattributed" total.
-    record({ site, ip, bytes }: TrafficMessage): void {
+    record({ site: named, ip, bytes }: TrafficMessage): void {
+        // the default whitelist (plain /verify) is called "default" in the
+        // config and the alerts, and "" is what an unset nginx variable logs;
+        // a whitelist that is really named "default" (/verify?default) wins
+        const site = !this.#store.has(named) && named === 'default' ? '' : named;
         const nowMs = this.#now();
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {

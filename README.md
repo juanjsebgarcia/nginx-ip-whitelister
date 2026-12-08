@@ -380,22 +380,24 @@ NIW only sees nginx's authentication requests, never the responses, so it cannot
 
 Keep the UDP port on the Docker network (see the commented lines in [`docker-compose.yaml`](docker-compose.yaml)); never publish it.
 
-On the nginx side, define the log format once at `http` level, then log to NIW inside each protected `server` (or `location`). Write the site name (the name after `/verify?`, or `""` for the default whitelist) into the format yourself:
+On the nginx side, define the log format once at `http` level. Then, in each protected `server` (or `location`), say which site it is with `set` and log to NIW:
 
 ```nginx
-# http level
-log_format niw_traffic escape=json '{"site":"jellyfin","ip":"$remote_addr","bytes":$bytes_sent,"status":$status}';
+# http level, once
+log_format niw_traffic escape=json '{"site":"$niw_site","ip":"$remote_addr","bytes":$bytes_sent,"status":$status}';
 
-# in the protected server or location
+# in each protected server or location: the name after /verify? (or default)
+set $niw_site jellyfin;
 access_log syslog:server=niw:5514,tag=niw,nohostname niw_traffic;
 ```
 
-- `log_format` is only allowed at `http` level, so with several sites you need one format per site name (`niw_traffic_jellyfin`, `niw_traffic_emby`, ...), each naming its own site. `access_log` with a `syslog:` target is allowed wherever `access_log` is (`http`, `server`, `location`); an `access_log` here is added to any other `access_log` the block already has.
+- `site` is the name you pass NIW after `/verify?`. For the default whitelist (plain `/verify`) write `default`; an empty `site` also means the default whitelist. This matters because a server block that forgets its `set` logs an empty string (checked with nginx 1.30), so its traffic is counted for the default whitelist, usually as "(unattributed)", rather than lost. If no block sets `$niw_site` at all, nginx refuses the `log_format` ("unknown variable"). Site names are letters and digits only.
+- `log_format` is only allowed at `http` level, and `set` is allowed in `server` and `location`, so one format serves every site. `access_log` with a `syslog:` target is allowed wherever `access_log` is (`http`, `server`, `location`); an `access_log` here is added to any other `access_log` the block already has.
 - `escape=json` (nginx 1.11.8 and later) makes nginx escape the variables as JSON, so a hostile value cannot break the document. `$bytes_sent` is the number of bytes sent to the client, headers included. `ip` must be `$remote_addr`, the same address you pass NIW in `X-Forwarded-For`. If nginx is behind another proxy, use the same `real_ip` setup as for the authentication request.
 - `tag` is free text and `nohostname` (nginx 1.9.7 and later) leaves the hostname out; NIW reads both forms. Over UDP nginx sends one datagram per request, such as `<190>Dec  8 19:45:42 niw: {"site":"jellyfin",...}` (priority, time, optional hostname, tag, message). NIW also reads the RFC 5424 layout. Anything else is ignored; ignored datagrams are counted and logged at debug level at most once a minute.
 - Nginx looks up the name in `server=` when it loads its configuration, and refuses to start if it cannot find it. If NIW may be unreachable by name at that moment, use its IP address.
 
-**Nginx Proxy Manager.** The `access_log` line goes in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` lines in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and reload NPM. This was checked against the documentation only, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
+**Nginx Proxy Manager.** The `set` and `access_log` lines go in the proxy host's "Advanced" tab, like the `auth_request` lines. The `log_format` line must be at `http` level, which the Advanced tab is not. NPM's documentation says that files under `/data/nginx/custom` are included in its generated configuration, and that `http_top.conf` there is "included at the top of the main http block" ([advanced configuration](https://nginxproxymanager.com/advanced-config/)). So put the `log_format` line in `/data/nginx/custom/http_top.conf` (the file is optional and you create it) and reload NPM. This was checked against the documentation only, not against a running NPM; if your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
 
 What is shown, on the [admin pages](#admin-pages):
 
