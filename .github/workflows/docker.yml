@@ -35,7 +35,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - run: npm run check
 
   image:
     needs: test
@@ -81,6 +81,56 @@ jobs:
             type=semver,pattern={{version}},value=${{ inputs.ref }}
             type=semver,pattern={{major}}.{{minor}},value=${{ inputs.ref }}
             type=semver,pattern={{major}},value=${{ inputs.ref }}
+
+      # Pull requests also start the amd64 image and talk to it, to prove it
+      # really runs on the production base image (Node runs the .ts files
+      # directly, so a build that succeeds says little).
+      - name: Build the image for the smoke test
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: niw-smoke:pr
+          cache-from: type=gha
+
+      - name: Smoke test the image
+        if: github.event_name == 'pull_request'
+        run: |
+          set -eu
+          docker run --detach --name niw-smoke --publish 127.0.0.1:3000:3000 \
+            --volume "$PWD/niw.example.json:/etc/niw/niw.json:ro" \
+            --env CONFIG_FILE=/etc/niw/niw.json \
+            niw-smoke:pr
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker logs niw-smoke || true; fi; docker rm --force niw-smoke > /dev/null 2>&1 || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --output /dev/null http://127.0.0.1:3000/approve; then break; fi
+            if [ "$(docker inspect --format '{{.State.Running}}' niw-smoke)" != "true" ]; then
+              echo "the container exited"
+              exit 1
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "the container did not answer within 30 seconds"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          expect() {
+            wanted="$1"
+            shift
+            got="$(curl --silent --output /dev/null --write-out '%{http_code}' "$@")"
+            if [ "$got" != "$wanted" ]; then
+              echo "expected $wanted, got $got: curl $*"
+              exit 1
+            fi
+          }
+          expect 200 http://127.0.0.1:3000/approve
+          expect 403 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
+          expect 200 --header 'X-Forwarded-For: 8.8.8.8' \
+            --header 'X-Original-URI: /?replace-with-a-long-random-key-of-your-own' http://127.0.0.1:3000/verify
 
       # pull requests build the image to prove it still builds, but never push
       - name: Build and push

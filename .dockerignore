@@ -15,3 +15,8 @@ Dockerfile
 README.md
 niw.json
 niw.example.json
+test
+tsconfig.json
+eslint.config.js
+.prettierrc.json
+.prettierignore

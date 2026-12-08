@@ -1,0 +1,103 @@
+import { filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
+import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
+
+const HEADER_SECRET = /^[a-z0-9]{16,64}$/;
+const MIN_ADMIN_PASSWORD = 12;
+const isOn = (value: string | undefined): boolean =>
+    ['true', 'yes', '1', 'on'].includes((value ?? '').trim().toLowerCase());
+
+export interface AdminSettings {
+    port: number;
+    host: string;
+    password: string;
+}
+
+export interface Settings {
+    port: number;
+    host: string;
+    warnings: string[];
+    // a sentence for the start-up log
+    policySource: string;
+    policyProvider: PolicyProvider;
+    admin: AdminSettings | null;
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+// Turns environment variables into validated settings. Throws with a message
+// meant for the operator when something is missing or unsafe; the app must not
+// start in that case.
+export const readSettings = (
+    env: Env,
+    readFile: (path: string) => string,
+    parseInterval: IntervalParser,
+    parseRange: RangeParser,
+): Settings => {
+    const port = parseInt(env['PORT'] ?? '') || 3000;
+    const host = env['HOST'] ?? '';
+    const warnings: string[] = [];
+
+    const configFile = (env['CONFIG_FILE'] ?? '').trim();
+    const headerSecret = (env['HEADER_SECRET'] ?? '').trim();
+    const legacyHeaders = isOn(env['LEGACY_HEADERS']);
+    const chosen = [configFile, headerSecret, legacyHeaders].filter(Boolean).length;
+    if (chosen === 0) {
+        throw new Error('No policy source. Set CONFIG_FILE (recommended) or HEADER_SECRET. See the README.');
+    }
+    if (chosen > 1) {
+        throw new Error('Set only one of CONFIG_FILE, HEADER_SECRET and LEGACY_HEADERS.');
+    }
+
+    let policySource: string;
+    let policyProvider: PolicyProvider;
+    if (configFile) {
+        let text: string;
+        try {
+            text = readFile(configFile);
+        } catch (e) {
+            throw new Error(`Cannot read CONFIG_FILE "${configFile}": ${e instanceof Error ? e.message : String(e)}`, {
+                cause: e,
+            });
+        }
+        const config = parseConfig(text, parseInterval, parseRange);
+        policySource = `config file ${configFile} (sites: ${[...config.sites.keys()].join(', ')})`;
+        policyProvider = filePolicyProvider(config.sites);
+        warnings.push(...config.warnings);
+    } else if (headerSecret) {
+        if (!HEADER_SECRET.test(headerSecret)) {
+            throw new Error('HEADER_SECRET must be 16 to 64 lowercase letters and digits.');
+        }
+        policySource = 'request headers named x-nipw-<HEADER_SECRET>-*';
+        policyProvider = headerPolicyProvider(`x-nipw-${headerSecret}-`, parseInterval);
+    } else {
+        policySource = 'plain x-nipw-* request headers (LEGACY_HEADERS)';
+        policyProvider = headerPolicyProvider('x-nipw-', parseInterval);
+        warnings.push(
+            'LEGACY_HEADERS is on: visitors can send x-nipw-* headers themselves unless the proxy clears every one of them. Move to CONFIG_FILE or HEADER_SECRET.',
+        );
+    }
+
+    return { port, host, warnings, policySource, policyProvider, admin: readAdminSettings(env, port, host) };
+};
+
+const readAdminSettings = (env: Env, port: number, host: string): AdminSettings | null => {
+    const adminPort = (env['ADMIN_PORT'] ?? '').trim();
+    const password = env['ADMIN_PASSWORD'] ?? '';
+    if (!adminPort && !password) return null;
+
+    const parsedPort = parseInt(adminPort);
+    if (!parsedPort || parsedPort < 1 || parsedPort > 65535) {
+        throw new Error(
+            'ADMIN_PASSWORD is set but ADMIN_PORT is not a valid port. Set both to enable the admin pages, or neither.',
+        );
+    }
+    if (parsedPort === port) {
+        throw new Error('ADMIN_PORT must differ from PORT.');
+    }
+    if (password.length < MIN_ADMIN_PASSWORD) {
+        throw new Error(
+            `ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD} characters. Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
+        );
+    }
+    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password };
+};

@@ -1,0 +1,183 @@
+import fs from 'node:fs';
+import type { IncomingMessage } from 'node:http';
+import { adminAuth } from '../middleware/admin_auth.ts';
+import { adminDelete } from '../middleware/admin_delete.ts';
+import { adminWhitelist } from '../middleware/admin_whitelist.ts';
+import { verifyAddWhitelist } from '../middleware/verify_add_whitelist.ts';
+import { verifyCheckWhitelist } from '../middleware/verify_check_whitelist.ts';
+import { verifyExclusions } from '../middleware/verify_exclusions.ts';
+import { verifyForwardedIP } from '../middleware/verify_forwarded_ip.ts';
+import { verifyGeoIP } from '../middleware/verify_geoip.ts';
+import { verifyGetPolicy } from '../middleware/verify_get_policy.ts';
+import { verifyKey } from '../middleware/verify_key.ts';
+import { verifyLogout } from '../middleware/verify_logout.ts';
+import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
+import { verifyTOTP } from '../middleware/verify_totp.ts';
+import type { AppResponse, WhitelistStore } from './context.ts';
+import { parseRange } from './cidr.ts';
+import { createCountryLookup } from './geo.ts';
+import type { PolicyProvider } from './policy.ts';
+import { Router } from './router.ts';
+import type { Clock } from './time.ts';
+import { formatTimestamp } from './time.ts';
+import { StructLogger } from './structLogger.ts';
+import { Throttle } from './throttle.ts';
+import { randomToken, tokenChecker } from './tokens.ts';
+import { createTOTP } from './totp.ts';
+
+const countryOf = createCountryLookup(fs.readFileSync('./dbip-country-lite.mmdb'));
+
+const htmlResources = {
+    css: fs.readFileSync('./static/style.css'),
+    js: fs.readFileSync('./static/script.js'),
+};
+
+const now: Clock = Date.now;
+
+type AppRouter = Router<AppResponse>;
+
+// The verify app, with the admin app (when there is one) attached.
+export type App = AppRouter & { admin?: AppRouter };
+
+// Builds the app. `policyProvider(req, whitelistName)` returns the rules a
+// /verify request is judged by (see lib/policy.ts). When `adminPassword` is
+// given, the admin pages are built as a second app in `app.admin`, to be
+// served on their own port; otherwise there are no admin pages at all.
+export const createApp = (logLevel: string, policyProvider: PolicyProvider, adminPassword?: string): App => {
+    const whitelistStore: WhitelistStore = new Map();
+    const totpThrottle = new Throttle(now);
+    const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()));
+
+    // stuff common to all routes of both apps
+    const addCommonHandlers = (app: AppRouter) => {
+        app.use(null, (req, res) => {
+            const logger = newLogger();
+            const remoteIP = req.socket.remoteAddress;
+            logger.addMeta('remote_ip', remoteIP);
+            res.locals = {
+                url: new URL(req.url ?? '', 'http://ignore.this'),
+                logger,
+                remoteIP,
+                whitelistStore,
+                forwardedIP: '',
+                originalURI: '',
+                storeName: '',
+                visitorKey: '',
+                visitorTOTP: '',
+                ipCountryCode: '',
+            };
+        });
+    };
+
+    const rejectOtherMethods =
+        (allowPOST?: RegExp): ((req: IncomingMessage, res: AppResponse) => void) =>
+        (req, res) => {
+            if (req.method === 'POST' && allowPOST?.test(res.locals.url.pathname)) {
+                return;
+            }
+            if (req.method !== 'GET') {
+                res.locals.logger.error(`Unsupported method "${req.method ?? ''}" attempt.`);
+                res.statusCode = 405;
+                res.end('METHOD NOT ALLOWED');
+            }
+        };
+
+    // fallback handlers for unknown routes and uncaught errors
+    const addFallbackHandlers = (app: AppRouter) => {
+        app.use(null, (req, res) => {
+            res.locals.logger.addMeta('path', req.url, true);
+            res.locals.logger.error('Route not found.');
+            res.statusCode = 404;
+            res.end('NOT FOUND');
+        });
+        // (handlers with three parameters are the error handlers)
+        app.use(null, (_error: unknown, req: IncomingMessage, res: AppResponse) => {
+            res.locals.logger.addMeta('path', req.url, true);
+            res.locals.logger.crit('Server error.');
+            res.statusCode = 500;
+            res.end('FATAL ERROR');
+        });
+    };
+
+    // the router answers 400 itself when a URL or Host header cannot be parsed
+    const routerOptions = {
+        onBadRequest: (req: IncomingMessage) => {
+            const logger = newLogger();
+            logger.addMeta('remote_ip', req.socket.remoteAddress);
+            logger.error('Unparsable request URL or Host header.');
+        },
+    };
+
+    // ---- the verify app: what the reverse proxy talks to ----
+    const app: App = new Router<AppResponse>(routerOptions);
+    addCommonHandlers(app);
+    app.use(null, rejectOtherMethods());
+
+    // explicit approve/reject routes, for reference/testing
+    app.use(/^\/approve\/?$/, (_req, res) => {
+        res.locals.logger.info('Explicit approve.');
+        res.statusCode = 200;
+        res.end('APPROVED');
+    });
+    app.use(/^\/reject\/?$/, (_req, res) => {
+        res.locals.logger.info('Explicit reject.');
+        res.statusCode = 403;
+        res.end('REJECTED');
+    });
+
+    app.use(
+        /^\/verify\/?$/,
+        // what the proxy tells us about the visitor
+        (req, res) => {
+            const first = (name: string) => req.headersDistinct[name]?.[0] ?? '';
+            res.locals.forwardedIP = first('x-forwarded-for');
+            res.locals.logger.addMeta('forwarded_ip', res.locals.forwardedIP);
+            res.locals.logger.addMeta('host', first('x-forwarded-host'));
+            res.locals.originalURI = first('x-original-uri');
+        },
+        verifyForwardedIP,
+        verifyGetPolicy(policyProvider),
+
+        verifyExclusions(parseRange),
+        verifyGeoIP(countryOf),
+
+        verifySelectWhitelist,
+        verifyLogout,
+        verifyCheckWhitelist(now),
+        // TOTP is part of logging in, so it comes after the whitelist check:
+        // an IP that is already whitelisted is not asked for a code again
+        verifyTOTP(createTOTP, totpThrottle),
+        verifyKey(now),
+        verifyAddWhitelist(now),
+
+        (_req, res) => {
+            res.statusCode = 200;
+            res.locals.logger.debug('Allowed.');
+            res.end();
+        },
+    );
+    addFallbackHandlers(app);
+
+    // ---- the admin app: separate port, always behind a password ----
+    if (adminPassword) {
+        const admin = new Router<AppResponse>(routerOptions);
+        const csrfToken = randomToken();
+        const deleteRoute = /^\/admin\/delete\/?$/;
+
+        addCommonHandlers(admin);
+        admin.use(null, rejectOtherMethods(deleteRoute));
+        admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now)));
+        admin.use(/^\/(admin\/?)?$/, (_req, res) => {
+            res.statusCode = 303;
+            res.setHeader('Location', '/admin/whitelist');
+            res.end();
+        });
+        admin.use(/^\/admin\/whitelist\/?$/, adminWhitelist(now, countryOf, htmlResources, csrfToken));
+        admin.use(deleteRoute, adminDelete(tokenChecker(csrfToken)));
+        addFallbackHandlers(admin);
+
+        app.admin = admin;
+    }
+
+    return app;
+};
