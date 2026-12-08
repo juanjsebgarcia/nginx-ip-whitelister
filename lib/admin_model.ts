@@ -396,10 +396,6 @@ const putSiteValues = (values: Map<string, string>, site: SiteView, nowMs: numbe
     set(liveId.site(site.name, 'requests-today'), count(site.requestsToday));
     set(liveId.site(site.name, 'data-today'), formatBytes(site.bytesToday));
     set(liveId.site(site.name, 'pending'), String(site.pendingInvites));
-    set(
-        liveId.site(site.name, 'last-login'),
-        site.lastLogin ? `${site.lastLogin.who}, ${ago(site.lastLogin.at, nowMs)}` : 'none yet',
-    );
     for (const visitor of site.visitors) {
         const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
         set(id('seen'), ago(visitor.lastSeen, nowMs));

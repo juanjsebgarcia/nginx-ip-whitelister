@@ -592,6 +592,23 @@ code {
     overflow-wrap: anywhere;
 }
 
+.who-line,
+.when {
+    display: block;
+}
+
+.stats .when {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+td .when {
+    color: var(--muted);
+    font-size: 13px;
+}
+
 .charts {
     display: grid;
     gap: 12px;

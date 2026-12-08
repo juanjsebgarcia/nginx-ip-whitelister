@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { ActivityEvent } from '../lib/activity.ts';
-import { count, isoTime, stamp } from '../lib/admin_format.ts';
+import { ago, count, isoTime, stamp } from '../lib/admin_format.ts';
 import { bar, live, sendPage, sparkline, themeOf, who } from '../lib/admin_html.ts';
 import type { Section } from '../lib/admin_html.ts';
 import { buildSnapshot, liveId, siteByName } from '../lib/admin_model.ts';
@@ -56,6 +56,12 @@ const send = (
     });
 };
 
+// the label of whoever logged in last, and under it, smaller, when
+const latestLogin = (site: SiteView, nowMs: number): Safe =>
+    site.lastLogin
+        ? h`<span class="who-line">${site.lastLogin.who}</span><time class="when" datetime="${isoTime(site.lastLogin.at)}" title="${formatTimestamp(site.lastLogin.at)}">${ago(site.lastLogin.at, nowMs)}</time>`
+        : h`none yet`;
+
 const stat = (label: string, value: Safe): Safe => h`<div><dt>${label}</dt><dd>${value}</dd></div>`;
 
 const describeRequests = (value: number): string => `${count(value)} requests`;
@@ -102,7 +108,7 @@ ${
         : stat('Requests today', live(values, liveId.site(site.name, 'requests-today')))
 }
 ${stat('Pending invites', snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : h`not available`)}
-${stat('Latest login', live(values, liveId.site(site.name, 'last-login')))}
+${stat('Latest login', latestLogin(site, snapshot.now))}
 </dl>
 ${charts(snapshot, site)}
 </article>`;
@@ -157,7 +163,7 @@ ${
 <td data-label="Visitors now">${live(values, liveId.site(site.name, 'visitors'))}</td>
 <td data-label="Keys">${site.policy ? site.keys.length : 'unknown'}</td>
 <td data-label="Pending invites">${snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : '-'}</td>
-<td data-label="Latest login">${live(values, liveId.site(site.name, 'last-login'))}</td>
+<td data-label="Latest login">${latestLogin(site, snapshot.now)}</td>
 </tr>`,
           )}</tbody></table></div>`
 }`,
