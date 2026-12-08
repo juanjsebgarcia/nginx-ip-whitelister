@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
+import { noAlerts } from '../lib/alerts.ts';
 import type { Alerter } from '../lib/alerts.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, headerPolicyProvider, parseConfig } from '../lib/policy.ts';
@@ -472,6 +473,7 @@ const spyAlerts = (): { alerts: Alerter; calls: string[] } => {
     return {
         calls,
         alerts: {
+            ...noAlerts(),
             login: note('login'),
             failure: note('failure'),
             adminLockout: note('adminLockout'),
@@ -558,7 +560,14 @@ test('the token is in no log line, state file, alert or activity event', async (
         // a login in between, so that the state file and the alerts have something in them
         await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
         await visit(R, '/verify', IPV4_ONE, used.uri).expect(200);
-        for (const path of ['/admin/', '/admin/sites', '/admin/activity', '/admin/invites', '/admin/keys']) {
+        for (const path of [
+            '/admin/',
+            '/admin/sites',
+            '/admin/activity',
+            '/admin/invites',
+            '/admin/keys',
+            '/admin/status',
+        ]) {
             const page = await R.admin.get(path).set('authorization', ADMIN_AUTH).expect(200);
             for (const token of tokens) assert.ok(!page.text.includes(token), `${path} shows a probe token`);
         }

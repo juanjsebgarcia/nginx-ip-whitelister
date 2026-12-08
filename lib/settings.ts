@@ -10,7 +10,7 @@ import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig }
 import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
 
 const HEADER_SECRET = /^[a-z0-9]{16,64}$/;
-const MIN_ADMIN_PASSWORD = 12;
+export const MIN_ADMIN_PASSWORD = 12;
 const isOn = (value: string | undefined): boolean =>
     ['true', 'yes', '1', 'on'].includes((value ?? '').trim().toLowerCase());
 
@@ -28,6 +28,8 @@ export interface Settings {
     warnings: string[];
     // a sentence for the start-up log
     policySource: string;
+    // the same, for the admin Status page; never holds HEADER_SECRET
+    policyOrigin: PolicyOrigin;
     policyProvider: PolicyProvider;
     admin: AdminSettings | null;
     // where the whitelists are kept across restarts; null keeps them in memory only
@@ -39,6 +41,8 @@ export interface Settings {
     // the address the proxy reaches NIW at, for the snippets of the admin pages; null when not given
     proxyUpstream: string | null;
 }
+
+export type PolicyOrigin = { kind: 'file'; path: string } | { kind: 'secret-headers' } | { kind: 'legacy-headers' };
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -68,6 +72,7 @@ export const readSettings = (
     }
 
     let policySource: string;
+    let policyOrigin: PolicyOrigin;
     let policyProvider: PolicyProvider;
     if (configFile) {
         let text: string;
@@ -80,6 +85,7 @@ export const readSettings = (
         }
         const config = parseConfig(text, parseInterval, parseRange);
         policySource = `config file ${configFile} (sites: ${[...config.sites.keys()].join(', ')})`;
+        policyOrigin = { kind: 'file', path: configFile };
         policyProvider = filePolicyProvider(config.sites);
         warnings.push(...config.warnings, ...expiryWarnings(config.sites, now()));
     } else if (headerSecret) {
@@ -87,9 +93,11 @@ export const readSettings = (
             throw new Error('HEADER_SECRET must be 16 to 64 lowercase letters and digits.');
         }
         policySource = 'request headers named x-nipw-<HEADER_SECRET>-*';
+        policyOrigin = { kind: 'secret-headers' };
         policyProvider = headerPolicyProvider(`x-nipw-${headerSecret}-`, parseInterval);
     } else {
         policySource = 'plain x-nipw-* request headers (LEGACY_HEADERS)';
+        policyOrigin = { kind: 'legacy-headers' };
         policyProvider = headerPolicyProvider('x-nipw-', parseInterval);
         warnings.push(
             'LEGACY_HEADERS is on: visitors can send x-nipw-* headers themselves unless the proxy clears every one of them. Move to CONFIG_FILE or HEADER_SECRET.',
@@ -101,6 +109,7 @@ export const readSettings = (
         host,
         warnings,
         policySource,
+        policyOrigin,
         policyProvider,
         admin: readAdminSettings(env, port, host),
         stateFile: (env['STATE_FILE'] ?? '').trim() || null,

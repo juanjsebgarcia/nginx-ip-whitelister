@@ -13,6 +13,7 @@ import {
     invitesRoute,
 } from '../middleware/admin_pages.ts';
 import { SETUP_CHECK_ROUTE, adminSetupCheck } from '../middleware/admin_setup.ts';
+import { TEST_ALERT_ROUTE, adminTestAlert, statusPage } from '../middleware/admin_status.ts';
 import { adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
@@ -47,6 +48,8 @@ import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
 import { KeyHasher } from './keys.ts';
 import { Persistence } from './state.ts';
+import { readGeoipMonth } from './status.ts';
+import type { StatusInfo } from './status.ts';
 import type { Clock } from './time.ts';
 import { formatTimestamp } from './time.ts';
 import { StructLogger } from './structLogger.ts';
@@ -71,8 +74,9 @@ export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 // `alerts` receives the events worth a notification (lib/alerts.ts); the
 // default does nothing. `traffic`, when given, counts the bytes nginx reports
 // per visitor and key, and the admin page shows them (lib/traffic.ts).
-// `proxy` is what is known about how the proxy reaches NIW, for the snippets
-// the admin pages offer (lib/snippets.ts).
+// `statusInfo` is what the admin Status page shows and only the entry point
+// knows (lib/status.ts). `proxy` is what is known about how the proxy reaches
+// NIW, for the snippets the admin pages offer (lib/snippets.ts).
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
@@ -82,8 +86,10 @@ export const createApp = (
     stateFile?: string,
     traffic?: TrafficCounter,
     defaultTheme: Theme = 'auto',
+    statusInfo: StatusInfo = {},
     proxy: ProxyFacts = DEFAULT_PROXY_FACTS,
 ): App => {
+    const startedAt = now();
     const whitelistStore: WhitelistStore = new Map();
     // What the admin pages draw: the activity feed is fed by the same calls
     // that raise the alerts, and the charts by the traffic log (or, without
@@ -267,7 +273,7 @@ export const createApp = (
     if (adminPassword && activity && history && probes) {
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
-        const postRoutes = /^\/admin\/(delete|theme|setup-check|invites\/(create|revoke))\/?$/;
+        const postRoutes = /^\/admin\/(delete|theme|setup-check|invites\/(create|revoke)|status\/test-alert)\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
@@ -285,6 +291,14 @@ export const createApp = (
             csrfToken,
             isValidToken,
             defaultTheme,
+            alerts,
+            persistence,
+            status: {
+                info: statusInfo,
+                startedAt,
+                passwordLength: adminPassword.length,
+                geoipMonth: readGeoipMonth(),
+            },
         };
 
         addCommonHandlers(admin);
@@ -304,6 +318,8 @@ export const createApp = (
         admin.use(/^\/admin\/keys\/?$/, keysPage(ctx));
         admin.use(/^\/admin\/activity\/?$/, activityPage(ctx));
         admin.use(/^\/admin\/invites\/?$/, invitesRoute(ctx));
+        admin.use(/^\/admin\/status\/?$/, statusPage(ctx));
+        admin.use(new RegExp(`^${TEST_ALERT_ROUTE}/?$`), adminTestAlert(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));

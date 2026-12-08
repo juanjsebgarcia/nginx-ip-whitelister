@@ -8,6 +8,7 @@ import { createApp } from '../lib/app.ts';
 import type { App } from '../lib/app.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
 import type { ProxyFacts } from '../lib/snippets.ts';
+import type { StatusInfo } from '../lib/status.ts';
 import type { TrafficCounter } from '../lib/traffic.ts';
 import { headerPolicyProvider } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
@@ -203,6 +204,8 @@ interface StartOptions {
     stateFile?: string;
     // what the snippets of the admin pages are made from (PROXY_UPSTREAM and the ports)
     proxy?: ProxyFacts;
+    // what the entry point tells the Status page
+    status?: StatusInfo;
 }
 
 // Starts the app, with its admin pages, on ephemeral ports and closes it when
@@ -210,9 +213,9 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic, stateFile, proxy }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, traffic, stateFile, status, proxy }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile, traffic, undefined, proxy);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile, traffic, undefined, status, proxy);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];

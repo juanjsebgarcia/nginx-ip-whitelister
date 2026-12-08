@@ -376,6 +376,10 @@ const eventText = (event: ActivityEvent): Safe => {
             return h`${event.ip ?? 'An address'} made too many wrong guesses on ${site} and is locked out of logging in for a while`;
         case 'admin_lockout':
             return h`The admin login locked out ${event.ip ?? ''} after too many wrong passwords`;
+        case 'test_alert_ok':
+            return h`Test alert sent to ${event.label ?? ''}: OK`;
+        case 'test_alert_failed':
+            return h`Test alert sent to ${event.label ?? ''}: failed`;
     }
 };
 
