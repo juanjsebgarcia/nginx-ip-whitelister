@@ -349,7 +349,7 @@ The Status page (`/admin/status`) is read-only, apart from its "Send test alert"
 - **Policy:** where it comes from (the config file's path, secret-prefixed headers, or legacy headers with their warning) and, with a config file, one row per site: its `publicUrl`, how many keys it has (labelled and unlabelled, expiring within 7 days, expired), whether one-time codes are on, the countries allowed and denied, the excluded ranges, the fixed and sliding timeouts, and the number of live invites.
 - **State file:** its path, the time of the last successful write, its size, and how many whitelist entries and invites there are.
 - **Alerts:** for the webhook and for ntfy, whether it is on, the scheme and host it goes to, how the latest delivery and the latest test went and when, and the "Send test alert" button (see [Alerts](#alerts)).
-- **Traffic accounting:** whether it is on, the UDP address it listens on, and how many packets were accepted and ignored since NIW started.
+- **Traffic accounting:** whether it is on, the UDP address it listens on, whether upload counting (`TRAFFIC_UPLOAD`) is on, and how many packets were accepted and ignored since NIW started.
 - **Admin pages:** the address and port they listen on and the default theme.
 
 ## Invites

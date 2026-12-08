@@ -177,6 +177,7 @@ ${
         ? h`<dl class="detail-list">
 ${item('State', 'on')}
 ${item('Listening on (UDP)', bind(traffic.host, traffic.port))}
+${item('Upload counting', traffic.upload ? 'on' : h`off <span class="muted">(TRAFFIC_UPLOAD is not set)</span>`)}
 ${item('Packets accepted', count(traffic.accepted))}
 ${item('Packets ignored', count(traffic.ignored))}
 </dl><p class="note">Counted since NIW started. A packet is ignored when its sender is not allowed or it is not one of nginx's log lines.</p>`

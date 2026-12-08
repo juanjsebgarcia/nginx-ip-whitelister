@@ -168,7 +168,7 @@ const startBusy = async (t: TestContext) => {
     const dir = tempDir(t);
     const stateFile = path.join(dir, 'niw-state.json');
     const configFile = path.join(dir, 'niw.json');
-    const traffic = new TrafficCounter({ now: () => rig.clock.ms });
+    const traffic = new TrafficCounter({ now: () => rig.clock.ms, upload: true });
     const info: StatusInfo = {
         commit: COMMIT,
         policy: { kind: 'file', path: configFile },
@@ -262,6 +262,7 @@ test('status: a busy instance shows its version, policy, features and checklist'
     assert.equal(page.match(/<dt>Latest test<\/dt><dd><span class="muted">nothing sent yet/g)?.length, 2);
     // traffic and admin
     assert.match(page, /<dt>Listening on \(UDP\)<\/dt><dd>10\.1\.2\.3, port 5514<\/dd>/);
+    assert.match(page, /<dt>Upload counting<\/dt><dd>on<\/dd>/);
     assert.match(page, /<dt>Packets accepted<\/dt><dd>2<\/dd>/);
     assert.match(page, /<dt>Packets ignored<\/dt><dd>2<\/dd>/);
     assert.match(page, /<dt>Listening on<\/dt><dd>127\.0\.0\.1, port 3001<\/dd>/);
@@ -360,6 +361,17 @@ test('status: HEADER_SECRET is never shown, and legacy headers carry their warni
         parseRange,
     );
     assert.deepEqual(file.policyOrigin, { kind: 'file', path: '/etc/niw/niw.json' });
+});
+
+test('status: traffic accounting without upload counting says so', async (t) => {
+    const traffic = new TrafficCounter({ now: Date.now });
+    const page = await statusPage(await startApp(t, { traffic, status: { traffic: { port: 5514, host: '' } } }));
+    assert.match(page, /<dt>Listening on \(UDP\)<\/dt><dd>all interfaces, port 5514<\/dd>/);
+    assert.match(
+        page,
+        /<dt>Upload counting<\/dt><dd>off <span class="muted">\(TRAFFIC_UPLOAD is not set\)<\/span><\/dd>/,
+    );
+    assert.match(page, /<dt>Packets accepted<\/dt><dd>0<\/dd>/);
 });
 
 // ---- version and commit ----

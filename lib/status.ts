@@ -106,7 +106,15 @@ export interface StatusView {
     sites: SiteStatus[] | undefined;
     state: StateStatus | undefined;
     destinations: DestinationStatus[];
-    traffic: { on: boolean; host: string | undefined; port: number | undefined; accepted: number; ignored: number };
+    traffic: {
+        on: boolean;
+        host: string | undefined;
+        port: number | undefined;
+        // whether what visitors send is counted too (TRAFFIC_UPLOAD)
+        upload: boolean;
+        accepted: number;
+        ignored: number;
+    };
     admin: { host: string | undefined; port: number | undefined; theme: string };
     checks: Check[];
 }
@@ -291,6 +299,7 @@ export const buildStatus = (ctx: AdminContext): StatusView => {
             on: ctx.traffic !== undefined,
             host: info.traffic?.host,
             port: info.traffic?.port,
+            upload: ctx.traffic?.upload ?? false,
             accepted: ctx.traffic?.accepted ?? 0,
             ignored: ctx.traffic?.ignored ?? 0,
         },
