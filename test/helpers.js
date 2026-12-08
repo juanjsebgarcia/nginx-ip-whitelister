@@ -2,7 +2,7 @@
 // as a test file itself.
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { Netmask } from 'netmask';
+import { parseRange } from '../lib/cidr.js';
 import appMaker from '../lib/app.js';
 import { headerPolicyProvider } from '../lib/policy.js';
 import { parseInterval } from '../lib/time.js';
@@ -18,7 +18,7 @@ export const IPV4_TWO = '5.6.7.8';
 export const IPV4_US = '8.8.8.8';
 export const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 
-export const netmaskFactory = notation => new Netmask(notation);
+export const netmaskFactory = parseRange;
 // most tests describe the policy with plain x-nipw-* headers, as a proxy would
 export const LEGACY_HEADERS = headerPolicyProvider('x-nipw-', parseInterval);
 
@@ -118,12 +118,12 @@ export const closeServer = server => new Promise(resolve => {
 // admin port (null when `admin` is false), and R.app is the app itself.
 export async function startApp(t, {logLevel = 'crit', policy = LEGACY_HEADERS, admin = true} = {}) {
     const app = appMaker(logLevel, LOG_LEVELS, policy, admin ? ADMIN_PASSWORD : undefined);
-    const servers = [app.__server];
-    if (app.admin) servers.push(app.admin.__server);
+    const servers = [app.server];
+    if (app.admin) servers.push(app.admin.server);
     t.after(() => Promise.all(servers.map(closeServer)));
     const state = {counter: 0};
-    const R = clientFor(await listen(app.__server), state);
-    R.admin = app.admin ? clientFor(await listen(app.admin.__server), state) : null;
+    const R = clientFor(await listen(app.server), state);
+    R.admin = app.admin ? clientFor(await listen(app.admin.server), state) : null;
     R.app = app;
     return R;
 }

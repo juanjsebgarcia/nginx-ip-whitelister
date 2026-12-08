@@ -1,3 +1,9 @@
+import crypto from 'node:crypto';
+
+// constant-time comparison; different lengths never match
+const sameCode = (a, b) =>
+    a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
 export default
 (calculateTOTP, throttle) =>
 (_, res) => {
@@ -10,8 +16,16 @@ export default
             return res.end();
         }
         for (let i = 0; i < secrets.length; i++) {
-            const totp = calculateTOTP(secrets[i]);
-            if (totp === res.local.visitorTOTP) {
+            let totp;
+            try {
+                totp = calculateTOTP(secrets[i]);
+            }
+            catch {
+                // an unusable secret never matches (the visitor is refused)
+                res.local.logger.error(`TOTP secret #${i} is not valid base32.`);
+                continue;
+            }
+            if (sameCode(totp, res.local.visitorTOTP)) {
                 res.local.logger.queue(`TOTP matched secret #${i}.`);
                 return;
             }
