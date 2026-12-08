@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { siteOf } from './activity.ts';
-import { clockTime } from './admin_format.ts';
 import type { CountryLookup } from './geo.ts';
+import type { I18n } from './i18n.ts';
 import { normaliseIP } from './ip.ts';
 import { isPrivateIP } from './private_ip.ts';
 import type { Clock } from './time.ts';
@@ -56,12 +56,16 @@ export interface Observation {
     status?: number;
 }
 
+const UNKNOWN_BROWSER = 'unknown (no User-Agent)';
+const OTHER_BROWSER = 'another client';
+
 const cut = (value: string): string => (value.length > MAX_SHOWN ? `${value.slice(0, MAX_SHOWN)}...` : value);
 
-// "Chrome on Android" and the like: enough to recognise one's own phone.
+// "Chrome on Android" and the like: enough to recognise one's own phone. It
+// is kept in these words; `browserText` says it in the language of a page.
 export const browserFamily = (userAgent: string | undefined): string => {
     const ua = userAgent ?? '';
-    if (ua === '') return 'unknown (no User-Agent)';
+    if (ua === '') return UNKNOWN_BROWSER;
     const browser = /\b(Edg|EdgA|EdgiOS)\//.test(ua)
         ? 'Edge'
         : /\b(OPR|Opera)\//.test(ua)
@@ -76,7 +80,7 @@ export const browserFamily = (userAgent: string | undefined): string => {
                   ? 'Safari'
                   : ua.startsWith('curl/')
                     ? 'curl'
-                    : 'another client';
+                    : OTHER_BROWSER;
     const system = ua.includes('Android')
         ? 'Android'
         : /iPhone|iPad|iPod/.test(ua)
@@ -270,6 +274,8 @@ export class ProbeStore {
 }
 
 // ---- what the facts mean ----
+// In the language of the page that shows them (`i`). The names of headers and
+// what is typed into the proxy are the same in every language.
 
 export type CheckState = 'pass' | 'warn' | 'fail' | 'info' | 'wait';
 
@@ -283,10 +289,15 @@ export interface Check {
 
 const verifyUrl = (name: string): string => (name === '' ? '/verify' : `/verify?${name}`);
 
-const NO_URI_FIX =
-    'Add "proxy_set_header X-Original-URI $request_uri;" inside the "location = /__auth" block. Without it NIW cannot see the address the visitor asked for, so it can see neither this link nor any key.';
+// What browserFamily made, in the language of the page.
+export const browserText = ({ t }: I18n, family: string): string => {
+    if (family === UNKNOWN_BROWSER) return t('probe.browser.unknown');
+    const [browser = '', system] = family.split(' on ');
+    const name = browser === OTHER_BROWSER ? t('probe.browser.other') : browser;
+    return system === undefined ? name : t('probe.browser.on', { browser: name, system });
+};
 
-const forwardedChecks = (observation: Observation): Check[] => {
+const forwardedChecks = ({ t }: I18n, observation: Observation): Check[] => {
     const { forwarded } = observation;
     switch (forwarded.kind) {
         case 'missing':
@@ -294,8 +305,8 @@ const forwardedChecks = (observation: Observation): Check[] => {
                 {
                     id: 'forwarded',
                     state: 'fail',
-                    title: 'No X-Forwarded-For',
-                    detail: 'The proxy did not say who the visitor is, so NIW refuses every request. Add "proxy_set_header X-Forwarded-For $remote_addr;" inside the "location = /__auth" block.',
+                    title: t('probe.forwarded.missing.title'),
+                    detail: t('probe.forwarded.missing.detail'),
                 },
             ];
         case 'many':
@@ -303,8 +314,8 @@ const forwardedChecks = (observation: Observation): Check[] => {
                 {
                     id: 'forwarded',
                     state: 'fail',
-                    title: `X-Forwarded-For held ${forwarded.count} addresses`,
-                    detail: `It was "${forwarded.shown}". NIW needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.`,
+                    title: t('probe.forwarded.many.title', { count: forwarded.count }),
+                    detail: t('probe.forwarded.many.detail', { shown: forwarded.shown }),
                 },
             ];
         case 'invalid':
@@ -312,98 +323,97 @@ const forwardedChecks = (observation: Observation): Check[] => {
                 {
                     id: 'forwarded',
                     state: 'fail',
-                    title: 'X-Forwarded-For was not an IP address',
-                    detail: `It was "${forwarded.shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".`,
+                    title: t('probe.forwarded.invalid.title'),
+                    detail: t('probe.forwarded.invalid.detail', { shown: forwarded.shown }),
                 },
             ];
         case 'ip':
             break;
     }
     const checks: Check[] = [
-        {
-            id: 'forwarded',
-            state: 'pass',
-            title: 'X-Forwarded-For was one valid address',
-            detail: forwarded.ip,
-        },
+        { id: 'forwarded', state: 'pass', title: t('probe.forwarded.one.title'), detail: forwarded.ip },
     ];
     if (observation.fromProxyItself) {
         checks.push({
             id: 'visitor-address',
             state: 'fail',
-            title: 'The address was the proxy itself, not a visitor',
-            detail: `X-Forwarded-For was ${forwarded.ip}, which is your proxy's own address: use "proxy_set_header X-Forwarded-For $remote_addr;". If it already says that, the link was opened from the machine the proxy runs on: open it from a phone on mobile data instead.`,
+            title: t('probe.address.proxy.title'),
+            detail: t('probe.address.proxy.detail', { ip: forwarded.ip }),
         });
     } else if (forwarded.isPrivate) {
         checks.push({
             id: 'visitor-address',
             state: 'warn',
-            title: 'The address was a private one',
-            detail: `X-Forwarded-For was ${forwarded.ip}, which is not an address on the internet. If the link was opened from the home network, run the check again from a phone on mobile data (Wi-Fi off). If it was opened from outside, something in front of the proxy (a router that rewrites addresses, Docker's port forwarding, another proxy or a CDN) hides the visitors: they would all share this one address, and one login would let all of them in. Make the proxy see the real address first (nginx: the real_ip module).`,
+            title: t('probe.address.private.title'),
+            detail: t('probe.address.private.detail', { ip: forwarded.ip }),
         });
     } else {
         checks.push({
             id: 'visitor-address',
             state: 'pass',
-            title: 'The address was a public one',
-            detail: `${forwarded.ip}${forwarded.country ? ` (${forwarded.country})` : ' (country unknown)'}. It should be the phone's address, not your home's.`,
+            title: t('probe.address.public.title'),
+            detail: t('probe.address.public.detail', {
+                ip: `${forwarded.ip} (${forwarded.country || t('probe.address.countryUnknown')})`,
+            }),
         });
     }
     return checks;
 };
 
-const siteCheck = (observation: Observation, site: string): Check => {
+const siteCheck = ({ t }: I18n, observation: Observation, site: string): Check => {
     const asked = verifyUrl(observation.requestedName);
     if (observation.requestedSite === site) {
-        return { id: 'site', state: 'pass', title: 'The proxy asked for this site', detail: asked };
+        return { id: 'site', state: 'pass', title: t('probe.site.ok.title'), detail: asked };
     }
-    const tail =
+    const found =
         observation.requestedSite === null
-            ? 'which is not a possible site name (letters and digits only)'
+            ? t('probe.site.other.impossible', { asked, site })
             : observation.siteKnown
-              ? `which is the ${observation.requestedSite} site`
-              : `which is not a site NIW knows`;
+              ? t('probe.site.other.known', { asked, other: observation.requestedSite, site })
+              : t('probe.site.other.unknown', { asked, site });
     return {
         id: 'site',
         state: 'fail',
-        title: 'The proxy asked for another site',
-        detail: `Request reached NIW as ${asked}, ${tail}, but this is the ${site} site. Change the end of the proxy_pass line to ${verifyUrl(site)}. As it is, this proxy host shares the other site's keys and whitelist, or is refused.`,
+        title: t('probe.site.other.title'),
+        detail: `${found} ${t('probe.site.other.fix', { fix: verifyUrl(site) })}`,
     };
 };
 
-const headerCheck = (observation: Observation, fileMode: boolean): Check => {
+const headerCheck = ({ t }: I18n, observation: Observation, fileMode: boolean): Check => {
+    const count = observation.policyHeaders;
     if (!fileMode) {
-        return observation.policyHeaders > 0
+        return count > 0
             ? {
                   id: 'policy-headers',
                   state: 'info',
-                  title: 'Policy headers arrived',
-                  detail: `${observation.policyHeaders} x-nipw-* headers came with the request, as this mode needs. NIW cannot tell from here whether the proxy or the visitor set them.`,
+                  title: t('probe.headers.needed.title'),
+                  detail: t('probe.headers.needed.detail', { count }),
               }
             : {
                   id: 'policy-headers',
                   state: 'fail',
-                  title: 'No policy headers arrived',
-                  detail: 'NIW takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
+                  title: t('probe.headers.missing.title'),
+                  detail: t('probe.headers.missing.detail'),
               };
     }
-    return observation.policyHeaders === 0
+    return count === 0
         ? {
               id: 'policy-headers',
               state: 'pass',
-              title: 'No x-nipw-* headers arrived',
-              detail: 'The policy comes from the config file, so none are needed.',
+              title: t('probe.headers.none.title'),
+              detail: t('probe.headers.none.detail'),
           }
         : {
               id: 'policy-headers',
               state: 'warn',
-              title: 'x-nipw-* headers arrived',
-              detail: `${observation.policyHeaders} x-nipw-* headers came with the request. The policy comes from the config file, so they change nothing and can be removed from the proxy; if the proxy does not set them, the visitor did, and the proxy passed them on. That is harmless here, and would let a visitor write their own policy with LEGACY_HEADERS.`,
+              title: t('probe.headers.extra.title'),
+              detail: t('probe.headers.extra.detail', { count }),
           };
 };
 
 // The checklist for a probe: one row per thing that can be right or wrong.
-export const probeChecks = (probe: Probe, nowMs: number, fileMode: boolean): Check[] => {
+export const probeChecks = (probe: Probe, nowMs: number, fileMode: boolean, i: I18n): Check[] => {
+    const { t } = i;
     const state = probeState(probe, nowMs);
     const checks: Check[] = [];
     const seen = probe.seen;
@@ -411,25 +421,22 @@ export const probeChecks = (probe: Probe, nowMs: number, fileMode: boolean): Che
         checks.push({
             id: 'reached',
             state: 'pass',
-            title: 'The request reached NIW',
-            detail: `At ${clockTime(seen.at)}, from ${seen.browser}.`,
+            title: t('probe.reached.title'),
+            detail: t('probe.reached.detail', { time: i.clock(seen.at), browser: browserText(i, seen.browser) }),
         });
         checks.push({
             id: 'original-uri',
             state: 'pass',
-            title: 'X-Original-URI arrived',
-            detail: 'NIW saw the address the visitor asked for, which is where it looks for a key.',
+            title: t('probe.uri.ok.title'),
+            detail: t('probe.uri.ok.detail'),
         });
-        checks.push(siteCheck(seen, probe.site), ...forwardedChecks(seen), headerCheck(seen, fileMode));
+        checks.push(siteCheck(i, seen, probe.site), ...forwardedChecks(i, seen), headerCheck(i, seen, fileMode));
         if (seen.status !== undefined) {
             checks.push({
                 id: 'answer',
                 state: 'info',
-                title: `NIW answered ${seen.status}`,
-                detail:
-                    seen.status === 200
-                        ? 'The address was already let in (or the site lets it in without a key), so the phone saw the site. The check itself lets nobody in.'
-                        : 'The phone saw an error page, which is right: the check lets nobody in, and a visitor without a key is refused.',
+                title: t('probe.answer.title', { status: seen.status }),
+                detail: seen.status === 200 ? t('probe.answer.allowed') : t('probe.answer.refused'),
             });
         }
         return checks;
@@ -440,29 +447,29 @@ export const probeChecks = (probe: Probe, nowMs: number, fileMode: boolean): Che
             ? {
                   id: 'reached',
                   state: 'wait',
-                  title: 'Waiting for the link to be opened',
-                  detail: `Nothing has arrived yet. The link works until ${clockTime(probe.expiresAt)}.`,
+                  title: t('probe.waiting.title'),
+                  detail: t('probe.waiting.detail', { time: i.clock(probe.expiresAt) }),
               }
             : {
                   id: 'reached',
                   state: 'fail',
-                  title: 'No request with the link reached NIW',
-                  detail: 'The link was not opened in time, or the proxy never asked NIW about it. Check that the snippet is saved on the proxy host that serves this site, that the host is switched on, and that the address after proxy_pass is one the proxy can reach NIW at (its error log says "host not found" or "connect() failed" when it is not). Then run the check again.',
+                  title: t('probe.expired.title'),
+                  detail: t('probe.expired.detail'),
               },
     );
     if (probe.noUriAt !== undefined) {
         checks.push({
             id: 'original-uri',
             state: 'fail',
-            title: 'No X-Original-URI',
-            detail: `A request for this site reached NIW at ${clockTime(probe.noUriAt)} without X-Original-URI. ${NO_URI_FIX}`,
+            title: t('probe.uri.missing.title'),
+            detail: `${t('probe.uri.missing.detail', { time: i.clock(probe.noUriAt) })} ${t('probe.uri.fix')}`,
         });
     } else if (probe.otherRequests > 0) {
         checks.push({
             id: 'other-requests',
             state: 'info',
-            title: 'The proxy does ask NIW about this site',
-            detail: `${probe.otherRequests} ${probe.otherRequests === 1 ? 'request for this site has' : 'requests for this site have'} reached NIW since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").`,
+            title: t('probe.other.title'),
+            detail: t('probe.other.detail', { count: probe.otherRequests }),
         });
     }
     return checks;
@@ -471,13 +478,13 @@ export const probeChecks = (probe: Probe, nowMs: number, fileMode: boolean): Che
 // What is wrong with an ordinary request, in a few words each; none when it
 // looked right. Only what the proxy alone decides is judged: a visitor can
 // send x-nipw-* headers at will, so those say nothing here.
-export const requestProblems = (observation: Observation): string[] => {
+export const requestProblems = (observation: Observation, { t }: I18n): string[] => {
     const problems: string[] = [];
     const { forwarded } = observation;
-    if (forwarded.kind === 'missing') problems.push('no X-Forwarded-For');
-    if (forwarded.kind === 'many') problems.push(`X-Forwarded-For held ${forwarded.count} addresses`);
-    if (forwarded.kind === 'invalid') problems.push('X-Forwarded-For was not an IP address');
-    if (observation.fromProxyItself) problems.push("X-Forwarded-For was the proxy's own address");
-    if (!observation.hasOriginalUri) problems.push('no X-Original-URI');
+    if (forwarded.kind === 'missing') problems.push(t('problem.noForwarded'));
+    if (forwarded.kind === 'many') problems.push(t('probe.forwarded.many.title', { count: forwarded.count }));
+    if (forwarded.kind === 'invalid') problems.push(t('probe.forwarded.invalid.title'));
+    if (observation.fromProxyItself) problems.push(t('problem.proxyOwn'));
+    if (!observation.hasOriginalUri) problems.push(t('problem.noUri'));
     return problems;
 };

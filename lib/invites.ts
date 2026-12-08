@@ -17,39 +17,40 @@ export const KEEP_AFTER_END_MS = 7 * DAY;
 // pending or active invites per site
 export const MAX_LIVE_INVITES = 50;
 
+// What a choice is called on the page is the admin pages' business
+// (middleware/admin_invites.ts), in the language of the reader.
 export interface Choice<T> {
     value: string;
-    text: string;
     // what the choice means
     meaning: T;
 }
 
 // how long the link can be opened for the first time
 export const REDEEM_WINDOWS: readonly Choice<number>[] = [
-    { value: '1h', text: '1 hour', meaning: HOUR },
-    { value: '24h', text: '24 hours', meaning: 24 * HOUR },
-    { value: '48h', text: '48 hours', meaning: 48 * HOUR },
-    { value: '7d', text: '7 days', meaning: 7 * DAY },
+    { value: '1h', meaning: HOUR },
+    { value: '24h', meaning: 24 * HOUR },
+    { value: '48h', meaning: 48 * HOUR },
+    { value: '7d', meaning: 7 * DAY },
 ];
 export const DEFAULT_REDEEM_WINDOW = '48h';
 
 // how long access lasts once the link has been opened (fixed, whatever happens)
 export const ACCESS_DURATIONS: readonly Choice<number>[] = [
-    { value: '4h', text: '4 hours', meaning: 4 * HOUR },
-    { value: '24h', text: '24 hours', meaning: 24 * HOUR },
-    { value: '3d', text: '3 days', meaning: 3 * DAY },
-    { value: '7d', text: '7 days', meaning: 7 * DAY },
-    { value: '14d', text: '14 days', meaning: 14 * DAY },
+    { value: '4h', meaning: 4 * HOUR },
+    { value: '24h', meaning: 24 * HOUR },
+    { value: '3d', meaning: 3 * DAY },
+    { value: '7d', meaning: 7 * DAY },
+    { value: '14d', meaning: 14 * DAY },
 ];
 export const DEFAULT_ACCESS_DURATION = '24h';
 
 // Sliding timeout of the access: the site's own, a fixed one, or none.
 export type Idle = 'default' | 'none' | number;
 export const IDLE_TIMEOUTS: readonly Choice<Idle>[] = [
-    { value: 'default', text: 'site default', meaning: 'default' },
-    { value: '1h', text: '1 hour', meaning: HOUR },
-    { value: '12h', text: '12 hours', meaning: 12 * HOUR },
-    { value: 'none', text: 'none (only the access duration ends it)', meaning: 'none' },
+    { value: 'default', meaning: 'default' },
+    { value: '1h', meaning: HOUR },
+    { value: '12h', meaning: 12 * HOUR },
+    { value: 'none', meaning: 'none' },
 ];
 export const DEFAULT_IDLE = 'default';
 
@@ -83,13 +84,13 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export const hashToken = (token: string): string => crypto.createHash('sha256').update(token, 'utf8').digest('hex');
 
 // Normalises and checks a label the way key labels in the config file are.
-export const checkLabel = (raw: string): { label: string } | { error: string } => {
+// What is wrong with one is named, not worded: the page says it in its language.
+export type LabelError = 'required' | 'long' | 'control';
+export const checkLabel = (raw: string): { label: string } | { error: LabelError } => {
     const label = raw.trim();
-    if (label === '') return { error: 'The label is required.' };
-    if (Array.from(label).length > MAX_LABEL_LENGTH) {
-        return { error: `The label is longer than ${MAX_LABEL_LENGTH} characters.` };
-    }
-    if (NON_PRINTABLE.test(label)) return { error: 'The label contains a control or invisible character.' };
+    if (label === '') return { error: 'required' };
+    if (Array.from(label).length > MAX_LABEL_LENGTH) return { error: 'long' };
+    if (NON_PRINTABLE.test(label)) return { error: 'control' };
     return { label };
 };
 

@@ -1,12 +1,13 @@
 import { siteOf } from '../lib/activity.ts';
-import { ago, clockTime, isoTime, stamp } from '../lib/admin_format.ts';
-import { sendPage, themeOf } from '../lib/admin_html.ts';
+import { isoTime } from '../lib/admin_format.ts';
+import { languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
 import { buildSnapshot } from '../lib/admin_model.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
+import type { I18n } from '../lib/i18n.ts';
 import { MAX_LIVE_PROBES, PROBE_PARAM, PROBE_TTL_MS, probeChecks, probeState, requestProblems } from '../lib/probes.ts';
 import type { Check, CheckState, Probe } from '../lib/probes.ts';
 import {
@@ -16,7 +17,6 @@ import {
     snippetsFor,
     upstreamOf,
 } from '../lib/snippets.ts';
-import { formatTimestamp } from '../lib/time.ts';
 import { hiddenFields } from './admin_invites.ts';
 
 // The Setup page: for every site the text to paste into the reverse proxy
@@ -35,132 +35,132 @@ const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(na
 
 // When the proxy last asked NIW about the site, and whether that request
 // looked as the README says it should.
-export const lastRequest = (ctx: AdminContext, site: string, nowMs: number): Safe => {
+export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
+    const { t } = i;
     const last = ctx.probes.lastRequest(site);
-    if (!last) return h`<span class="badge st-pending">Never</span> <span class="detail">since NIW started</span>`;
-    const problems = requestProblems(last);
-    const when = h`<time datetime="${isoTime(last.at)}" title="${formatTimestamp(last.at)}">${stamp(last.at, nowMs)}</time> <span class="detail">(${ago(last.at, nowMs)})</span>`;
+    if (!last) {
+        return h`<span class="badge st-pending">${t('setup.never')}</span> <span class="detail">${t('setup.sinceStart')}</span>`;
+    }
+    const problems = requestProblems(last, i);
+    const when = h`<time datetime="${isoTime(last.at)}" title="${i.dateTime(last.at)}">${i.stamp(last.at, nowMs)}</time> <span class="detail">(${i.ago(last.at, nowMs)})</span>`;
     return problems.length === 0
-        ? h`${when} <span class="badge st-ok">Looked right</span>`
-        : h`${when} <span class="badge sv-alert">Looked wrong</span> <span class="detail">${problems.join('; ')}</span>`;
+        ? h`${when} <span class="badge st-ok">${t('setup.lookedRight')}</span>`
+        : h`${when} <span class="badge sv-alert">${t('setup.lookedWrong')}</span> <span class="detail">${problems.join('; ')}</span>`;
 };
 
-const BADGES: Readonly<Record<CheckState, { css: string; text: string }>> = {
-    pass: { css: 'st-ok', text: 'OK' },
-    warn: { css: 'sv-warning', text: 'Warning' },
-    fail: { css: 'sv-alert', text: 'Problem' },
-    info: { css: 'sv-notice', text: 'Note' },
-    wait: { css: 'st-pending', text: 'Waiting' },
+const BADGES: Readonly<Record<CheckState, string>> = {
+    pass: 'st-ok',
+    warn: 'sv-warning',
+    fail: 'sv-alert',
+    info: 'sv-notice',
+    wait: 'st-pending',
 };
 
-const checkRow = (check: Check): Safe =>
-    h`<li class="check ck-${check.state}" data-check="${check.id}"><span class="badge ${BADGES[check.state].css}">${BADGES[check.state].text}</span> <strong>${check.title}</strong><span class="detail">${check.detail}</span></li>`;
+const checkRow = ({ t }: I18n, check: Check): Safe =>
+    h`<li class="check ck-${check.state}" data-check="${check.id}"><span class="badge ${BADGES[check.state]}">${t(`setup.badge.${check.state}`)}</span> <strong>${check.title}</strong><span class="detail">${check.detail}</span></li>`;
 
-const verdict = (checks: readonly Check[]): Safe => {
+const verdict = ({ t }: I18n, checks: readonly Check[]): Safe => {
     const fails = checks.filter((check) => check.state === 'fail').length;
     const warns = checks.filter((check) => check.state === 'warn').length;
-    const some = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     if (fails > 0) {
-        return h`<p class="error verdict" role="status">${some(fails, 'problem')} found${warns > 0 ? ` and ${some(warns, 'warning')}` : ''}. Each one says below what to change.</p>`;
+        const also = warns > 0 ? ` ${t('setup.verdict.alsoWarn', { count: warns })}` : '';
+        return h`<p class="error verdict" role="status">${t('setup.verdict.fail', { count: fails })}${also} ${t('setup.verdict.below')}</p>`;
     }
     if (warns > 0) {
-        return h`<p class="warn verdict" role="status">The proxy reaches NIW, with ${some(warns, 'warning')}: see below.</p>`;
+        return h`<p class="warn verdict" role="status">${t('setup.verdict.warn', { count: warns })}</p>`;
     }
-    return h`<p class="ok verdict" role="status">All checks passed: the proxy sends NIW what it needs for this site.</p>`;
+    return h`<p class="ok verdict" role="status">${t('setup.verdict.pass')}</p>`;
 };
 
-const probeBlock = (ctx: AdminContext, probe: Probe, nowMs: number): Safe => {
+const probeBlock = (ctx: AdminContext, i: I18n, probe: Probe, nowMs: number): Safe => {
+    const { t } = i;
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const state = probeState(probe, nowMs);
-    const checks = probeChecks(probe, nowMs, fileMode);
-    const list = h`<ul class="checks">${checks.map(checkRow)}</ul>`;
+    const checks = probeChecks(probe, nowMs, fileMode, i);
+    const list = h`<ul class="checks">${checks.map((check) => checkRow(i, check))}</ul>`;
     if (state !== 'waiting' || probe.token === undefined) {
         return h`<div class="probe" data-probe="${state}">
-<p class="note">Check started at ${clockTime(probe.createdAt)}.</p>
-${state === 'seen' ? verdict(checks) : ''}
+<p class="note">${t('setup.started', { time: i.clock(probe.createdAt) })}</p>
+${state === 'seen' ? verdict(i, checks) : ''}
 ${list}</div>`;
     }
     const publicUrl = ctx.policyProvider.lookup?.(probe.site)?.publicUrl;
     const link = `${publicUrl ?? ''}/?${PROBE_PARAM}=${probe.token}`;
     return h`<div class="probe" data-probe="waiting">
-<p>Open this link <strong>on a phone that is using mobile data, with Wi-Fi off</strong>, so that the request comes from outside your home network:</p>
-<p class="linkbox"><code id="probe-link-${probe.site}" class="copyable">${link}</code> <button type="button" class="js-only primary" data-copy="probe-link-${probe.site}">Copy</button></p>
-${
-    publicUrl === undefined
-        ? h`<p class="note">This site has no <code>publicUrl</code> setting, so only the end of the link is shown: put the address of the site in front of it, for example <code>https://your.domain</code> followed by the text above.</p>`
-        : ''
-}
-<p class="note">The phone will most likely show an error page ("403 Forbidden"). That is expected: the link lets nobody in, it only lets NIW see what the proxy sends. It is recorded once, works until ${clockTime(probe.expiresAt)} and is kept in memory only. Afterwards press Refresh at the top of this page (or switch Live on).</p>
+<p>${i.h('setup.open')}</p>
+<p class="linkbox"><code id="probe-link-${probe.site}" class="copyable">${link}</code> <button type="button" class="js-only primary" data-copy="probe-link-${probe.site}">${t('common.copy')}</button></p>
+${publicUrl === undefined ? h`<p class="note">${i.h('setup.noPublicUrl')}</p>` : ''}
+<p class="note">${t('setup.expect', { time: i.clock(probe.expiresAt) })}</p>
 ${list}</div>`;
 };
 
-const snippetBlock = (id: string, snippet: string): Safe =>
-    h`<div class="snippet"><pre><code id="${id}">${snippet}</code></pre><button type="button" class="js-only" data-copy="${id}">Copy</button></div>`;
+const snippetBlock = ({ t }: I18n, id: string, snippet: string): Safe =>
+    h`<div class="snippet"><pre><code id="${id}">${snippet}</code></pre><button type="button" class="js-only" data-copy="${id}">${t('common.copy')}</button></div>`;
 
 // What a site's own page shows: when the proxy last asked, and the way to the Setup page.
-export const setupPointer = (ctx: AdminContext, site: string, nowMs: number): Safe =>
-    h`<section class="card setup-pointer" aria-labelledby="setup-title"><h2 id="setup-title">Proxy setup</h2>
-<dl class="detail-list"><div><dt>Last request from the proxy</dt><dd data-last-request>${lastRequest(ctx, site, nowMs)}</dd></div></dl>
-<p>The text to paste into the proxy and the "Check setup" button for this site are on the <a href="${setupHref(site)}">Setup page</a>.</p>
+export const setupPointer = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe =>
+    h`<section class="card setup-pointer" aria-labelledby="setup-title"><h2 id="setup-title">${i.t('setup.title')}</h2>
+<dl class="detail-list"><div><dt>${i.t('col.lastProxyRequest')}</dt><dd data-last-request>${lastRequest(ctx, i, site, nowMs)}</dd></div></dl>
+<p>${i.h('setup.pointer', { a: h`<a href="${setupHref(site)}">` })}</p>
 </section>`;
 
 // One site on the Setup page: the check, then the text for each kind of proxy.
-const siteSetup = (ctx: AdminContext, site: string, nowMs: number): Safe => {
+const siteSetup = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
+    const { t } = i;
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const snippets = snippetsFor(site, ctx.proxy, !fileMode);
     const probe = ctx.probes.forSite(site);
     const publicUrl = ctx.policyProvider.lookup?.(site)?.publicUrl;
     const id = sectionId(site);
-    const press = probe ? 'Check again' : 'Check setup';
-    return h`<section class="card setup" id="${id}" data-site="${site}" aria-labelledby="${id}-title"><h2 id="${id}-title">Site <a href="${siteHref(site)}">${site}</a>${publicUrl === undefined ? '' : h` <span class="site-url">${publicUrl}</span>`}</h2>
-<dl class="detail-list"><div><dt>Last request from the proxy</dt><dd data-last-request>${lastRequest(ctx, site, nowMs)}</dd></div></dl>
-<h3>Check setup</h3>
-<p class="note">Proves that the reverse proxy asks NIW about this site and sends what NIW needs. It makes a link that works once, for ${PROBE_TTL_MS / 60000} minutes; opening it lets nobody in.</p>
-<form method="post" action="${SETUP_CHECK_ROUTE}">${hiddenFields(ctx, { site })}<button type="submit" class="${probe ? '' : 'primary'}" aria-label="${press} for site ${site}">${press}</button></form>
-${probe ? probeBlock(ctx, probe, nowMs) : ''}
-<h3>What to paste into the proxy</h3>
+    return h`<section class="card setup" id="${id}" data-site="${site}" aria-labelledby="${id}-title"><h2 id="${id}-title">${i.h('common.siteNamed', { name: h`<a href="${siteHref(site)}">${site}</a>` })}${publicUrl === undefined ? '' : h` <span class="site-url">${publicUrl}</span>`}</h2>
+<dl class="detail-list"><div><dt>${t('col.lastProxyRequest')}</dt><dd data-last-request>${lastRequest(ctx, i, site, nowMs)}</dd></div></dl>
+<h3>${t('setup.check')}</h3>
+<p class="note">${t('setup.checkNote', { minutes: PROBE_TTL_MS / 60000 })}</p>
+<form method="post" action="${SETUP_CHECK_ROUTE}">${hiddenFields(ctx, { site })}<button type="submit" class="${probe ? '' : 'primary'}" aria-label="${t(probe ? 'setup.checkAgainFor' : 'setup.checkFor', { site })}">${t(probe ? 'setup.checkAgain' : 'setup.check')}</button></form>
+${probe ? probeBlock(ctx, i, probe, nowMs) : ''}
+<h3>${t('setup.paste')}</h3>
 <details id="setup-npm-${site}" open><summary>Nginx Proxy Manager</summary>
-<p>Edit the proxy host, open its <strong>Advanced</strong> tab and paste this into "Custom Nginx Configuration":</p>
-${snippetBlock(`snippet-npm-${site}`, snippets.npmAdvanced)}
-${
-    snippets.npmHttpTop === null
-        ? ''
-        : h`<p class="note">It also needs the one line for the whole of Nginx Proxy Manager, <a href="#setup-once">at the top of this page</a>.</p>`
-}
+<p>${i.h('setup.npm.intro')}</p>
+${snippetBlock(i, `snippet-npm-${site}`, snippets.npmAdvanced)}
+${snippets.npmHttpTop === null ? '' : h`<p class="note">${i.h('setup.npm.alsoOnce', { a: h`<a href="#setup-once">` })}</p>`}
 </details>
-<details id="setup-nginx-${site}"><summary>Plain nginx</summary>
-<p>For nginx without Nginx Proxy Manager. It needs the <code>auth_request</code> module (check <code>nginx -V</code>). The comments say which block each part belongs in.</p>
-${snippetBlock(`snippet-nginx-${site}`, snippets.nginx)}
+<details id="setup-nginx-${site}"><summary>${t('setup.nginx.summary')}</summary>
+<p>${i.h('setup.nginx.intro')}</p>
+${snippetBlock(i, `snippet-nginx-${site}`, snippets.nginx)}
 </details>
-<details id="setup-caddy-${site}"><summary>Caddy (untested)</summary>
-<p>Adapted from the original project's example and not yet tested against this version.${ctx.proxy.trafficPort === null ? '' : ' Traffic accounting reads the access log of nginx only, so there is nothing for it here.'}</p>
-${snippetBlock(`snippet-caddy-${site}`, snippets.caddy)}
+<details id="setup-caddy-${site}"><summary>${t('setup.caddy.summary')}</summary>
+<p>${t('setup.caddy.intro')}${ctx.proxy.trafficPort === null ? '' : ` ${t('setup.caddy.traffic')}`}</p>
+${snippetBlock(i, `snippet-caddy-${site}`, snippets.caddy)}
 </details>
 </section>`;
 };
 
 // What is true of every site: said once, above them.
-const setupIntro = (ctx: AdminContext): Safe => {
+const setupIntro = (ctx: AdminContext, i: I18n): Safe => {
+    const { t } = i;
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const address = new URL(upstreamOf(ctx.proxy)).host;
-    return h`<p class="note">For each site: the text to paste into the reverse proxy, and a "Check setup" button that proves whether the proxy is wired correctly. The snippets hold no key, code or password: only the site's name, NIW's address, ports and timeouts.</p>
+    const code = (text: string): Safe => h`<code>${text}</code>`;
+    return h`<p class="note">${t('setup.intro')}</p>
 ${
     ctx.proxy.upstream !== null
-        ? h`<p class="note">NIW's address in these snippets, <code>${address}</code>, comes from <code>PROXY_UPSTREAM</code>.</p>`
-        : h`<p class="note warn">These snippets say <code>${address}</code>: <code>${DEFAULT_UPSTREAM_HOST}</code> is the name of NIW's container on the Docker network it shares with the proxy (<code>hostname: ${DEFAULT_UPSTREAM_HOST}</code> in the example compose file) and ${ctx.proxy.port} is <code>PORT</code>. NIW cannot know how your proxy reaches it. If that is by another name or address, change it in the text you paste, or set <code>PROXY_UPSTREAM</code> (for example <code>PROXY_UPSTREAM=http://192.168.1.10:${ctx.proxy.port}</code>) and these snippets will use it.</p>`
+        ? h`<p class="note">${i.h('setup.upstreamExplicit', { address: code(address) })}</p>`
+        : h`<p class="note warn">${i.h('setup.upstreamDefault', {
+              address: code(address),
+              host: code(DEFAULT_UPSTREAM_HOST),
+              hostname: code(`hostname: ${DEFAULT_UPSTREAM_HOST}`),
+              port: String(ctx.proxy.port),
+              example: code(`PROXY_UPSTREAM=http://192.168.1.10:${ctx.proxy.port}`),
+          })}</p>`
 }
-${
-    fileMode
-        ? ''
-        : h`<p class="note warn">This NIW takes its policy from request headers, so the proxy also needs its <code>proxy_set_header x-nipw-...</code> lines inside the same <code>location = /__auth</code> block. They hold your keys, so they are never shown here.</p>`
-}
+${fileMode ? '' : h`<p class="note warn">${i.h('setup.headerMode')}</p>`}
 ${
     ctx.proxy.trafficPort === null
         ? ''
-        : h`<section class="card setup" id="setup-once" aria-labelledby="setup-once-title"><h2 id="setup-once-title">Once, for all sites</h2>
-<p>Traffic accounting needs this line once for the whole of Nginx Proxy Manager, not per proxy host. Put it in the file <code>${NPM_HTTP_TOP_FILE}</code> (inside the <code>/data</code> volume; create the file if it is not there), then restart Nginx Proxy Manager. Without it the proxy hosts below are refused, because the format name is unknown.</p>
-${snippetBlock('snippet-npm-http', NGINX_LOG_FORMAT)}
-<p class="note">Plain nginx needs the same line in its <code>http</code> block; each site's "Plain nginx" text below includes it.</p>
+        : h`<section class="card setup" id="setup-once" aria-labelledby="setup-once-title"><h2 id="setup-once-title">${t('setup.once.title')}</h2>
+<p>${i.h('setup.once.body', { file: code(NPM_HTTP_TOP_FILE) })}</p>
+${snippetBlock(i, 'snippet-npm-http', NGINX_LOG_FORMAT)}
+<p class="note">${i.h('setup.once.nginx')}</p>
 </section>`
 }`;
 };
@@ -169,28 +169,29 @@ export const setupPage =
     (ctx: AdminContext): AppHandler =>
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'SETUP');
-        const snapshot = buildSnapshot(ctx);
+        const i = languageOf(req, ctx.defaultLanguage);
+        const { t } = i;
+        const snapshot = buildSnapshot(ctx, i);
         const names = snapshot.sites.map((site) => site.name);
         sendPage(res, {
-            title: 'Setup',
+            title: t('nav.setup'),
             section: 'setup',
             here: SETUP_ROUTE,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx.defaultTheme),
+            i,
             live: { rev: snapshot.rev, now: snapshot.now },
-            body: h`<h1>Setup</h1>
+            body: h`<h1>${t('nav.setup')}</h1>
 ${
     names.length === 0
-        ? h`<p class="note card">No site has been used yet. Sites appear here as soon as a visitor reaches one.</p>`
-        : h`${setupIntro(ctx)}
-${names.length > 1 ? h`<nav class="jump" aria-label="Sites on this page"><span>Jump to:</span> ${names.map((name) => h`<a href="#${sectionId(name)}">${name}</a> `)}</nav>` : ''}
-${names.map((name) => siteSetup(ctx, name, snapshot.now))}`
+        ? h`<p class="note card">${t('overview.empty')}</p>`
+        : h`${setupIntro(ctx, i)}
+${names.length > 1 ? h`<nav class="jump" aria-label="${t('setup.jump.label')}"><span>${t('setup.jump')}</span> ${names.map((name) => h`<a href="#${sectionId(name)}">${name}</a> `)}</nav>` : ''}
+${names.map((name) => siteSetup(ctx, i, name, snapshot.now))}`
 }`,
         });
         res.locals.logger.info('Viewed the setup.');
     };
-
-const MAX_PROBES_TEXT = `${MAX_LIVE_PROBES} checks are waiting already, which is the limit. Wait for one to finish (they end after ${PROBE_TTL_MS / 60000} minutes) and try again.`;
 
 // Starts a check for one site: POST only, with the token of the admin forms.
 export const adminSetupCheck =
@@ -227,7 +228,14 @@ export const adminSetupCheck =
         if (!made) {
             res.statusCode = 409;
             logger.warn('Setup check refused: too many are waiting.');
-            res.end(MAX_PROBES_TEXT);
+            // a sentence for the person who pressed the button, so in their language
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end(
+                languageOf(req, ctx.defaultLanguage).t('setup.tooMany', {
+                    max: MAX_LIVE_PROBES,
+                    minutes: PROBE_TTL_MS / 60000,
+                }),
+            );
             return;
         }
         // the token goes to the Setup page and nowhere else

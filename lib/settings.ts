@@ -1,5 +1,7 @@
 import { THEMES, isTheme } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
+import { DEFAULT_LOCALE, LOCALES, findLocale } from './i18n.ts';
+import type { Locale } from './i18n.ts';
 import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
 import { readTrafficSettings } from './traffic.ts';
@@ -20,6 +22,8 @@ export interface AdminSettings {
     password: string;
     // the theme of visitors who have not chosen one
     theme: Theme;
+    // the language for a browser that asks for none of ours
+    language: Locale;
 }
 
 export interface Settings {
@@ -142,5 +146,11 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
     if (!isTheme(theme)) {
         throw new Error(`ADMIN_THEME must be one of ${THEMES.map((t) => t.value).join(', ')}.`);
     }
-    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password, theme };
+    // "no" is what Norwegian is often called; the pages have Bokmål
+    const wanted = (env['ADMIN_LANGUAGE'] ?? '').trim();
+    const language = wanted === '' ? DEFAULT_LOCALE : findLocale(wanted.toLowerCase() === 'no' ? 'nb' : wanted);
+    if (language === undefined) {
+        throw new Error(`ADMIN_LANGUAGE must be one of ${LOCALES.map((locale) => locale.tag).join(', ')}.`);
+    }
+    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password, theme, language };
 };

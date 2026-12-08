@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { ActivityLog, MAX_EVENTS } from '../lib/activity.ts';
 import { THEMES } from '../lib/admin_html.ts';
+import { i18n } from '../lib/i18n.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { PALETTE, resolveColours } from '../lib/colours.ts';
 import { BUCKET_COUNT, BUCKET_MS, History, sumSince } from '../lib/history.ts';
@@ -56,6 +57,8 @@ const ALL_KEYS = [MUM_KEY, TV_KEY, PLAIN_KEY, SOON_KEY, OTHER_KEY];
 
 const get = (R: Awaited<ReturnType<typeof startApp>>, path: string) =>
     R.admin.get(path).set('authorization', ADMIN_AUTH);
+
+const EN = i18n('en-GB');
 
 // scans a page the way the CSP would object to it
 const assertStrict = (page: { headers: Record<string, string | string[] | undefined>; text: string }, name: string) => {
@@ -240,7 +243,7 @@ test('the live view: the toolbar is hidden until the script shows it, and the sc
     assert.match(page, /<button type="button" class="dot"[^>]* hidden>/);
     assert.ok(page.includes('<a class="button" href="/admin/">Refresh</a>'), 'Refresh works without script');
     assert.ok(!/data-live-toggle[^>]*checked/.test(page), 'off by default');
-    assert.match(page, /<body data-rev="[0-9a-f]{12}">/);
+    assert.match(page, /<body data-rev="[0-9a-f]{12}" data-words="[^"]+">/);
     assert.ok(!page.includes('Something changed'), 'the stale banner is gone');
     // the number that says the page is out of date moves with what a page shows
     const rev = (text: string) => /data-rev="([0-9a-f]+)"/.exec(text)?.[1];
@@ -279,7 +282,7 @@ test('the theme is set by a POST, kept in a cookie and read back; unknown values
     const R = await startApp(t, { policy: policy() });
     const token = await adminToken(R);
     assert.ok(
-        !(await get(R, '/admin/').expect(200)).text.includes('<html lang="en" data-theme'),
+        !(await get(R, '/admin/').expect(200)).text.includes('<html lang="en-GB" data-theme'),
         'automatic by default',
     );
     for (const { value } of THEMES) {
@@ -312,22 +315,22 @@ test('the theme is set by a POST, kept in a cookie and read back; unknown values
     assert.equal(hostile.headers.location, '/admin/');
     await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: '"><x>' }).expect(403);
     const page = await get(R, '/admin/').set('cookie', 'admin_theme="><script>').expect(200);
-    assert.ok(!page.text.includes('<html lang="en" data-theme'));
+    assert.ok(!page.text.includes('<html lang="en-GB" data-theme'));
     // "paper" was a theme once: its cookie is ignored and it cannot be chosen again
     const paper = await get(R, '/admin/').set('cookie', 'admin_theme=paper').expect(200);
-    assert.ok(!paper.text.includes('<html lang="en" data-theme'), 'a paper cookie falls back to automatic');
+    assert.ok(!paper.text.includes('<html lang="en-GB" data-theme'), 'a paper cookie falls back to automatic');
     assert.ok(!paper.text.includes('value="paper"'));
     await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: 'paper' }).expect(403);
     // and so was "bios"
     const bios = await get(R, '/admin/').set('cookie', 'admin_theme=bios').expect(200);
-    assert.ok(!bios.text.includes('<html lang="en" data-theme'), 'a bios cookie falls back to automatic');
+    assert.ok(!bios.text.includes('<html lang="en-GB" data-theme'), 'a bios cookie falls back to automatic');
     assert.ok(!bios.text.includes('value="bios"'));
     await R.admin.post('/admin/theme').set('authorization', ADMIN_AUTH).form({ token, theme: 'bios' }).expect(403);
 });
 
 test('the themes: the sensible four and the silly five, by name and label', () => {
     assert.deepEqual(
-        THEMES.map((theme) => [theme.value, theme.text]),
+        THEMES.map((theme) => [theme.value, EN.t(`theme.${theme.value}`)]),
         [
             ['auto', 'Automatic (follow the device)'],
             ['light', 'Light'],
@@ -351,12 +354,13 @@ test('every page renders in every theme, strict, with the place for decoration e
             .set('cookie', `admin_theme=${theme}`)
             .form({ token, site: 'default', label: `For ${theme}`, redeem: '48h', access: '24h', idle: 'default' })
             .expect(200);
-    for (const { value, text } of THEMES) {
+    for (const { value } of THEMES) {
+        const text = EN.t(`theme.${value}`);
         const pages = [...PAGES, '/admin/status', `/admin/visitor?site=default&ip=${IPV4_ONE}`];
         for (const path of pages) {
             const page = await get(R, path).set('cookie', `admin_theme=${value}`).expect(200);
             assertStrict(page, `${value} ${path}`);
-            assert.equal(page.text.includes(`<html lang="en" data-theme="${value}">`), value !== 'auto');
+            assert.equal(page.text.includes(`<html lang="en-GB" data-theme="${value}">`), value !== 'auto');
             assert.ok(page.text.includes(`<option value="${value}"  selected>${text}</option>`), `${value} ${path}`);
             assert.match(
                 page.text,
@@ -416,7 +420,9 @@ test('the theme hooks: one per moving theme, stopped on a change of theme, and s
     assert.ok(body('rain').includes("removeEventListener('resize'") && body('rain').includes('visibilitychange'));
     assert.match(body('teletext'), /if \(reducedMotion \|\|[^\n]+return undefined;[^]*setInterval/);
     assert.ok(body('teletext').includes('clearInterval(timer)'));
-    assert.ok(body('hackerman').includes("setAttribute('role', 'status')") && body('hackerman').includes("I'm in."));
+    assert.ok(
+        body('hackerman').includes("setAttribute('role', 'status')") && body('hackerman').includes("say('imIn')"),
+    );
     assert.ok(body('hackerman').includes('clearTimeout(timer)') && body('hackerman').includes('toast.remove()'));
     assert.match(body('router'), /if \(!reducedMotion\) \{[^]*busy\.add/);
     assert.ok(body('router').includes('clearTimeout(timer)') && body('router').includes('lamp.remove()'));
