@@ -443,7 +443,7 @@ test('setup check: the documented nginx block passes every check, and the link l
     assert.match(page, /data-last-request>.*Looked right/);
 
     // twelve opens of the link did not count as wrong keys: the address can still log in
-    allowed(await login(phone, 'jellyfin', 'jellyfin-key-basic-0000000001'), 'jellyfin');
+    allowed(await login(phone, 'jellyfin', 'jellyfin-key-probe-0000000010'), 'jellyfin');
     await visit({ from: phone, site: 'jellyfin', path: '/?LOGOUT' });
     loggedIn.delete(phone);
 });
