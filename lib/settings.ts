@@ -23,6 +23,8 @@ export interface Settings {
     policySource: string;
     policyProvider: PolicyProvider;
     admin: AdminSettings | null;
+    // where the whitelists are kept across restarts; null keeps them in memory only
+    stateFile: string | null;
     // where notifications go; null when alerts are off
     alerts: AlertSettings | null;
 }
@@ -90,6 +92,7 @@ export const readSettings = (
         policySource,
         policyProvider,
         admin: readAdminSettings(env, port, host),
+        stateFile: (env['STATE_FILE'] ?? '').trim() || null,
         alerts: readAlertSettings(env),
     };
 };

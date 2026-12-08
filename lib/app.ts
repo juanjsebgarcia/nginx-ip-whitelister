@@ -20,6 +20,8 @@ import { parseRange } from './cidr.ts';
 import { createCountryLookup } from './geo.ts';
 import type { PolicyProvider } from './policy.ts';
 import { Router } from './router.ts';
+import { KeyHasher } from './keys.ts';
+import { Persistence } from './state.ts';
 import type { Clock } from './time.ts';
 import { formatTimestamp } from './time.ts';
 import { StructLogger } from './structLogger.ts';
@@ -37,7 +39,7 @@ const htmlResources = {
 type AppRouter = Router<AppResponse>;
 
 // The verify app, with the admin app (when there is one) attached.
-export type App = AppRouter & { admin?: AppRouter };
+export type App = AppRouter & { admin?: AppRouter; persistence?: Persistence };
 
 // Builds the app. `policyProvider(req, whitelistName)` returns the rules a
 // /verify request is judged by (see lib/policy.ts). When `adminPassword` is
@@ -51,12 +53,29 @@ export const createApp = (
     adminPassword?: string,
     now: Clock = Date.now,
     alerts: Alerter = noAlerts(),
+    stateFile?: string,
 ): App => {
     const whitelistStore: WhitelistStore = new Map();
     const totpThrottle = new Throttle(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
     const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()), policyProvider.secrets);
+
+    // With a state file the whitelists are loaded now, and the caller starts
+    // the saving. A file that cannot be used throws, so the app does not start.
+    const keyHasher = new KeyHasher();
+    const persistence = stateFile
+        ? new Persistence({
+              file: stateFile,
+              store: whitelistStore,
+              now,
+              hasher: keyHasher,
+              keys: policyProvider.configuredKeys ?? [],
+              logger: newLogger(),
+              ...(policyProvider.lookup ? { lookup: policyProvider.lookup } : {}),
+          })
+        : undefined;
+    persistence?.load();
 
     // stuff common to all routes of both apps
     const addCommonHandlers = (app: AppRouter) => {
@@ -166,7 +185,7 @@ export const createApp = (
         // TOTP is part of logging in, so it comes after the whitelist check:
         // an IP that is already whitelisted is not asked for a code again
         verifyTOTP(createTOTP, totpThrottle),
-        verifyKey(now),
+        verifyKey(now, keyHasher),
         verifyAddWhitelist(now),
 
         (_req, res) => {
@@ -176,6 +195,7 @@ export const createApp = (
         },
     );
     addFallbackHandlers(app);
+    if (persistence) app.persistence = persistence;
 
     // ---- the admin app: separate port, always behind a password ----
     if (adminPassword) {

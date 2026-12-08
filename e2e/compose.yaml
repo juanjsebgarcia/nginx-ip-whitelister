@@ -21,11 +21,13 @@ services:
     read_only: true
     volumes:
       - ./niw.e2e.json:/config/niw.json:ro
+      - niw-state:/state
     environment:
       - PORT=3000
       - HOST=0.0.0.0
       - LOG_LEVEL=debug
       - CONFIG_FILE=/config/niw.json
+      - STATE_FILE=/state/niw-state.json
       # test-only password; the admin port is not published
       - ADMIN_PORT=3001
       - ADMIN_PASSWORD=e2e-admin-password-not-a-secret
@@ -89,6 +91,9 @@ services:
     networks:
       e2e:
         ipv4_address: 172.29.250.4
+
+volumes:
+  niw-state:
 
 networks:
   e2e:

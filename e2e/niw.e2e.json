@@ -9,6 +9,7 @@
         "jellyfin-key-isolate-00000005",
         "jellyfin-key-sites-0000000006",
         "jellyfin-key-cross-site-000007",
+        "jellyfin-key-restart-0000008",
         { "label": "Mum", "key": "jellyfin-key-alerts-000000008" }
       ]
     },

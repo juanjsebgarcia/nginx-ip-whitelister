@@ -185,6 +185,8 @@ interface StartOptions {
     alerts?: Alerter;
     // the clock the app judges expiry by; tests move it instead of sleeping
     now?: () => number;
+    // keeps the whitelists in this file, as STATE_FILE does
+    stateFile?: string;
 }
 
 // Starts the app, with its admin pages, on ephemeral ports and closes it when
@@ -192,13 +194,16 @@ interface StartOptions {
 // client for the admin port, and R.app is the app itself.
 export async function startApp(
     t: TestContext,
-    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts }: StartOptions = {},
+    { logLevel = 'crit', policy = LEGACY_HEADERS, now, alerts, stateFile }: StartOptions = {},
 ): Promise<StartedApp> {
-    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts);
+    const app = createApp(logLevel, policy, ADMIN_PASSWORD, now, alerts, stateFile);
     const adminApp = app.admin;
     assert.ok(adminApp, 'the app has no admin pages');
     const servers = [app.server, adminApp.server];
-    t.after(() => Promise.all(servers.map(closeServer)));
+    t.after(() => {
+        app.persistence?.stop();
+        return Promise.all(servers.map(closeServer));
+    });
     const state = { counter: 0 };
     return {
         ...clientFor(await listen(app.server), state),

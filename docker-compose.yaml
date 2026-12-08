@@ -12,6 +12,9 @@ services:
     read_only: true # read-only filesystem
     volumes:
       - ./niw.json:/config/niw.json:ro # the policy file; see niw.example.json
+      # where the whitelists are kept across restarts (the root filesystem is read-only);
+      # a bind mount would have to be writable by the user above, see the README
+      - niw-state:/state
     # Port mapping is only needed if the reverse proxy cannot reach NIW over a
     # docker network (strongly recommended). Never publish these to the internet.
     #ports:
@@ -23,6 +26,7 @@ services:
       - HOST=0.0.0.0
       - LOG_LEVEL=info # set to debug if you want to log all connections
       - CONFIG_FILE=/config/niw.json
+      - STATE_FILE=/state/niw-state.json # remove to keep whitelists in memory only
       # uncomment both to enable the admin pages on their own port
       #- ADMIN_PORT=3001
       #- ADMIN_PASSWORD=replace-with-a-long-password
@@ -32,3 +36,6 @@ services:
       #- ALERT_NTFY_TOKEN=tk_only_for_a_protected_topic
     # the image has a built-in health check (shown by `docker ps`); nothing to add here
     restart: always
+
+volumes:
+  niw-state:
