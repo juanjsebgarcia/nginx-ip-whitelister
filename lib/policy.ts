@@ -26,6 +26,9 @@ export interface Policy {
     // milliseconds; null means the default
     fixedTimeout: number | null;
     slidingTimeout: number | null;
+    // where visitors reach the site (absolute https URL, no trailing slash);
+    // only used to show an invite link in full
+    publicUrl?: string;
 }
 
 // How long a whitelisted IP stays in when the policy does not say: two hours
@@ -50,6 +53,9 @@ export type PolicyProvider = ((req: IncomingMessage, siteName: string) => Policy
     // Every access key of every site, when known without a request (config
     // file only); their salted hashes are made once at start-up.
     readonly configuredKeys?: readonly string[];
+    // The names of all sites, when known without a request (config file only).
+    // Invites are made per site, so the admin page needs the list.
+    readonly siteNames?: readonly string[];
 };
 
 // What must never be logged for this policy: its keys and its TOTP secrets.
@@ -83,10 +89,11 @@ const KNOWN_FIELDS = [
     'ipExclude',
     'fixedTimeout',
     'slidingTimeout',
+    'publicUrl',
 ];
-const MAX_LABEL_LENGTH = 64;
+export const MAX_LABEL_LENGTH = 64;
 // control, format (zero-width, bidi) and line/paragraph separator characters
-const NON_PRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+export const NON_PRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const BASE32 = /^[A-Z2-7]+=*$/i;
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -184,6 +191,24 @@ const interval = (site: string, field: string, value: unknown, parseInterval: In
     return parsed;
 };
 
+// An absolute https URL that visitors reach the site by. No query or fragment
+// (the invite token is appended as the query), no credentials. Returned
+// without a trailing slash.
+const publicUrl = (site: string, value: unknown): string | undefined => {
+    if (value === undefined) return undefined;
+    const bad = () =>
+        new Error(`site "${site}": "publicUrl" must be an absolute https:// URL without a query or fragment`);
+    if (typeof value !== 'string' || /[?#\s]/.test(value)) throw bad();
+    let url: URL;
+    try {
+        url = new URL(value);
+    } catch {
+        throw bad();
+    }
+    if (url.protocol !== 'https:' || url.host === '' || url.username !== '' || url.password !== '') throw bad();
+    return url.href.replace(/\/+$/, '');
+};
+
 export const parseSite = (
     site: string,
     raw: unknown,
@@ -200,7 +225,9 @@ export const parseSite = (
         throw new Error(`site "${site}": "keyIsolation" must be true or false`);
     }
 
+    const url = publicUrl(site, raw['publicUrl']);
     const policy: Policy = {
+        ...(url === undefined ? {} : { publicUrl: url }),
         accessKeys: accessKeyList(site, raw['keys']),
         keyIsolation: raw['keyIsolation'] !== false,
         totpSecrets: stringList(site, 'totp', raw['totp']),
@@ -312,6 +339,7 @@ export const filePolicyProvider = (sites: ReadonlyMap<string, Policy>): PolicyPr
         secrets: sortedSecrets([...sites.values()].flatMap(secretsOf)),
         lookup: (siteName: string) => sites.get(siteName || DEFAULT_SITE) ?? null,
         configuredKeys: [...new Set([...sites.values()].flatMap((policy) => policy.accessKeys.map(({ key }) => key)))],
+        siteNames: [...sites.keys()],
     });
 
 // Policy from request headers named `<prefix>key`, `<prefix>totp` and so on.

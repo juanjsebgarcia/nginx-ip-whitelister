@@ -86,7 +86,7 @@ test('the file holds a hash of each key, never a key, and is private to its owne
     // no plain SHA-256 of any key, and not the key as such
     for (const key of [MUM_KEY, TV_KEY, OTHER_KEY]) assert.ok(!text.includes(hashKey(key)), 'a plain hash is stored');
     const saved = readSaved(file);
-    assert.equal(saved.version, 2);
+    assert.equal(saved.version, 3);
     const salt = Buffer.from(saved.salt, 'base64');
     assert.equal(salt.length, 16, 'a 16 byte salt is stored');
     // what is stored is scrypt(key, salt)
@@ -194,7 +194,7 @@ test('a file that cannot be understood stops the start, and is left alone', asyn
         'empty file': '',
         'an array': '[]',
         'no version': JSON.stringify({ whitelists: {} }),
-        'unknown version': JSON.stringify({ version: 3, salt: SALT, whitelists: {} }),
+        'unknown version': JSON.stringify({ version: 4, salt: SALT, whitelists: {} }),
         'the old version 1': JSON.stringify({ version: 1, whitelists: {} }),
         'no salt': JSON.stringify({ version: 2, whitelists: {} }),
         'short salt': JSON.stringify({ version: 2, salt: 'AAAA', whitelists: {} }),

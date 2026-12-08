@@ -138,12 +138,41 @@ export interface LoginAlert {
     keyExpiresAt?: number;
 }
 
+export interface InviteRedeemedAlert {
+    site: string;
+    label: string;
+    ip: string;
+    country: string;
+    // when the access made by the invite ends (epoch ms)
+    accessEndsAt: number;
+}
+
+export interface InviteReuseAlert {
+    site: string;
+    label: string;
+    // the network the invite is bound to, and the one that tried to use it
+    boundIp: string;
+    ip: string;
+    country: string;
+}
+
+export interface InviteCreatedAlert {
+    site: string;
+    label: string;
+    // the last moment the link can be opened for the first time (epoch ms)
+    redeemBy: number;
+}
+
 export interface Alerter {
     login: (alert: LoginAlert) => void;
     // a failed key or TOTP attempt
     failure: (ip: string, site: string) => void;
     adminLockout: (ip: string) => void;
     logout: (site: string, label: string | undefined, ip: string) => void;
+    // None of the invite alerts ever carries the token.
+    inviteCreated: (alert: InviteCreatedAlert) => void;
+    inviteRedeemed: (alert: InviteRedeemedAlert) => void;
+    inviteReuse: (alert: InviteReuseAlert) => void;
 }
 
 const OFF: Alerter = {
@@ -151,6 +180,9 @@ const OFF: Alerter = {
     failure: () => undefined,
     adminLockout: () => undefined,
     logout: () => undefined,
+    inviteCreated: () => undefined,
+    inviteRedeemed: () => undefined,
+    inviteReuse: () => undefined,
 };
 
 export const noAlerts = (): Alerter => OFF;
@@ -248,6 +280,9 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
     );
 
     const seen = new Map<string, SeenFrom>();
+    // invite reuse: one alert per invite and network per window, however often
+    // the forwarded link is retried (a TV retries all the time)
+    const reuseAlerted = new Throttle(now, 1, FAILURE_WINDOW_MS, MAX_KEYS_REMEMBERED);
     const failures = new Throttle(now, FAILURE_LIMIT, FAILURE_WINDOW_MS);
 
     const request = (destination: Destination, notification: Notification, time: number): DeliveryRequest => {
@@ -447,6 +482,55 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
                 priority: 'high',
                 tags: ['rotating_light', 'lock'],
                 data: { ip, attempts: FAILURE_LIMIT, windowSeconds: FAILURE_WINDOW_MS / 1000 },
+            });
+        },
+
+        inviteCreated: ({ site, label, redeemBy }) => {
+            const name = siteName(site);
+            dispatch({
+                event: 'invite_created',
+                title: 'invite created',
+                text: `Invite "${label}" was created on ${name}. The link works until ${new Date(redeemBy).toISOString()}.`,
+                priority: 'low',
+                tags: ['envelope'],
+                data: { site: name, label, redeemBy: new Date(redeemBy).toISOString() },
+            });
+        },
+
+        inviteRedeemed: ({ site, label, ip, country, accessEndsAt }) => {
+            const name = siteName(site);
+            const place = country || (countryOf && !isPrivateIP(ip) ? (countryOf(ip) ?? '') : '');
+            const where = place ? `${ip} (${place})` : ip;
+            dispatch({
+                event: 'invite_redeemed',
+                title: 'invite used',
+                text: `Invite "${label}" was opened on ${name} from ${where}. Access ends ${new Date(accessEndsAt).toISOString()}.`,
+                priority: 'default',
+                tags: ['key'],
+                data: {
+                    site: name,
+                    label,
+                    ip,
+                    network: networkOf(ip),
+                    country: place || null,
+                    accessEndsAt: new Date(accessEndsAt).toISOString(),
+                },
+            });
+        },
+
+        inviteReuse: ({ site, label, boundIp, ip, country }) => {
+            // Throttle.fail is true for the first failure of a bucket in a window
+            if (!reuseAlerted.fail(hashOf(site, `${label}\0${bucketOf(boundIp)}\0${bucketOf(ip)}`))) return;
+            const name = siteName(site);
+            const place = country || (countryOf && !isPrivateIP(ip) ? (countryOf(ip) ?? '') : '');
+            const where = place ? `${ip} (${place})` : ip;
+            dispatch({
+                event: 'invite_reuse',
+                title: 'invite used from another network',
+                text: `Invite "${label}" on ${name} is bound to ${boundIp}, but was opened from ${where}. The link may have been forwarded or intercepted.`,
+                priority: 'high',
+                tags: ['rotating_light', 'envelope'],
+                data: { site: name, label, boundIp, ip, country: place || null },
             });
         },
 

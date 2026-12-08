@@ -28,7 +28,11 @@ export interface WhitelistEntry {
     // when the key it was made with expires (epoch ms), if that key has an expiry
     keyExpiresAt?: number;
     fixedTimeout?: number;
+    // For an entry made by an invite, a missing sliding timeout means none
     slidingTimeout?: number;
+    // set when the entry was made by redeeming this invite (see lib/invites.ts);
+    // such an entry keeps its own timeouts and is not tied to a key
+    inviteId?: string;
     // only filled in when traffic accounting is on
     traffic?: TrafficTotals;
 }

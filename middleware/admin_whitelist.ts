@@ -52,6 +52,8 @@ export const adminWhitelist =
         htmlResources: HtmlResources,
         csrfToken: string,
         traffic?: TrafficCounter,
+        // adds the "Invites" part at the end of the page (middleware/admin_invites.ts)
+        invitesSection: (res: AppResponse, write: (html: string) => void) => void = () => undefined,
     ): AppHandler =>
     (_req, res) => {
         const { logger, whitelistStore, remoteIP } = res.locals;
@@ -104,7 +106,11 @@ export const adminWhitelist =
             res.write('<tbody>');
             for (const [ip, entry] of whitelist) {
                 const fixedTimeout = entry.fixedTimeout ?? DEFAULT_FIXED_TIMEOUT;
-                const slidingTimeout = entry.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT;
+                // an invite's access may have no idle timeout at all
+                const slidingTimeout =
+                    entry.inviteId === undefined
+                        ? (entry.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT)
+                        : (entry.slidingTimeout ?? Infinity);
                 res.write(`<tr><td class="${ip === remoteIP ? 'you' : ''}">${e(ip)}`);
                 res.write(`<td>${e(entry.label ?? entry.keyHint ?? '(hidden)')}`);
                 if (entry.keyExpiresAt !== undefined) {
@@ -120,9 +126,12 @@ export const adminWhitelist =
                 );
 
                 res.write(`<td>${formatTimestamp(entry.lastModifiedAt)}`);
-                res.write(
-                    `<td class="expiration">${humanInterval(entry.lastModifiedAt + slidingTimeout - nowMs) || 'expired!'}`,
-                );
+                if (slidingTimeout === Infinity) res.write('<td>none');
+                else {
+                    res.write(
+                        `<td class="expiration">${humanInterval(entry.lastModifiedAt + slidingTimeout - nowMs) || 'expired!'}`,
+                    );
+                }
 
                 if (traffic) {
                     const seen = entry.traffic;
@@ -136,6 +145,7 @@ export const adminWhitelist =
             res.write('</table>');
             if (traffic) writeByKey(res, traffic, name, whitelist);
         }
+        invitesSection(res, (html) => res.write(html));
         res.write('</body></html>');
 
         logger.info('Viewed whitelist status.');

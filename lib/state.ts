@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
 import { entryExpired } from './expiry.ts';
 import { normaliseIP } from './ip.ts';
+import type { Invite, InviteStore } from './invites.ts';
 import { SALT_BYTES, keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
@@ -12,19 +13,26 @@ import type { StructLogger } from './structLogger.ts';
 import type { Clock } from './time.ts';
 
 // The state file is one versioned JSON document with a named section per kind
-// of thing worth keeping. Today there is one section, "whitelists"; a later
-// section (invites, say) is added next to it under a new version.
+// of thing worth keeping: "whitelists" and, since version 3, "invites".
 //
-//   { "version": 2, "savedAt": <epoch ms>, "salt": "<base64, 16 random bytes>",
-//     "whitelists": { "<site>": { "<ip>": <entry>, ... }, ... } }
+//   { "version": 3, "savedAt": <epoch ms>, "salt": "<base64, 16 random bytes>",
+//     "whitelists": { "<site>": { "<ip>": <entry>, ... }, ... },
+//     "invites": [ <invite>, ... ] }
 //
 // An entry holds scrypt(key, salt) of the key it logged in with and never the
 // key. The salt is made when the file is first created. The label and the
 // key's expiry are not stored: they are looked up again from the policy, by
 // that hash, when the file is loaded.
 //
-// Version 1 held a plain SHA-256 of the key. It is not read any more.
-export const STATE_VERSION = 2;
+// An invite holds SHA-256 of its token, never the token (see lib/invites.ts).
+// A whitelist entry made by an invite has "inviteId" and keeps its own
+// timeouts.
+//
+// Version 1 held a plain SHA-256 of the key. It is not read any more. Version
+// 2 is the same as 3 without the "invites" section; it is read as having none,
+// and the next write makes it a version 3 file.
+export const STATE_VERSION = 3;
+const READABLE_VERSIONS = [2, STATE_VERSION];
 
 // Structural changes (someone logged in, was removed, expired) are written at
 // the next tick. A change that only moves `lastModifiedAt` (every request
@@ -40,6 +48,7 @@ interface StoredEntry {
     countryCode: string;
     fixedTimeout?: number;
     slidingTimeout?: number;
+    inviteId?: string;
 }
 
 type StoredWhitelists = Record<string, Record<string, StoredEntry>>;
@@ -49,6 +58,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const SITE_NAME = /^[a-zA-Z0-9]*$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
+const INVITE_ID = /^[0-9a-f]{16}$/;
 
 const corrupt = (reason: string): Error => new Error(reason);
 
@@ -60,7 +70,7 @@ const timestamp = (value: unknown, what: string): number => {
 const storedEntry = (site: string, ip: string, raw: unknown): StoredEntry => {
     const where = `entry ${ip} of "${site}"`;
     if (!isRecord(raw)) throw corrupt(`${where} is not an object`);
-    const { createdAt, lastModifiedAt, keyHash, countryCode, fixedTimeout, slidingTimeout } = raw;
+    const { createdAt, lastModifiedAt, keyHash, countryCode, fixedTimeout, slidingTimeout, inviteId } = raw;
     if (typeof keyHash !== 'string' || !SHA256_HEX.test(keyHash)) throw corrupt(`${where} has no valid key hash`);
     if (typeof countryCode !== 'string') throw corrupt(`${where} has no country code`);
     const entry: StoredEntry = {
@@ -71,11 +81,51 @@ const storedEntry = (site: string, ip: string, raw: unknown): StoredEntry => {
     };
     if (fixedTimeout !== undefined) entry.fixedTimeout = timestamp(fixedTimeout, `${where}: fixedTimeout`);
     if (slidingTimeout !== undefined) entry.slidingTimeout = timestamp(slidingTimeout, `${where}: slidingTimeout`);
+    if (inviteId !== undefined) {
+        if (typeof inviteId !== 'string' || !INVITE_ID.test(inviteId)) throw corrupt(`${where} has no valid inviteId`);
+        entry.inviteId = inviteId;
+    }
     return entry;
 };
 
+const isIdle = (value: unknown): value is Invite['idle'] =>
+    value === 'default' || value === 'none' || (typeof value === 'number' && Number.isFinite(value) && value > 0);
+
+const storedInvite = (raw: unknown, index: number): Invite => {
+    const where = `invite #${index}`;
+    if (!isRecord(raw)) throw corrupt(`${where} is not an object`);
+    const { id, tokenHash, site, label, idle, redeemedAt, boundIp, accessEndsAt, revokedAt } = raw;
+    if (typeof id !== 'string' || !INVITE_ID.test(id)) throw corrupt(`${where} has no valid id`);
+    if (typeof tokenHash !== 'string' || !SHA256_HEX.test(tokenHash)) throw corrupt(`${where} has no valid token hash`);
+    if (typeof site !== 'string' || !/^[a-zA-Z0-9]+$/.test(site)) throw corrupt(`${where} has no valid site`);
+    if (typeof label !== 'string' || label === '') throw corrupt(`${where} has no label`);
+    if (!isIdle(idle)) throw corrupt(`${where} has no valid idle timeout`);
+    const invite: Invite = {
+        id,
+        tokenHash,
+        site,
+        label,
+        createdAt: timestamp(raw['createdAt'], `${where}: createdAt`),
+        redeemBy: timestamp(raw['redeemBy'], `${where}: redeemBy`),
+        accessMs: timestamp(raw['accessMs'], `${where}: accessMs`),
+        idle,
+    };
+    if (revokedAt !== undefined) invite.revokedAt = timestamp(revokedAt, `${where}: revokedAt`);
+    if (redeemedAt !== undefined) {
+        // the three belong together
+        if (typeof boundIp !== 'string' || normaliseIP(boundIp) !== boundIp)
+            throw corrupt(`${where} has no valid boundIp`);
+        invite.redeemedAt = timestamp(redeemedAt, `${where}: redeemedAt`);
+        invite.boundIp = boundIp;
+        invite.accessEndsAt = timestamp(accessEndsAt, `${where}: accessEndsAt`);
+    } else if (boundIp !== undefined || accessEndsAt !== undefined) {
+        throw corrupt(`${where} is bound but was never redeemed`);
+    }
+    return invite;
+};
+
 // Checks the whole document; throws on the first thing that is not as written.
-export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhitelists } => {
+export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhitelists; invites: Invite[] } => {
     let document: unknown;
     try {
         document = JSON.parse(text);
@@ -88,9 +138,10 @@ export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhit
             'it was written by an older NIW (version 1), which stored keys in a form that is no longer used. Visitors will have to log in again',
         );
     }
-    if (document['version'] !== STATE_VERSION) {
+    const version = document['version'];
+    if (typeof version !== 'number' || !READABLE_VERSIONS.includes(version)) {
         throw corrupt(
-            `it has version ${JSON.stringify(document['version'])}, and only version ${STATE_VERSION} is known`,
+            `it has version ${JSON.stringify(version)}, and only versions ${READABLE_VERSIONS.join(' and ')} are known`,
         );
     }
     const salt = typeof document['salt'] === 'string' ? Buffer.from(document['salt'], 'base64') : undefined;
@@ -114,7 +165,15 @@ export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhit
         }
         Object.defineProperty(result, site, { value: entries, enumerable: true, writable: true, configurable: true });
     }
-    return { salt, whitelists: result };
+
+    // version 2 has no invites; from version 3 on the section must be there
+    let invites: Invite[] = [];
+    if (version >= 3) {
+        const list = document['invites'];
+        if (!Array.isArray(list)) throw corrupt('it has no "invites" section');
+        invites = (list as unknown[]).map(storedInvite);
+    }
+    return { salt, whitelists: result, invites };
 };
 
 const toStored = (entry: WhitelistEntry): StoredEntry => ({
@@ -124,6 +183,7 @@ const toStored = (entry: WhitelistEntry): StoredEntry => ({
     countryCode: entry.countryCode,
     ...(entry.fixedTimeout === undefined ? {} : { fixedTimeout: entry.fixedTimeout }),
     ...(entry.slidingTimeout === undefined ? {} : { slidingTimeout: entry.slidingTimeout }),
+    ...(entry.inviteId === undefined ? {} : { inviteId: entry.inviteId }),
 });
 
 // Empty whitelists are left out: visiting a site creates one, and that is not
@@ -182,6 +242,8 @@ export interface PersistenceOptions {
     // the policy of a whitelist name, when the policy is known without a
     // request (config file mode); without it entries are restored unchecked
     lookup?: (siteName: string) => Policy | null;
+    // the invites of the config file sites; none in the header modes
+    invites?: InviteStore;
 }
 
 // Keeps the whitelists in a file so that a restart does not lock out the
@@ -222,9 +284,11 @@ export class Persistence {
         }
 
         let stored: StoredWhitelists;
+        let savedInvites: Invite[];
         try {
             const parsed = parseState(text);
             stored = parsed.whitelists;
+            savedInvites = parsed.invites;
             this.#prepare(parsed.salt);
         } catch (e) {
             throw new Error(
@@ -235,9 +299,25 @@ export class Persistence {
         }
 
         const nowMs = now();
+        // Invites belong to sites of the config file: without one (the header
+        // modes) or when their site is gone, they cannot be honoured.
+        const invitesById = new Map<string, Invite>();
+        let droppedInvites = 0;
+        for (const invite of savedInvites) {
+            const policy = lookup?.(invite.site) ?? null;
+            if (this.#options.invites && policy && policy.accessKeys.length > 0) {
+                this.#options.invites.add(invite);
+                invitesById.set(invite.id, invite);
+            } else {
+                droppedInvites++;
+            }
+        }
+        this.#options.invites?.purge();
+
         let restored = 0;
         const unknownSites: string[] = [];
         let unknownKeys = 0;
+        let droppedInviteEntries = 0;
         const expiredKeys = new Map<string, number>();
         let expiredEntries = 0;
         for (const [site, entries] of Object.entries(stored)) {
@@ -252,6 +332,25 @@ export class Persistence {
 
             for (const [ip, saved] of Object.entries(entries)) {
                 const entry: WhitelistEntry = { ...saved };
+                if (saved.inviteId !== undefined) {
+                    // an entry made by an invite is judged by the invite, not by a key
+                    const invite = invitesById.get(saved.inviteId);
+                    const siteName = site === '' ? 'default' : site;
+                    if (
+                        invite?.site !== siteName ||
+                        invite.boundIp !== ip ||
+                        invite.revokedAt !== undefined ||
+                        entryExpired(entry, nowMs, 0, 0)
+                    ) {
+                        droppedInviteEntries++;
+                        continue;
+                    }
+                    entry.label = `${invite.label} (invite)`;
+                    entry.keyHint = '(invite)';
+                    whitelist.set(ip, entry);
+                    restored++;
+                    continue;
+                }
                 if (policy) {
                     const accessKey = keys.get(saved.keyHash);
                     if (!accessKey) {
@@ -299,6 +398,16 @@ export class Persistence {
                 `Dropped ${unknownKeys} whitelist ${unknownKeys === 1 ? 'entry' : 'entries'} whose key is no longer in the config file.`,
             );
         }
+        if (droppedInviteEntries > 0) {
+            logger.notice(
+                `Dropped ${droppedInviteEntries} whitelist ${droppedInviteEntries === 1 ? 'entry' : 'entries'} made by invites that have ended or are gone.`,
+            );
+        }
+        if (droppedInvites > 0) {
+            logger.notice(
+                `Dropped ${droppedInvites} ${droppedInvites === 1 ? 'invite' : 'invites'}: invites need CONFIG_FILE and a site that is still in it, with keys.`,
+            );
+        }
         if (unknownSites.length > 0) {
             logger.notice(
                 `Dropped whitelist entries of sites that are no longer in the config file: ${unknownSites.join(', ')}.`,
@@ -343,9 +452,16 @@ export class Persistence {
         }
     }
 
+    // Invites are written whole whenever any of them changes: they are few,
+    // and every change to one is worth a write at the next tick.
+    #invites(): Invite[] {
+        return this.#options.invites?.all() ?? [];
+    }
+
     #current() {
-        const structural = JSON.stringify(snapshot(this.#options.store, false));
-        const full = JSON.stringify(snapshot(this.#options.store, true));
+        const invites = JSON.stringify(this.#invites());
+        const structural = JSON.stringify(snapshot(this.#options.store, false)) + invites;
+        const full = JSON.stringify(snapshot(this.#options.store, true)) + invites;
         return { structural, full };
     }
 
@@ -357,6 +473,7 @@ export class Persistence {
     // What the timer runs; public so that tests can drive it with their own clock.
     tick(): void {
         try {
+            this.#options.invites?.purge();
             const { structural, full } = this.#current();
             if (full === this.#lastFull) return;
             if (structural !== this.#lastStructural || this.#options.now() - this.#lastWriteAt >= LAZY_WRITE_MS) {
@@ -380,7 +497,13 @@ export class Persistence {
         const whitelists = snapshot(store, true);
         const text =
             JSON.stringify(
-                { version: STATE_VERSION, savedAt: now(), salt: this.#salt.toString('base64'), whitelists },
+                {
+                    version: STATE_VERSION,
+                    savedAt: now(),
+                    salt: this.#salt.toString('base64'),
+                    whitelists,
+                    invites: this.#invites(),
+                },
                 null,
                 2,
             ) + '\n';

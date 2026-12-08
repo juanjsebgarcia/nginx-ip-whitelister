@@ -2,6 +2,13 @@ import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
+import {
+    CREATE_ROUTE,
+    REVOKE_ROUTE,
+    adminInviteCreate,
+    adminInviteRevoke,
+    invitesSection,
+} from '../middleware/admin_invites.ts';
 import { adminWhitelist } from '../middleware/admin_whitelist.ts';
 import { verifyAddWhitelist } from '../middleware/verify_add_whitelist.ts';
 import { verifyCheckWhitelist } from '../middleware/verify_check_whitelist.ts';
@@ -9,6 +16,7 @@ import { verifyExclusions } from '../middleware/verify_exclusions.ts';
 import { verifyForwardedIP } from '../middleware/verify_forwarded_ip.ts';
 import { verifyGeoIP } from '../middleware/verify_geoip.ts';
 import { verifyGetPolicy } from '../middleware/verify_get_policy.ts';
+import { verifyInvite } from '../middleware/verify_invite.ts';
 import { verifyKey } from '../middleware/verify_key.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
 import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
@@ -21,6 +29,7 @@ import { createCountryLookup } from './geo.ts';
 import type { TrafficCounter } from './traffic.ts';
 import type { PolicyProvider } from './policy.ts';
 import { Router } from './router.ts';
+import { InviteStore } from './invites.ts';
 import { KeyHasher } from './keys.ts';
 import { Persistence } from './state.ts';
 import type { Clock } from './time.ts';
@@ -68,6 +77,8 @@ export const createApp = (
     // With a state file the whitelists are loaded now, and the caller starts
     // the saving. A file that cannot be used throws, so the app does not start.
     const keyHasher = new KeyHasher();
+    // Invites need to know their sites in advance, which only the config file does.
+    const invites = policyProvider.lookup ? new InviteStore(now) : undefined;
     const persistence = stateFile
         ? new Persistence({
               file: stateFile,
@@ -76,6 +87,7 @@ export const createApp = (
               hasher: keyHasher,
               keys: policyProvider.configuredKeys ?? [],
               logger: newLogger(),
+              ...(invites ? { invites } : {}),
               ...(policyProvider.lookup ? { lookup: policyProvider.lookup } : {}),
           })
         : undefined;
@@ -186,6 +198,8 @@ export const createApp = (
         verifySelectWhitelist,
         verifyLogout,
         verifyCheckWhitelist(now),
+        // an invite link replaces the TOTP and key checks
+        verifyInvite(now, invites),
         // TOTP is part of logging in, so it comes after the whitelist check:
         // an IP that is already whitelisted is not asked for a code again
         verifyTOTP(createTOTP, totpThrottle),
@@ -206,17 +220,35 @@ export const createApp = (
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
         const deleteRoute = /^\/admin\/delete\/?$/;
+        const postRoutes = /^\/admin\/(delete|invites\/(create|revoke))\/?$/;
+        const isValidToken = tokenChecker(csrfToken);
+        const inviteAdmin = {
+            now,
+            invites,
+            policyProvider,
+            persistent: persistence !== undefined,
+            csrfToken,
+            isValidToken,
+            htmlResources,
+        };
 
         addCommonHandlers(admin);
-        admin.use(null, rejectOtherMethods(deleteRoute));
+        admin.use(null, rejectOtherMethods(postRoutes));
         admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now)));
         admin.use(/^\/(admin\/?)?$/, (_req, res) => {
             res.statusCode = 303;
             res.setHeader('Location', '/admin/whitelist');
             res.end();
         });
-        admin.use(/^\/admin\/whitelist\/?$/, adminWhitelist(now, countryOf, htmlResources, csrfToken, traffic));
-        admin.use(deleteRoute, adminDelete(tokenChecker(csrfToken)));
+        admin.use(
+            /^\/admin\/whitelist\/?$/,
+            adminWhitelist(now, countryOf, htmlResources, csrfToken, traffic, (res, write) => {
+                invitesSection(inviteAdmin, res, write);
+            }),
+        );
+        admin.use(deleteRoute, adminDelete(isValidToken));
+        admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(inviteAdmin));
+        admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(inviteAdmin));
         addFallbackHandlers(admin);
 
         app.admin = admin;

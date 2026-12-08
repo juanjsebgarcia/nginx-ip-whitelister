@@ -41,6 +41,9 @@
     "exclsite": {
       "keys": ["exclsite-key-0000000000000001"],
       "ipExclude": ["172.29.250.240/28"]
+    },
+    "invitesite": {
+      "keys": ["invitesite-key-000000000000001"]
     }
   }
 }

@@ -59,6 +59,58 @@ td.you {
     color: red;
 }
 
+h2.invites-title,
+.invites h3 {
+    text-align: center;
+}
+
+.invites,
+.invite-page {
+    max-width: 900px;
+    margin: 1em auto;
+}
+
+.invite-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: end;
+    justify-content: center;
+}
+
+.invite-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.invite-form button {
+    border: 0;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 4px 8px;
+    background: #81d4b8;
+}
+
+.note,
+.error,
+.warn {
+    text-align: center;
+}
+
+.error {
+    color: red;
+}
+
+#invite-link {
+    word-break: break-all;
+    font-weight: bold;
+}
+
+table.invite-list td:nth-child(-n + 2) {
+    text-align: left;
+}
+
 table form {
     display: inline;
     margin: 0;
@@ -75,6 +127,11 @@ table button {
 }
 
 table button.kill {
+    background: red;
+    color: #fff;
+}
+
+table button.revoke {
     background: red;
     color: #fff;
 }
