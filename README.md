@@ -255,6 +255,16 @@ This will build the image and publish it to your machine's local image repositor
 
 > ℹ️ Please remember to change your `.yaml` files or `docker run` commands to use the name of the local image (`zuavra/nginx-ip-whitelister:latest`) rather than the GHCR pre-built image (`ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest`). You will also have to stop,remove and remake containers in order to use the new image.
 
+#### 5.2.5. Releasing
+
+To cut a release, bump `version` in `package.json` in a normal pull request and merge it. Then run the "Release" workflow from the Actions tab, or:
+
+```
+$ gh workflow run release.yml -R juanjsebgarcia/nginx-ip-whitelister
+```
+
+It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. It refuses to run if that version is already tagged or released. The `latest` tag is not touched by a release; it follows `master`.
+
 ## 6. How to configure the reverse proxy 
 
 ### 6.0. Warning: clients can send `x-nipw-*` headers too
