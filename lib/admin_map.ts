@@ -94,13 +94,7 @@ const drift = (id: string): number => {
 const badge = (cls: string, x: number, y: number, text: string): Safe =>
     h`<g class="${cls}" aria-hidden="true" transform="translate(${px(x)},${px(y)})"><circle class="badge" r="7"/><text class="badge-t" aria-hidden="true" text-anchor="middle" y="3.4">${text}</text></g>`;
 
-const siteNode = (
-    i: I18n,
-    site: MapSite,
-    box: MapGeometry['sites'][number],
-    model: MapModel,
-    g: MapGeometry,
-): Safe => {
+const siteNode = (i: I18n, site: MapSite, box: MapGeometry['sites'][number], model: MapModel, g: MapGeometry): Safe => {
     const narrow = g.variant === 'narrow';
     const quiet = site.visitors.length === 0;
     // on one line the name shares the box with a figure, when there is one
@@ -125,14 +119,7 @@ const nodeText = (g: MapGeometry, label: string, sub: string): Safe =>
         ? h`<text class="lbl" aria-hidden="true" x="22" y="-2">${label}</text><text class="sub" aria-hidden="true" x="22" y="12">${sub}</text>`
         : h`<text class="lbl" aria-hidden="true" text-anchor="middle" y="38">${label}</text><text class="sub" aria-hidden="true" text-anchor="middle" y="52">${sub}</text>`;
 
-const visitorNode = (
-    i: I18n,
-    visitor: MapVisitor,
-    y: number,
-    model: MapModel,
-    g: MapGeometry,
-    now: number,
-): Safe => {
+const visitorNode = (i: I18n, visitor: MapVisitor, y: number, model: MapModel, g: MapGeometry, now: number): Safe => {
     const r = g.radius;
     const name = i.t('map.visitorTitle', {
         label: visitor.label,

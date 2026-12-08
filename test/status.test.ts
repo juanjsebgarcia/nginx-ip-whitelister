@@ -19,7 +19,7 @@ import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, headerPolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
 import { readCommit, readGeoipMonth } from '../lib/status.ts';
-import { inWords } from '../middleware/admin_status.ts';
+import { i18n } from '../lib/i18n.ts';
 import type { StatusInfo } from '../lib/status.ts';
 import { parseInterval } from '../lib/time.ts';
 import { TrafficCounter } from '../lib/traffic.ts';
@@ -163,7 +163,10 @@ test('status: the page renders for a minimal instance and is the last item of th
     assert.match(page, /The policy of each site comes with every request/);
     assert.match(page, new RegExp(`<dt>Node\\.js</dt><dd>${process.version.replaceAll('.', '\\.')}</dd>`));
     assert.match(page, /<dt>Version<\/dt><dd>\d+\.\d+\.\d+<\/dd>/);
-    assert.match(page, /<dt>Default theme<\/dt><dd>auto<\/dd>/);
+    assert.match(
+        page,
+        /<dt>Default theme<\/dt><dd>Automatic \(follow the device\) <span class="muted">\(auto\)<\/span><\/dd>/,
+    );
     // the page is not served without the password, nor on the verify port
     await R.admin.get('/admin/status').expect(401);
     await R.get('/admin/status').expect(404);
@@ -428,11 +431,11 @@ test('status: the GeoIP database is one line with its month, whatever its age', 
 });
 
 test('status: lengths of time are said in words', () => {
-    assert.equal(inWords(2 * 3600 * 1000), '2 hours');
-    assert.equal(inWords(5 * 60 * 1000), '5 minutes');
-    assert.equal(inWords(3600 * 1000), '1 hour');
-    assert.equal(inWords(36 * 3600 * 1000), '1 day 12 hours');
-    assert.equal(inWords(90 * 1000), '1 minute 30 seconds');
+    assert.equal(i18n('en-GB').words(2 * 3600 * 1000), '2 hours');
+    assert.equal(i18n('en-GB').words(5 * 60 * 1000), '5 minutes');
+    assert.equal(i18n('en-GB').words(3600 * 1000), '1 hour');
+    assert.equal(i18n('en-GB').words(36 * 3600 * 1000), '1 day 12 hours');
+    assert.equal(i18n('en-GB').words(90 * 1000), '1 minute 30 seconds');
 });
 
 // ---- the checklist ----

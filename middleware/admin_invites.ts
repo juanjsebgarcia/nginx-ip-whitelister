@@ -149,7 +149,9 @@ ${inviteSites(ctx).map(
 export const siteInvitesSection = (ctx: AdminContext, i: I18n, name: string): Safe => {
     const known = inviteSites(ctx).find((site) => site.name === name);
     return h`<section class="card invites" aria-labelledby="invites-title"><h2 id="invites-title">${i.t('nav.invites')}</h2>${persistenceNote(ctx, i)}${
-        ctx.invites && known ? siteInvites(ctx, i, name, known.withKeys, `/admin/sites/${encodeURIComponent(name)}`) : ''
+        ctx.invites && known
+            ? siteInvites(ctx, i, name, known.withKeys, `/admin/sites/${encodeURIComponent(name)}`)
+            : ''
     }</section>`;
 };
 

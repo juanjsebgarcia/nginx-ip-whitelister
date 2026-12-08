@@ -276,7 +276,8 @@ export const createApp = (
     if (adminPassword && activity && history && probes) {
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
-        const postRoutes = /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/test-alert)\/?$/;
+        const postRoutes =
+            /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/test-alert)\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,

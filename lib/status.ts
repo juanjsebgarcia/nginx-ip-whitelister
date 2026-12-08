@@ -1,10 +1,12 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import { KEY_SOON_MS } from './admin_model.ts';
+import type { Theme } from './admin_html.ts';
 import type { AdminContext } from './admin_model.ts';
 import { FAILURE_LIMIT, FAILURE_WINDOW_MS } from './alerts.ts';
 import type { DestinationStatus } from './alerts.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
+import type { I18n } from './i18n.ts';
 import { isPrivateIP } from './private_ip.ts';
 import { MIN_ADMIN_PASSWORD } from './settings.ts';
 import type { PolicyOrigin } from './settings.ts';
@@ -106,108 +108,80 @@ export interface StatusView {
         accepted: number;
         ignored: number;
     };
-    admin: { host: string | undefined; port: number | undefined; theme: string };
+    admin: { host: string | undefined; port: number | undefined; theme: Theme };
     checks: Check[];
 }
 
 const WILDCARDS = ['', '0.0.0.0', '::', '[::]'];
 
-const adminBindCheck = (admin: StatusInfo['admin']): Check => {
-    const title = 'Admin pages on a loopback or private address';
-    if (!admin) return { outcome: 'info', title, detail: 'The address the admin pages listen on is not known.' };
+// The checks of the security checklist, worded in the language of the page.
+
+const adminBindCheck = ({ t }: I18n, admin: StatusInfo['admin']): Check => {
+    const title = t('status.check.bind.title');
+    if (!admin) return { outcome: 'info', title, detail: t('status.check.bind.unknown') };
     const host = admin.host.trim();
     if (WILDCARDS.includes(host)) {
-        return {
-            outcome: 'warn',
-            title,
-            detail:
-                `The admin pages listen on every network interface (0.0.0.0), port ${admin.port}: anyone who can reach that port gets the password prompt, and the password is sent unencrypted unless a proxy adds TLS. ` +
-                `Inside a container this is usual and fine as long as the port is not published, or is published on a loopback or private address only (for example "127.0.0.1:${admin.port}:${admin.port}"). ` +
-                'Outside a container, set ADMIN_HOST to 127.0.0.1 or to a private address.',
-        };
+        return { outcome: 'warn', title, detail: t('status.check.bind.wildcard', { port: String(admin.port) }) };
     }
     const address = host.replace(/^\[|\]$/g, '');
     if (net.isIP(address) !== 0) {
         return isPrivateIP(address)
-            ? { outcome: 'ok', title, detail: `They listen on ${host}, a loopback or private address.` }
-            : {
-                  outcome: 'warn',
-                  title,
-                  detail: `They listen on ${host}, a public address: the password prompt is open to the internet. Set ADMIN_HOST to 127.0.0.1 or to a private address.`,
-              };
+            ? { outcome: 'ok', title, detail: t('status.check.bind.private', { host }) }
+            : { outcome: 'warn', title, detail: t('status.check.bind.public', { host }) };
     }
     return host.toLowerCase() === 'localhost'
-        ? { outcome: 'ok', title, detail: 'They listen on localhost.' }
-        : {
-              outcome: 'info',
-              title,
-              detail: `They listen on the name "${host}"; NIW cannot tell whether that is a private address.`,
-          };
+        ? { outcome: 'ok', title, detail: t('status.check.bind.localhost') }
+        : { outcome: 'info', title, detail: t('status.check.bind.name', { host }) };
 };
 
-const policyCheck = (policy: StatusView['policy']): Check => {
-    const title = 'Policy source is not legacy headers';
+const policyCheck = ({ t }: I18n, policy: StatusView['policy']): Check => {
+    const title = t('status.check.policy.title');
     switch (policy.kind) {
         case 'file':
-            return {
-                outcome: 'ok',
-                title,
-                detail: 'The policy comes from a config file, which visitors cannot influence.',
-            };
+            return { outcome: 'ok', title, detail: t('status.check.policy.file') };
         case 'secret-headers':
-            return {
-                outcome: 'ok',
-                title,
-                detail: 'The policy comes from request headers with a secret prefix, which visitors cannot guess.',
-            };
+            return { outcome: 'ok', title, detail: t('status.check.policy.secret') };
         case 'legacy-headers':
-            return {
-                outcome: 'warn',
-                title,
-                detail: 'LEGACY_HEADERS is on: visitors can send x-nipw-* headers themselves unless the proxy clears every one of them. Move to CONFIG_FILE or HEADER_SECRET.',
-            };
+            return { outcome: 'warn', title, detail: t('status.policy.legacyWarning') };
         case 'unknown':
-            return { outcome: 'info', title, detail: 'The policy source is not known.' };
+            return { outcome: 'info', title, detail: t('status.check.policy.unknown') };
     }
 };
 
 const octal = (mode: number): string => `0${mode.toString(8).padStart(3, '0')}`;
 
-const stateCheck = (state: StateStatus | undefined): Check => {
-    const title = 'State file permissions are 0600';
-    if (!state) return { outcome: 'info', title, detail: 'No state file is used (STATE_FILE is not set).' };
+const stateCheck = ({ t }: I18n, state: StateStatus | undefined): Check => {
+    const title = t('status.check.state.title');
+    if (!state) return { outcome: 'info', title, detail: t('status.check.state.none') };
     if (state.mode === undefined) {
-        return { outcome: 'warn', title, detail: 'The state file could not be examined.' };
+        return { outcome: 'warn', title, detail: t('status.check.state.unreadable') };
     }
     return state.mode === 0o600
-        ? {
-              outcome: 'ok',
-              title,
-              detail: 'Only the user NIW runs as can read the file, which lists visitor addresses.',
-          }
-        : {
-              outcome: 'warn',
-              title,
-              detail: `The file has permissions ${octal(state.mode)}. It lists visitor addresses, so it should be readable by NIW's user only (0600). NIW sets that at its next write.`,
-          };
+        ? { outcome: 'ok', title, detail: t('status.check.state.ok') }
+        : { outcome: 'warn', title, detail: t('status.check.state.wrong', { mode: octal(state.mode) }) };
 };
 
-const alertsCheck = (destinations: readonly DestinationStatus[]): Check => {
-    const title = 'HTTPS for alert destinations';
-    if (destinations.length === 0) return { outcome: 'info', title, detail: 'Alerts are off.' };
+const alertsCheck = (i: I18n, destinations: readonly DestinationStatus[]): Check => {
+    const { t } = i;
+    const title = t('status.check.alerts.title');
+    if (destinations.length === 0) return { outcome: 'info', title, detail: t('status.check.alerts.off') };
     const plain = destinations.filter((destination) => !destination.https);
     return plain.length === 0
-        ? { outcome: 'ok', title, detail: 'Every alert destination is reached over HTTPS.' }
+        ? { outcome: 'ok', title, detail: t('status.check.alerts.ok') }
         : {
               outcome: 'warn',
               title,
-              detail: `${plain.map((d) => d.host).join(' and ')} ${plain.length === 1 ? 'is' : 'are'} reached over plain http, which NIW only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.`,
+              detail: t('status.check.alerts.plain', {
+                  hosts: i.list(plain.map((destination) => destination.host)),
+                  count: plain.length,
+              }),
           };
 };
 
 const minutes = FAILURE_WINDOW_MS / 60000;
 
-export const buildStatus = (ctx: AdminContext): StatusView => {
+export const buildStatus = (ctx: AdminContext, i: I18n): StatusView => {
+    const { t } = i;
     const nowMs = ctx.now();
     const { info } = ctx.status;
     const provider = ctx.policyProvider;
@@ -293,25 +267,21 @@ export const buildStatus = (ctx: AdminContext): StatusView => {
         },
         admin: { host: info.admin?.host, port: info.admin?.port, theme: ctx.defaultTheme },
         checks: [
-            passwordOk
-                ? {
-                      outcome: 'ok',
-                      title: 'Admin password length',
-                      detail: `The admin password has at least ${MIN_ADMIN_PASSWORD} characters.`,
-                  }
-                : {
-                      outcome: 'warn',
-                      title: 'Admin password length',
-                      detail: `The admin password is shorter than ${MIN_ADMIN_PASSWORD} characters.`,
-                  },
-            adminBindCheck(info.admin),
-            policyCheck(policy),
-            stateCheck(state),
-            alertsCheck(destinations),
+            {
+                outcome: passwordOk ? 'ok' : 'warn',
+                title: t('status.check.password.title'),
+                detail: t(passwordOk ? 'status.check.password.ok' : 'status.check.password.short', {
+                    min: MIN_ADMIN_PASSWORD,
+                }),
+            },
+            adminBindCheck(i, info.admin),
+            policyCheck(i, policy),
+            stateCheck(i, state),
+            alertsCheck(i, destinations),
             {
                 outcome: 'ok',
-                title: 'Lockout after wrong guesses',
-                detail: `${FAILURE_LIMIT} wrong keys, codes or invite links from one address within ${minutes} minutes lock it out of logging in for the rest of those ${minutes} minutes. The admin sign-in does the same after ${FAILURE_LIMIT} wrong passwords. These numbers are fixed.`,
+                title: t('status.check.lockout.title'),
+                detail: t('status.check.lockout.detail', { limit: FAILURE_LIMIT, minutes }),
             },
         ],
     };

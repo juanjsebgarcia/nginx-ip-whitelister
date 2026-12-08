@@ -31,9 +31,16 @@
     --logo-stripe-3: #c4168f;
     --logo-bar: #c4168f;
     --radius: 12px;
-    --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    /* after the Latin faces of each stack come the system's own faces for
+       Japanese, Korean and Chinese, so that no theme falls back to a face
+       that lacks them */
+    --cjk:
+        'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', 'Apple SD Gothic Neo', 'Malgun Gothic',
+        'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Microsoft YaHei', 'Noto Sans CJK JP', 'Noto Sans JP',
+        'Noto Sans CJK KR', 'Noto Sans CJK TC', 'Noto Sans CJK SC';
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, var(--cjk), sans-serif;
     --font-head: var(--font);
-    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', var(--cjk), monospace;
     --c-teal: #0f766e;
     --c-blue: #1d4ed8;
     --c-purple: #7e22ce;
@@ -280,7 +287,7 @@
     --chart-2: #8a3d00;
     --shadow: none;
     --radius: 0;
-    --font: Verdana, Tahoma, Geneva, 'DejaVu Sans', sans-serif;
+    --font: Verdana, Tahoma, Geneva, 'DejaVu Sans', var(--cjk), sans-serif;
     /* the wordmark in the header */
     --logo-start: #ffffff;
     --logo-end: #cfe0f5;
@@ -317,7 +324,7 @@
     --chart-2: #005e57;
     --shadow: inset 0 1px 0 rgb(255 255 255 / 75%), inset 0 -1px 0 rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 22%);
     --radius: 10px;
-    --font: 'Helvetica Neue', Arial, 'Segoe UI', sans-serif;
+    --font: 'Helvetica Neue', Arial, 'Segoe UI', var(--cjk), sans-serif;
     /* the darker grey around the content, the header bar, and the dark slot
        that bars and lamps are set in */
     --shell: #848583;
@@ -580,19 +587,37 @@ html.js .js-only {
     text-decoration-thickness: 3px;
 }
 
-.theme {
+/* the choices of the header: theme and language. In a long language they
+   take a line each instead of being cut short. */
+.picks {
     margin-left: auto;
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 14px;
+    min-width: 0;
     font-size: 14px;
 }
 
-.theme label {
+.pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pick label {
     color: var(--muted);
 }
 
-html.js .theme button {
+.pick select {
+    min-width: 0;
+    max-width: 100%;
+}
+
+html.js .pick button {
     display: none;
 }
 
@@ -1971,11 +1996,11 @@ p.ok {
         font-size: 23px;
     }
 
-    /* seven sections do not fit on one line: they take two, four and three, and none is hidden */
+    /* seven sections do not fit on one line: they take as many lines as their
+       language needs (two in English, three in Finnish), and none is hidden
+       or scrolled out of sight */
     .top nav ul {
-        display: grid;
-        grid-template-columns: repeat(4, auto);
-        justify-content: start;
+        flex-wrap: wrap;
     }
 
     .top nav a {
@@ -1983,10 +2008,9 @@ p.ok {
         font-size: 15px;
     }
 
-    .theme {
+    .picks {
         margin-left: 0;
         flex: 1 1 100%;
-        justify-content: flex-end;
     }
 
     .stats {
@@ -2183,11 +2207,11 @@ p.ok {
 
 /* words in the header sit on a dark plate, so the grid never runs through them */
 :root[data-theme='hackerman'] .top nav a,
-:root[data-theme='hackerman'] .theme label {
+:root[data-theme='hackerman'] .pick label {
     background: rgb(18 5 42 / 82%);
 }
 
-:root[data-theme='hackerman'] .theme label {
+:root[data-theme='hackerman'] .pick label {
     color: var(--text);
     padding: 2px 8px;
     border-radius: 4px;
@@ -2286,12 +2310,12 @@ p.ok {
     background: var(--bg);
 }
 
-:root[data-theme='router'] .theme {
+:root[data-theme='router'] .picks {
     padding-bottom: 6px;
     font-size: 12px;
 }
 
-:root[data-theme='router'] .theme label {
+:root[data-theme='router'] .pick label {
     color: #ffffff;
 }
 
@@ -2461,7 +2485,7 @@ p.ok {
     border-bottom-color: var(--bar-text);
 }
 
-:root[data-theme='console'] .theme label {
+:root[data-theme='console'] .pick label {
     color: var(--bar-muted);
 }
 

@@ -1,5 +1,630 @@
-// STUB
-import { enGB } from './en-GB.ts';
 import type { Messages } from './en-GB.ts';
 
-export const fi: Messages = enGB;
+// Finnish (fi).
+//
+// Inserted values (names, addresses, times, counted phrases) are kept in their
+// basic form: they stand after a colon, after an inflected head noun
+// ("sivustolle {site}", "palvelun {niw} kautta") or as the subject.
+//
+// Glossary:
+//   site      -> sivusto
+//   visitor   -> kävijä
+//   key       -> avain
+//   invite    -> kutsu
+//   let in / whitelist -> päästää sisään / sallittujen lista
+//   idle      -> jouten (idle timeout: joutoaikaraja)
+//   lockout   -> lukitus
+//   live      -> Live (the switch); a live invite is "voimassa oleva"
+//   proxy     -> välityspalvelin (reverse proxy: käänteinen välityspalvelin)
+//   proxy host -> Proxy Host -kohde (the name Nginx Proxy Manager shows)
+//   label     -> nimi (labelled: nimetty, unlabelled: nimetön)
+//   policy    -> käytäntö
+//   request   -> pyyntö
+//   header    -> otsake
+//   token     -> tunniste
+//   snippet   -> katkelma
+//   traffic accounting -> liikennelaskenta
+//   kick      -> potkaista ulos
+//   revoke    -> perua
+//   pending / in use / ended / expired / revoked
+//             -> odottaa / käytössä / päättynyt / vanhentunut / peruttu
+//   redeemed  -> lunastettu
+//   log in    -> kirjautua
+//   setup     -> määritys (check: tarkistus)
+//   alert     -> hälytys (destination: kohde)
+//   state file -> tilatiedosto
+//   config file -> asetustiedosto
+//   admin pages -> hallintasivut
+
+export const fi: Messages = {
+    // ---- the frame of every page ----
+    'nav.label': 'Päävalikko',
+    'nav.overview': 'Yleiskuva',
+    'nav.sites': 'Sivustot',
+    'nav.keys': 'Avaimet',
+    'nav.invites': 'Kutsut',
+    'nav.setup': 'Määritys',
+    'nav.activity': 'Tapahtumat',
+    'nav.status': 'Tila',
+    'frame.skip': 'Siirry sisältöön',
+    'frame.apply': 'Käytä',
+    'theme.label': 'Teema',
+    'theme.auto': 'Automaattinen (laitteen mukaan)',
+    'theme.light': 'Vaalea',
+    'theme.dark': 'Tumma',
+    'theme.contrast': 'Suuri kontrasti',
+    'theme.rain': 'Digisade',
+    'theme.hackerman': 'Hackerman',
+    'theme.router': 'Reititin, 2004',
+    'theme.console': 'Konsolinharmaa',
+    'theme.teletext': 'Teksti-TV',
+    'language.label': 'Kieli',
+    'toolbar.label': 'Päivitys',
+    'toolbar.updated': 'Päivitetty {time}',
+    'toolbar.refresh': 'Päivitä',
+    'toolbar.live': 'Live',
+    'toolbar.noNew': 'Ei uutta tietoa',
+    'toolbar.new': 'Uutta tietoa',
+    'toolbar.newClick': 'Uutta tietoa: päivitä napsauttamalla',
+
+    // ---- words used in many places ----
+    'common.unknown': 'tuntematon',
+    'common.none': 'ei ole',
+    'common.on': 'päällä',
+    'common.off': 'pois',
+    'common.idleTimeout': 'Joutoaikaraja',
+    'common.copy': 'Kopioi',
+    'common.siteNamed': 'Sivusto {name}',
+    'common.siteQuoted': 'Sivusto ”{name}”',
+    'col.site': 'Sivusto',
+    'col.visitor': 'Kävijä',
+    'col.keys': 'Avaimet',
+    'col.key': 'Avain',
+    'col.ip': 'IP',
+    'col.who': 'Kuka',
+    'col.country': 'Maa',
+    'col.signedIn': 'Kirjautui',
+    'col.timeLeft': 'Jäljellä',
+    'col.idleLeft': 'Joutoaikaa',
+    'col.lastSeen': 'Nähty',
+    'col.requests': 'Pyynnöt',
+    'col.data': 'Data',
+    'col.actions': 'Toiminnot',
+    'col.activeIps': 'Aktiiviset IP:t',
+    'col.colour': 'Väri',
+    'col.expiry': 'Vanhenee',
+    'col.lastUsed': 'Käytetty',
+    'col.label': 'Nimi',
+    'col.status': 'Tila',
+    'col.created': 'Luotu',
+    'col.lastProxyRequest': 'Viimeisin pyyntö välityspalvelimelta',
+    'data.down': 'alas',
+    'data.up': 'ylös',
+
+    // ---- times ----
+    'time.justNow': 'juuri äsken',
+    'time.ago': '{time} sitten',
+    'time.under1s': 'alle 1 s',
+    'time.expired': 'vanhentunut',
+    'time.none': 'ei lainkaan',
+
+    // ---- labels the pages make up for keys and invites ----
+    'label.hidden': '(piilotettu)',
+    'label.none': '(ei nimeä)',
+    'label.keyN': 'avain #{n}',
+    'label.invite': '{label} (kutsu)',
+    'label.inviteHint': '(kutsu)',
+
+    // ---- what the script says ----
+    'js.confirm': 'Oletko varma?',
+    'js.copied': 'Kopioitu',
+    'js.copyManual': 'Kopioi painamalla Ctrl+C tai pitkällä painalluksella',
+    'js.imIn': 'Olen sisällä.',
+    'js.power': 'Virta',
+
+    // ---- charts ----
+    'chart.requests24h': 'Pyynnöt, viimeiset 24 tuntia',
+    'chart.data24h': 'Data, viimeiset 24 tuntia',
+    'chart.dataDown24h': 'Data alas, viimeiset 24 tuntia',
+    'chart.dataUp24h': 'Data ylös, viimeiset 24 tuntia',
+    'chart.summary': 'Viimeiset 24 tuntia: yhteensä {total}, vilkkain vartti: {peak}',
+    'chart.requests': { one: '{count} pyyntö', other: '{count} pyyntöä' },
+    'chart.sent': '{amount} lähetetty kävijöille',
+    'chart.received': '{amount} vastaanotettu kävijöiltä',
+
+    // ---- overview ----
+    'overview.empty':
+        'Yhtään sivustoa ei ole vielä käytetty. Sivustot ilmestyvät tähän heti, kun kävijä saapuu jollekin niistä.',
+    'overview.lead': '{visitors} {sites}.',
+    'overview.lead.visitors': {
+        one: '{count} kävijä on päästetty sisään',
+        other: '{count} kävijää on päästetty sisään',
+    },
+    'overview.lead.sites': { one: '{count} sivustolle', other: '{count} sivustolle' },
+    'stat.visitorsNow': 'Kävijöitä nyt',
+    'stat.dataToday': 'Data tänään',
+    'stat.requestsToday': 'Pyynnöt tänään',
+    'stat.pendingInvites': 'Odottavat kutsut',
+    'stat.latestLogin': 'Viimeisin kirjautuminen',
+    'stat.notAvailable': 'ei saatavilla',
+    'stat.noneYet': 'ei vielä',
+
+    // ---- the network map ----
+    'map.title': 'Verkkokartta',
+    'map.empty':
+        'Ketään ei ole juuri nyt päästetty sisään. Kun joku kirjautuu, hänet piirretään tähän, ja viiva yhdistää hänet jokaiseen sivustoon, jolle hän pääsee.',
+    'map.head.through': 'sisään palvelun {niw} kautta · nyt {total}',
+    'map.head.via': 'palvelun {niw} kautta',
+    'map.noVisitors': 'ei kävijöitä',
+    'map.visitors': { one: '{count} kävijä', other: '{count} kävijää' },
+    'map.idle': 'jouten',
+    'map.idleFor': 'jouten {time}',
+    'map.ending': 'päättymässä',
+    'map.left': '{time} jäljellä',
+    'map.seen': 'nähty {when}',
+    'map.state.ending': 'Päättyy pian',
+    'map.state.idle': 'Jouten',
+    'map.state.active': 'Aktiivinen',
+    'map.group.idle': { one: '{count} jouten', other: '{count} jouten' },
+    'map.group.more': { one: '{count} muu', other: '{count} muuta' },
+    'map.group.show': 'näytä',
+    'map.group.seeSites': 'katso Sivustot',
+    'map.group.idleVisitors': { one: '{count} kävijä jouten', other: '{count} kävijää jouten' },
+    'map.group.moreVisitors': { one: '{count} muu kävijä', other: '{count} muuta kävijää' },
+    'map.group.idleTitle': {
+        one: '{count} kävijä jouten: näytä kartalla',
+        other: '{count} kävijää jouten: näytä kartalla',
+    },
+    'map.group.moreTitle': {
+        one: '{count} muu kävijä, lueteltu sivustojen sivuilla',
+        other: '{count} muuta kävijää, lueteltu sivustojen sivuilla',
+    },
+    'map.group.notDrawn': 'Ei piirretty',
+    'map.group.selectHint': 'Valitse se, niin heidät näytetään kartalla.',
+    'map.group.fullHint': 'Kartta on täynnä; heidät on lueteltu sivustojensa sivuilla.',
+    'map.siteTitle': 'Sivusto {name}, {line}',
+    'map.visitorTitle': '{label}, {ip}, pääsy: {sites}, {line}',
+    'map.card.lately': 'Viime aikoina',
+    'map.card.down': 'Alas',
+    'map.card.up': 'Ylös',
+    'map.card.seenFrom': 'Laitteet',
+    'map.card.toVisitors': 'Kävijöille',
+    'map.card.fromVisitors': 'Kävijöiltä',
+    'map.card.quiet': 'Hiljaista',
+    'map.card.nobody': 'Tälle sivustolle ei ole juuri nyt päästetty ketään.',
+    'map.card.andMore': { one: 'ja {count} muu', other: 'ja {count} muuta' },
+    'device.tv': 'televisio',
+    'device.phone': 'puhelin',
+    'device.tablet': 'tabletti',
+    'device.computer': 'tietokone',
+    'device.app': 'sovellus',
+    'map.legend': 'Jokainen viiva on yksi kävijä, joka on päästetty yhdelle sivustolle.',
+    'map.legend.traffic':
+        'Leveämpi viiva kuljettaa enemmän dataa, pisteet liikkuvat siihen suuntaan, johon suurin osa datasta kulkee, ja katkoviiva on jouten.',
+    'map.legend.fold': '{a}Niputa jouten olevat kävijät{/a}.',
+    'map.legend.hiddenSites': {
+        one: '{count} muu sivusto ei mahtunut kartalle; kaikki ovat Sivustot-sivulla.',
+        other: '{count} muuta sivustoa ei mahtunut kartalle; kaikki ovat Sivustot-sivulla.',
+    },
+    'map.words.title': 'Sivustot ja kullekin sisään päästetyt kävijät',
+    'map.words.visitor': '{who}, {ip}, jäljellä {left}, viimeksi nähty {seen}',
+
+    // ---- sites ----
+    'sites.empty': 'Yhtään sivustoa ei ole vielä käytetty.',
+    'crumbs.label': 'Murupolku',
+    'site.rulesPerRequest':
+        'Tämän sivuston käytäntö tulee jokaisen pyynnön mukana, joten sen sääntöjä ei näytetä tässä.',
+    'site.rules': 'Pääsy kestää enintään {fixed}; joutoaikaraja: {idle}; {keys}.',
+    'site.rules.keys': { one: '{count} avain', other: '{count} avainta' },
+    'site.activity24h': 'Toiminta, viimeiset 24 tuntia',
+    'site.chartsNote': 'Kaaviot säilytetään vain muistissa, ja ne alkavat alusta, kun {niw} käynnistyy uudelleen.',
+    'site.visitors': 'Kävijät',
+    'site.nobody': 'Ketään ei ole juuri nyt päästetty sisään.',
+    'site.you': 'sinä',
+    'site.kick': 'Potkaise',
+    'site.kickIp': 'Potkaise {ip}',
+    'site.kickEveryone': 'Potkaise kaikki',
+    'site.confirmKick': 'Potkaistaanko {ip} ulos? Sen on kirjauduttava uudelleen.',
+    'site.confirmKickAll': 'Tyhjennetäänkö koko sivusto? Kaikkien on kirjauduttava uudelleen.',
+    'site.keyExpired': 'avain vanhentunut',
+    'site.keyEndsIn': 'avainta jäljellä {time}',
+    'site.notSinceStart': 'ei käynnistyksen jälkeen',
+    'bykey.title': 'Avaimittain',
+    'bykey.basisBoth':
+        'Siitä lähtien, kun {niw} käynnistyi, datamäärän mukaan. Kunkin avaimen ylempi palkki, {down}alas, on sen kävijöille lähetetty data ja vaaleampi alempi palkki, {up}ylös, heidän lähettämänsä data; molemmissa on sama asteikko.',
+    'bykey.basisData': 'Siitä lähtien, kun {niw} käynnistyi, lähetetyn datan mukaan.',
+    'bykey.basisRequests': 'Siitä lähtien, kun {niw} käynnistyi, sallittujen pyyntöjen mukaan.',
+    'bykey.empty': 'Mitään ei ole vielä laskettu.',
+    'bykey.unattributed': '(kohdistamaton)',
+    'notFound.title': 'Ei löytynyt',
+    'notFound.site': 'Tällaista sivustoa ei ole.',
+    'notFound.visitor': 'Osoite ei ole enää listalla: se potkaistiin ulos, tai sen pääsy päättyi.',
+    'notFound.backSites': 'Takaisin sivustoihin',
+    'notFound.backSite': 'Takaisin sivustoon',
+
+    // ---- one visitor ----
+    'visitor.title': 'Kävijä {ip}',
+    'visitor.details': 'Tiedot',
+    'visitor.copyIp': 'Kopioi IP',
+    'visitor.letInBy': 'Sisään päästi',
+    'visitor.viaInvite': 'kutsu, {b}{label}{/b}',
+    'visitor.viaKeyHint': 'avain ({hint})',
+    'visitor.viaKey': 'avain {b}{label}{/b}',
+    'visitor.signedInAgo': '{when} ({time} sitten)',
+    'visitor.accessEnds': 'Pääsy päättyy',
+    'visitor.accessEndsIn': '{when}, jäljellä {time}',
+    'visitor.idleNone': 'ei ole: pääsyn päättää vain yllä oleva aika',
+    'visitor.idleEnds': 'jäljellä {time}, jos pyyntöjä ei tule',
+    'visitor.itsKey': 'Sen avain',
+    'visitor.events': 'Viimeisimmät tapahtumat',
+    'visitor.noEvents': 'Tästä osoitteesta ei ole kirjattu mitään.',
+    'visitor.eventsNote':
+        'Tapahtumat säilytetään vain muistissa; vanhimmat pudotetaan pois, ja kaikki katoavat, kun {niw} käynnistyy uudelleen.',
+
+    // ---- the activity feed ----
+    'activity.note': {
+        one: 'Viimeisin tietoturvatapahtuma ({count}), uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {niw} käynnistyy uudelleen.',
+        other: 'Viimeisimmät {count} tietoturvatapahtumaa, uusin ensin: kirjautumiset, uloskirjautumiset, ulospotkaisut, kutsut, väärät avaimet ja epäonnistuneet hallintakirjautumiset. Tapahtumat säilytetään vain muistissa: listalle mahtuu enintään 500, ja se on tyhjä, kun {niw} käynnistyy uudelleen.',
+    },
+    'activity.empty': 'Mitään ei ole tapahtunut sen jälkeen, kun {niw} käynnistyi.',
+    'severity.info': 'Tieto',
+    'severity.notice': 'Huomio',
+    'severity.warning': 'Varoitus',
+    'severity.alert': 'Hälytys',
+    'event.login': '{b}{label}{/b} kirjautui sivustolle {site} osoitteesta {ip}',
+    'event.aKey': 'Avain',
+    'event.logout': '{label} kirjautui ulos sivustolta {site}',
+    'event.aVisitor': 'Kävijä',
+    'event.kick': '{ip} potkaistiin ulos sivustolta {site} hallintasivujen kautta',
+    'event.anAddress': 'Osoite',
+    'event.kickAll': 'Kaikki potkaistiin ulos sivustolta {site} hallintasivujen kautta',
+    'event.inviteCreated': 'Kutsu {b}{label}{/b} luotiin sivustolle {site}',
+    'event.inviteRedeemed': 'Kutsu {b}{label}{/b} avattiin sivustolla {site} osoitteesta {ip}',
+    'event.inviteReuse':
+        'Kutsu {b}{label}{/b} sivustolla {site} yritettiin avata toisesta verkosta ({ip}), ja se evättiin',
+    'event.inviteRevoked': 'Kutsu {b}{label}{/b} sivustolla {site} peruttiin',
+    'event.failedAttempt': 'Sivustolla {site} kokeiltiin väärää avainta tai koodia osoitteesta {ip}',
+    'event.adminLoginFailed': 'Väärää hallintasalasanaa kokeiltiin osoitteesta {ip}',
+    'event.lockout':
+        '{ip} arvasi liian monta kertaa väärin sivustolla {site}, ja sen kirjautuminen on lukittu joksikin aikaa',
+    'event.adminLockout': 'Hallintakirjautuminen lukitsi ulos osoitteen {ip} liian monen väärän salasanan jälkeen',
+    'event.testAlertOk': 'Testihälytys lähetetty kohteeseen {host}: OK',
+    'event.testAlertFailed': 'Testihälytys lähetetty kohteeseen {host}: epäonnistui',
+    'event.times': { one: '({count} kerta)', other: '({count} kertaa)' },
+
+    // ---- keys ----
+    'keys.note':
+        'Avaimet näytetään nimellä, ei koskaan kokonaan. Summat lasketaan siitä lähtien, kun {niw} käynnistyi. Nimetön avain näytetään muodossa ”avain #N” sekä ensimmäiset ja viimeiset merkkinsä.',
+    'keys.empty':
+        'Avaimia ei ole tiedossa. Ne luetellaan, kun käytäntö tulee asetustiedostosta (CONFIG_FILE) ja sivustolla on avaimia.',
+    'keys.neverExpires': 'Ei vanhene',
+    'keys.expired': 'Vanhentunut',
+    'keys.expiresSoon': 'Vanhenee pian',
+    'keys.valid': 'Voimassa',
+    'keys.since': 'alkaen {when}',
+    'keys.inTime': 'jäljellä {time} ({when})',
+    'keys.until': 'päättyy {when}',
+
+    // ---- invites ----
+    'invites.unavailable':
+        'Kutsut eivät ole käytettävissä: ne vaativat, että käytäntö on asetustiedostossa (CONFIG_FILE).',
+    'invites.memoryOnly':
+        'Kutsut säilytetään vain muistissa, ja ne katoavat, kun {niw} käynnistyy uudelleen. Aseta STATE_FILE, jotta ne säilyvät.',
+    'invites.noKeys': 'Tällä sivustolla ei ole avaimia, joten se päästää kaikki sisään eikä tarvitse kutsuja.',
+    'invites.placeholder': 'Kenelle kutsu on?',
+    'invites.linkWorksFor': 'Linkin voimassaolo',
+    'invites.accessLasts': 'Pääsyn kesto',
+    'invites.create': 'Luo kutsu',
+    'invites.hint': 'Kun luot kutsun, sen linkki ja QR-koodi näytetään kerran.',
+    'invites.hintPublicUrl':
+        'Aseta tälle sivustolle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',
+    'invites.hours': { one: '{count} tunti', other: '{count} tuntia' },
+    'invites.days': { one: '{count} päivä', other: '{count} päivää' },
+    'invites.idleDefault': 'sivuston oletus',
+    'invites.idleNone': 'ei ole (vain pääsyn kesto päättää sen)',
+    'invites.none': 'Ei kutsuja.',
+    'invites.badge.pending': 'Odottaa',
+    'invites.badge.active': 'Käytössä',
+    'invites.badge.ended': 'Päättynyt',
+    'invites.badge.revoked': 'Peruttu',
+    'invites.badge.expired': 'Vanhentunut',
+    'invites.pendingUntil': 'odottaa, vanhenee {time}',
+    'invites.redeemedActive': 'lunastettu osoitteesta {ip} {at}, pääsy päättyy {ends}',
+    'invites.redeemedEnded': 'lunastettu osoitteesta {ip} {at}, pääsy päättyi ennenaikaisesti (jouten tai poistettu)',
+    'invites.revokedAt': 'peruttu {time}',
+    'invites.expiredUnused': 'vanhentui {time}, ei koskaan käytetty',
+    'invites.redeemedExpired': 'lunastettu osoitteesta {ip} {at}, vanhentui {ends}',
+    'invites.revoke': 'Peru',
+    'invites.revokeTitle': 'lakkauta tämän linkin toiminta',
+    'invites.confirmRevoke':
+        'Perutaanko tämä kutsu? Sen linkki lakkaa toimimasta, ja sen IP poistetaan, jos kutsu oli käytetty.',
+    'invites.back': 'Takaisin kutsuihin',
+    'invites.error.method': 'Kutsupyyntö, jonka metodi on {method}.',
+    'invites.error.unavailable':
+        'Kutsut vaativat, että käytäntö on asetustiedostossa (CONFIG_FILE), eivätkä ne ole käytettävissä täällä.',
+    'invites.error.body': 'Pyynnön runko puuttuu tai on liian suuri.',
+    'invites.error.token': 'Kutsupyyntö, jonka tunniste puuttuu tai on väärä.',
+    'invites.error.noKeys': 'Kutsuja voi tehdä vain sivustolle, jolla on avaimia.',
+    'invites.error.labelRequired': 'Nimi on pakollinen.',
+    'invites.error.labelLong': 'Nimi on pidempi kuin {max} merkkiä.',
+    'invites.error.labelControl': 'Nimessä on ohjausmerkki tai näkymätön merkki.',
+    'invites.error.times': 'Valitse jokin tarjotuista ajoista.',
+    'invites.error.limit':
+        'Sivustolla ”{site}” on jo {max} voimassa olevaa kutsua (odottavia tai käytössä olevia), mikä on yläraja. Peru ensin yksi.',
+    'invites.error.noSuch': 'Tällaista kutsua ei ole.',
+    'invites.error.notLive': 'Kutsu ei ole enää voimassa, joten peruttavaa ei ole.',
+    'invites.created.title': 'Kutsu luotu',
+    'invites.created.body':
+        'Kutsu ”{label}” sivustolle ”{site}”. Linkin voi avata ensimmäisen kerran viimeistään {until}. Avaamisen jälkeen se toimii vain siitä verkosta. Pääsyn kesto: {duration}.',
+    'invites.created.once':
+        '{b}Tämä linkki näytetään vain kerran.{/b} {niw} ei säilytä tunnistetta, joten se ei voi näyttää linkkiä uudelleen.',
+    'invites.created.qrLabel': 'Kutsulinkin QR-koodi',
+    'invites.created.qrCaption':
+        'Skannaa tämä vieraan laitteella, niin linkki avautuu siinä. Pääsyn saa se verkko, joka avaa linkin ensimmäisenä.',
+    'invites.created.qrRefused':
+        'QR-koodia ei näytetä: linkki on pidempi kuin {max} tavua, eikä {niw} saa pidempää mahtumaan koodiin. Kopioi linkki sen sijaan.',
+    'invites.created.noPublicUrl':
+        'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa ilman QR-koodia: lisää se sivuston osoitteen perään, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
+
+    // ---- the Setup page, and what a site's page says of it ----
+    'setup.title': 'Välityspalvelimen määritys',
+    'setup.pointer':
+        'Välityspalvelimeen liitettävä teksti ja tämän sivuston Tarkista määritys -painike ovat {a}Määritys-sivulla{/a}.',
+    'setup.intro':
+        'Jokaiselle sivustolle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain sivuston nimi, osoite, josta {niw} löytyy, portit ja aikakatkaisut.',
+    'setup.jump.label': 'Tämän sivun sivustot',
+    'setup.jump': 'Siirry:',
+    'setup.once.title': 'Kerran, kaikille sivustoille',
+    'setup.once.body':
+        'Liikennelaskenta tarvitsee tämän rivin kerran koko Nginx Proxy Manager -asennukselle, ei jokaiselle Proxy Host -kohteelle erikseen. Lisää se tiedostoon {file} ({c}/data{/c}-taltiossa; luo tiedosto, jos sitä ei ole) ja käynnistä sitten Nginx Proxy Manager uudelleen. Ilman sitä alla olevat Proxy Host -kohteet hylätään, koska muodon nimi on tuntematon.',
+    'setup.once.nginx':
+        'Pelkkä nginx tarvitsee saman rivin {c}http{/c}-lohkoonsa; kunkin sivuston Pelkkä nginx -teksti alla sisältää sen.',
+    'setup.never': 'Ei koskaan',
+    'setup.sinceStart': 'sen jälkeen, kun {niw} käynnistyi',
+    'setup.lookedRight': 'Näytti oikealta',
+    'setup.lookedWrong': 'Näytti väärältä',
+    'setup.check': 'Tarkista määritys',
+    'setup.checkAgain': 'Tarkista uudelleen',
+    'setup.checkFor': 'Tarkista määritys: sivusto {site}',
+    'setup.checkAgainFor': 'Tarkista uudelleen: sivusto {site}',
+    'setup.checkNote':
+        'Osoittaa, että {niw} saa käänteiseltä välityspalvelimelta kyselyn tästä sivustosta ja kaikki tarvitsemansa tiedot. Tarkistus luo linkin, joka toimii kerran, {minutes} minuutin ajan; sen avaaminen ei päästä ketään sisään.',
+    'setup.started': 'Tarkistus aloitettu {time}.',
+    'setup.open':
+        'Avaa tämä linkki {b}puhelimella, joka käyttää mobiilidataa ja jonka Wi-Fi on pois päältä{/b}, jotta pyyntö tulee kotiverkkosi ulkopuolelta:',
+    'setup.noPublicUrl':
+        'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa: lisää sivuston osoite sen eteen, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
+    'setup.expect':
+        'Puhelin näyttää todennäköisesti virhesivun ("403 Forbidden"). Se on odotettua: linkki ei päästä ketään sisään, vaan sen avulla {niw} näkee, mitä välityspalvelin lähettää. Linkki kirjataan kerran, sen voimassaolo päättyy {time}, ja se säilyy vain muistissa. Paina sen jälkeen tämän sivun yläreunasta Päivitä (tai kytke Live päälle).',
+    'setup.badge.pass': 'OK',
+    'setup.badge.warn': 'Varoitus',
+    'setup.badge.fail': 'Ongelma',
+    'setup.badge.info': 'Huomautus',
+    'setup.badge.wait': 'Odottaa',
+    'setup.verdict.pass':
+        'Kaikki tarkistukset läpäisty: {niw} saa välityspalvelimelta kaiken, mitä se tarvitsee tätä sivustoa varten.',
+    'setup.verdict.warn': {
+        one: 'Välityspalvelin tavoittaa palvelun {niw}, mutta varoituksia on {count}: katso alla.',
+        other: 'Välityspalvelin tavoittaa palvelun {niw}, mutta varoituksia on {count}: katso alla.',
+    },
+    'setup.verdict.fail': { one: '{count} ongelma löytyi.', other: '{count} ongelmaa löytyi.' },
+    'setup.verdict.alsoWarn': { one: 'Lisäksi {count} varoitus.', other: 'Lisäksi {count} varoitusta.' },
+    'setup.verdict.below': 'Kunkin kohdalla kerrotaan alla, mitä pitää muuttaa.',
+    'setup.paste': 'Välityspalvelimeen liitettävä teksti',
+    'setup.upstreamExplicit':
+        'Näissä katkelmissa {niw} on osoitteessa {address}, joka tulee asetuksesta {c}PROXY_UPSTREAM{/c}.',
+    'setup.upstreamDefault':
+        'Näissä katkelmissa lukee {address}: {host} on sen kontin nimi, jossa {niw} toimii Docker-verkossa, jonka se jakaa välityspalvelimen kanssa (esimerkin compose-tiedostossa {hostname}), ja {port} on {c}PORT{/c}. {niw} ei voi tietää, miten välityspalvelimesi tavoittaa sen. Jos se tapahtuu toisella nimellä tai osoitteella, muuta se liitettävään tekstiin tai aseta {c}PROXY_UPSTREAM{/c} (esimerkiksi {example}), niin katkelmat käyttävät sitä.',
+    'setup.headerMode':
+        'Tämä {niw} ottaa käytäntönsä pyynnön otsakkeista, joten välityspalvelin tarvitsee myös {c}proxy_set_header x-nipw-...{/c}-rivinsä samaan {c}location = /__auth{/c}-lohkoon. Niissä on avaimesi, joten niitä ei koskaan näytetä tässä.',
+    'setup.npm.intro':
+        'Muokkaa Proxy Host -kohdetta, avaa sen {b}Advanced{/b}-välilehti ja liitä tämä kenttään ”Custom Nginx Configuration”:',
+    'setup.npm.alsoOnce':
+        'Lisäksi tarvitaan yksi rivi koko Nginx Proxy Manager -asennukselle, {a}tämän sivun alussa{/a}.',
+    'setup.nginx.summary': 'Pelkkä nginx',
+    'setup.nginx.intro':
+        'Kun nginx on käytössä ilman Nginx Proxy Manager -ohjelmaa. Tarvitaan {c}auth_request{/c}-moduuli (tarkista komennolla {c}nginx -V{/c}). Kommentit kertovat, mihin lohkoon kukin osa kuuluu.',
+    'setup.caddy.summary': 'Caddy (testaamaton)',
+    'setup.caddy.intro': 'Mukailtu alkuperäisen projektin esimerkistä, eikä sitä ole vielä testattu tällä versiolla.',
+    'setup.caddy.traffic': 'Liikennelaskenta lukee vain nginx-palvelimen käyttölokia, joten sille ei ole tässä mitään.',
+    'setup.tooMany':
+        'Jo {max} tarkistusta odottaa, mikä on yläraja. Odota, että jokin niistä päättyy (ne päättyvät {minutes} minuutin kuluttua), ja yritä uudelleen.',
+
+    // ---- what the setup checker found ----
+    'probe.reached.title': '{niw} sai pyynnön',
+    'probe.reached.detail': '{time}, lähettäjä: {browser}.',
+    'probe.browser.on': '{browser}, {system}',
+    'probe.browser.unknown': 'tuntematon (ei User-Agent-otsaketta)',
+    'probe.browser.other': 'muu asiakasohjelma',
+    'probe.waiting.title': 'Odotetaan linkin avaamista',
+    'probe.waiting.detail': 'Mitään ei ole vielä saapunut. Linkin voimassaolo päättyy {time}.',
+    'probe.expired.title': '{niw} ei saanut yhtään pyyntöä, jossa linkki olisi ollut',
+    'probe.expired.detail':
+        'Linkkiä ei avattu ajoissa, tai {niw} ei koskaan saanut siitä kyselyä välityspalvelimelta. Tarkista, että katkelma on tallennettu siihen Proxy Host -kohteeseen, joka palvelee tätä sivustoa, että kohde on päällä ja että proxy_pass-sanan jälkeinen osoite on sellainen, josta välityspalvelin tavoittaa palvelun {niw} (muuten sen virhelokissa lukee "host not found" tai "connect() failed"). Aja sitten tarkistus uudelleen.',
+    'probe.uri.ok.title': 'X-Original-URI saapui',
+    'probe.uri.ok.detail': '{niw} näki osoitteen, jota kävijä pyysi; siitä se etsii avainta.',
+    'probe.uri.missing.title': 'Ei X-Original-URI-otsaketta',
+    'probe.uri.missing.detail':
+        '{niw} sai tätä sivustoa koskevan pyynnön ilman X-Original-URI-otsaketta. Ajankohta: {time}.',
+    'probe.uri.fix':
+        'Lisää "proxy_set_header X-Original-URI $request_uri;" lohkoon "location = /__auth". Ilman sitä {niw} ei näe osoitetta, jota kävijä pyysi, joten se ei näe tätä linkkiä eikä yhtäkään avainta.',
+    'probe.other.title': '{niw} saa välityspalvelimelta kyselyjä tästä sivustosta',
+    'probe.other.detail': {
+        one: '{niw} on saanut tarkistuksen alettua {count} tätä sivustoa koskevan pyynnön, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+        other: '{niw} on saanut tarkistuksen alettua {count} tätä sivustoa koskevaa pyyntöä, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+    },
+    'probe.site.ok.title': 'Välityspalvelin kysyi tästä sivustosta',
+    'probe.site.other.title': 'Välityspalvelin kysyi toisesta sivustosta',
+    'probe.site.other.impossible':
+        '{niw} sai pyynnön muodossa {asked}, mikä ei ole mahdollinen sivuston nimi (vain kirjaimia ja numeroita), mutta tämä on sivusto {site}.',
+    'probe.site.other.known':
+        '{niw} sai pyynnön muodossa {asked}, mikä tarkoittaa sivustoa {other}, mutta tämä on sivusto {site}.',
+    'probe.site.other.unknown':
+        '{niw} sai pyynnön muodossa {asked}, mutta se ei tunne sellaista sivustoa; tämä on sivusto {site}.',
+    'probe.site.other.fix':
+        'Muuta proxy_pass-rivin lopuksi {fix}. Nykyisellään tämä Proxy Host -kohde jakaa toisen sivuston avaimet ja sallittujen listan, tai se hylätään.',
+    'probe.forwarded.missing.title': 'Ei X-Forwarded-For-otsaketta',
+    'probe.forwarded.missing.detail':
+        'Välityspalvelin ei kertonut, kuka kävijä on, joten {niw} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $remote_addr;" lohkoon "location = /__auth".',
+    'probe.forwarded.many.title': {
+        one: 'X-Forwarded-For sisälsi {count} osoitteen',
+        other: 'X-Forwarded-For sisälsi {count} osoitetta',
+    },
+    'probe.forwarded.many.detail':
+        'Arvo oli "{shown}". {niw} tarvitsee täsmälleen yhden osoitteen ja hylkää listan. Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;", älä muuttujaa $proxy_add_x_forwarded_for, joka lisää osoitteen kävijän lähettämän arvon perään.',
+    'probe.forwarded.invalid.title': 'X-Forwarded-For ei ollut IP-osoite',
+    'probe.forwarded.invalid.detail':
+        'Arvo oli "{shown}". Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.one.title': 'X-Forwarded-For oli yksi kelvollinen osoite',
+    'probe.address.proxy.title': 'Osoite oli välityspalvelin itse, ei kävijä',
+    'probe.address.proxy.detail':
+        'X-Forwarded-For oli {ip}, joka on välityspalvelimesi oma osoite: käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;". Jos se on jo käytössä, linkki avattiin koneelta, jolla välityspalvelin toimii: avaa se sen sijaan puhelimella mobiilidatan kautta.',
+    'probe.address.private.title': 'Osoite oli yksityinen',
+    'probe.address.private.detail':
+        'X-Forwarded-For oli {ip}, joka ei ole internetin osoite. Jos linkki avattiin kotiverkosta, aja tarkistus uudelleen puhelimella mobiilidatan kautta (Wi-Fi pois päältä). Jos se avattiin ulkopuolelta, jokin välityspalvelimen edessä (osoitteita uudelleenkirjoittava reititin, Docker-porttiohjaus, toinen välityspalvelin tai CDN) piilottaa kävijät: he kaikki jakaisivat tämän yhden osoitteen, ja yksi kirjautuminen päästäisi heidät kaikki sisään. Huolehdi ensin siitä, että välityspalvelin näkee oikean osoitteen (nginx: real_ip-moduuli).',
+    'probe.address.public.title': 'Osoite oli julkinen',
+    'probe.address.public.detail': '{ip}. Sen pitäisi olla puhelimen osoite, ei kotisi.',
+    'probe.address.countryUnknown': 'maa tuntematon',
+    'probe.headers.needed.title': 'Käytäntöotsakkeet saapuivat',
+    'probe.headers.needed.detail': {
+        one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake, kuten tämä tila vaatii. {niw} ei pysty täältä päättelemään, asettiko sen välityspalvelin vai kävijä.',
+        other: 'Pyynnön mukana tuli {count} x-nipw-*-otsaketta, kuten tämä tila vaatii. {niw} ei pysty täältä päättelemään, asettiko ne välityspalvelin vai kävijä.',
+    },
+    'probe.headers.missing.title': 'Käytäntöotsakkeita ei saapunut',
+    'probe.headers.missing.detail':
+        '{niw} ottaa käytännön täällä x-nipw-*-otsakkeista, eikä pyynnön mukana tullut yhtään, joten pyyntö hylätään. Lisää niiden proxy_set_header-rivit lohkoon "location = /__auth".',
+    'probe.headers.none.title': 'x-nipw-*-otsakkeita ei saapunut',
+    'probe.headers.none.detail': 'Käytäntö tulee asetustiedostosta, joten niitä ei tarvita.',
+    'probe.headers.extra.title': 'x-nipw-*-otsakkeita saapui',
+    'probe.headers.extra.detail': {
+        one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake. Käytäntö tulee asetustiedostosta, joten otsake ei muuta mitään ja sen voi poistaa välityspalvelimesta; jos välityspalvelin ei aseta sitä, sen lähetti kävijä, ja välityspalvelin välitti sen eteenpäin. Täällä se on harmitonta, mutta LEGACY_HEADERS-tilassa kävijä voisi näin kirjoittaa oman käytäntönsä.',
+        other: 'Pyynnön mukana tuli {count} x-nipw-*-otsaketta. Käytäntö tulee asetustiedostosta, joten otsakkeet eivät muuta mitään ja ne voi poistaa välityspalvelimesta; jos välityspalvelin ei aseta niitä, ne lähetti kävijä, ja välityspalvelin välitti ne eteenpäin. Täällä se on harmitonta, mutta LEGACY_HEADERS-tilassa kävijä voisi näin kirjoittaa oman käytäntönsä.',
+    },
+    'probe.answer.title': '{niw} vastasi {status}',
+    'probe.answer.allowed':
+        'Osoite oli jo päästetty sisään (tai sivusto päästää sen sisään ilman avainta), joten puhelin näki sivuston. Itse tarkistus ei päästä ketään sisään.',
+    'probe.answer.refused':
+        'Puhelin näki virhesivun, kuten pitääkin: tarkistus ei päästä ketään sisään, ja avaimeton kävijä hylätään.',
+    'problem.noForwarded': 'ei X-Forwarded-For-otsaketta',
+    'problem.proxyOwn': 'X-Forwarded-For oli välityspalvelimen oma osoite',
+    'problem.noUri': 'ei X-Original-URI-otsaketta',
+
+    // ---- status ----
+    'status.intro':
+        'Miten tämä asennus on määritetty ja toimivatko sen osat. Mikään tällä sivulla ei ole salaista: avaimia, kertakäyttökoodien salaisuuksia, salasanoja, tunnisteita ja hälytysosoitteiden yksityistä osaa ei koskaan näytetä.',
+    'status.version': 'Versio',
+    'status.commit': 'Koottu commitista',
+    'status.commitUnknown':
+        '(ei asetettu: {niw} toimii lähdekoodista, tai levykuva koottiin ilman NIW_COMMIT-asetusta)',
+    'status.started': 'Käynnistetty',
+    'status.up': '(käynnissä {time})',
+    'status.checklist': 'Tietoturvan tarkistuslista',
+    'status.badge.ok': 'OK',
+    'status.badge.warn': 'Tarkista',
+    'status.badge.info': 'Huomautus',
+    'status.geoip': 'GeoIP-tietokanta',
+    'status.policy': 'Käytäntö',
+    'status.policy.source': 'Käytännön lähde: {source}',
+    'status.policy.file': 'asetustiedosto {path}',
+    'status.policy.secret': 'pyynnön otsakkeet, joissa on salainen etuliite (HEADER_SECRET)',
+    'status.policy.legacy': 'tavalliset {c}x-nipw-*{/c}-pyyntöotsakkeet (LEGACY_HEADERS)',
+    'status.policy.legacyWarning':
+        'LEGACY_HEADERS on päällä: kävijät voivat lähettää x-nipw-*-otsakkeita itse, ellei välityspalvelin poista niistä jokaista. Ota sen tilalle CONFIG_FILE tai HEADER_SECRET.',
+    'status.policy.perRequest':
+        'Kunkin sivuston käytäntö tulee jokaisen pyynnön mukana, joten sivustoja ja niiden sääntöjä ei voi luetella tässä.',
+    'status.policy.secretsNote':
+        'Avaimia ja kertakäyttökoodien salaisuuksia ei näytetä koskaan, ei täällä eikä muualla.',
+    'status.site.totp': 'Kertakäyttökoodit',
+    'status.site.countries': 'Maat',
+    'status.site.alwaysLetIn': 'Aina sisään',
+    'status.site.endsAfterIdle': 'Päättyy joutoajan jälkeen',
+    'status.site.liveInvites': 'Voimassa olevat kutsut',
+    'status.countries.any': 'kaikki',
+    'status.countries.allowed': 'sallitut: {list}',
+    'status.countries.denied': 'estetyt: {list}',
+    'status.keys.noneNote': '(kaikki, jotka läpäisevät muut säännöt, päästetään sisään)',
+    'status.keys.line': '{keys}: {details}',
+    'status.keys.count': { one: '{count} avain', other: '{count} avainta' },
+    'status.keys.labelled': { one: '{count} nimetty', other: '{count} nimettyä' },
+    'status.keys.unlabelled': { one: '{count} nimetön', other: '{count} nimetöntä' },
+    'status.keys.expiringSoon': {
+        one: '{count} vanhenee 7 päivän kuluessa',
+        other: '{count} vanhenee 7 päivän kuluessa',
+    },
+    'status.keys.expired': { one: '{count} vanhentunut', other: '{count} vanhentunutta' },
+    'status.state': 'Tilatiedosto',
+    'status.state.off':
+        'Pois: sallittujen listat ja kutsut säilytetään vain muistissa, ja ne katoavat, kun {niw} käynnistyy uudelleen (STATE_FILE ei ole asetettu).',
+    'status.state.path': 'Polku',
+    'status.state.lastWrite': 'Viimeisin onnistunut kirjoitus',
+    'status.state.size': 'Koko',
+    'status.state.entries': 'Sallittujen listan merkinnät',
+    'status.state.failing':
+        'Viimeisin kirjoitus epäonnistui; {niw} yrittää uudelleen sekunnin välein. Syy näkyy lokista.',
+    'status.alerts': 'Hälytykset',
+    'status.offUnset': 'Pois ({variable} ei ole asetettu).',
+    'status.stateLabel': 'Tila',
+    'status.alerts.destination': 'Kohde',
+    'status.alerts.secretRest': '(osoitteen loppuosa on salainen, eikä sitä näytetä)',
+    'status.alerts.lastDelivery': 'Viimeisin toimitus',
+    'status.alerts.lastTest': 'Viimeisin testi',
+    'status.alerts.nothing': 'mitään ei ole vielä lähetetty',
+    'status.alerts.delivered': 'Toimitettu',
+    'status.alerts.failed': 'Epäonnistui',
+    'status.alerts.send': 'Lähetä testihälytys',
+    'status.alerts.sendTo': 'Lähetä testihälytys kohteeseen {name}',
+    'status.alerts.limited':
+        'Testiä ei lähetetty: edellinen lähti kohteeseen {host} alle {seconds} sekuntia sitten. Odota hetki ja paina painiketta uudelleen.',
+    'status.alerts.testOk': 'Testihälytys lähetetty kohteeseen {host}: OK. Sen pitäisi olla jo perillä.',
+    'status.alerts.testFailed': 'Testihälytys lähetetty kohteeseen {host}: epäonnistui.',
+    'status.alerts.note':
+        'Testi on oikea, testiksi merkitty ilmoitus, joka lähetetään samalla tavalla kuin muutkin hälytykset; tämä sivu odottaa vastausta enintään 5 sekuntia. Enintään yksi testi kohdetta kohti {seconds} sekunnin välein.',
+    'status.traffic': 'Liikennelaskenta',
+    'status.traffic.udp': 'Kuuntelee (UDP)',
+    'status.traffic.upload': 'Lähetetyn datan laskenta',
+    'status.traffic.uploadOff': '(TRAFFIC_UPLOAD ei ole asetettu)',
+    'status.traffic.accepted': 'Hyväksytyt paketit',
+    'status.traffic.ignored': 'Ohitetut paketit',
+    'status.traffic.note':
+        'Laskettu siitä lähtien, kun {niw} käynnistyi. Paketti ohitetaan, kun sen lähettäjä ei ole sallittu tai se ei ole nginx-lokirivi.',
+    'status.admin': 'Hallintasivut',
+    'status.admin.listening': 'Kuuntelee',
+    'status.admin.bind': '{host}, portti {port}',
+    'status.admin.allInterfaces': 'kaikki liitännät',
+    'status.admin.theme': 'Oletusteema',
+    'status.admin.language': 'Oletuskieli',
+    'status.check.password.title': 'Hallintasalasanan pituus',
+    'status.check.password.ok': 'Hallintasalasanassa on vähintään {min} merkkiä.',
+    'status.check.password.short': 'Hallintasalasana on lyhyempi kuin {min} merkkiä.',
+    'status.check.bind.title': 'Hallintasivut loopback- tai yksityisosoitteessa',
+    'status.check.bind.unknown': 'Osoite, jota hallintasivut kuuntelevat, ei ole tiedossa.',
+    'status.check.bind.wildcard':
+        'Hallintasivut kuuntelevat kaikkia verkkoliitäntöjä (0.0.0.0), portti {port}: kuka tahansa, joka tavoittaa portin, saa salasanakyselyn, ja salasana lähetetään salaamattomana, ellei välityspalvelin lisää TLS-salausta. Kontissa tämä on tavallista ja kunnossa, kunhan porttia ei ole julkaistu tai se on julkaistu vain loopback- tai yksityisosoitteessa (esimerkiksi "127.0.0.1:{port}:{port}"). Kontin ulkopuolella aseta ADMIN_HOST arvoon 127.0.0.1 tai yksityisosoitteeseen.',
+    'status.check.bind.private': 'Ne kuuntelevat osoitetta {host}, joka on loopback- tai yksityisosoite.',
+    'status.check.bind.public':
+        'Ne kuuntelevat osoitetta {host}, joka on julkinen: salasanakysely on avoinna internetiin. Aseta ADMIN_HOST arvoon 127.0.0.1 tai yksityisosoitteeseen.',
+    'status.check.bind.localhost': 'Ne kuuntelevat localhost-osoitetta.',
+    'status.check.bind.name': 'Ne kuuntelevat nimeä ”{host}”; {niw} ei pysty päättelemään, onko se yksityisosoite.',
+    'status.check.policy.title': 'Käytännön lähde ei ole vanhan tyylin otsakkeet',
+    'status.check.policy.file': 'Käytäntö tulee asetustiedostosta, johon kävijät eivät voi vaikuttaa.',
+    'status.check.policy.secret':
+        'Käytäntö tulee pyynnön otsakkeista, joissa on salainen etuliite, jota kävijät eivät voi arvata.',
+    'status.check.policy.unknown': 'Käytännön lähde ei ole tiedossa.',
+    'status.check.state.title': 'Tilatiedoston oikeudet ovat 0600',
+    'status.check.state.none': 'Tilatiedostoa ei käytetä (STATE_FILE ei ole asetettu).',
+    'status.check.state.unreadable': 'Tilatiedostoa ei voitu tutkia.',
+    'status.check.state.ok':
+        'Tiedoston, jossa luetellaan kävijöiden osoitteet, voi lukea vain käyttäjä, jona {niw} toimii.',
+    'status.check.state.wrong':
+        'Tiedoston oikeudet ovat {mode}. Siinä luetellaan kävijöiden osoitteet, joten sen pitäisi olla vain sen käyttäjän luettavissa, jona {niw} toimii (0600). {niw} asettaa oikeudet seuraavalla kirjoituskerralla.',
+    'status.check.alerts.title': 'HTTPS hälytysten kohteissa',
+    'status.check.alerts.off': 'Hälytykset ovat pois päältä.',
+    'status.check.alerts.ok': 'Jokaiseen hälytysten kohteeseen otetaan yhteys HTTPS-yhteydellä.',
+    'status.check.alerts.plain': {
+        one: 'Salaamaton http on käytössä: {hosts}. {niw} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+        other: 'Salaamaton http on käytössä: {hosts}. {niw} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+    },
+    'status.check.lockout.title': 'Lukitus väärien arvausten jälkeen',
+    'status.check.lockout.detail':
+        '{limit} väärää avainta, koodia tai kutsulinkkiä samasta osoitteesta {minutes} minuutin sisällä lukitsee osoitteen kirjautumisen näiden {minutes} minuutin loppuajaksi. Hallintakirjautuminen toimii samoin {limit} väärän salasanan jälkeen. Nämä luvut ovat kiinteitä.',
+};

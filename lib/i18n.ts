@@ -142,7 +142,7 @@ type Forms<V> = V extends string ? V : V[keyof V];
 type BuiltIn = 'b' | 'c' | 'niw' | 'count' | `/${string}`;
 type ParamName<K extends Key> = Exclude<Names<Forms<Base[K]>>, BuiltIn>;
 type Counted<K extends Key> = Base[K] extends string ? unknown : { readonly count: number };
-type Params<K extends Key, V> = { readonly [P in ParamName<K>]: V } & Counted<K>;
+type Params<K extends Key, V> = Readonly<Record<ParamName<K>, V>> & Counted<K>;
 type Args<K extends Key, V> = keyof Params<K, V> extends never ? [] : [params: Params<K, V>];
 
 type Value = string | number;
@@ -169,6 +169,12 @@ const INVITE_HINT = '(invite)';
 const INVITE_SUFFIX = ' (invite)';
 const KEY_NUMBER = /^key #(\d+)$/;
 
+// A message is our own text and stands between tags, never in an attribute:
+// only what could start a tag or an entity is escaped, so that an apostrophe
+// stays an apostrophe. The values put into it are escaped in full.
+const escapeText = (source: string): string =>
+    source.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
 export interface I18n {
     readonly locale: Locale;
     // The text of a message. Not for markup: {b} and {c} leave no trace in it.
@@ -182,6 +188,8 @@ export interface I18n {
     rate: (bytes: number) => string;
     // a length of time in every unit it has ("1h 12m 3s"), or only in its `units` largest
     interval: (ms: number, units?: number) => string;
+    // the same with the units written out: "1 day 12 hours"
+    words: (ms: number) => string;
     // the two largest units, as the pages show most lengths of time
     approx: (ms: number) => string;
     timeLeft: (ms: number) => string;
@@ -204,10 +212,14 @@ const build = (locale: Locale): I18n => {
     const plural = new Intl.PluralRules(locale);
     const numbers = new Intl.NumberFormat(locale);
     const oneDecimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const unitFormats = DURATION_UNITS.map(({ unit, ms }) => ({
-        ms,
-        format: new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' }),
-    }));
+    const unitFormats = (unitDisplay: 'narrow' | 'long') =>
+        DURATION_UNITS.map(({ unit, ms }) => ({
+            ms,
+            format: new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay }),
+        }));
+    const narrowUnits = unitFormats('narrow');
+    // Intl knows the plural of each unit in each language: "2 hours", "2 Stunden", "2 часа"
+    const longUnits = unitFormats('long');
     // the house style is the 24-hour clock, in every language
     const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
     const date = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
@@ -225,7 +237,7 @@ const build = (locale: Locale): I18n => {
 
     const fill = (key: Key, values: Values | undefined, markup: boolean): string => {
         const source = template(key, values);
-        return (markup ? escapeHTML(source) : source).replace(TOKEN, (whole: string, slash: string, name: string) => {
+        return (markup ? escapeText(source) : source).replace(TOKEN, (whole: string, slash: string, name: string) => {
             const tag = TAGS[name];
             if (tag !== undefined) return markup ? `<${slash}${tag}>` : '';
             if (name === 'niw') return PRODUCT_NAME;
@@ -256,16 +268,18 @@ const build = (locale: Locale): I18n => {
         return unit === 0 ? `${Math.round(value)} B` : `${oneDecimal.format(value)} ${BYTE_UNITS[unit] ?? ''}`;
     };
 
-    const interval = (ms: number, units: number = DURATION_UNITS.length): string => {
-        const parts: string[] = [];
+    const parts = (ms: number, formats: typeof narrowUnits): string[] => {
+        const found: string[] = [];
         let remainder = ms;
-        for (const { ms: size, format } of unitFormats) {
+        for (const { ms: size, format } of formats) {
             const amount = Math.floor(remainder / size);
-            if (amount > 0) parts.push(format.format(amount));
+            if (amount > 0) found.push(format.format(amount));
             remainder %= size;
         }
-        return parts.slice(0, units).join(' ');
+        return found;
     };
+    const interval = (ms: number, units: number = DURATION_UNITS.length): string =>
+        parts(ms, narrowUnits).slice(0, units).join(' ');
     const approx = (ms: number): string => interval(ms, 2) || t('time.under1s');
     const sameDay = (a: number, b: number): boolean =>
         formatTimestamp(a).slice(0, 10) === formatTimestamp(b).slice(0, 10);
@@ -278,6 +292,7 @@ const build = (locale: Locale): I18n => {
         bytes,
         rate: (amount) => `${bytes(amount)}/s`,
         interval,
+        words: (ms) => parts(ms, longUnits).join(' ') || t('time.none'),
         approx,
         timeLeft: (ms) => (ms <= 0 ? t('time.expired') : approx(ms)),
         ago: (ms, nowMs) => (nowMs - ms < 5000 ? t('time.justNow') : t('time.ago', { time: approx(nowMs - ms) })),

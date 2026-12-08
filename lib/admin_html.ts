@@ -136,11 +136,6 @@ const toolbar = ({ t, h: th, clock }: I18n, here: string, now: number): Safe =>
 <button type="button" class="dot" data-live-dot data-state="idle" title="${t('toolbar.noNew')}" hidden><span class="visually-hidden" data-dot-text>${t('toolbar.noNew')}</span></button>
 </div>`;
 
-// The words of the script (static/admin.js), as data. A JSON block is not run;
-// "<" is written as an escape so that nothing in it can end the element.
-const scriptWords = (i: I18n, nonce: string): Safe =>
-    h`<script type="application/json" id="i18n" nonce="${nonce}">${raw(JSON.stringify(scriptMessages(i)).replaceAll('<', '\\u003c'))}</script>`;
-
 // An empty place in the header that a theme may decorate. It says nothing to
 // a screen reader and is not shown unless a theme's CSS shows it. The clock is
 // the time the page was made; a theme's script may make it tick.
@@ -164,7 +159,10 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
     res.setHeader('Cache-Control', 'no-store');
     const attributes = options.theme === 'auto' ? '' : ` data-theme="${text(options.theme)}"`;
     const { live, i } = options;
-    const bodyAttributes = live ? ` data-rev="${text(live.rev)}"` : '';
+    // The words of the script (static/admin.js) travel as data, so that it
+    // holds none of its own.
+    const words = ` data-words="${text(JSON.stringify(scriptMessages(i)))}"`;
+    const bodyAttributes = `${live ? ` data-rev="${text(live.rev)}"` : ''}${words}`;
     const { css, js } = resources;
     res.end(
         h`<!DOCTYPE html>
@@ -205,7 +203,6 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                     </header>
                     ${live ? toolbar(i, options.here, live.now) : ''}
                     <main id="main">${options.body}</main>
-                    ${scriptWords(i, nonce)}
                     <script nonce="${nonce}">
                         ${raw(js)}
                     </script>

@@ -84,9 +84,7 @@ const dataHeading = (i: I18n, snapshot: Snapshot): Safe =>
 // One amount of data that the live refresh keeps up to date, or the pair
 // (down, then up) when uploads are counted. `down` and `up` are live ids.
 const liveData = (i: I18n, snapshot: Snapshot, down: string, up: string): Safe =>
-    snapshot.uploadOn
-        ? downUp(i, live(snapshot.values, down), live(snapshot.values, up))
-        : live(snapshot.values, down);
+    snapshot.uploadOn ? downUp(i, live(snapshot.values, down), live(snapshot.values, up)) : live(snapshot.values, down);
 
 const charts = (i: I18n, snapshot: Snapshot, site: SiteView): Safe => {
     const { t } = i;

@@ -8,14 +8,6 @@
 export const DEVICE_KINDS = ['tv', 'phone', 'tablet', 'computer', 'app'] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
-export const DEVICE_TEXT: Record<DeviceKind, string> = {
-    tv: 'television',
-    phone: 'phone',
-    tablet: 'tablet',
-    computer: 'computer',
-    app: 'app',
-};
-
 // only the start of the header is looked at, so a huge one costs nothing
 const MAX_LENGTH = 256;
 

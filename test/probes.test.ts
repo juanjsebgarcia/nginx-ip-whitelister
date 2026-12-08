@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { noAlerts } from '../lib/alerts.ts';
 import type { Alerter } from '../lib/alerts.ts';
+import { i18n } from '../lib/i18n.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, headerPolicyProvider, parseConfig } from '../lib/policy.ts';
 import {
@@ -32,6 +33,8 @@ const SITES = {
 };
 const policy = (sites: Record<string, unknown> = SITES) =>
     filePolicyProvider(parseConfig(JSON.stringify({ sites }), parseInterval, parseRange).sites);
+
+const EN = i18n('en-GB');
 
 type Started = Awaited<ReturnType<typeof startApp>>;
 const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36';
@@ -216,10 +219,10 @@ const byId = (checks: Check[]) => {
     return Object.assign(row, { ids: checks.map((check) => check.id) });
 };
 const seen = (over: Partial<Observation>, fileMode = true) =>
-    byId(probeChecks(probeWith({ seen: observation(over) }), 1_000_100, fileMode));
+    byId(probeChecks(probeWith({ seen: observation(over) }), 1_000_100, fileMode, EN));
 
 test('checklist: a correctly wired proxy passes everything', () => {
-    const checks = probeChecks(probeWith({ seen: observation({}) }), 1_000_100, true);
+    const checks = probeChecks(probeWith({ seen: observation({}) }), 1_000_100, true, EN);
     assert.deepEqual(
         checks.map((check) => [check.id, check.state]),
         [
@@ -305,12 +308,12 @@ test('checklist: x-nipw-* headers are judged by where the policy comes from', ()
 });
 
 test('checklist: waiting, expired, and what was noticed meanwhile', () => {
-    const waiting = probeChecks(probeWith({ token: 'x' }), 1_000_100, true);
+    const waiting = probeChecks(probeWith({ token: 'x' }), 1_000_100, true, EN);
     assert.deepEqual(
         waiting.map((check) => [check.id, check.state]),
         [['reached', 'wait']],
     );
-    const expired = probeChecks(probeWith({}), 1_000_000 + PROBE_TTL_MS, true);
+    const expired = probeChecks(probeWith({}), 1_000_000 + PROBE_TTL_MS, true, EN);
     assert.deepEqual(
         expired.map((check) => [check.id, check.state]),
         [['reached', 'fail']],
@@ -318,36 +321,36 @@ test('checklist: waiting, expired, and what was noticed meanwhile', () => {
     assert.match(expired[0]?.detail ?? '', /proxy_pass.*host not found/);
 
     for (const nowMs of [1_000_100, 1_000_000 + PROBE_TTL_MS]) {
-        const noUri = byId(probeChecks(probeWith({ noUriAt: 1_000_050, otherRequests: 4 }), nowMs, true));
+        const noUri = byId(probeChecks(probeWith({ noUriAt: 1_000_050, otherRequests: 4 }), nowMs, true, EN));
         assert.equal(noUri('original-uri').state, 'fail');
         assert.equal(noUri('original-uri').title, 'No X-Original-URI');
         assert.match(noUri('original-uri').detail, /Add "proxy_set_header X-Original-URI \$request_uri;"/);
         assert.ok(!noUri.ids.includes('other-requests'));
 
-        const others = byId(probeChecks(probeWith({ otherRequests: 4 }), nowMs, true));
+        const others = byId(probeChecks(probeWith({ otherRequests: 4 }), nowMs, true, EN));
         assert.equal(others('other-requests').state, 'info');
         assert.match(others('other-requests').detail, /^4 requests for this site have.*\$request_uri \(not \$uri/);
         assert.match(
-            byId(probeChecks(probeWith({ otherRequests: 1 }), nowMs, true))('other-requests').detail,
+            byId(probeChecks(probeWith({ otherRequests: 1 }), nowMs, true, EN))('other-requests').detail,
             /^1 request for this site has /,
         );
     }
 });
 
 test('an ordinary request is judged by what the proxy alone decides', () => {
-    assert.deepEqual(requestProblems(observation({})), []);
-    assert.deepEqual(requestProblems(observation({ policyHeaders: 5, requestedSite: 'other' })), []);
-    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'missing' }, hasOriginalUri: false })), [
+    assert.deepEqual(requestProblems(observation({}), EN), []);
+    assert.deepEqual(requestProblems(observation({ policyHeaders: 5, requestedSite: 'other' }), EN), []);
+    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'missing' }, hasOriginalUri: false }), EN), [
         'no X-Forwarded-For',
         'no X-Original-URI',
     ]);
-    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'many', shown: 'a, b, c', count: 3 } })), [
+    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'many', shown: 'a, b, c', count: 3 } }), EN), [
         'X-Forwarded-For held 3 addresses',
     ]);
-    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'invalid', shown: 'x' } })), [
+    assert.deepEqual(requestProblems(observation({ forwarded: { kind: 'invalid', shown: 'x' } }), EN), [
         'X-Forwarded-For was not an IP address',
     ]);
-    assert.deepEqual(requestProblems(observation({ fromProxyItself: true })), [
+    assert.deepEqual(requestProblems(observation({ fromProxyItself: true }), EN), [
         "X-Forwarded-For was the proxy's own address",
     ]);
 });

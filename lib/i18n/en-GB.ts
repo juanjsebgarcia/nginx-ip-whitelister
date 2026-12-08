@@ -26,6 +26,7 @@ export const enGB = {
     'nav.sites': 'Sites',
     'nav.keys': 'Keys',
     'nav.invites': 'Invites',
+    'nav.setup': 'Setup',
     'nav.activity': 'Activity',
     'nav.status': 'Status',
     'frame.skip': 'Skip to the content',
@@ -90,6 +91,8 @@ export const enGB = {
     'time.ago': '{time} ago',
     'time.under1s': 'under 1s',
     'time.expired': 'expired',
+    // a length of time that is nothing at all
+    'time.none': 'no time',
 
     // ---- labels the pages make up for keys and invites ----
     'label.hidden': '(hidden)',
@@ -275,8 +278,7 @@ export const enGB = {
     'event.inviteRevoked': 'Invite {b}{label}{/b} on {site} was revoked',
     'event.failedAttempt': 'A wrong key or code was tried on {site} from {ip}',
     'event.adminLoginFailed': 'A wrong admin password was tried from {ip}',
-    'event.lockout':
-        '{ip} made too many wrong guesses on {site} and is locked out of logging in for a while',
+    'event.lockout': '{ip} made too many wrong guesses on {site} and is locked out of logging in for a while',
     'event.adminLockout': 'The admin login locked out {ip} after too many wrong passwords',
     'event.testAlertOk': 'Test alert sent to {host}: OK',
     'event.testAlertFailed': 'Test alert sent to {host}: failed',
@@ -306,6 +308,8 @@ export const enGB = {
     'invites.linkWorksFor': 'Link works for',
     'invites.accessLasts': 'Access lasts',
     'invites.create': 'Create invite',
+    'invites.hint': 'After you create an invite, its link and a QR code are shown once.',
+    'invites.hintPublicUrl': 'Set {c}publicUrl{/c} for this site in the config file to get a full link and QR code.',
     'invites.hours': { one: '{count} hour', other: '{count} hours' },
     'invites.days': { one: '{count} day', other: '{count} days' },
     'invites.idleDefault': 'site default',
@@ -328,8 +332,7 @@ export const enGB = {
     'invites.confirmRevoke': 'Revoke this invite? Its link stops working, and its IP is removed if it was used.',
     'invites.back': 'Back to the invites',
     'invites.error.method': 'Invite request with method {method}.',
-    'invites.error.unavailable':
-        'Invites need the policy in a config file (CONFIG_FILE) and are unavailable here.',
+    'invites.error.unavailable': 'Invites need the policy in a config file (CONFIG_FILE) and are unavailable here.',
     'invites.error.body': 'The request body is missing or too large.',
     'invites.error.token': 'Invite request with a missing or wrong token.',
     'invites.error.noKeys': 'Invites can only be made for a site that has keys.',
@@ -358,14 +361,29 @@ export const enGB = {
     'invites.created.noPublicUrl':
         'This site has no {c}publicUrl{/c} setting, so only the end of the link is shown, without a QR code: add it to the address of the site, for example {c}https://your.domain{/c} followed by the text above.',
 
-    // ---- proxy setup, on a site's page ----
+    // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'Proxy setup',
+    'setup.pointer':
+        'The text to paste into the proxy and the "Check setup" button for this site are on the {a}Setup page{/a}.',
+    'setup.intro':
+        'For each site: the text to paste into the reverse proxy, and a "Check setup" button that proves whether the proxy is wired correctly. The snippets hold no key, code or password: only the site\'s name, {niw}\'s address, ports and timeouts.',
+    'setup.jump.label': 'Sites on this page',
+    'setup.jump': 'Jump to:',
+    'setup.once.title': 'Once, for all sites',
+    // {file} is the path of a file
+    'setup.once.body':
+        'Traffic accounting needs this line once for the whole of Nginx Proxy Manager, not per proxy host. Put it in the file {file} (inside the {c}/data{/c} volume; create the file if it is not there), then restart Nginx Proxy Manager. Without it the proxy hosts below are refused, because the format name is unknown.',
+    'setup.once.nginx':
+        'Plain nginx needs the same line in its {c}http{/c} block; each site\'s "Plain nginx" text below includes it.',
     'setup.never': 'Never',
     'setup.sinceStart': 'since {niw} started',
     'setup.lookedRight': 'Looked right',
     'setup.lookedWrong': 'Looked wrong',
     'setup.check': 'Check setup',
     'setup.checkAgain': 'Check again',
+    // what the two buttons above are called for a screen reader
+    'setup.checkFor': 'Check setup for site {site}',
+    'setup.checkAgainFor': 'Check again for site {site}',
     // {minutes} is 10
     'setup.checkNote':
         'Proves that the reverse proxy asks {niw} about this site and sends what {niw} needs. It makes a link that works once, for {minutes} minutes; opening it lets nobody in.',
@@ -400,17 +418,14 @@ export const enGB = {
     // "Advanced" and "Custom Nginx Configuration" are what Nginx Proxy Manager calls them: keep them in English
     'setup.npm.intro':
         'Edit the proxy host, open its {b}Advanced{/b} tab and paste this into "Custom Nginx Configuration":',
-    // {file} is the path of a file
-    'setup.npm.traffic':
-        'Traffic accounting also needs this line once for the whole of Nginx Proxy Manager, not per proxy host. Put it in the file {file} (inside the {c}/data{/c} volume; create the file if it is not there), then restart Nginx Proxy Manager. Without it the proxy host above is refused, because the format name is unknown.',
+    'setup.npm.alsoOnce':
+        'It also needs the one line for the whole of Nginx Proxy Manager, {a}at the top of this page{/a}.',
     'setup.nginx.summary': 'Plain nginx',
     'setup.nginx.intro':
         'For nginx without Nginx Proxy Manager. It needs the {c}auth_request{/c} module (check {c}nginx -V{/c}). The comments say which block each part belongs in.',
     'setup.caddy.summary': 'Caddy (untested)',
     'setup.caddy.intro': "Adapted from the original project's example and not yet tested against this version.",
     'setup.caddy.traffic': 'Traffic accounting reads the access log of nginx only, so there is nothing for it here.',
-    'setup.snippetsNote':
-        "The snippets hold no key, code or password: only the site's name, {niw}'s address, ports and timeouts.",
     // {max} is 20, {minutes} is 10
     'setup.tooMany':
         '{max} checks are waiting already, which is the limit. Wait for one to finish (they end after {minutes} minutes) and try again.',
@@ -443,7 +458,8 @@ export const enGB = {
     // {asked} is what the proxy asked for, such as /verify?blog; {site} and {other} are names of sites
     'probe.site.other.impossible':
         'Request reached {niw} as {asked}, which is not a possible site name (letters and digits only), but this is the {site} site.',
-    'probe.site.other.known': 'Request reached {niw} as {asked}, which is the {other} site, but this is the {site} site.',
+    'probe.site.other.known':
+        'Request reached {niw} as {asked}, which is the {other} site, but this is the {site} site.',
     'probe.site.other.unknown':
         'Request reached {niw} as {asked}, which is not a site {niw} knows, but this is the {site} site.',
     'probe.site.other.fix':
@@ -478,7 +494,7 @@ export const enGB = {
     },
     'probe.headers.missing.title': 'No policy headers arrived',
     'probe.headers.missing.detail':
-        'NIW takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
+        '{niw} takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
     'probe.headers.none.title': 'No x-nipw-* headers arrived',
     'probe.headers.none.detail': 'The policy comes from the config file, so none are needed.',
     'probe.headers.extra.title': 'x-nipw-* headers arrived',
@@ -510,17 +526,9 @@ export const enGB = {
     'status.badge.warn': 'Check',
     'status.badge.info': 'Note',
     'status.geoip': 'GeoIP database',
-    'status.geoip.month': 'Month',
-    'status.geoip.age': 'Age',
-    'status.geoip.thisMonth': 'this month',
-    'status.geoip.months': { one: '{count} month', other: '{count} months' },
-    'status.geoip.noMonth':
-        'The month of the country database is not known (dbip-country-lite.version is missing), so its age cannot be checked.',
-    // {months} is 2
-    'status.geoip.stale':
-        'The country database is more than {months} months old, so the geo rules may judge some addresses by the wrong country. Pull a newer image: it is refreshed every month.',
     'status.policy': 'Policy',
-    'status.policy.source': 'Source',
+    // {source} is one of the three messages after it
+    'status.policy.source': 'Policy source: {source}',
     'status.policy.file': 'config file {path}',
     'status.policy.secret': 'request headers with a secret prefix (HEADER_SECRET)',
     'status.policy.legacy': 'plain {c}x-nipw-*{/c} request headers (LEGACY_HEADERS)',
@@ -529,19 +537,24 @@ export const enGB = {
     'status.policy.perRequest':
         'The policy of each site comes with every request, so the sites and their rules cannot be listed here.',
     'status.policy.secretsNote': 'Keys and one-time code secrets are never shown, here or anywhere else.',
-    'status.col.publicUrl': 'Public URL',
-    'status.col.totp': 'One-time codes',
-    'status.col.geoAllow': 'Countries allowed',
-    'status.col.geoDeny': 'Countries denied',
-    'status.col.exclude': 'Excluded ranges',
-    'status.col.fixed': 'Fixed timeout',
-    'status.col.sliding': 'Sliding timeout',
-    'status.col.liveInvites': 'Live invites',
+    // one site's rules, as a few labelled lines
+    'status.site.totp': 'One-time codes',
+    'status.site.countries': 'Countries',
+    'status.site.alwaysLetIn': 'Always let in',
+    'status.site.endsAfterIdle': 'Ends after idle',
+    'status.site.liveInvites': 'Live invites',
+    'status.countries.any': 'any',
+    // {list} is country codes: "GB, FR"
+    'status.countries.allowed': 'allowed: {list}',
+    'status.countries.denied': 'denied: {list}',
     'status.keys.noneNote': '(everyone who passes the other rules is let in)',
-    // a list after the number of keys of a site: "3 (2 labelled, 1 unlabelled, 1 expired)"
+    // "3 keys: 2 labelled, 1 unlabelled; 1 expires within 7 days; 1 expired": {keys} is the
+    // message after it and {details} is made of the four after that
+    'status.keys.line': '{keys}: {details}',
+    'status.keys.count': { one: '{count} key', other: '{count} keys' },
     'status.keys.labelled': { one: '{count} labelled', other: '{count} labelled' },
     'status.keys.unlabelled': { one: '{count} unlabelled', other: '{count} unlabelled' },
-    'status.keys.expiringSoon': { one: '{count} expiring within 7 days', other: '{count} expiring within 7 days' },
+    'status.keys.expiringSoon': { one: '{count} expires within 7 days', other: '{count} expire within 7 days' },
     'status.keys.expired': { one: '{count} expired', other: '{count} expired' },
     'status.state': 'State file',
     'status.state.off':
@@ -598,8 +611,7 @@ export const enGB = {
     'status.check.bind.public':
         'They listen on {host}, a public address: the password prompt is open to the internet. Set ADMIN_HOST to 127.0.0.1 or to a private address.',
     'status.check.bind.localhost': 'They listen on localhost.',
-    'status.check.bind.name':
-        'They listen on the name "{host}"; {niw} cannot tell whether that is a private address.',
+    'status.check.bind.name': 'They listen on the name "{host}"; {niw} cannot tell whether that is a private address.',
     'status.check.policy.title': 'Policy source is not legacy headers',
     'status.check.policy.file': 'The policy comes from a config file, which visitors cannot influence.',
     'status.check.policy.secret':
