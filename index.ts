@@ -94,6 +94,7 @@ try {
             port: settings.port,
             trafficPort: settings.traffic?.port ?? null,
         },
+        settings.admin?.language,
     );
     // writes the file once, so a directory that cannot be written stops the start
     app.persistence?.start();

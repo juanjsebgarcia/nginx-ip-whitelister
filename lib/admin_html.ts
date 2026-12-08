@@ -5,41 +5,54 @@ import type { Colour } from './colours.ts';
 import type { AppResponse } from './context.ts';
 import { h, raw, text } from './html.ts';
 import type { Safe } from './html.ts';
+import { LANGUAGE_COOKIE, LOCALES, PRODUCT_NAME, i18n, isLocale, negotiate, scriptMessages } from './i18n.ts';
+import type { I18n, Locale } from './i18n.ts';
 import { faviconURI, inlineWordmark } from './logo.ts';
 import { randomToken } from './tokens.ts';
 
-// The shared frame of the admin pages: layout, navigation, themes, headers
-// and the small SVG pieces. The pages themselves are in middleware/admin_pages.ts.
+// The shared frame of the admin pages: layout, navigation, themes, languages,
+// headers and the small SVG pieces. The pages themselves are in
+// middleware/admin_pages.ts; their words are in lib/i18n/.
 
-// The only place that names the product on the admin pages.
-export const PRODUCT_NAME = 'NIW';
+export { PRODUCT_NAME };
 
+// The name of each theme is the message "theme.<value>" (lib/i18n/en-GB.ts).
 export const THEMES = [
-    { value: 'auto', text: 'Automatic (follow the device)' },
-    { value: 'light', text: 'Light' },
-    { value: 'dark', text: 'Dark' },
-    { value: 'contrast', text: 'High contrast' },
-    { value: 'rain', text: 'Digital rain' },
-    { value: 'hackerman', text: 'Hackerman' },
-    { value: 'router', text: 'Router, 2004' },
-    { value: 'console', text: 'Console grey' },
-    { value: 'teletext', text: 'Teletext' },
+    { value: 'auto' },
+    { value: 'light' },
+    { value: 'dark' },
+    { value: 'contrast' },
+    { value: 'rain' },
+    { value: 'hackerman' },
+    { value: 'router' },
+    { value: 'console' },
+    { value: 'teletext' },
 ] as const;
 export type Theme = (typeof THEMES)[number]['value'];
 export const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme.value === value);
 export const THEME_COOKIE = 'admin_theme';
 
-// The theme from the visitor's cookie when it is a known one, else the default.
-export const themeOf = (req: IncomingMessage, fallback: Theme): Theme => {
+const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
     for (const part of (req.headers.cookie ?? '').split(';')) {
         const [name, ...rest] = part.trim().split('=');
-        if (name === THEME_COOKIE) {
-            const value = rest.join('=');
-            if (isTheme(value)) return value;
-        }
+        if (name === wanted) return rest.join('=');
     }
-    return fallback;
+    return undefined;
 };
+
+// The theme from the visitor's cookie when it is a known one, else the default.
+export const themeOf = (req: IncomingMessage, fallback: Theme): Theme => {
+    const value = cookieOf(req, THEME_COOKIE) ?? '';
+    return isTheme(value) ? value : fallback;
+};
+
+// The language of a request: the one chosen with the selector (a cookie), else
+// the best one we have for the browser's Accept-Language, else the default.
+export const localeOf = (req: IncomingMessage, fallback: Locale): Locale => {
+    const chosen = cookieOf(req, LANGUAGE_COOKIE) ?? '';
+    return isLocale(chosen) ? chosen : (negotiate(req.headers['accept-language']) ?? fallback);
+};
+export const languageOf = (req: IncomingMessage, fallback: Locale): I18n => i18n(localeOf(req, fallback));
 
 // Where a form sends the browser back to. Only a path of the admin pages is
 // taken, so that a form cannot be made to redirect anywhere else.
@@ -49,16 +62,18 @@ export const safeNext = (value: string | null | undefined, fallback: string): st
 
 export type Section = 'overview' | 'sites' | 'keys' | 'invites' | 'activity' | 'status';
 
-const NAV: readonly { section: Section; href: string; text: string }[] = [
-    { section: 'overview', href: '/admin/', text: 'Overview' },
-    { section: 'sites', href: '/admin/sites', text: 'Sites' },
-    { section: 'keys', href: '/admin/keys', text: 'Keys' },
-    { section: 'invites', href: '/admin/invites', text: 'Invites' },
-    { section: 'activity', href: '/admin/activity', text: 'Activity' },
-    { section: 'status', href: '/admin/status', text: 'Status' },
+// The text of each is the message "nav.<section>".
+const NAV: readonly { section: Section; href: string }[] = [
+    { section: 'overview', href: '/admin/' },
+    { section: 'sites', href: '/admin/sites' },
+    { section: 'keys', href: '/admin/keys' },
+    { section: 'invites', href: '/admin/invites' },
+    { section: 'activity', href: '/admin/activity' },
+    { section: 'status', href: '/admin/status' },
 ];
 
 export const THEME_ROUTE = '/admin/theme';
+export const LANGUAGE_ROUTE = '/admin/language';
 
 // An inline favicon, so that the browser does not ask for /favicon.ico. It has
 // colours of its own: a favicon cannot follow the theme of the page.
@@ -75,6 +90,8 @@ export interface PageOptions {
     body: Safe;
     csrfToken: string;
     theme: Theme;
+    // the language of the page
+    i: I18n;
     status?: number;
     // Set on the pages that can follow the live state: the toolbar with the
     // Live switch is shown, and the script compares `rev` (what is on the page)
@@ -82,26 +99,46 @@ export interface PageOptions {
     live?: { rev: string; now: number };
 }
 
-const themeForm = (csrfToken: string, theme: Theme, here: string): Safe =>
-    h`<form class="theme" method="post" action="${THEME_ROUTE}">
+// The two choices of the header. Each is a form of its own that posts as soon
+// as something is chosen; its button is for use without scripts.
+const themeForm = ({ t }: I18n, csrfToken: string, theme: Theme, here: string): Safe =>
+    h`<form class="pick theme" method="post" action="${THEME_ROUTE}">
         <input type="hidden" name="token" value="${csrfToken}" />
         <input type="hidden" name="next" value="${here}" />
-        <label for="theme-select">Theme</label>
+        <label for="theme-select">${t('theme.label')}</label>
         <select id="theme-select" name="theme" data-autosubmit>
-            ${THEMES.map((t) => h`<option value="${t.value}" ${t.value === theme ? raw(' selected') : ''}>${t.text}</option>`)}
+            ${THEMES.map((item) => h`<option value="${item.value}" ${item.value === theme ? raw(' selected') : ''}>${t(`theme.${item.value}`)}</option>`)}
         </select>
-        <button type="submit" class="plain">Apply</button>
+        <button type="submit" class="plain">${t('frame.apply')}</button>
+    </form>`;
+
+// Every language is listed under its own name, so that it can be found by
+// somebody who cannot read the language the page is in.
+const languageForm = ({ t, locale }: I18n, csrfToken: string, here: string): Safe =>
+    h`<form class="pick language" method="post" action="${LANGUAGE_ROUTE}">
+        <input type="hidden" name="token" value="${csrfToken}" />
+        <input type="hidden" name="next" value="${here}" />
+        <label for="language-select">${t('language.label')}</label>
+        <select id="language-select" name="language" data-autosubmit>
+            ${LOCALES.map((item) => h`<option value="${item.tag}" lang="${item.tag}" ${item.tag === locale ? raw(' selected') : ''}>${item.name}</option>`)}
+        </select>
+        <button type="submit" class="plain">${t('frame.apply')}</button>
     </form>`;
 
 // Without scripts the toggle and the dot stay hidden and "Refresh" is the way
 // to see new data; the script shows them.
-const toolbar = (here: string, now: number): Safe =>
-    h`<div class="toolbar" role="group" aria-label="Refresh">
-<span class="status" data-status>Updated <time datetime="${new Date(now).toISOString()}">${clockTime(now)}</time></span>
-<a class="button" href="${here}">Refresh</a>
-<label class="live-toggle" hidden><input type="checkbox" data-live-toggle> Live</label>
-<button type="button" class="dot" data-live-dot data-state="idle" title="No new data" hidden><span class="visually-hidden" data-dot-text>No new data</span></button>
+const toolbar = ({ t, h: th, clock }: I18n, here: string, now: number): Safe =>
+    h`<div class="toolbar" role="group" aria-label="${t('toolbar.label')}">
+<span class="status" data-status>${th('toolbar.updated', { time: h`<time datetime="${new Date(now).toISOString()}">${clock(now)}</time>` })}</span>
+<a class="button" href="${here}">${t('toolbar.refresh')}</a>
+<label class="live-toggle" hidden><input type="checkbox" data-live-toggle> ${t('toolbar.live')}</label>
+<button type="button" class="dot" data-live-dot data-state="idle" title="${t('toolbar.noNew')}" hidden><span class="visually-hidden" data-dot-text>${t('toolbar.noNew')}</span></button>
 </div>`;
+
+// The words of the script (static/admin.js), as data. A JSON block is not run;
+// "<" is written as an escape so that nothing in it can end the element.
+const scriptWords = (i: I18n, nonce: string): Safe =>
+    h`<script type="application/json" id="i18n" nonce="${nonce}">${raw(JSON.stringify(scriptMessages(i)).replaceAll('<', '\\u003c'))}</script>`;
 
 // An empty place in the header that a theme may decorate. It says nothing to
 // a screen reader and is not shown unless a theme's CSS shows it. The clock is
@@ -121,15 +158,16 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Language', options.i.locale);
     // a page may show a link only once, and all of them show live numbers
     res.setHeader('Cache-Control', 'no-store');
     const attributes = options.theme === 'auto' ? '' : ` data-theme="${text(options.theme)}"`;
-    const { live } = options;
+    const { live, i } = options;
     const bodyAttributes = live ? ` data-rev="${text(live.rev)}"` : '';
     const { css, js } = resources;
     res.end(
         h`<!DOCTYPE html>
-            <html lang="en"${raw(attributes)}>
+            <html lang="${i.locale}"${raw(attributes)}>
                 <head>
                     <meta charset="utf-8" />
                     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -141,10 +179,10 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                     </style>
                 </head>
                 <body${raw(bodyAttributes)}>
-                    <a class="skip" href="#main">Skip to the content</a>
+                    <a class="skip" href="#main">${i.t('frame.skip')}</a>
                     <header class="top">
                         <a class="brand" href="/admin/">${inlineWordmark(PRODUCT_NAME, LOGO_HEIGHT)}</a>
-                        <nav aria-label="Main">
+                        <nav aria-label="${i.t('nav.label')}">
                             <ul>
                                 ${NAV.map(
                                     (item) =>
@@ -152,17 +190,21 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                                             <a
                                                 href="${item.href}"
                                                 ${item.section === options.section ? raw(' aria-current="page"') : ''}
-                                                >${item.text}</a
+                                                >${i.t(`nav.${item.section}`)}</a
                                             >
                                         </li>`,
                                 )}
                             </ul>
                         </nav>
                         ${decoration(live?.now ?? Date.now())}
-                        ${themeForm(options.csrfToken, options.theme, options.here)}
+                        <div class="picks">
+                            ${themeForm(i, options.csrfToken, options.theme, options.here)}
+                            ${languageForm(i, options.csrfToken, options.here)}
+                        </div>
                     </header>
-                    ${live ? toolbar(options.here, live.now) : ''}
+                    ${live ? toolbar(i, options.here, live.now) : ''}
                     <main id="main">${options.body}</main>
+                    ${scriptWords(i, nonce)}
                     <script nonce="${nonce}">
                         ${raw(js)}
                     </script>
@@ -205,13 +247,19 @@ export const areaPoints = (values: readonly number[]): string =>
 
 // A sparkline for one series. `describe` says what the numbers are, for
 // people who cannot see the line; the hover text is added by the script.
-export const sparkline = (id: string, chart: ChartData, describe: (value: number) => string, series = ''): Safe =>
+export const sparkline = (
+    { t }: I18n,
+    id: string,
+    chart: ChartData,
+    describe: (value: number) => string,
+    series = '',
+): Safe =>
     h`<svg
         class="spark ${series}"
         viewBox="0 0 ${WIDTH} ${HEIGHT}"
         preserveAspectRatio="none"
         role="img"
-        aria-label="${`Last 24 hours: ${describe(chart.total)} in total, busiest quarter hour ${describe(chart.peak)}`}"
+        aria-label="${t('chart.summary', { total: describe(chart.total), peak: describe(chart.peak) })}"
         data-chart="${id}"
         data-values="${chart.values.join(',')}"
         data-start="${chart.start}"
@@ -231,20 +279,22 @@ export const bar = (fraction: number, colour: Colour, variant: '' | 'up' = ''): 
     </svg>`;
 };
 
-// The mark in front of an amount of data: an arrow for the eye and the word
-// for a screen reader. "down" is what visitors received, "up" what they sent.
-export const direction = (way: 'down' | 'up'): Safe => h`${arrow(way)}<span class="visually-hidden">${way} </span>`;
-
 // The arrow alone, for next to text that already says the word.
 export const arrow = (way: 'down' | 'up'): Safe =>
     h`<span class="arrow" aria-hidden="true">${way === 'down' ? '↓' : '↑'}</span>`;
 
+// The mark in front of an amount of data: an arrow for the eye and the word
+// for a screen reader. "down" is what visitors received, "up" what they sent.
+export const direction = ({ t }: I18n, way: 'down' | 'up'): Safe =>
+    h`${arrow(way)}<span class="visually-hidden">${t(`data.${way}`)} </span>`;
+
 // Two amounts side by side: down, then up.
-export const downUp = (down: Safe, up: Safe): Safe =>
-    h`<span class="updown"><span class="dir down">${direction('down')}${down}</span> <span class="dir up">${direction('up')}${up}</span></span>`;
+export const downUp = (i: I18n, down: Safe, up: Safe): Safe =>
+    h`<span class="updown"><span class="dir down">${direction(i, 'down')}${down}</span> <span class="dir up">${direction(i, 'up')}${up}</span></span>`;
 
 // What goes after "Data" in a column heading when both directions are shown.
-export const directionKey = (): Safe => h` <span class="dir-key">${arrow('down')}down ${arrow('up')}up</span>`;
+export const directionKey = ({ t }: I18n): Safe =>
+    h` <span class="dir-key">${arrow('down')}${t('data.down')} ${arrow('up')}${t('data.up')}</span>`;
 
 // A number that the live refresh keeps up to date.
 export const live = (values: ReadonlyMap<string, string>, id: string): Safe =>

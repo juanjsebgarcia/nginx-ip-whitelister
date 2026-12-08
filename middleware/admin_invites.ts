@@ -1,10 +1,12 @@
 import type { IncomingMessage } from 'node:http';
-import { sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
+import { languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { h, raw } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
+import { DEFAULT_LOCALE, i18n } from '../lib/i18n.ts';
+import type { I18n } from '../lib/i18n.ts';
 import {
     ACCESS_DURATIONS,
     DEFAULT_ACCESS_DURATION,
@@ -20,8 +22,8 @@ import {
     removeInviteEntry,
 } from '../lib/invites.ts';
 import type { Choice, Invite } from '../lib/invites.ts';
+import { MAX_LABEL_LENGTH } from '../lib/policy.ts';
 import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
-import { formatTimestamp } from '../lib/time.ts';
 
 // The admin side of invites: the invite sections of the site and Invites
 // pages (`invitesSection`), and the two POST routes behind their forms.
@@ -37,8 +39,19 @@ export const inviteSites = (ctx: AdminContext): { name: string; withKeys: boolea
         withKeys: (ctx.policyProvider.lookup?.(name)?.accessKeys.length ?? 0) > 0,
     }));
 
-const options = (choices: readonly Choice<unknown>[], selected: string): Safe[] =>
-    choices.map((c) => h`<option value="${c.value}"${c.value === selected ? raw(' selected') : ''}>${c.text}</option>`);
+// What a choice of the form is called: "24 hours", "3 days", or one of the
+// two that are not a length of time.
+const choiceText = ({ t }: I18n, value: string): string => {
+    const amount = /^(\d+)([hd])$/.exec(value);
+    if (amount) return t(amount[2] === 'h' ? 'invites.hours' : 'invites.days', { count: Number(amount[1]) });
+    return value === 'none' ? t('invites.idleNone') : t('invites.idleDefault');
+};
+
+const options = (i: I18n, choices: readonly Choice<unknown>[], selected: string): Safe[] =>
+    choices.map(
+        (c) =>
+            h`<option value="${c.value}"${c.value === selected ? raw(' selected') : ''}>${choiceText(i, c.value)}</option>`,
+    );
 
 // the token field of every form, then the rest
 export const hiddenFields = (ctx: AdminContext, fields: Record<string, string>): Safe[] =>
@@ -46,104 +59,115 @@ export const hiddenFields = (ctx: AdminContext, fields: Record<string, string>):
         ([name, value]) => h`<input type="hidden" name="${name ?? ''}" value="${value ?? ''}">`,
     );
 
-const statusText = (invite: Invite, status: ReturnType<typeof inviteStatus>): string => {
-    const time = (at: number | undefined) => formatTimestamp(at ?? 0);
+const statusText = (i: I18n, invite: Invite, status: ReturnType<typeof inviteStatus>): string => {
+    const { t } = i;
+    const time = (at: number | undefined) => i.dateTime(at ?? 0);
+    const ip = invite.boundIp ?? '';
     switch (status) {
         case 'pending':
-            return `pending until ${time(invite.redeemBy)}`;
+            return t('invites.pendingUntil', { time: time(invite.redeemBy) });
         case 'active':
-            return `redeemed by ${invite.boundIp ?? ''} at ${time(invite.redeemedAt)}, access ends ${time(invite.accessEndsAt)}`;
+            return t('invites.redeemedActive', {
+                ip,
+                at: time(invite.redeemedAt),
+                ends: time(invite.accessEndsAt),
+            });
         case 'ended':
-            return `redeemed by ${invite.boundIp ?? ''} at ${time(invite.redeemedAt)}, access ended early (idle or removed)`;
+            return t('invites.redeemedEnded', { ip, at: time(invite.redeemedAt) });
         case 'revoked':
-            return `revoked at ${time(invite.revokedAt)}`;
+            return t('invites.revokedAt', { time: time(invite.revokedAt) });
         case 'expired':
             return invite.redeemedAt === undefined
-                ? `expired at ${time(invite.redeemBy)}, never used`
-                : `redeemed by ${invite.boundIp ?? ''} at ${time(invite.redeemedAt)}, expired at ${time(invite.accessEndsAt)}`;
+                ? t('invites.expiredUnused', { time: time(invite.redeemBy) })
+                : t('invites.redeemedExpired', {
+                      ip,
+                      at: time(invite.redeemedAt),
+                      ends: time(invite.accessEndsAt),
+                  });
     }
-};
-
-const BADGES: Record<ReturnType<typeof inviteStatus>, string> = {
-    pending: 'Pending',
-    active: 'In use',
-    ended: 'Ended',
-    revoked: 'Revoked',
-    expired: 'Expired',
 };
 
 // The invites of one site: the form that makes one and the list. `here` is
 // where the revoke form returns to.
-export const siteInvites = (
-    ctx: AdminContext,
-    res: AppResponse,
-    name: string,
-    withKeys: boolean,
-    here: string,
-): Safe => {
+export const siteInvites = (ctx: AdminContext, i: I18n, name: string, withKeys: boolean, here: string): Safe => {
+    const { t } = i;
     if (!withKeys) {
-        return h`<p class="note">This site has no keys, so it lets everyone in and has no use for invites.</p>`;
+        return h`<p class="note">${t('invites.noKeys')}</p>`;
     }
     const nowMs = ctx.now();
     const invites = ctx.invites?.forSite(name) ?? [];
     return h`<form method="post" action="${CREATE_ROUTE}" class="invite-form">
 ${hiddenFields(ctx, { site: name })}
-<label>Label <input type="text" name="label" required maxlength="64" placeholder="Who is it for?"></label>
-<label>Link works for <select name="redeem">${options(REDEEM_WINDOWS, DEFAULT_REDEEM_WINDOW)}</select></label>
-<label>Access lasts <select name="access">${options(ACCESS_DURATIONS, DEFAULT_ACCESS_DURATION)}</select></label>
-<label>Idle timeout <select name="idle">${options(IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
-<button type="submit" class="create primary">Create invite</button>
+<label>${t('col.label')} <input type="text" name="label" required maxlength="64" placeholder="${t('invites.placeholder')}"></label>
+<label>${t('invites.linkWorksFor')} <select name="redeem">${options(i, REDEEM_WINDOWS, DEFAULT_REDEEM_WINDOW)}</select></label>
+<label>${t('invites.accessLasts')} <select name="access">${options(i, ACCESS_DURATIONS, DEFAULT_ACCESS_DURATION)}</select></label>
+<label>${t('common.idleTimeout')} <select name="idle">${options(i, IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
+<button type="submit" class="create primary">${t('invites.create')}</button>
 </form>
 ${
     invites.length === 0
-        ? h`<p class="note">No invites.</p>`
+        ? h`<p class="note">${t('invites.none')}</p>`
         : h`<div class="table-wrap"><table class="invite-list cards">
-<thead><tr><th scope="col">Label</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+<thead><tr><th scope="col">${t('col.label')}</th><th scope="col">${t('col.status')}</th><th scope="col">${t('col.created')}</th><th scope="col"><span class="visually-hidden">${t('col.actions')}</span></th></tr></thead>
 <tbody>${invites.map((invite) => {
               const status = inviteStatus(invite, nowMs, ctx.store);
               return h`<tr data-invite="${invite.id}">
-<td data-label="Label">${invite.label}</td>
-<td data-label="Status"><span class="badge st-${status}">${BADGES[status]}</span> <span class="detail">${statusText(invite, status)}</span></td>
-<td data-label="Created">${formatTimestamp(invite.createdAt)}</td>
+<td data-label="${t('col.label')}">${invite.label}</td>
+<td data-label="${t('col.status')}"><span class="badge st-${status}">${t(`invites.badge.${status}`)}</span> <span class="detail">${statusText(i, invite, status)}</span></td>
+<td data-label="${t('col.created')}">${i.dateTime(invite.createdAt)}</td>
 <td class="actions">${
                   isLive(status)
-                      ? h`<form method="post" action="${REVOKE_ROUTE}">${hiddenFields(ctx, { id: invite.id, next: here })}<button type="submit" class="revoke danger" data-confirm="Revoke this invite? Its link stops working, and its IP is removed if it was used." title="make this link stop working">Revoke</button></form>`
+                      ? h`<form method="post" action="${REVOKE_ROUTE}">${hiddenFields(ctx, { id: invite.id, next: here })}<button type="submit" class="revoke danger" data-confirm="${t('invites.confirmRevoke')}" title="${t('invites.revokeTitle')}">${t('invites.revoke')}</button></form>`
                       : ''
               }</td></tr>`;
           })}</tbody></table></div>`
 }`;
 };
 
-const persistenceNote = (ctx: AdminContext): Safe =>
+const persistenceNote = (ctx: AdminContext, { t }: I18n): Safe =>
     !ctx.invites
-        ? h`<p class="note">Invites are not available: they need the policy in a config file (CONFIG_FILE).</p>`
+        ? h`<p class="note">${t('invites.unavailable')}</p>`
         : ctx.persistent
           ? h``
-          : h`<p class="note warn">Invites are kept in memory only and will be lost when NIW restarts. Set STATE_FILE to keep them.</p>`;
+          : h`<p class="note warn">${t('invites.memoryOnly')}</p>`;
 
 // The Invites page: every site's section.
-export const invitesPage = (ctx: AdminContext, res: AppResponse): Safe => {
-    if (!ctx.invites) return h`<h1>Invites</h1>${persistenceNote(ctx)}`;
+export const invitesPage = (ctx: AdminContext, i: I18n): Safe => {
+    const { t } = i;
+    if (!ctx.invites) return h`<h1>${t('nav.invites')}</h1>${persistenceNote(ctx, i)}`;
     ctx.invites.purge();
-    return h`<h1>Invites</h1>
-${persistenceNote(ctx)}
+    return h`<h1>${t('nav.invites')}</h1>
+${persistenceNote(ctx, i)}
 ${inviteSites(ctx).map(
     ({ name, withKeys }) =>
-        h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">Site "${name}"</h2>${siteInvites(ctx, res, name, withKeys, '/admin/invites')}</section>`,
+        h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">${t('common.siteQuoted', { name })}</h2>${siteInvites(ctx, i, name, withKeys, '/admin/invites')}</section>`,
 )}`;
 };
 
 // The invites of one site, for its page.
-export const siteInvitesSection = (ctx: AdminContext, res: AppResponse, name: string): Safe => {
+export const siteInvitesSection = (ctx: AdminContext, i: I18n, name: string): Safe => {
     const known = inviteSites(ctx).find((site) => site.name === name);
-    return h`<section class="card invites" aria-labelledby="invites-title"><h2 id="invites-title">Invites</h2>${persistenceNote(ctx)}${
-        ctx.invites && known
-            ? siteInvites(ctx, res, name, known.withKeys, `/admin/sites/${encodeURIComponent(name)}`)
-            : ''
+    return h`<section class="card invites" aria-labelledby="invites-title"><h2 id="invites-title">${i.t('nav.invites')}</h2>${persistenceNote(ctx, i)}${
+        ctx.invites && known ? siteInvites(ctx, i, name, known.withKeys, `/admin/sites/${encodeURIComponent(name)}`) : ''
     }</section>`;
 };
 
-const page = (ctx: AdminContext, req: IncomingMessage, res: AppResponse, status: number, title: string, body: Safe) => {
+// One request to an invite route, and the language its answer is in.
+interface Call {
+    ctx: AdminContext;
+    req: IncomingMessage;
+    res: AppResponse;
+    i: I18n;
+}
+
+const callOf = (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Call => ({
+    ctx,
+    req,
+    res,
+    i: languageOf(req, ctx.defaultLanguage),
+});
+
+const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: Safe) => {
     sendPage(res, {
         title,
         section: 'invites',
@@ -151,41 +175,44 @@ const page = (ctx: AdminContext, req: IncomingMessage, res: AppResponse, status:
         body,
         csrfToken: ctx.csrfToken,
         theme: themeOf(req, ctx.defaultTheme),
+        i,
         status,
     });
 };
 
-const refuse = (ctx: AdminContext, req: IncomingMessage, res: AppResponse, status: number, message: string): void => {
-    res.locals.logger.warn(message);
+// Says no on a page of its own. `message` is asked twice: once for the page,
+// in its language, and once for the log, which is always in English.
+const refuse = (call: Call, status: number, message: (i: I18n) => string): void => {
+    const { t } = call.i;
+    call.res.locals.logger.warn(message(i18n(DEFAULT_LOCALE)));
     page(
-        ctx,
-        req,
-        res,
+        call,
         status,
-        'Invites',
-        h`<h1>Invites</h1><p class="error" role="alert">${message}</p><p><a href="/admin/invites">Back to the invites</a></p>`,
+        t('nav.invites'),
+        h`<h1>${t('nav.invites')}</h1><p class="error" role="alert">${message(call.i)}</p><p><a href="/admin/invites">${t('invites.back')}</a></p>`,
     );
 };
 
 // Both routes: POST only, and only with the CSRF token that the admin page
 // embeds in its forms. The token travels in the body, never in the URL.
-const guard = async (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Promise<URLSearchParams | null> => {
+const guard = async (call: Call): Promise<URLSearchParams | null> => {
+    const { ctx, req, res } = call;
     if (req.method !== 'POST') {
         res.setHeader('Allow', 'POST');
-        refuse(ctx, req, res, 405, `Invite request with method ${req.method ?? ''}.`);
+        refuse(call, 405, ({ t }) => t('invites.error.method', { method: req.method ?? '' }));
         return null;
     }
     if (!ctx.invites) {
-        refuse(ctx, req, res, 403, 'Invites need the policy in a config file (CONFIG_FILE) and are unavailable here.');
+        refuse(call, 403, ({ t }) => t('invites.error.unavailable'));
         return null;
     }
     const form = await readForm(req);
     if (!form) {
-        refuse(ctx, req, res, 413, 'The request body is missing or too large.');
+        refuse(call, 413, ({ t }) => t('invites.error.body'));
         return null;
     }
     if (!ctx.isValidToken(form.get('token') ?? '')) {
-        refuse(ctx, req, res, 403, 'Invite request with a missing or wrong token.');
+        refuse(call, 403, ({ t }) => t('invites.error.token'));
         return null;
     }
     return form;
@@ -199,37 +226,39 @@ export const adminInviteCreate =
     async (req, res) => {
         const { logger, alerts, whitelistStore } = res.locals;
         logger.addMeta('ADMIN', 'INVITE_CREATE');
-        const form = await guard(ctx, req, res);
+        const call = callOf(ctx, req, res);
+        const { i } = call;
+        const { t } = i;
+        const form = await guard(call);
         const { invites } = ctx;
         if (!form || !invites) return;
 
         const site = form.get('site') ?? '';
         const known = inviteSites(ctx).find((s) => s.name === site);
         if (!known?.withKeys) {
-            refuse(ctx, req, res, 400, 'Invites can only be made for a site that has keys.');
+            refuse(call, 400, (say) => say.t('invites.error.noKeys'));
             return;
         }
         const checked = checkLabel(form.get('label') ?? '');
         if ('error' in checked) {
-            refuse(ctx, req, res, 400, checked.error);
+            const { error } = checked;
+            refuse(call, 400, (say) =>
+                error === 'long'
+                    ? say.t('invites.error.labelLong', { max: MAX_LABEL_LENGTH })
+                    : say.t(error === 'required' ? 'invites.error.labelRequired' : 'invites.error.labelControl'),
+            );
             return;
         }
         const redeem = choice(REDEEM_WINDOWS, form.get('redeem'));
         const access = choice(ACCESS_DURATIONS, form.get('access'));
         const idle = choice(IDLE_TIMEOUTS, form.get('idle'));
         if (!redeem || !access || !idle) {
-            refuse(ctx, req, res, 400, 'Choose one of the offered times.');
+            refuse(call, 400, (say) => say.t('invites.error.times'));
             return;
         }
         invites.purge();
         if (invites.liveCount(site, whitelistStore) >= MAX_LIVE_INVITES) {
-            refuse(
-                ctx,
-                req,
-                res,
-                409,
-                `Site "${site}" already has ${MAX_LIVE_INVITES} live invites (pending or in use), which is the limit. Revoke one first.`,
-            );
+            refuse(call, 409, (say) => say.t('invites.error.limit', { site, max: MAX_LIVE_INVITES }));
             return;
         }
 
@@ -257,25 +286,19 @@ export const adminInviteCreate =
             publicUrl === undefined
                 ? h``
                 : qr
-                  ? h`<figure class="qr-frame">${qrSvg(qr, 'QR code of the invite link')}<figcaption>Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.</figcaption></figure>`
-                  : h`<p class="note" id="qr-refused">No QR code is shown: the link is longer than the ${MAX_QR_BYTES} bytes that NIW can put in one. Copy the link instead.</p>`;
+                  ? h`<figure class="qr-frame">${qrSvg(qr, t('invites.created.qrLabel'))}<figcaption>${t('invites.created.qrCaption')}</figcaption></figure>`
+                  : h`<p class="note" id="qr-refused">${t('invites.created.qrRefused', { max: MAX_QR_BYTES })}</p>`;
         page(
-            ctx,
-            req,
-            res,
+            call,
             200,
-            'Invite created',
-            h`<h1>Invite created</h1>
-<p>For "${invite.label}" on site "${site}". The link can be opened for the first time until ${formatTimestamp(invite.redeemBy)}. Once it has been opened, it works only from that network, for ${access.text}.</p>
-<p class="warn"><strong>This link is shown only once.</strong> NIW does not keep the token, so it cannot show it again.</p>
-<p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">Copy</button></p>
+            t('invites.created.title'),
+            h`<h1>${t('invites.created.title')}</h1>
+<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: choiceText(i, access.value) })}</p>
+<p class="warn">${i.h('invites.created.once')}</p>
+<p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}
-${
-    publicUrl === undefined
-        ? h`<p class="note">This site has no <code>publicUrl</code> setting, so only the end of the link is shown, without a QR code: add it to the address of the site, for example <code>https://your.domain</code> followed by the text above.</p>`
-        : ''
-}
-<p><a href="/admin/invites">Back to the invites</a></p>`,
+${publicUrl === undefined ? h`<p class="note">${i.h('invites.created.noPublicUrl')}</p>` : ''}
+<p><a href="/admin/invites">${t('invites.back')}</a></p>`,
         );
     };
 
@@ -284,18 +307,19 @@ export const adminInviteRevoke =
     async (req, res) => {
         const { logger, whitelistStore } = res.locals;
         logger.addMeta('ADMIN', 'INVITE_REVOKE');
-        const form = await guard(ctx, req, res);
+        const call = callOf(ctx, req, res);
+        const form = await guard(call);
         const { invites } = ctx;
         if (!form || !invites) return;
 
         const invite = invites.get(form.get('id') ?? '');
         if (!invite) {
-            refuse(ctx, req, res, 404, 'No such invite.');
+            refuse(call, 404, ({ t }) => t('invites.error.noSuch'));
             return;
         }
         const nowMs = ctx.now();
         if (!isLive(inviteStatus(invite, nowMs, whitelistStore))) {
-            refuse(ctx, req, res, 409, 'That invite is no longer live, so there is nothing to revoke.');
+            refuse(call, 409, ({ t }) => t('invites.error.notLive'));
             return;
         }
         // read before the flag is set: removing the entry needs the binding only

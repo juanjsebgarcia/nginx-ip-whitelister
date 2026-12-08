@@ -1,0 +1,634 @@
+// British English: the source text of the admin pages. Every other language
+// in this folder has exactly these keys (the type below and the tests see to
+// that).
+//
+// How a message is written:
+//   {name}          a value put in by the page: a number, a name, a time.
+//   {b}...{/b}      strong text; {c}...{/c} a literal name shown as code.
+//   {a}...{/a}      a link the page supplies.
+//   {niw}           the name of the product.
+//   { one, other }  a message that depends on {count}; each language gives the
+//                   forms its own plural rules ask for (Intl.PluralRules).
+// Names of settings (CONFIG_FILE), headers (X-Forwarded-For) and what is
+// typed into a proxy stay as they are in every language.
+//
+// Glossary: site, visitor, key, invite, let in (to be on the whitelist),
+// idle, lockout, live, proxy.
+
+// The forms of a counted message. `other` is always there.
+export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
+export type Plural = Partial<Record<PluralCategory, string>> & { other: string };
+
+export const enGB = {
+    // ---- the frame of every page ----
+    'nav.label': 'Main',
+    'nav.overview': 'Overview',
+    'nav.sites': 'Sites',
+    'nav.keys': 'Keys',
+    'nav.invites': 'Invites',
+    'nav.activity': 'Activity',
+    'nav.status': 'Status',
+    'frame.skip': 'Skip to the content',
+    'frame.apply': 'Apply',
+    'theme.label': 'Theme',
+    'theme.auto': 'Automatic (follow the device)',
+    'theme.light': 'Light',
+    'theme.dark': 'Dark',
+    'theme.contrast': 'High contrast',
+    'theme.rain': 'Digital rain',
+    'theme.hackerman': 'Hackerman',
+    'theme.router': 'Router, 2004',
+    'theme.console': 'Console grey',
+    'theme.teletext': 'Teletext',
+    'language.label': 'Language',
+    'toolbar.label': 'Refresh',
+    'toolbar.updated': 'Updated {time}',
+    'toolbar.refresh': 'Refresh',
+    'toolbar.live': 'Live',
+    'toolbar.noNew': 'No new data',
+    'toolbar.new': 'New data',
+    'toolbar.newClick': 'New data: click to refresh',
+
+    // ---- words used in many places ----
+    'common.unknown': 'unknown',
+    'common.none': 'none',
+    'common.on': 'on',
+    'common.off': 'off',
+    'common.idleTimeout': 'Idle timeout',
+    'common.copy': 'Copy',
+    // "Site blog": the title of a site's page, and a heading with a link
+    'common.siteNamed': 'Site {name}',
+    'common.siteQuoted': 'Site "{name}"',
+    'col.site': 'Site',
+    'col.visitor': 'Visitor',
+    'col.keys': 'Keys',
+    'col.key': 'Key',
+    'col.ip': 'IP',
+    'col.who': 'Who',
+    'col.country': 'Country',
+    'col.signedIn': 'Signed in',
+    'col.timeLeft': 'Time left',
+    'col.idleLeft': 'Idle left',
+    'col.lastSeen': 'Last seen',
+    'col.requests': 'Requests',
+    'col.data': 'Data',
+    'col.actions': 'Actions',
+    'col.activeIps': 'Active IPs',
+    'col.colour': 'Colour',
+    'col.expiry': 'Expiry',
+    'col.lastUsed': 'Last used',
+    'col.label': 'Label',
+    'col.status': 'Status',
+    'col.created': 'Created',
+    'col.lastProxyRequest': 'Last request from the proxy',
+    // the two directions of data: to the visitors, and from them
+    'data.down': 'down',
+    'data.up': 'up',
+
+    // ---- times ----
+    'time.justNow': 'just now',
+    'time.ago': '{time} ago',
+    'time.under1s': 'under 1s',
+    'time.expired': 'expired',
+
+    // ---- labels the pages make up for keys and invites ----
+    'label.hidden': '(hidden)',
+    'label.none': '(no label)',
+    'label.keyN': 'key #{n}',
+    'label.invite': '{label} (invite)',
+    'label.inviteHint': '(invite)',
+
+    // ---- what the script says ----
+    'js.confirm': 'Are you sure?',
+    'js.copied': 'Copied',
+    'js.copyManual': 'Press Ctrl+C or long-press to copy',
+    // the Hackerman theme says this when somebody logs in
+    'js.imIn': "I'm in.",
+    // the first lamp of the "Router, 2004" theme
+    'js.power': 'Power',
+
+    // ---- charts ----
+    'chart.requests24h': 'Requests, last 24 hours',
+    'chart.data24h': 'Data, last 24 hours',
+    'chart.dataDown24h': 'Data down, last 24 hours',
+    'chart.dataUp24h': 'Data up, last 24 hours',
+    // read out for a chart; {total} and {peak} are one of the three messages after it
+    'chart.summary': 'Last 24 hours: {total} in total, busiest quarter hour {peak}',
+    'chart.requests': { one: '{count} request', other: '{count} requests' },
+    'chart.sent': '{amount} sent to visitors',
+    'chart.received': '{amount} received from visitors',
+
+    // ---- overview ----
+    'overview.empty': 'No site has been used yet. Sites appear here as soon as a visitor reaches one.',
+    // "3 visitors are let in across 2 sites.": {visitors} and {sites} are the two messages after it
+    'overview.lead': '{visitors} let in across {sites}.',
+    'overview.lead.visitors': { one: '{count} visitor is', other: '{count} visitors are' },
+    'overview.lead.sites': { one: '{count} site', other: '{count} sites' },
+    'stat.visitorsNow': 'Visitors now',
+    'stat.dataToday': 'Data today',
+    'stat.requestsToday': 'Requests today',
+    'stat.pendingInvites': 'Pending invites',
+    'stat.latestLogin': 'Latest login',
+    'stat.notAvailable': 'not available',
+    'stat.noneYet': 'none yet',
+
+    // ---- the network map ----
+    'map.title': 'Network map',
+    'map.empty':
+        'Nobody is let in right now. When someone logs in, they are drawn here with a line to each site they can reach.',
+    // the heading over the middle of the map; {total} is how many visitors
+    'map.head.through': 'let in through {niw} · {total} now',
+    'map.head.via': 'via {niw}',
+    'map.noVisitors': 'no visitors',
+    'map.visitors': { one: '{count} visitor', other: '{count} visitors' },
+    'map.idle': 'idle',
+    // "idle 12m": idle, and for how long
+    'map.idleFor': 'idle {time}',
+    'map.ending': 'ending',
+    'map.left': '{time} left',
+    'map.seen': 'seen {when}',
+    'map.state.ending': 'Ending soon',
+    'map.state.idle': 'Idle',
+    'map.state.active': 'Active',
+    // under a circle that stands for several visitors
+    'map.group.idle': { one: '{count} idle', other: '{count} idle' },
+    'map.group.more': { one: '{count} more', other: '{count} more' },
+    'map.group.show': 'show them',
+    'map.group.seeSites': 'see Sites',
+    'map.group.idleVisitors': { one: '{count} idle visitor', other: '{count} idle visitors' },
+    'map.group.moreVisitors': { one: '{count} more visitor', other: '{count} more visitors' },
+    'map.group.idleTitle': {
+        one: '{count} idle visitor: show them on the map',
+        other: '{count} idle visitors: show them on the map',
+    },
+    'map.group.moreTitle': {
+        one: '{count} more visitor, listed on the pages of the sites',
+        other: '{count} more visitors, listed on the pages of the sites',
+    },
+    'map.group.notDrawn': 'Not drawn',
+    'map.group.selectHint': 'Select it to show them on the map.',
+    'map.group.fullHint': 'The map is full; they are listed on the pages of their sites.',
+    // read out for a site and for a visitor; {line} is how it is doing ("2 visitors", "seen 5m ago")
+    'map.siteTitle': 'Site {name}, {line}',
+    'map.visitorTitle': '{label}, {ip}, let in to {sites}, {line}',
+    'map.card.lately': 'Lately',
+    'map.card.down': 'Down',
+    'map.card.up': 'Up',
+    'map.card.seenFrom': 'Seen from',
+    'map.card.toVisitors': 'To visitors',
+    'map.card.fromVisitors': 'From visitors',
+    'map.card.quiet': 'Quiet',
+    'map.card.nobody': 'Nobody is let in to this site right now.',
+    'map.card.andMore': { one: 'and {count} more', other: 'and {count} more' },
+    'device.tv': 'television',
+    'device.phone': 'phone',
+    'device.tablet': 'tablet',
+    'device.computer': 'computer',
+    'device.app': 'app',
+    'map.legend': 'Each line is one visitor let in to one site.',
+    'map.legend.traffic':
+        'A wider line is carrying more data, the dots drift the way most of it is going, and a dashed line is idle.',
+    'map.legend.fold': '{a}Fold the idle visitors away{/a}.',
+    'map.legend.hiddenSites': {
+        one: '{count} more site did not fit on the map; all are on the Sites page.',
+        other: '{count} more sites did not fit on the map; all are on the Sites page.',
+    },
+    'map.words.title': 'Sites and the visitors let in to each',
+    // one visitor, in words: {left} is a length of time, {seen} is "5m ago" or "just now"
+    'map.words.visitor': '{who}, {ip}, {left} left, last seen {seen}',
+
+    // ---- sites ----
+    'sites.empty': 'No site has been used yet.',
+    'crumbs.label': 'Breadcrumb',
+    'site.rulesPerRequest': 'The policy of this site comes with each request, so its rules are not shown here.',
+    // {fixed} and {idle} are lengths of time ("2h", "5m"); {keys} is the message after it
+    'site.rules': 'Entries last {fixed} at most and end after {idle} without a request; {keys}.',
+    'site.rules.keys': { one: '{count} key', other: '{count} keys' },
+    'site.activity24h': 'Activity, last 24 hours',
+    'site.chartsNote': 'Charts are kept in memory and start again when {niw} restarts.',
+    'site.visitors': 'Visitors',
+    'site.nobody': 'Nobody is let in right now.',
+    'site.you': 'you',
+    'site.kick': 'Kick',
+    'site.kickIp': 'Kick {ip}',
+    'site.kickEveryone': 'Kick everyone',
+    'site.confirmKick': 'Kick out {ip}? It has to log in again.',
+    'site.confirmKickAll': 'Clear this whole site? Everybody has to log in again.',
+    'site.keyExpired': 'key expired',
+    'site.keyEndsIn': 'key ends in {time}',
+    'site.notSinceStart': 'not since start',
+    'bykey.title': 'By key',
+    // {down} and {up} are small arrows in front of the words
+    'bykey.basisBoth':
+        'Since {niw} started, by data. For each key the upper bar, {down}down, is what was sent to its visitors, and the paler lower bar, {up}up, what they sent; both are on the same scale.',
+    'bykey.basisData': 'Since {niw} started, by data sent.',
+    'bykey.basisRequests': 'Since {niw} started, by requests allowed.',
+    'bykey.empty': 'Nothing counted yet.',
+    'bykey.unattributed': '(unattributed)',
+    'notFound.title': 'Not found',
+    'notFound.site': 'There is no such site.',
+    'notFound.visitor': 'That address is not on the list any more: it was kicked, or its access ended.',
+    'notFound.backSites': 'Back to the sites',
+    'notFound.backSite': 'Back to the site',
+
+    // ---- one visitor ----
+    'visitor.title': 'Visitor {ip}',
+    'visitor.details': 'Details',
+    'visitor.copyIp': 'Copy IP',
+    'visitor.letInBy': 'Let in by',
+    'visitor.viaInvite': 'an invite, {b}{label}{/b}',
+    'visitor.viaKeyHint': 'a key ({hint})',
+    'visitor.viaKey': 'key {b}{label}{/b}',
+    // {when} is a date and time, {time} a length of time
+    'visitor.signedInAgo': '{when} ({time} ago)',
+    'visitor.accessEnds': 'Access ends',
+    'visitor.accessEndsIn': '{when}, in {time}',
+    'visitor.idleNone': 'none: only the time above ends it',
+    'visitor.idleEnds': 'ends in {time} without a request',
+    'visitor.itsKey': 'Its key',
+    'visitor.events': 'Latest events',
+    'visitor.noEvents': 'Nothing has been recorded for this address.',
+    'visitor.eventsNote':
+        'Events are kept in memory only; the oldest are dropped, and all are lost when {niw} restarts.',
+
+    // ---- the activity feed ----
+    'activity.note': {
+        one: 'The latest {count} security event, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {niw} restarts.',
+        other: 'The latest {count} security events, newest first: logins, logouts, kicks, invites, wrong keys and admin sign-in failures. They are kept in memory only: the list holds at most 500 and starts empty when {niw} restarts.',
+    },
+    'activity.empty': 'Nothing has happened since {niw} started.',
+    'severity.info': 'Info',
+    'severity.notice': 'Notice',
+    'severity.warning': 'Warning',
+    'severity.alert': 'Alert',
+    // {label} is the label of a key or an invite; {ip} may end with a country, "203.0.113.7 (GB)"
+    'event.login': '{b}{label}{/b} logged in on {site} from {ip}',
+    'event.aKey': 'A key',
+    'event.logout': '{label} logged out of {site}',
+    'event.aVisitor': 'A visitor',
+    'event.kick': '{ip} was kicked out of {site} from the admin pages',
+    'event.anAddress': 'An address',
+    'event.kickAll': 'Everyone was kicked out of {site} from the admin pages',
+    'event.inviteCreated': 'Invite {b}{label}{/b} was created on {site}',
+    'event.inviteRedeemed': 'Invite {b}{label}{/b} was opened on {site} from {ip}',
+    'event.inviteReuse': 'Invite {b}{label}{/b} on {site} was opened from another network, {ip}, and refused',
+    'event.inviteRevoked': 'Invite {b}{label}{/b} on {site} was revoked',
+    'event.failedAttempt': 'A wrong key or code was tried on {site} from {ip}',
+    'event.adminLoginFailed': 'A wrong admin password was tried from {ip}',
+    'event.lockout':
+        '{ip} made too many wrong guesses on {site} and is locked out of logging in for a while',
+    'event.adminLockout': 'The admin login locked out {ip} after too many wrong passwords',
+    'event.testAlertOk': 'Test alert sent to {host}: OK',
+    'event.testAlertFailed': 'Test alert sent to {host}: failed',
+    // after an event that happened several times in a row; {count} is 2 or more
+    'event.times': { one: '({count} time)', other: '({count} times)' },
+
+    // ---- keys ----
+    'keys.note':
+        'Keys are shown by label, never in full. Totals count since {niw} started. A key without a label is shown as "key #N" with its first and last characters.',
+    'keys.empty':
+        'No keys are known. They are listed when the policy comes from a config file (CONFIG_FILE) and a site has keys.',
+    'keys.neverExpires': 'Never expires',
+    'keys.expired': 'Expired',
+    'keys.expiresSoon': 'Expires soon',
+    'keys.valid': 'Valid',
+    // after the three badges above; {when} is a date and time, {time} a length of time
+    'keys.since': 'since {when}',
+    'keys.inTime': 'in {time} ({when})',
+    'keys.until': 'until {when}',
+
+    // ---- invites ----
+    'invites.unavailable': 'Invites are not available: they need the policy in a config file (CONFIG_FILE).',
+    'invites.memoryOnly':
+        'Invites are kept in memory only and will be lost when {niw} restarts. Set STATE_FILE to keep them.',
+    'invites.noKeys': 'This site has no keys, so it lets everyone in and has no use for invites.',
+    'invites.placeholder': 'Who is it for?',
+    'invites.linkWorksFor': 'Link works for',
+    'invites.accessLasts': 'Access lasts',
+    'invites.create': 'Create invite',
+    'invites.hours': { one: '{count} hour', other: '{count} hours' },
+    'invites.days': { one: '{count} day', other: '{count} days' },
+    'invites.idleDefault': 'site default',
+    'invites.idleNone': 'none (only the access duration ends it)',
+    'invites.none': 'No invites.',
+    'invites.badge.pending': 'Pending',
+    'invites.badge.active': 'In use',
+    'invites.badge.ended': 'Ended',
+    'invites.badge.revoked': 'Revoked',
+    'invites.badge.expired': 'Expired',
+    // after the badges above; {time}, {at} and {ends} are dates with times, {ip} an address
+    'invites.pendingUntil': 'pending until {time}',
+    'invites.redeemedActive': 'redeemed by {ip} at {at}, access ends {ends}',
+    'invites.redeemedEnded': 'redeemed by {ip} at {at}, access ended early (idle or removed)',
+    'invites.revokedAt': 'revoked at {time}',
+    'invites.expiredUnused': 'expired at {time}, never used',
+    'invites.redeemedExpired': 'redeemed by {ip} at {at}, expired at {ends}',
+    'invites.revoke': 'Revoke',
+    'invites.revokeTitle': 'make this link stop working',
+    'invites.confirmRevoke': 'Revoke this invite? Its link stops working, and its IP is removed if it was used.',
+    'invites.back': 'Back to the invites',
+    'invites.error.method': 'Invite request with method {method}.',
+    'invites.error.unavailable':
+        'Invites need the policy in a config file (CONFIG_FILE) and are unavailable here.',
+    'invites.error.body': 'The request body is missing or too large.',
+    'invites.error.token': 'Invite request with a missing or wrong token.',
+    'invites.error.noKeys': 'Invites can only be made for a site that has keys.',
+    'invites.error.labelRequired': 'The label is required.',
+    // {max} is 64
+    'invites.error.labelLong': 'The label is longer than {max} characters.',
+    'invites.error.labelControl': 'The label contains a control or invisible character.',
+    'invites.error.times': 'Choose one of the offered times.',
+    // {max} is 50
+    'invites.error.limit':
+        'Site "{site}" already has {max} live invites (pending or in use), which is the limit. Revoke one first.',
+    'invites.error.noSuch': 'No such invite.',
+    'invites.error.notLive': 'That invite is no longer live, so there is nothing to revoke.',
+    'invites.created.title': 'Invite created',
+    // {until} is a date and time; {duration} is "4 hours" or "3 days" as in the form
+    'invites.created.body':
+        'For "{label}" on site "{site}". The link can be opened for the first time until {until}. Once it has been opened, it works only from that network, for {duration}.',
+    'invites.created.once':
+        '{b}This link is shown only once.{/b} {niw} does not keep the token, so it cannot show it again.',
+    'invites.created.qrLabel': 'QR code of the invite link',
+    'invites.created.qrCaption':
+        "Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.",
+    // {max} is a few thousand
+    'invites.created.qrRefused':
+        'No QR code is shown: the link is longer than the {max} bytes that {niw} can put in one. Copy the link instead.',
+    'invites.created.noPublicUrl':
+        'This site has no {c}publicUrl{/c} setting, so only the end of the link is shown, without a QR code: add it to the address of the site, for example {c}https://your.domain{/c} followed by the text above.',
+
+    // ---- proxy setup, on a site's page ----
+    'setup.title': 'Proxy setup',
+    'setup.never': 'Never',
+    'setup.sinceStart': 'since {niw} started',
+    'setup.lookedRight': 'Looked right',
+    'setup.lookedWrong': 'Looked wrong',
+    'setup.check': 'Check setup',
+    'setup.checkAgain': 'Check again',
+    // {minutes} is 10
+    'setup.checkNote':
+        'Proves that the reverse proxy asks {niw} about this site and sends what {niw} needs. It makes a link that works once, for {minutes} minutes; opening it lets nobody in.',
+    'setup.started': 'Check started at {time}.',
+    'setup.open':
+        'Open this link {b}on a phone that is using mobile data, with Wi-Fi off{/b}, so that the request comes from outside your home network:',
+    'setup.noPublicUrl':
+        'This site has no {c}publicUrl{/c} setting, so only the end of the link is shown: put the address of the site in front of it, for example {c}https://your.domain{/c} followed by the text above.',
+    'setup.expect':
+        'The phone will most likely show an error page ("403 Forbidden"). That is expected: the link lets nobody in, it only lets {niw} see what the proxy sends. It is recorded once, works until {time} and is kept in memory only. Afterwards press Refresh at the top of this page (or switch Live on).',
+    'setup.badge.pass': 'OK',
+    'setup.badge.warn': 'Warning',
+    'setup.badge.fail': 'Problem',
+    'setup.badge.info': 'Note',
+    'setup.badge.wait': 'Waiting',
+    'setup.verdict.pass': 'All checks passed: the proxy sends {niw} what it needs for this site.',
+    'setup.verdict.warn': {
+        one: 'The proxy reaches {niw}, with {count} warning: see below.',
+        other: 'The proxy reaches {niw}, with {count} warnings: see below.',
+    },
+    'setup.verdict.fail': { one: '{count} problem found.', other: '{count} problems found.' },
+    'setup.verdict.alsoWarn': { one: 'Also {count} warning.', other: 'Also {count} warnings.' },
+    'setup.verdict.below': 'Each one says below what to change.',
+    'setup.paste': 'What to paste into the proxy',
+    // {address} is a host and port
+    'setup.upstreamExplicit': "{niw}'s address in these snippets, {address}, comes from {c}PROXY_UPSTREAM{/c}.",
+    // {address}, {host}, {hostname} and {example} are shown as code; {port} is a port number
+    'setup.upstreamDefault':
+        "These snippets say {address}: {host} is the name of {niw}'s container on the Docker network it shares with the proxy ({hostname} in the example compose file) and {port} is {c}PORT{/c}. {niw} cannot know how your proxy reaches it. If that is by another name or address, change it in the text you paste, or set {c}PROXY_UPSTREAM{/c} (for example {example}) and these snippets will use it.",
+    'setup.headerMode':
+        'This {niw} takes its policy from request headers, so the proxy also needs its {c}proxy_set_header x-nipw-...{/c} lines inside the same {c}location = /__auth{/c} block. They hold your keys, so they are never shown here.',
+    // "Advanced" and "Custom Nginx Configuration" are what Nginx Proxy Manager calls them: keep them in English
+    'setup.npm.intro':
+        'Edit the proxy host, open its {b}Advanced{/b} tab and paste this into "Custom Nginx Configuration":',
+    // {file} is the path of a file
+    'setup.npm.traffic':
+        'Traffic accounting also needs this line once for the whole of Nginx Proxy Manager, not per proxy host. Put it in the file {file} (inside the {c}/data{/c} volume; create the file if it is not there), then restart Nginx Proxy Manager. Without it the proxy host above is refused, because the format name is unknown.',
+    'setup.nginx.summary': 'Plain nginx',
+    'setup.nginx.intro':
+        'For nginx without Nginx Proxy Manager. It needs the {c}auth_request{/c} module (check {c}nginx -V{/c}). The comments say which block each part belongs in.',
+    'setup.caddy.summary': 'Caddy (untested)',
+    'setup.caddy.intro': "Adapted from the original project's example and not yet tested against this version.",
+    'setup.caddy.traffic': 'Traffic accounting reads the access log of nginx only, so there is nothing for it here.',
+    'setup.snippetsNote':
+        "The snippets hold no key, code or password: only the site's name, {niw}'s address, ports and timeouts.",
+    // {max} is 20, {minutes} is 10
+    'setup.tooMany':
+        '{max} checks are waiting already, which is the limit. Wait for one to finish (they end after {minutes} minutes) and try again.',
+
+    // ---- what the setup checker found ----
+    'probe.reached.title': 'The request reached {niw}',
+    // {browser} is "Chrome on Android" and the like
+    'probe.reached.detail': 'At {time}, from {browser}.',
+    'probe.browser.on': '{browser} on {system}',
+    'probe.browser.unknown': 'unknown (no User-Agent)',
+    'probe.browser.other': 'another client',
+    'probe.waiting.title': 'Waiting for the link to be opened',
+    'probe.waiting.detail': 'Nothing has arrived yet. The link works until {time}.',
+    'probe.expired.title': 'No request with the link reached {niw}',
+    'probe.expired.detail':
+        'The link was not opened in time, or the proxy never asked {niw} about it. Check that the snippet is saved on the proxy host that serves this site, that the host is switched on, and that the address after proxy_pass is one the proxy can reach {niw} at (its error log says "host not found" or "connect() failed" when it is not). Then run the check again.',
+    'probe.uri.ok.title': 'X-Original-URI arrived',
+    'probe.uri.ok.detail': '{niw} saw the address the visitor asked for, which is where it looks for a key.',
+    'probe.uri.missing.title': 'No X-Original-URI',
+    'probe.uri.missing.detail': 'A request for this site reached {niw} at {time} without X-Original-URI.',
+    'probe.uri.fix':
+        'Add "proxy_set_header X-Original-URI $request_uri;" inside the "location = /__auth" block. Without it {niw} cannot see the address the visitor asked for, so it can see neither this link nor any key.',
+    'probe.other.title': 'The proxy does ask {niw} about this site',
+    'probe.other.detail': {
+        one: '{count} request for this site has reached {niw} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
+        other: '{count} requests for this site have reached {niw} since the check started, none with the link. If the link has been opened, X-Original-URI is not carrying the whole address: it must be $request_uri (not $uri, which leaves out everything after the "?").',
+    },
+    'probe.site.ok.title': 'The proxy asked for this site',
+    'probe.site.other.title': 'The proxy asked for another site',
+    // {asked} is what the proxy asked for, such as /verify?blog; {site} and {other} are names of sites
+    'probe.site.other.impossible':
+        'Request reached {niw} as {asked}, which is not a possible site name (letters and digits only), but this is the {site} site.',
+    'probe.site.other.known': 'Request reached {niw} as {asked}, which is the {other} site, but this is the {site} site.',
+    'probe.site.other.unknown':
+        'Request reached {niw} as {asked}, which is not a site {niw} knows, but this is the {site} site.',
+    'probe.site.other.fix':
+        "Change the end of the proxy_pass line to {fix}. As it is, this proxy host shares the other site's keys and whitelist, or is refused.",
+    'probe.forwarded.missing.title': 'No X-Forwarded-For',
+    'probe.forwarded.missing.detail':
+        'The proxy did not say who the visitor is, so {niw} refuses every request. Add "proxy_set_header X-Forwarded-For $remote_addr;" inside the "location = /__auth" block.',
+    // {count} is 2 or more
+    'probe.forwarded.many.title': {
+        one: 'X-Forwarded-For held {count} address',
+        other: 'X-Forwarded-For held {count} addresses',
+    },
+    'probe.forwarded.many.detail':
+        'It was "{shown}". {niw} needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.',
+    'probe.forwarded.invalid.title': 'X-Forwarded-For was not an IP address',
+    'probe.forwarded.invalid.detail': 'It was "{shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.one.title': 'X-Forwarded-For was one valid address',
+    'probe.address.proxy.title': 'The address was the proxy itself, not a visitor',
+    'probe.address.proxy.detail':
+        'X-Forwarded-For was {ip}, which is your proxy\'s own address: use "proxy_set_header X-Forwarded-For $remote_addr;". If it already says that, the link was opened from the machine the proxy runs on: open it from a phone on mobile data instead.',
+    'probe.address.private.title': 'The address was a private one',
+    'probe.address.private.detail':
+        "X-Forwarded-For was {ip}, which is not an address on the internet. If the link was opened from the home network, run the check again from a phone on mobile data (Wi-Fi off). If it was opened from outside, something in front of the proxy (a router that rewrites addresses, Docker's port forwarding, another proxy or a CDN) hides the visitors: they would all share this one address, and one login would let all of them in. Make the proxy see the real address first (nginx: the real_ip module).",
+    'probe.address.public.title': 'The address was a public one',
+    // {ip} ends with a country in brackets, "203.0.113.7 (GB)", or with the message after it
+    'probe.address.public.detail': "{ip}. It should be the phone's address, not your home's.",
+    'probe.address.countryUnknown': 'country unknown',
+    'probe.headers.needed.title': 'Policy headers arrived',
+    'probe.headers.needed.detail': {
+        one: '{count} x-nipw-* header came with the request, as this mode needs. {niw} cannot tell from here whether the proxy or the visitor set it.',
+        other: '{count} x-nipw-* headers came with the request, as this mode needs. {niw} cannot tell from here whether the proxy or the visitor set them.',
+    },
+    'probe.headers.missing.title': 'No policy headers arrived',
+    'probe.headers.missing.detail':
+        'NIW takes the policy from x-nipw-* headers here and none came with the request, so it is refused. Add the proxy_set_header lines for them inside the "location = /__auth" block.',
+    'probe.headers.none.title': 'No x-nipw-* headers arrived',
+    'probe.headers.none.detail': 'The policy comes from the config file, so none are needed.',
+    'probe.headers.extra.title': 'x-nipw-* headers arrived',
+    'probe.headers.extra.detail': {
+        one: '{count} x-nipw-* header came with the request. The policy comes from the config file, so it changes nothing and can be removed from the proxy; if the proxy does not set it, the visitor did, and the proxy passed it on. That is harmless here, and would let a visitor write their own policy with LEGACY_HEADERS.',
+        other: '{count} x-nipw-* headers came with the request. The policy comes from the config file, so they change nothing and can be removed from the proxy; if the proxy does not set them, the visitor did, and the proxy passed them on. That is harmless here, and would let a visitor write their own policy with LEGACY_HEADERS.',
+    },
+    'probe.answer.title': '{niw} answered {status}',
+    'probe.answer.allowed':
+        'The address was already let in (or the site lets it in without a key), so the phone saw the site. The check itself lets nobody in.',
+    'probe.answer.refused':
+        'The phone saw an error page, which is right: the check lets nobody in, and a visitor without a key is refused.',
+    // what was wrong with the latest request, in a few words each
+    'problem.noForwarded': 'no X-Forwarded-For',
+    'problem.proxyOwn': "X-Forwarded-For was the proxy's own address",
+    'problem.noUri': 'no X-Original-URI',
+
+    // ---- status ----
+    'status.intro':
+        'How this instance is set up, and whether its parts work. Nothing on this page is a secret: keys, one-time code secrets, passwords, tokens and the private part of alert addresses are never shown.',
+    'status.version': 'Version',
+    'status.commit': 'Built from commit',
+    'status.commitUnknown': '(not set: {niw} is running from source, or the image was built without NIW_COMMIT)',
+    'status.started': 'Started',
+    // {time} is a length of time
+    'status.up': '(up {time})',
+    'status.checklist': 'Security checklist',
+    'status.badge.ok': 'OK',
+    'status.badge.warn': 'Check',
+    'status.badge.info': 'Note',
+    'status.geoip': 'GeoIP database',
+    'status.geoip.month': 'Month',
+    'status.geoip.age': 'Age',
+    'status.geoip.thisMonth': 'this month',
+    'status.geoip.months': { one: '{count} month', other: '{count} months' },
+    'status.geoip.noMonth':
+        'The month of the country database is not known (dbip-country-lite.version is missing), so its age cannot be checked.',
+    // {months} is 2
+    'status.geoip.stale':
+        'The country database is more than {months} months old, so the geo rules may judge some addresses by the wrong country. Pull a newer image: it is refreshed every month.',
+    'status.policy': 'Policy',
+    'status.policy.source': 'Source',
+    'status.policy.file': 'config file {path}',
+    'status.policy.secret': 'request headers with a secret prefix (HEADER_SECRET)',
+    'status.policy.legacy': 'plain {c}x-nipw-*{/c} request headers (LEGACY_HEADERS)',
+    'status.policy.legacyWarning':
+        'LEGACY_HEADERS is on: visitors can send x-nipw-* headers themselves unless the proxy clears every one of them. Move to CONFIG_FILE or HEADER_SECRET.',
+    'status.policy.perRequest':
+        'The policy of each site comes with every request, so the sites and their rules cannot be listed here.',
+    'status.policy.secretsNote': 'Keys and one-time code secrets are never shown, here or anywhere else.',
+    'status.col.publicUrl': 'Public URL',
+    'status.col.totp': 'One-time codes',
+    'status.col.geoAllow': 'Countries allowed',
+    'status.col.geoDeny': 'Countries denied',
+    'status.col.exclude': 'Excluded ranges',
+    'status.col.fixed': 'Fixed timeout',
+    'status.col.sliding': 'Sliding timeout',
+    'status.col.liveInvites': 'Live invites',
+    'status.keys.noneNote': '(everyone who passes the other rules is let in)',
+    // a list after the number of keys of a site: "3 (2 labelled, 1 unlabelled, 1 expired)"
+    'status.keys.labelled': { one: '{count} labelled', other: '{count} labelled' },
+    'status.keys.unlabelled': { one: '{count} unlabelled', other: '{count} unlabelled' },
+    'status.keys.expiringSoon': { one: '{count} expiring within 7 days', other: '{count} expiring within 7 days' },
+    'status.keys.expired': { one: '{count} expired', other: '{count} expired' },
+    'status.state': 'State file',
+    'status.state.off':
+        'Off: whitelists and invites are kept in memory only and are lost when {niw} restarts (STATE_FILE is not set).',
+    'status.state.path': 'Path',
+    'status.state.lastWrite': 'Last successful write',
+    'status.state.size': 'Size',
+    'status.state.entries': 'Whitelist entries',
+    'status.state.failing': 'The latest write failed; {niw} tries again every second. The log says why.',
+    'status.alerts': 'Alerts',
+    // {variable} is the name of a setting, such as ALERT_WEBHOOK_URL
+    'status.offUnset': 'Off ({variable} is not set).',
+    'status.stateLabel': 'State',
+    'status.alerts.destination': 'Destination',
+    'status.alerts.secretRest': '(the rest of the address is a secret and is not shown)',
+    'status.alerts.lastDelivery': 'Latest delivery',
+    'status.alerts.lastTest': 'Latest test',
+    'status.alerts.nothing': 'nothing sent yet',
+    'status.alerts.delivered': 'Delivered',
+    'status.alerts.failed': 'Failed',
+    'status.alerts.send': 'Send test alert',
+    // {name} is "Webhook" or "ntfy"
+    'status.alerts.sendTo': 'Send test alert to the {name} destination',
+    // {seconds} is 30
+    'status.alerts.limited':
+        'No test was sent: one went to {host} less than {seconds} seconds ago. Wait a moment and press the button again.',
+    'status.alerts.testOk': 'Test alert sent to {host}: OK. It should have arrived by now.',
+    'status.alerts.testFailed': 'Test alert sent to {host}: failed.',
+    'status.alerts.note':
+        'A test is a real notification, marked as a test, sent the same way as every other alert; this page waits up to 5 seconds for the answer. At most one test per destination every {seconds} seconds.',
+    'status.traffic': 'Traffic accounting',
+    'status.traffic.udp': 'Listening on (UDP)',
+    'status.traffic.upload': 'Upload counting',
+    'status.traffic.uploadOff': '(TRAFFIC_UPLOAD is not set)',
+    'status.traffic.accepted': 'Packets accepted',
+    'status.traffic.ignored': 'Packets ignored',
+    'status.traffic.note':
+        "Counted since {niw} started. A packet is ignored when its sender is not allowed or it is not one of nginx's log lines.",
+    'status.admin': 'Admin pages',
+    'status.admin.listening': 'Listening on',
+    'status.admin.bind': '{host}, port {port}',
+    'status.admin.allInterfaces': 'all interfaces',
+    'status.admin.theme': 'Default theme',
+    'status.admin.language': 'Default language',
+    // {min} is 12
+    'status.check.password.title': 'Admin password length',
+    'status.check.password.ok': 'The admin password has at least {min} characters.',
+    'status.check.password.short': 'The admin password is shorter than {min} characters.',
+    'status.check.bind.title': 'Admin pages on a loopback or private address',
+    'status.check.bind.unknown': 'The address the admin pages listen on is not known.',
+    'status.check.bind.wildcard':
+        'The admin pages listen on every network interface (0.0.0.0), port {port}: anyone who can reach that port gets the password prompt, and the password is sent unencrypted unless a proxy adds TLS. Inside a container this is usual and fine as long as the port is not published, or is published on a loopback or private address only (for example "127.0.0.1:{port}:{port}"). Outside a container, set ADMIN_HOST to 127.0.0.1 or to a private address.',
+    'status.check.bind.private': 'They listen on {host}, a loopback or private address.',
+    'status.check.bind.public':
+        'They listen on {host}, a public address: the password prompt is open to the internet. Set ADMIN_HOST to 127.0.0.1 or to a private address.',
+    'status.check.bind.localhost': 'They listen on localhost.',
+    'status.check.bind.name':
+        'They listen on the name "{host}"; {niw} cannot tell whether that is a private address.',
+    'status.check.policy.title': 'Policy source is not legacy headers',
+    'status.check.policy.file': 'The policy comes from a config file, which visitors cannot influence.',
+    'status.check.policy.secret':
+        'The policy comes from request headers with a secret prefix, which visitors cannot guess.',
+    'status.check.policy.unknown': 'The policy source is not known.',
+    'status.check.state.title': 'State file permissions are 0600',
+    'status.check.state.none': 'No state file is used (STATE_FILE is not set).',
+    'status.check.state.unreadable': 'The state file could not be examined.',
+    'status.check.state.ok': 'Only the user {niw} runs as can read the file, which lists visitor addresses.',
+    // {mode} is a number such as 0644
+    'status.check.state.wrong':
+        "The file has permissions {mode}. It lists visitor addresses, so it should be readable by {niw}'s user only (0600). {niw} sets that at its next write.",
+    'status.check.alerts.title': 'HTTPS for alert destinations',
+    'status.check.alerts.off': 'Alerts are off.',
+    'status.check.alerts.ok': 'Every alert destination is reached over HTTPS.',
+    // {hosts} is one host name, or two joined with "and"; {count} is how many
+    'status.check.alerts.plain': {
+        one: '{hosts} is reached over plain http, which {niw} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+        other: '{hosts} are reached over plain http, which {niw} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+    },
+    'status.check.lockout.title': 'Lockout after wrong guesses',
+    // {limit} and {minutes} are both 10
+    'status.check.lockout.detail':
+        '{limit} wrong keys, codes or invite links from one address within {minutes} minutes lock it out of logging in for the rest of those {minutes} minutes. The admin sign-in does the same after {limit} wrong passwords. These numbers are fixed.',
+} as const satisfies Record<string, string | Plural>;
+
+export type Base = typeof enGB;
+export type Key = keyof Base;
+
+// What a language has to provide: the same keys, a text where the base has a
+// text and plural forms where the base has plural forms.
+export type Messages = { readonly [K in Key]: Base[K] extends string ? string : Plural };
