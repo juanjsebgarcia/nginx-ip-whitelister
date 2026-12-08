@@ -6,9 +6,18 @@ on:
     tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
+  # Used by release.yml: a tag pushed with the workflow's own token does not
+  # start this workflow, so the release workflow calls it with the tag name.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref (a v*.*.* tag) to test and publish as semver image tags
+        type: string
+        required: false
+        default: ''
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -19,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -34,6 +45,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -47,18 +60,27 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # master  -> :latest and :sha-<commit>
-      # v1.2.3  -> :1.2.3, :1.2 and :1
+      # v1.2.3  -> :1.2.3, :1.2 and :1 (never :latest, which follows master)
+      #
+      # When called from release.yml the git context is still master, so the
+      # master-only tags are switched off whenever a ref is passed in, and the
+      # semver tags take their version from that ref through value=. Outside
+      # that call value= is empty and metadata-action falls back to the pushed
+      # tag, as before. flavor latest=false stops the semver tags from adding
+      # :latest on their own.
       - name: Work out image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
+          flavor: |
+            latest=false
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=raw,value=latest,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=sha,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=semver,pattern={{version}},value=${{ inputs.ref }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.ref }}
+            type=semver,pattern={{major}},value=${{ inputs.ref }}
 
       # pull requests build the image to prove it still builds, but never push
       - name: Build and push

@@ -339,6 +339,16 @@ npm test
 
 The tests use Node's built-in test runner (`node --test`) and live in `test/`, one `*.test.js` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run a single file: `node --test test/geo.test.js`. Every pull request runs them and builds the image; merging to `master` publishes it.
 
+### Releasing
+
+To cut a release, bump `version` in `package.json` in a normal pull request and merge it. Then run the "Release" workflow from the Actions tab, or:
+
+```
+gh workflow run release.yml -R juanjsebgarcia/nginx-ip-whitelister
+```
+
+It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. It refuses to run if that version is already tagged or released. `latest` is not touched by a release; it follows `master`.
+
 ## Licence and credits
 
 Licensed under the [European Union Public Licence 1.2](LICENSE), as the upstream project's `LICENSE` file states. Original work by [zuavra](https://github.com/zuavra/nginx-ip-whitelister).
