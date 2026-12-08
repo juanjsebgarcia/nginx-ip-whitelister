@@ -1,0 +1,22 @@
+{
+  "sites": {
+    "default": {
+      "keys": ["replace-with-a-long-random-key-of-your-own"],
+      "fixedTimeout": "2h",
+      "slidingTimeout": "5m"
+    },
+    "jellyfin": {
+      "keys": [
+        "one-long-random-key-per-person-works-best",
+        "another-long-random-key-for-someone-else"
+      ],
+      "keyIsolation": true,
+      "totp": [],
+      "geoAllow": ["GB"],
+      "geoDeny": [],
+      "ipExclude": ["192.168.0.0/16"],
+      "fixedTimeout": "3h",
+      "slidingTimeout": "30m"
+    }
+  }
+}

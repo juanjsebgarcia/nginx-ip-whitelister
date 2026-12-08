@@ -1,269 +1,183 @@
-# nginx-ip-whitelister (aka NIW) 
+# nginx-ip-whitelister (NIW), hardened fork
 
-This app (called **NIW** in the rest of this page) is a forward authenticator written in Node.js that can be used with a reverse proxy (Nginx, Caddy are officially supported) to whitelist a client IP temporarily when a key is presented in the URL.
+NIW is a small forward-authentication service written in Node.js. A reverse proxy (Nginx, Nginx Proxy Manager, Caddy) asks it whether each request may pass. A visitor who opens a link containing a secret key gets their IP address whitelisted for a while; everyone else gets a 403.
 
-NIW can run as a standalone Node app or as a hardened (distroless Node) container image. The app is designed to be as simple as possible, uses the least amount of NPM modules with zero extra dependencies, is tested against a suite of API tests, and runs entirely in memory.
+It exists for one job: letting friends and family reach something like Jellyfin or Emby from apps and TVs that cannot log in through a VPN or a login page.
 
-The app, the tests and the documentation are entirely hand-written (no AI-written contributions) but AI is used to examine the code and make suggestions for improving the quality and to detect security issues.
+This is a hardened fork of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister). It is **not a drop-in replacement**: see [Migrating from upstream](#migrating-from-upstream).
 
-> ℹ️ Note: it has "Nginx" in the name because it started out as an Nginx companion app but nowadays more proxies are supported and you can find configuration examples below. If you make it work with other reverse proxies you are welcome to open an enhancement suggestion and describe your configuration.
+- [Should you use this?](#should-you-use-this)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+  - [Environment variables](#environment-variables)
+  - [Policy in a config file](#policy-in-a-config-file)
+  - [Policy in secret-prefixed headers](#policy-in-secret-prefixed-headers)
+  - [Legacy headers](#legacy-headers)
+- [Reverse proxy setup](#reverse-proxy-setup)
+- [Using it](#using-it)
+- [Admin pages](#admin-pages)
+- [How a request is judged](#how-a-request-is-judged)
+- [Running and building](#running-and-building)
+- [If you suspect trouble](#if-you-suspect-trouble)
+- [Migrating from upstream](#migrating-from-upstream)
+- [Development](#development)
+- [Licence and credits](#licence-and-credits)
 
-> 🔱 **This is a hardened fork** of [zuavra/nginx-ip-whitelister](https://github.com/zuavra/nginx-ip-whitelister). See [Changes in this fork](#9-changes-in-this-fork) for what differs, and read the [header injection warning](#60-warning-clients-can-send-x-nipw--headers-too) before copying a proxy config.
+## Should you use this?
 
-<!-- TOC depthfrom:2 -->
+IP whitelisting is weak authentication. It is better than leaving a service open to the whole internet, and worse than almost everything else.
 
-- [1. Security warning](#1-security-warning)
-  - [1.1. Don't use this](#11-dont-use-this)
-  - [1.2. There are better ways to secure your server](#12-there-are-better-ways-to-secure-your-server)
-  - [1.3. How do I mitigate the security risk?](#13-how-do-i-mitigate-the-security-risk)
-  - [1.4. What to do if you suspect trouble](#14-what-to-do-if-you-suspect-trouble)
-- [2. Prerequisites](#2-prerequisites)
-- [3. How do I use it?](#3-how-do-i-use-it)
-- [4. How does it work under the hood?](#4-how-does-it-work-under-the-hood)
-- [5. How to run the whitelister](#5-how-to-run-the-whitelister)
-  - [5.1. Running as a standalone app](#51-running-as-a-standalone-app)
-  - [5.2. Running with Docker](#52-running-with-docker)
-    - [5.2.1. Run a standalone Docker container on the host network](#521-run-a-standalone-docker-container-on-the-host-network)
-    - [5.2.2. Network the NIW container with the proxy container](#522-network-the-niw-container-with-the-proxy-container)
-    - [5.2.3. Pull and backup the pre-built Docker image](#523-pull-and-backup-the-pre-built-docker-image)
-    - [5.2.4. Build a Docker image yourself](#524-build-a-docker-image-yourself)
-- [6. How to configure the reverse proxy](#6-how-to-configure-the-reverse-proxy)
-  - [6.1. Nginx / Nginx Proxy Manager](#61-nginx--nginx-proxy-manager)
-    - [6.1.1. Basic Nginx config](#611-basic-nginx-config)
-    - [6.1.2. Advanced Nginx config](#612-advanced-nginx-config)
-  - [6.2. Caddy](#62-caddy)
-    - [6.2.1. Basic Caddy config](#621-basic-caddy-config)
-    - [6.2.2. Advanced Caddy config](#622-advanced-caddy-config)
-- [7. Validator documentation](#7-validator-documentation)
-  - [7.1. Validator URLs](#71-validator-urls)
-    - [7.1.1. Validation endpoints](#711-validation-endpoints)
-    - [7.1.2. Test endpoints](#712-test-endpoints)
-    - [7.1.3. Management endpoints](#713-management-endpoints)
-    - [7.1.4. Endpoint security](#714-endpoint-security)
-  - [7.2. Validator configuration](#72-validator-configuration)
-    - [7.2.1. Environment variables](#721-environment-variables)
-    - [7.2.2. HTTP headers](#722-http-headers)
-    - [7.2.3. Timeout headers](#723-timeout-headers)
-    - [7.2.4. Condition headers](#724-condition-headers)
-  - [7.3. Validation logic](#73-validation-logic)
-- [8. Credits](#8-credits)
-- [9. Changes in this fork](#9-changes-in-this-fork)
+- **Whitelisting an IP admits everyone behind it.** Never log in from public Wi-Fi, a hotel, a workplace or a mobile connection: you would be admitting the whole building or the whole cell.
+- **The key travels in the URL.** It ends up in browser history and proxy access logs, and nothing stops it being passed from friend to friend.
+- **Prefer something stronger where you can:** a VPN (WireGuard, Tailscale), mutual TLS with client certificates, or a login provider such as Authelia or Authentik. Use NIW only for the devices those cannot serve.
 
-<!-- /TOC -->
+If you do use it:
 
-## 1. Security warning
+- Serve the site over HTTPS only. Without TLS the key is readable by anyone on the path.
+- Use long random keys, one per person, for example `openssl rand -hex 32`.
+- Keep NIW's ports off the internet and off untrusted networks. Only the reverse proxy should be able to reach them.
 
-### 1.1. Don't use this
+## How it works
 
-⚠️ **Never use this** while on public WiFi at a coffee shop, hotel, airport, festival, mall, at work, or on a mobile connection (cell tower).
+1. The reverse proxy sends a sub-request to NIW's `/verify` endpoint for every incoming request, passing the visitor's IP address and the original URL.
+2. NIW looks up the policy for that site and answers 200 (let it through) or 403 (refuse).
+3. When the URL carries a valid key (`https://your.domain/?KEY`), NIW adds the visitor's IP to that site's whitelist. Later requests from the same IP pass without a key until the entry times out.
 
-By granting access to your public IP in such a place you grant access to an entire building or even an entire area full of people.
+Everything is held in memory. Restarting NIW empties every whitelist.
 
-For such situations you MUST use stronger authentication methods, please see below.
+## Quick start
 
-### 1.2. There are better ways to secure your server
+1. Create `niw.json` next to your compose file (see [`niw.example.json`](niw.example.json)):
 
-NIW was designed to be a security improvement over leaving apps like Jellyfin or Emby completely open to the whole Internet. That's not a very high bar.
+   ```json
+   {
+     "sites": {
+       "jellyfin": {
+         "keys": ["paste-a-long-random-key-here"],
+         "fixedTimeout": "3h",
+         "slidingTimeout": "30m"
+       }
+     }
+   }
+   ```
 
-**There are better methods**. If you've arrived to this page because you want to secure your server please read through the following comparisons first:
+2. Start NIW with [`docker-compose.yaml`](docker-compose.yaml) on a Docker network shared with your reverse proxy:
 
-1. Ask your friends to use a VPN like OpenVPN/WireGuard/Tailscale or an SSH tunnel on their PC, laptop, phone or tablet to access your server.
-   * Pros: they can use the browser as well as Emby/Jellyfin client apps; excellent security; each friend uses their own access key, and they can be revoked if compromised; they can safely use it anywhere, even at public venues or at a hotel.
-   * Cons: cannot cast to media devices (TV, Chromecast etc.)
-2. Ask your friends to use mTLS. [Generate your own custom CA](https://jamielinux.com/docs/openssl-certificate-authority/), issue client certificates, and ask friends to load them into their browsers.
-   * Pros: lets them use their browser; excellent security that authenticates both the server and the client browser and is resistant against hijacking with workplace-imposed certificates.
-   * Cons: doesn't work with mobile apps or TVs.
-3. Ask friends to login to IAM provider like Authelia, Authentik or [vouch-proxy](https://github.com/vouch/vouch-proxy) in their browser.
-   * Pros: also excellent security; can be used in public venues; easier to use than a VPN.
-   * Cons: can't cast to media devices; can't use 3rd party Emby/Jellyfin apps (you can *only* access it in a browser).
-4. Set up a VPN/SSH tunnel client on your relative/friend's *router* and let the router handle the VPN stuff.
-   * Pros: good security; lets people use any browser or 3rd party app; all devices on their LAN can connect so you can cast to media devices.
-   * Cons: requires a prosumer router model and user savvy.
-5. Set up a VPN/SSH tunnel client on someone's phone and have them activate WiFi hotspot. Alternatively use a mini-router like the GL.iNet Mango.
-   * Pros: good security; can be used in public venues or at hotels; any device that connects to the hotspot can access Emby/Jellyfin from browsers or 3rd party apps, which means people can cast to media devices too. This approach can also solve other issues like poor WiFi security at hotel or AirBnb.
-   * Cons: more complicated for everybody involved and requires a savvy user; all devices (including TVs) need to connect to the access point; if used with a phone it will consume from the phone's cellular data plan and probably eats up the battery too.
-6. Use SSH (SFTP) or Samba inside a VPN to browse the files on your server remotely. Use a mobile player that can stream from SSH or a file explorer like Solid Explorer that has the ability to relay SSH files to any player app. Use an app like BubbleUPnP as the player app if you want to also cast to a LAN renderer over local WiFi.
-   * Pros: decent security (depends on how well the local WiFi is secured); can cast to media devices.
-   * Cons: restricted to mobile phones and a very specific combination of apps.
-7. NIW:
-   * Pros: you can use it from browser or 3rd party apps; it lets you cast to media devices.
-   * Cons: not as secure as the other options; MUST NOT be used from public venues, hotels etc.
+   ```
+   docker compose up -d
+   ```
 
-In conclusion, while it's true that NIW solves some problems, like allowing you to use Emby/Jellyfin client apps or letting you cast to media devices; but granting access to whatever public IP you may be using at the time can and **will** backfire if you don't know what you're doing.
+3. Add this to the proxy host that serves Jellyfin (in Nginx Proxy Manager: the host's "Advanced" tab):
 
-### 1.3. How do I mitigate the security risk?
+   ```nginx
+   auth_request /__auth;
+   location = /__auth {
+     internal;
+     proxy_pass_request_body off;
+     proxy_set_header Content-Length "";
+     proxy_set_header X-Original-URI $request_uri;
+     proxy_set_header X-Forwarded-For $remote_addr;
+     proxy_pass http://niw:3000/verify?jellyfin;
+   }
+   ```
 
-In case you're still foolish enough to use this:
+4. Open `https://your.domain/?paste-a-long-random-key-here`. Your IP is now whitelisted.
 
-* NIW won't work on its own. You need a reverse proxy.
-* You must have HTTPS enabled on the reverse proxy. If you don't do this you might as well give up the whole thing right now.
-* Use long, strong keys for validation. For example:
-  ```
-  # dd status=none if=/dev/urandom bs=1024 count=1 | sha256sum
+## Configuration
 
-  # pwgen -sBnc 64 1
-  ```
-* Secure the `/admin` endpoints of NIW or make sure they are not trivial to access. Consider enabling **Basic Authentication** on the reverse proxy as an additional layer of protection for them.
-* Understand that there's **no way** to prevent the access link from making its way into the world, hopping from friend to friend.
+### Environment variables
 
-### 1.4. What to do if you suspect trouble
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3000` | Port for the `/verify` endpoint. |
+| `HOST` | all interfaces | Address to listen on. |
+| `LOG_LEVEL` | `info` | One of `debug`, `info`, `notice`, `warn`, `error`, `crit`. |
+| `CONFIG_FILE` | | Path to the policy file. **Recommended.** |
+| `HEADER_SECRET` | | Take policy from request headers named `x-nipw-<secret>-*` instead. 16 to 64 lowercase letters and digits. |
+| `LEGACY_HEADERS` | | `true` to take policy from plain `x-nipw-*` headers as upstream does. Unsafe unless the proxy clears every such header. |
+| `ADMIN_PORT` | | Port for the [admin pages](#admin-pages). Needs `ADMIN_PASSWORD` too. |
+| `ADMIN_HOST` | same as `HOST` | Address the admin pages listen on. |
+| `ADMIN_PASSWORD` | | Password for the admin pages, at least 12 characters. Needs `ADMIN_PORT` too. |
+| `TZ` | | Time zone for log timestamps, for example `Europe/London`. |
 
-* **Stop NIW** (kill the app or the docker container). The reverse proxy will refuse requests if it cannot reach the validation backend.
-* You can **use `/?LOGOUT` as a key** (case-insensitive) and it will de-list your current IP (but only your current IP!).
-* **Change the keys** before you start the app/container back up again.
-* **Check the logs** to see what went wrong.
+Exactly one of `CONFIG_FILE`, `HEADER_SECRET` and `LEGACY_HEADERS` must be set. NIW refuses to start otherwise, and also on any mistake in the config file, so that a bad configuration cannot quietly weaken it.
 
-## 2. Prerequisites
+When running outside Docker you can put these in a `.env` file next to `index.js` (see [`.env.example`](.env.example)).
 
-In order to use NIW you must have already accomplished the things below:
+### Policy in a config file
 
-1. You have a public IP (your ISP allocates one for you).
-2. You have a \[sub]domain `A`/`AAAA` DNS record pointing at that public IP (and you use DDNS to keep it in sync if it's dynamic).
-3. You use a reverse proxy in front of your service(s).
-4. You forward a port on your router (for IPv4) or have a traffic rule (for IPv6) to connect a public port to the host running the reverse proxy.
-5. Specific proxies may have additional requirements; for example Nginx needs to have `auth_request` support.
-6. The reverse proxy has enabled TLS and HSTS for the domain, so that connections to that domain are encrypted. This is crucial; if you don't do this then the whole setup is worthless.
-7. You have automatic TLS certificate renewal set up. Some proxies will do this for you, or you can use EFF's Certbot.
-8. Bottom line, if you connect to `https://your.domain[:PORT]/` you can see and use your service.
+Set `CONFIG_FILE` to a JSON file with one entry per site. The proxy chooses the site with the name after `/verify?`; plain `/verify` uses the site called `default`. A site that is not in the file is refused.
 
-Alternatively, if you don't have a public IP:
-
-1. Rent a VPS. Lowest CPU and RAM is ok; bandwidth is more important.
-2. Point your DNS at the VPS public IP (and run DDNS on the VPS if the IP is dynamic).
-3. Run a VPN or SSH tunnel into the VPS from home.
-4. Forward port 443 TCP from the VPS public IP into the tunnel.
-5. Bind the reverse proxy at home to port 443 on the local end of the tunnel.
-
-Points 5-8 above remain the same.
-
-Please note that you _can_ use something like Pangolin or a CloudFlare Tunnel instead of a VPS, but they need extra resources and/or come with caveats, restrictions and privacy & security implications. You want a NAT traversal method; these are primarily CDN tools that happen to also work for NAT traversal.
-
-> ℹ️ It is beyond the scope of this documentation to explain how to achieve all this. If you can't do it please take it as a hint you should not publicly expose the server.
-
-## 3. How do I use it?
-
-After completing the requirements and activating the whitelister in the proxy config, your service should show 403 errors to any visitor when accessed through the reverse proxy.
-
-To make it work you need to use a link like this:
-
-`https://your.domain[:PORT]/?[ACCESS-KEY][:TOTP]`
-
-This will whitelist your current IP and allow it normal access for a period of time. If you're using a WiFi access point all the devices using it will have access too, meaning you can cast to local media devices, TVs etc.
-
-If you want to stop allowing your IP before the timeout runs out use "LOGOUT" as a key:
-
-`https://your.domain[:PORT]/?LOGOUT`
-
-You can use the proxy host configuration to pass additional configuration options to the validator as HTTP headers. It's a good idea to configure different keys for different people, at the very least. Please read the configuration section to find out more.
-
-## 4. How does it work under the hood?
-
-The link goes to the reverse proxy, where it runs against the proxy configuration for `your.domain`.
-
-You add a forward authentication config to that configuration to cause all requests for `your.domain` to be validated against a separate backend.
-
-That backend is handled by the NIW app – which needs to be running at an address that the reverse proxy host can access.
-
-Whenever NIW sees a valid access key in a request URL it adds the visitor's IP address to a whitelist. Once that happens, all requests from the IP (which usually means everybody and everything in their LAN) will be allowed through.
-
-You can optionally configure more conditions for the visitors such as IP ranges, GeoIP, TOTP codes etc.
-
-## 5. How to run the whitelister 
-
-### 5.1. Running as a standalone app
-
-Copy `.env.example` to `.env` and edit to your liking. Then:
-
-```
-$ npm install --omit-dev
-$ node index.js
+```json
+{
+  "sites": {
+    "default": {
+      "keys": ["a-long-random-key"]
+    },
+    "jellyfin": {
+      "keys": ["one-key-per-person", "another-key"],
+      "keyIsolation": true,
+      "totp": ["JBSWY3DPEHPK3PXP"],
+      "geoAllow": ["GB", "IE"],
+      "ipExclude": ["192.168.0.0/16"],
+      "fixedTimeout": "3h",
+      "slidingTimeout": "30m"
+    }
+  }
+}
 ```
 
-You may want to use a tool like `supervisor` or `nodemon` that will restart the whitelister if it fails.
+| Setting | Type | Default | Meaning |
+|---|---|---|---|
+| `keys` | list of strings | none | Access keys. With no keys, anyone who passes the site's other rules is let in. Keys cannot contain `:`. |
+| `keyIsolation` | `true`/`false` | `true` | A key can be in use by only one IP at a time within the site. |
+| `totp` | list of base32 secrets | none | Require a one-time code as well as the key when logging in. |
+| `geoAllow` | list of country codes | none | Only these countries may connect. Unknown countries are refused. |
+| `geoDeny` | list of country codes | none | These countries may not connect. Ignored when `geoAllow` is set. |
+| `ipExclude` | list of IPs or CIDR ranges | none | These addresses skip every other check. IPv4 and IPv6. |
+| `fixedTimeout` | `30s`, `15m`, `2h`, `1d` | `2h` | An entry is removed this long after it was created, whatever happens. |
+| `slidingTimeout` | same format | `5m` | An entry is removed after this long without a request. |
 
-It's also a good idea to redirect output to a log file that you can examine later if something goes wrong.
+Notes:
 
-### 5.2. Running with Docker
+- Site names may contain only letters and digits, and are case-sensitive.
+- Each site has its own whitelist. Give each proxy host its own site, or an IP that logged in to one will be admitted to the other.
+- Country codes are [two-letter ISO 3166-1 codes](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) and are not case-sensitive. Private addresses always pass the country rules. GeoIP data is approximate; expect the occasional wrong answer.
+- The file holds secrets. Keep it readable only by the user NIW runs as, and mount it read-only.
+- The file is read once at start. Restart NIW after editing it (which also empties the whitelists).
 
-#### 5.2.1. Run a standalone Docker container on the host network
+### Policy in secret-prefixed headers
 
-Run the following command to download the image and run an ad-hoc container immediately. No extra volume mappings are needed, app runs entirely in memory.
+If you would rather keep the policy in the proxy configuration, set `HEADER_SECRET` to a random string, for example `openssl rand -hex 16`. NIW then reads policy only from headers whose names contain that secret, which a visitor cannot guess:
 
-```
-docker run \
-  --name proxy-niw \
-  --hostname niw \
-  --init \
-  --user 1000:1000 \
-  --cap-drop ALL \
-  --security-opt no-new-privileges \
-  --read-only \
-  -e TZ=Europe/Paris \
-  -e PORT=3000 \
-  -e HOST=0.0.0.0 \
-  -e LOG_LEVEL=info \
-  --restart always \
-  ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
-```
-
-Alternatively please see the `docker-compose.yaml` file to run the container via Docker compose. Download the compose file then run `docker compose up -d` from the same directory.
-
-In both these cases the container will open a port on the host's network interface. Use this if your reverse proxy is able to reach that port directly.
-
-#### 5.2.2. Network the NIW container with the proxy container
-
-If you intend to run both the reverse proxy and NIW as Docker containers you need to allow them to access each other over the network, so the proxy will be able to reach the validator.
-
-There are many ways to achieve this with Docker and it's beyond the scope of this documentation to explain all of them so these are just some suggestions:
-
-* You can run both containers separately, expose them one one of the host's network interfaces, and use that interface's IP to allow them to find each other.
-* You can add both NIW and the proxy to a common bridge network. You can reach the NIW host from the proxy config using its declared hostname (`niw` in the examples above).
-* The bridge network can be a standalone network created separately with `docker network create` and referenced as an `external` network by both containers.
-* The bridge network can also be an explicit ad-hoc bridge network created and torn down by compose as needed, if both containers are declared in the same compose file.
-* If you simply declare both containers in the same compose file without specifying a network, they will use the implicit default Docker network. It will work, but please note that the implicit default is considered obsolete and has [some quirks and limitations](https://docs.docker.com/engine/network/drivers/bridge/#use-the-default-bridge-network) compared to explicitly declared networks.
-* You can do a "sidecar" NIW container by declaring both containers in the same compose file and using `network_mode: service:proxy` for NIW (use the actual service name of your proxy container). This will put NIW on the same network stack as the proxy, and you can bind NIW to 127.0.0.1 and it will only be privately accessible to the proxy container alone. Please watch out for port conflicts in case the proxy also uses `127.0.0.01:3000` for anything.
-
-> ⚠️ All these methods make you unable to directly access NIW from your LAN. You will have to proxy it through the reverse proxy if you want to be able to access its `/admin` pages. But this is a good idea anyway because you can transparently add TLS and basic auth this way.
-
-#### 5.2.3. Pull and backup the pre-built Docker image
-
-You can find pre-built Docker images for this project on the GitHub Container Repository:  
-https://github.com/juanjsebgarcia/nginx-ip-whitelister/pkgs/container/nginx-ip-whitelister
-
-The `latest` tag always points at the newest released version. There are also semantic tags pointing at specific full versions (eg. `1.2.3`), at the latest version with a specific minor version (eg. `1.2` -> `1.2.7`), and at the latest version with a specific major version (eg. `1` -> `1.2.7`).
-
-The example compose file provided with the source code refers to the `latest` pre-built image, for your convenience.
-
-However, you can also pull any ready-made image manually, to use in Docker configurations you've written yourself, or as a layer for other Docker images, or simply when you wish to update to the latest version of the app.
-
-To do that, run:  
-`docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest`
-
-> ℹ️ After pulling the latest image please remember that you also have to stop, remove, and then rebuild or re-provision any Docker containers based on it.
-
-#### 5.2.4. Build a Docker image yourself
-
-If you'd like to build a local Docker image yourself, for example if you've modified the source code, you can use the `Dockerfile` and `.dockerignore` included in the package and run the following command from the project root:
-
-```
-$ docker build --tag zuavra/nginx-ip-whitelister .
+```nginx
+proxy_set_header x-nipw-0f3a9c2b7d5e4a61-key "a-long-random-key";
+proxy_set_header x-nipw-0f3a9c2b7d5e4a61-sliding-timeout "30m";
 ```
 
-Yes, there's a dot at the end of the command.
+| Header (after `x-nipw-<secret>-`) | Repeatable | Same as config file setting |
+|---|---|---|
+| `key` | yes | `keys` |
+| `key-isolation` (`enabled`/`disabled`) | no | `keyIsolation` |
+| `totp` | yes | `totp` |
+| `geoip-allow` | yes | `geoAllow` |
+| `geoip-deny` | yes | `geoDeny` |
+| `ip-exclude` | yes | `ipExclude` |
+| `fixed-timeout` | no | `fixedTimeout` |
+| `sliding-timeout` | no | `slidingTimeout` |
 
-This will build the image and publish it to your machine's local image repository, where it's now ready for being used by Docker containers.
+A request that arrives with no policy headers at all is refused, so a proxy host that was not configured fails closed.
 
-> ℹ️ Please remember to change your `.yaml` files or `docker run` commands to use the name of the local image (`zuavra/nginx-ip-whitelister:latest`) rather than the GHCR pre-built image (`ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest`). You will also have to stop,remove and remake containers in order to use the new image.
+Treat the secret like a key: anyone who learns it can send policy headers of their own. The config file does not have this weakness, which is why it is recommended.
 
-## 6. How to configure the reverse proxy 
+In Caddy, write `header_up name value` to set a single value. `header_up +name value` appends to whatever the visitor sent, which is only safe here because the visitor does not know the header name.
 
-### 6.0. Warning: clients can send `x-nipw-*` headers too
+### Legacy headers
 
-NIW takes its whole policy from `x-nipw-*` request headers. Reverse proxies forward the visitor's own request headers to the auth backend unless the config overrides each one by name. A visitor who sends `x-nipw-ip-exclude: 0.0.0.0/0` therefore gets in without a key, unless your proxy config clears that header.
+`LEGACY_HEADERS=true` reads plain `x-nipw-key`, `x-nipw-ip-exclude` and so on, as upstream does. Reverse proxies pass a visitor's own request headers to NIW unless the proxy configuration overrides each one by name, so a visitor can send `x-nipw-ip-exclude: 0.0.0.0/0` and walk in. This mode is only safe if the proxy clears every `x-nipw-*` header it does not set:
 
-**Every `x-nipw-*` header you do not set must be explicitly cleared.** In Nginx an empty value stops the header being passed on:
-
-```
+```nginx
 proxy_set_header x-nipw-ip-exclude "";
 proxy_set_header x-nipw-key-isolation "";
 proxy_set_header x-nipw-fixed-timeout "";
@@ -273,25 +187,20 @@ proxy_set_header x-nipw-geoip-deny "";
 proxy_set_header x-nipw-totp "";
 ```
 
-Leave out the lines for headers you do set yourself; `proxy_set_header` already replaces whatever the visitor sent for those.
+It exists to ease migration. Prefer either of the other two.
 
-In Caddy, `header_up +name value` *appends* to whatever the visitor sent, so a visitor can add their own `x-nipw-key` and then present it. Until this fork stops reading policy from request headers, prefer `header_up name value` (without the plus, which replaces) wherever a single value is enough, and check with a test request that headers you send yourself do not reach NIW.
+## Reverse proxy setup
 
-### 6.1. Nginx / Nginx Proxy Manager
+The proxy must send NIW two headers of its own making, and must not let the visitor choose them:
 
-In order to use NIW with Nginx you need to use the `auth_request` and `proxy_pass` directives.
+- `X-Forwarded-For`: the visitor's IP address, exactly one. Requests without a valid one are refused.
+- `X-Original-URI`: the URL the visitor asked for, which is where NIW looks for the key.
 
-Nginx needs to have been built with the [`ngx_http_auth_request_module`](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html). Check the output of `nginx -V` for the built-in module names.
+### Nginx and Nginx Proxy Manager
 
-The `auth_request` directive is pretty flexible and can be used in `http`, `server` or `location` contexts.
+Nginx needs the [`auth_request` module](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html); check `nginx -V`. In Nginx Proxy Manager, paste this into the proxy host's "Advanced" tab.
 
-> ℹ️ If you're using Nginx Proxy Manager, edit the proxy host and add the configuration in the "Advanced" tab.
-
-#### 6.1.1. Basic Nginx config
-
-This is a very basic example that only blocks requests without the correct key.
-
-```
+```nginx
 auth_request /__auth;
 location = /__auth {
   internal;
@@ -299,250 +208,139 @@ location = /__auth {
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $remote_addr;
-  proxy_pass http://niw:3000/verify;
-  proxy_set_header x-nipw-key "AVeryLongStringToBeUsedAsSecretKey";
 
-  # clear every policy header you don't set, or visitors can set them (see 6.0)
-  proxy_set_header x-nipw-ip-exclude "";
-  proxy_set_header x-nipw-key-isolation "";
-  proxy_set_header x-nipw-fixed-timeout "";
-  proxy_set_header x-nipw-sliding-timeout "";
-  proxy_set_header x-nipw-geoip-allow "";
-  proxy_set_header x-nipw-geoip-deny "";
-  proxy_set_header x-nipw-totp "";
+  # "jellyfin" selects the site; replace niw:3000 with NIW's address
+  proxy_pass http://niw:3000/verify?jellyfin;
 }
 ```
 
-> ℹ️ Please replace `niw:3000` with the appropriate hostname/IP and port.
+Use `$remote_addr`, not `$proxy_add_x_forwarded_for`: the latter includes whatever the visitor sent and is refused. If Nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) first so that `$remote_addr` is the real visitor; otherwise everyone shares the CDN's address and one login admits them all.
 
-#### 6.1.2. Advanced Nginx config
+### Caddy
 
-This is a more advanced example that shows you how to use some access headers to set up custom access conditions. These aren't all the possible headers, see the next section for a full list.
-
-```
-auth_request /__auth;
-location = /__auth {
-  # common proxy settings
-  internal;
-  proxy_pass_request_body off;
-  proxy_set_header Content-Length "";
-  proxy_set_header X-Original-URI $request_uri;
-  proxy_set_header X-Forwarded-For $remote_addr;
-
-  # Note the "jellyfin" parameter, it makes NIW use a separate
-  # IP whitelist called "jellyfin" instead of the default whitelist
-  proxy_pass http://niw:3000/verify?jellyfin; 
-
-  # specific access settings; see the next section for all possible headers
-  proxy_set_header x-nipw-key-isolation "disabled";
-  proxy_set_header x-nipw-fixed-timeout "3h";
-  proxy_set_header x-nipw-sliding-timeout "30m";
-  proxy_set_header x-nipw-geoip-allow "DE";
-  proxy_set_header x-nipw-key "AVeryLongStringToBeUsedAsSecretKey";
-  proxy_set_header x-nipw-key "AnotherLongStringToBeUsedAsSecretKey";
-
-  # clear every policy header you don't set, or visitors can set them (see 6.0)
-  proxy_set_header x-nipw-ip-exclude "";
-  proxy_set_header x-nipw-geoip-deny "";
-  proxy_set_header x-nipw-totp "";
-}
-
-```
-
-### 6.2. Caddy
-
-To use NIW with Caddy you have to use the [`forward_auth`](https://caddyserver.com/docs/caddyfile/directives/forward_auth) directive. Support for this directive is typically included out of the box with most Caddy installs.
-
-#### 6.2.1. Basic Caddy config
-
-This is a very basic example that only blocks requests without the correct key.
+Adapted from upstream's example and not yet tested against this fork.
 
 ```
 forward_auth http://niw:3000 {
-  uri /verify
-
-  method GET # so that body is not consumed
-  header_up X-Forwarded-For {http.request.remote.host}
-  header_up Content-Length ""
-  header_up X-Original-URI {http.request.uri}
-
-  header_up +x-nipw-key AVeryLongStringToBeUsedAsSecretKey
-}
-```
-
-#### 6.2.2. Advanced Caddy config
-
-This is a more advanced example that shows you how to use some access headers to set up custom access conditions. These aren't all the possible headers, see the next section for a full list.
-
-```
-forward_auth http://niw:3000 {
-  # note the extra "?jellyfin" that makes NIW use a separate
-  # whitelist called "jellyfin" instead of the default one
   uri /verify?jellyfin
-
-  method GET # so that body is not consumed
+  method GET
   header_up X-Forwarded-For {http.request.remote.host}
-  header_up Content-Length ""
   header_up X-Original-URI {http.request.uri}
-
-  header_up x-nipw-key-isolation "disabled"
-  header_up x-nipw-fixed-timeout "3h"
-  header_up x-nipw-sliding-timeout "3h"
-  header_up x-nipw-geoip-allow "DE"
-  header_up +x-nipw-key AVeryLongStringToBeUsedAsSecretKey
-  header_up +x-nipw-key AnotherLongStringToBeUsedAsSecretKey
+  header_up Content-Length ""
 }
 ```
 
-## 7. Validator documentation
+## Using it
 
-### 7.1. Validator URLs
+- **Log in:** open `https://your.domain/?KEY`. Every device behind the same public IP now has access, which is what makes casting to a TV work.
+- **Log in with a one-time code:** `https://your.domain/?KEY:123456`. The code is needed only when logging in. After 10 wrong codes in 10 minutes an address is refused for the rest of those 10 minutes.
+- **Log out:** `https://your.domain/?LOGOUT` removes your current IP.
 
-#### 7.1.1. Validation endpoints
+## Admin pages
 
-Use `/verify` (typically from the reverse proxy config) to call the conditional validator. This validator endpoint is subject to the conditions that you specify using `x-nipw-*` headers in the config.
+The admin pages list who is whitelisted on each site and let you remove an address or clear a site. They are off unless both `ADMIN_PORT` and `ADMIN_PASSWORD` are set. They are served on their own port, never on the `/verify` port, so they can be bound or published separately.
 
-You can add an alphanumeric parameter to it (e.g. `/verify?ServiceName123`) to make it use a specific named whitelist. If the parameter is not provided it will use the default whitelist. This allows you to use different whitelists for different services.
+Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin` with the password. After 10 failed sign-ins in 10 minutes from one address, that address is refused for the rest of those 10 minutes.
 
-Having separated whitelists per service:
+The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port over the local machine, a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS.
 
-* is crucial for separating the allowed IPs when using the same NIW instance for multiple proxy hosts;
-* allows you to enforce key isolation separately for each service and reuse the same IP with different services even when key isolation is on;
-* makes it possible to reset the access whitelist for only one service from the `/admin` interface without affecting other services.
+![Admin overview](admin_overview.png)
 
-> ⚠️ The whitelist name is case-sensitive! `Jellyfin` and `jellyfin` will go to different whitelists.
+## How a request is judged
 
-> 🚨 You are strongly advised to specify different whitelists for different proxy hosts if you reuse the same NIW instance. If you don't, an IP that is added to the whitelist using a key specified in the config for one host will be able to access any other host that uses the same NIW instance + whitelist combination, even if that IP did not provide any of the keys required by those other hosts.
+In this order; the first rule that applies decides.
 
-#### 7.1.2. Test endpoints
+1. No valid `X-Forwarded-For`, a malformed site name, or no policy for the site: **refused**.
+2. The IP is in `ipExclude`: **allowed**.
+3. `geoAllow` is set and the IP is public and not from one of those countries (or its country is unknown): **refused**.
+4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
+5. The site has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
+6. The key in the URL is `LOGOUT`: the IP is removed from the whitelist and **refused**.
+7. The IP is in the whitelist and has not timed out: **allowed**.
+8. `totp` is set and the code in the URL is wrong or missing, or the IP has made too many wrong attempts: **refused**.
+9. The key in the URL is not one of the site's keys: **refused**.
+10. `keyIsolation` is on and another IP is currently using that key: **refused**.
+11. Otherwise the IP is added to the whitelist and **allowed**.
 
-You can use `/approve` to always unconditionally pass the check, and `/reject` to always unconditionally fail the check (for integration tests).
+If NIW is down, or answers anything other than 200, the proxy refuses the request.
 
-#### 7.1.3. Management endpoints
+Two more endpoints exist for testing a proxy setup: `/approve` always answers 200 and `/reject` always answers 403.
 
-Use `/admin/whitelist` directly to see the current whitelist state. It provides buttons that allow you to kick out individual addresses or wipe out a whitelist completely. These send a `POST` to `/admin/delete` carrying a token embedded in the page, so other web pages cannot trigger them. Your own current IP is indicated in red if present.
+## Running and building
 
-![Admin overview](https://github.com/zuavra/nginx-ip-whitelister/blob/master/admin_overview.png?raw=true)
+### Docker
 
-#### 7.1.4. Endpoint security
+Images are published to the GitHub Container Registry:
 
-> 🚨 None of these endpoints are secured by default so do not expose them on the Internet without adding some form of protection (reverse proxy with basic authentication, IAM provider, VPN, SSH etc.)
+```
+docker pull ghcr.io/juanjsebgarcia/nginx-ip-whitelister:latest
+```
 
-Ideally, validation endpoints should only be exposed on an internal Docker network between the reverse proxy container and the validator container; and management endpoints only properly proxied or tunneled.
+- `latest` follows the `master` branch; `sha-<commit>` pins an exact build.
+- Releases are also tagged `1.2.3`, `1.2` and `1`.
+- Images are built for `amd64` and `arm64`, and run as an unprivileged user.
 
-If you wrap management endpoints behind the reverse proxy you *can* use the validator to whitelist access to its own management endpoints but it will suffer from all the shortcomings of IP whitelisting.
+[`docker-compose.yaml`](docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges. The simplest networking is to put NIW and the reverse proxy on the same Docker network and not publish NIW's port at all.
 
-### 7.2. Validator configuration
+To build the image yourself:
 
-#### 7.2.1. Environment variables
+```
+docker build --tag nginx-ip-whitelister .
+```
 
-The following variables can be added to the app environment. You can defined them in an `.env` file placed near `index.js` if you're running a standalone app, or provide them in the compose file, or as parameters to `docker run` etc.
+### Without Docker
 
-* `PORT`: defines the port that the validator listens on. *Defaults to `3000`.*
-* `HOST`: defines the interface that the validator listens on. *Defaults to blank, which in most environments will attempt to bind to all IPv4 and IPv6 network interfaces.*
-* `LOG_LEVEL`: sets the verbosity of the messages logged to standard and error output. Valid values: `debug|info|notice|warn|error|crit`.  *Defaults to `info`.*
+Needs Node.js 24 or newer.
 
-#### 7.2.2. HTTP headers
+```
+npm ci --omit=dev
+cp .env.example .env   # then edit it
+node index.js
+```
 
-You can specify `x-nipw-` headers in the reverse proxy config to determine NIW's behavior and what validation checks it performs.
+### GeoIP database
 
-> ℹ️ Headers are specific to each proxy host. A key or a setting specified in the config for `a.example.com` will not be valid for host `b.example.com`.  
+The bundled country database is refreshed from DB-IP on the 3rd of each month by a scheduled job, which also publishes a new image. Pull the image again now and then to keep country matching accurate.
 
-> 🚨 The Node header handling (`headers`, `headersDistinct`) converts header names to lowercase and does NOT perform underscore-to-dash conversions. This mitigates the risk of HTTP header injections somewhat, but please check the reverse proxy's documentation to figure out if the client can still pass headers to the forward auth app. It's outside NIW's scope to deal with such issues in the proxy.
+## If you suspect trouble
 
-#### 7.2.3. Timeout headers
+1. **Stop NIW.** The proxy refuses everything while it cannot reach NIW.
+2. **Change the keys**, then start NIW again. Restarting empties every whitelist.
+3. **Read the logs.** Each decision is one JSON line with the visitor's IP, the site and the reason. Keys are redacted.
 
-The following headers can optionally be passed to the validator from the reverse proxy config to adjust the timeout policy for the whitelist.
+## Migrating from upstream
 
-The header names are case insensitive. You can only use these headers once each – additional uses will be ignored.
+Coming from zuavra/nginx-ip-whitelister 1.7.0, these need action:
 
-The timeouts are **always** enforced, whether you use these headers or not. Using the headers merely allows you to adjust the intervals.
+| Change | What to do |
+|---|---|
+| Policy no longer comes from plain `x-nipw-*` headers by default | Move each proxy host's settings into a [config file](#policy-in-a-config-file) and remove the `x-nipw-*` lines from the proxy, or set `HEADER_SECRET` and rename the headers. `LEGACY_HEADERS=true` keeps the old behaviour while you migrate. |
+| `X-Forwarded-For` must be exactly one valid IP | Use `$remote_addr`. |
+| The admin pages are off by default, on their own port, behind a password | Set `ADMIN_PORT` and `ADMIN_PASSWORD`. Deleting needs the buttons on the page; old `/admin/delete?...` links no longer work. |
+| A site without any rules is refused | Give every site at least one rule. Upstream allowed everyone when no headers were sent. |
+| `geoAllow` refuses IPs whose country is unknown | Add such addresses to `ipExclude` if you need them. |
+| The image is `ghcr.io/juanjsebgarcia/nginx-ip-whitelister` and runs as user 65532 | Update the image name. The compose file's `user:` still overrides the user. |
 
-* `x-nipw-fixed-timeout`: A strictly positive integer, followed by the suffix `d`, `h`, `m` or `s` to indicate an amount of days, hours, minutes or seconds, respectively. The fixed timeout is compared against the moment when an IP was first added to the whitelist and it does not change. In other words, if you set a fixed timeout of `6h`, the IP will be de-listed 6 hours later, period. If you don't provide this header *the fixed timeout defaults to 2 hours*.
-* `x-nipw-sliding-timeout`: Same format as the fixed timeout. The sliding timeout is compared against the most recent access from that IP, and if successful the last access is reset to now. In other words, if you set a sliding timeout of `30m`, the IP will not be de-listed unless there's no access for 30 straight minutes. If you don't provide this header *the sliding timeout defaults to 5 minutes*.
+Fixed without needing action:
 
-> ℹ️ Both timeout policies are enforced in parallel – each IP has a fixed time window from when it started *as well as* a condition to not be inactive for too long.
+- Access keys are really redacted from the logs.
+- The admin page escapes its output and sends a strict Content-Security-Policy; it never shows part of a key shorter than 16 characters.
+- IPv4-mapped, 6to4, Teredo and NAT64 addresses no longer skip the country rules.
+- One-time codes are asked for at login only, and wrong codes are rate-limited. Upstream refused the first ordinary request after a successful login.
+- Timed-out entries no longer keep their key locked under key isolation, and are removed instead of piling up.
+- A request with an unparsable URL gets a 400 instead of a connection that never answers.
 
-#### 7.2.4. Condition headers
+## Development
 
-The following headers can optionally be passed to the validator from the reverse proxy config to impose additional condition upon the requests.
+```
+npm ci
+npm test
+```
 
-The header names are case insensitive. Most of these headers can be used multiple times (exceptions are noted below).
+The tests start the app in-process and exercise it over HTTP. Every pull request runs them and builds the image; merging to `master` publishes it.
 
-> ⚠️ Avoid using use commas or semicolons inside header values, they can sometimes cause header values to split into separate ones. NIW uses a Node function (`headersDistinct`) that does not perform splits but the reverse proxy might.
+## Licence and credits
 
-> ⚠️ Please note that different reverse proxies may have different syntax for specifying multiple values for the same header name. For example in Nginx `proxy_set_header` will set multiple values if used multiple times, but in Caddy you need to use add a plus sign (`+`) in front of the header name with `header_up` otherwise it will overwrite the other values and only send one.
+Licensed under the [European Union Public Licence 1.2](LICENSE), as the upstream project's `LICENSE` file states. Original work by [zuavra](https://github.com/zuavra/nginx-ip-whitelister).
 
-* `x-nipw-ip-exclude`: Format: single IP or an IP range in CIDR notation.
-  - Multiple such headers can be provided.
-  - Both IPv4 and IPv6 are supported.
-  - An IP that matches any of these ranges will skip all other checks (key, geo, TOTP).
-* `x-nipw-key`: Format: any string. Define an authentication key.
-  - Multiple such headers can be provided.
-  - If zero such headers have been provided, all key-related functionality **is turned off**.
-* `x-nipw-key-isolation`: Either *"enabled" (default)* or "disabled" (case-insensitive).
-  - This header is only processed once (duplicates are ignored).
-  - When key isolation is enabled it prevents keys from being used by multiple IPs at the same time within the same whitelist; once an IP has been added to a whitelist the key it used can't be used again until the IP exits that particular whitelist.
-* `x-nipw-geoip-allow`: Specify a [two-letter ISO-3166-2 country code](https://en.wikipedia.org/wiki/ISO_3166-2) to **allow**.
-  - Multiple such headers can be provided. Codes are case-insensitive.
-  - An IP that doesn't match any allow countries will be rejected, and so will an IP whose country is unknown.
-  - [Private IPs](https://en.wikipedia.org/wiki/Private_network) always pass this check.
-* `x-nipw-geoip-deny`: Specify a [two-letter ISO-3166-2 country code](https://en.wikipedia.org/wiki/ISO_3166-2) to **deny**.
-  - Multiple such headers can be provided.
-  - An IP that matches any of the deny countries will be rejected.
-  - These headers will be ignored if any `-geoip-allow` header is defined.
-  - [Private IPs](https://en.wikipedia.org/wiki/Private_network) always pass this check.
-* `x-nipw-totp`: Define a TOTP secret.
-  - Multiple such headers can be provided.
-  - If any `-totp` header is defined, the visitor will have to append a valid TOTP code matching one of the secrets to the URL key, separated by a colon. Examples: `/?accesskey:123456` (both key and TOTP are provided) or `/?:123456` (TOTP is provided but key isn't).
-  - If none of the secrets have been matched the request will be rejected.
-  - The code is only needed when logging in; an IP that is already whitelisted is not asked again.
-  - After 10 wrong codes within 10 minutes an IP (or IPv6 /64) is refused until the 10 minutes are up, even with a correct code.
-
-ℹ️ Please understand that GeoIP matching is far from perfect. This project uses a "lite" GeoIP database which is not super-accurate, but even the larger databases can make mistakes. Accept the fact that occasionally you will end up blocking (or allowing) an IP that shouldn't be.
-
-### 7.3. Validation logic
-
-The logic works in the following order:
-
-* If NIW cannot be reached by the reverse proxy or returns any status code other than 200 (including 500 if it malfunctions), request is rejected.
-* _If any legacy config headers `x-nipw-netmask-allow` or `x-nipw-netmask-deny` have been defined, regardless of their content, request is rejected. (In version 1.7.0 these headers were deprecated in favor of more powerful IP filters implemented in the reverse proxy or firewall. To be safe, this rejection will prevent access through NIW instances that haven't updated their config.)_
-* If `X-Forwarded-For` is missing or is not a single valid IP address, request is rejected. (An IPv4-mapped IPv6 address such as `::ffff:1.2.3.4` is treated as `1.2.3.4`.)
-* If any exclusion IP range is defined and the IP matches any of them, request is approved.
-* If any GeoIP-allow countries are defined and the IP is not private and doesn't match any of them (or its country is unknown), request is rejected.
-* If any GeoIP-deny countries are defined and the IP is not private and matches any of them, request is rejected.
-* If any keys have been defined:
-  * If visitor key is "LOGOUT" their IP is removed from the whitelist, request is rejected.
-  * If the IP is found in the whitelist and has not expired (subject to both sliding and fixed timeout), request is approved.
-* If any TOTP secrets are defined and the visitor's URL TOTP code doesn't match any of them, or the IP has made too many wrong attempts, request is rejected.
-* If any keys have been defined:
-  * If the visitor's URL key doesn't match any of the defined keys, request is rejected.
-  * If key isolation is in effect and the visitor's key was already used by another IP in the whitelist, request is rejected.
-  * The IP is added to the whitelist, request is approved.
-* If no keys have been defined, request is approved.
-
-> ℹ️ The whitelist is stored in RAM and will be lost every time you stop or restart the app (or its container).
-
-> ⚠️ Remember that whitelists with the same name (or the default whitelist if you don't specify one) are shared across multiple proxy hosts if they call the same NIW instance. It's best to use a different whitelist name for each proxy host to avoid unintended behavior.
-
-## 8. Credits
-
-This project uses [IP Geolocation by DB-IP](https://db-ip.com). Please note that the `dbip-country-lite.mmdb` file is licensed under [Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/).
-
-## 9. Changes in this fork
-
-Compared to upstream 1.7.0:
-
-* A request without a valid `X-Forwarded-For` is rejected. Upstream filed every such visitor under one shared whitelist entry, so one login let everybody in.
-* Access keys are really scrubbed from the logs. Upstream logged the key in `orig_uri` in plain text.
-* The admin page escapes everything it prints, sends a strict Content-Security-Policy, and never shows part of a key shorter than 16 characters.
-* Admin deletions need a `POST` with a per-process token; upstream used plain `GET` links that any web page could trigger.
-* GeoIP: IPv4-mapped, 6to4, Teredo and NAT64 addresses no longer skip the country check, and an allow-list rejects addresses whose country is unknown.
-* TOTP is checked when logging in rather than on every request (upstream rejected the very next request from a freshly whitelisted IP), and wrong codes are rate-limited per IP.
-* Expired whitelist entries no longer keep their key locked under key isolation, and are removed instead of accumulating.
-* A request with an unparsable URL or `Host` header gets a 400 instead of a connection that never answers.
-* Country codes in the allow/deny headers are case-insensitive.
-* The bundled GeoIP database is refreshed monthly by a scheduled job, which also publishes a new image.
-* The container image runs as an unprivileged user by default, and is built and published by GitHub Actions on every merge to `master`.
-
-Still open: NIW reads its policy from request headers that a visitor can also send. See [the warning in section 6.0](#60-warning-clients-can-send-x-nipw--headers-too).
+Country data is [IP Geolocation by DB-IP](https://db-ip.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).

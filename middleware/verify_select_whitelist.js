@@ -5,13 +5,11 @@ export default
         return;
     }
 
-    const verifyParams = res.local.URL.search.substring(1).match(/^([a-zA-Z0-9]+)$/) || [];
-    const storeName = res.local.storeName = verifyParams[1] || '';
+    const storeName = res.local.storeName;
     if (whitelistStore.has(storeName)) {
         res.local.whitelist = whitelistStore.get(storeName);
     }
     else {
         whitelistStore.set(storeName, res.local.whitelist = mapFactory());
     }
-    res.local.logger.addMeta('whitelist', storeName);
 };
