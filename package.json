@@ -16,6 +16,7 @@
     "start": "node index.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "test:e2e": "node e2e/run.ts",
+    "logo": "node lib/write_logo.ts",
     "typecheck": "tsc",
     "lint": "eslint .",
     "format": "prettier --write .",

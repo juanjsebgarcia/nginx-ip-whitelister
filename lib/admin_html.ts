@@ -5,6 +5,7 @@ import type { Colour } from './colours.ts';
 import type { AppResponse } from './context.ts';
 import { h, raw, text } from './html.ts';
 import type { Safe } from './html.ts';
+import { faviconURI, inlineWordmark } from './logo.ts';
 import { randomToken } from './tokens.ts';
 
 // The shared frame of the admin pages: layout, navigation, themes, headers
@@ -59,9 +60,12 @@ const NAV: readonly { section: Section; href: string; text: string }[] = [
 
 export const THEME_ROUTE = '/admin/theme';
 
-// An inline favicon, so that the browser does not ask for /favicon.ico.
-const FAVICON =
-    'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2381d4b8%27/%3E%3Cpath d=%27M9 24V8h3l8 10V8h3v16h-3L12 14v10z%27 fill=%27%230d2b22%27/%3E%3C/svg%3E';
+// An inline favicon, so that the browser does not ask for /favicon.ico. It has
+// colours of its own: a favicon cannot follow the theme of the page.
+const FAVICON = faviconURI(PRODUCT_NAME);
+
+// The height of the wordmark in the header, in CSS pixels.
+const LOGO_HEIGHT = 30;
 
 export interface PageOptions {
     title: string;
@@ -140,7 +144,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                 <body${raw(bodyAttributes)}>
                     <a class="skip" href="#main">Skip to the content</a>
                     <header class="top">
-                        <a class="brand" href="/admin/">${PRODUCT_NAME}</a>
+                        <a class="brand" href="/admin/">${inlineWordmark(PRODUCT_NAME, LOGO_HEIGHT)}</a>
                         <nav aria-label="Main">
                             <ul>
                                 ${NAV.map(
