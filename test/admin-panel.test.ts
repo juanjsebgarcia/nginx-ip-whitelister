@@ -346,7 +346,7 @@ test('every page renders in every theme, strict, with the places for decoration 
             .form({ token, site: 'default', label: `For ${theme}`, redeem: '48h', access: '24h', idle: 'default' })
             .expect(200);
     for (const { value, text } of THEMES) {
-        const pages = [...PAGES, `/admin/visitor?site=default&ip=${IPV4_ONE}`];
+        const pages = [...PAGES, '/admin/status', `/admin/visitor?site=default&ip=${IPV4_ONE}`];
         for (const path of pages) {
             const page = await get(R, path).set('cookie', `admin_theme=${value}`).expect(200);
             assertStrict(page, `${value} ${path}`);

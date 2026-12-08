@@ -1711,7 +1711,7 @@ p.ok {
     border-bottom: 0;
 }
 
-/* the five sections take the colours of the coloured keys */
+/* the first five sections take the colours of the coloured keys; the rest are white */
 :root[data-theme='teletext'] .top nav li {
     --key: #ffffff;
 }
@@ -1793,6 +1793,7 @@ p.ok {
 }
 
 :root[data-theme='teletext'] .badge.you,
+:root[data-theme='teletext'] p.ok,
 :root[data-theme='teletext'] .st-ok,
 :root[data-theme='teletext'] .st-active,
 :root[data-theme='teletext'] .sv-info {
@@ -1842,10 +1843,14 @@ p.ok {
         font-size: 34px;
     }
 
-    /* monospace is wide: the five sections and the toolbar still fit on one line each */
+    /* monospace is wide: the sections and the toolbar still fit on one line each */
+    :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav ul {
+        gap: 2px;
+    }
+
     :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .top nav a {
-        padding: 10px 5px;
-        font-size: 13px;
+        padding: 10px 4px;
+        font-size: 12px;
     }
 
     :root:is([data-theme='rain'], [data-theme='bios'], [data-theme='teletext']) .toolbar {
