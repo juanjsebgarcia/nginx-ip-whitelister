@@ -11,7 +11,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: Git ref (a v*.*.* tag) to test and publish as semver image tags
+        description: Git ref (a vX.Y.Z or vX.Y.Z-rc.N tag) to test and publish as version image tags
         type: string
         required: false
         default: ''
@@ -68,8 +68,9 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # SBOM files are <repository>-<version>-<arch>.<format>.json, where the
-      # version is 1.2.3 for a release, sha-<commit> (the image tag) for
-      # master, and pr-<number> for a pull request.
+      # version is 1.2.3 for a release (1.2.3-rc.1 for a pre-release),
+      # sha-<commit> (the image tag) for master, and pr-<number> for a pull
+      # request.
       - name: Work out the image and SBOM names
         id: names
         env:
@@ -91,11 +92,17 @@ jobs:
           else
             version="sha-$(printf '%s' "$SHA" | cut -c 1-7)"
           fi
+          # a SemVer pre-release is the one kind of version with a hyphen
+          case "$release" in
+            *-*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
           {
             # a registry path has to be lower case, whatever the owner's name is
             echo "image=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
             echo "sbom=${GITHUB_REPOSITORY#*/}-$version"
             echo "release=$release"
+            echo "prerelease=$prerelease"
             echo "dir=$RUNNER_TEMP/sbom"
           } >> "$GITHUB_OUTPUT"
           # sbom-action writes its output file without making the folder for
@@ -114,8 +121,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # master  -> :latest and :sha-<commit>
-      # v1.2.3  -> :1.2.3, :1.2 and :1 (never :latest, which follows master)
+      # master       -> :latest and :sha-<commit>
+      # v1.2.3       -> :1.2.3, :1.2 and :1 (never :latest, which follows master)
+      # v1.2.3-rc.1  -> :1.2.3-rc.1 and nothing else
+      #
+      # metadata-action already leaves :1.2 and :1 alone for a pre-release
+      # (its README: "Pre-release (rc, beta, alpha) will only extend
+      # {{version}}"); enable= says so here as well, so that it does not rest
+      # on a default.
       #
       # When called from release.yml the git context is still master, so the
       # master-only tags are switched off whenever a ref is passed in, and the
@@ -134,8 +147,8 @@ jobs:
             type=raw,value=latest,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
             type=sha,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
             type=semver,pattern={{version}},value=${{ inputs.ref }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.ref }}
-            type=semver,pattern={{major}},value=${{ inputs.ref }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.ref }},enable=${{ steps.names.outputs.prerelease != 'true' }}
+            type=semver,pattern={{major}},value=${{ inputs.ref }},enable=${{ steps.names.outputs.prerelease != 'true' }}
 
       # Pull requests also start the amd64 image and talk to it, to prove it
       # really runs on the production base image (Node runs the .ts files
