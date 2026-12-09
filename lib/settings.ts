@@ -88,7 +88,7 @@ export const readSettings = (
             });
         }
         const config = parseConfig(text, parseInterval, parseRange);
-        policySource = `config file ${configFile} (sites: ${[...config.sites.keys()].join(', ')})`;
+        policySource = `config file ${configFile} (services: ${[...config.sites.keys()].join(', ')})`;
         policyOrigin = { kind: 'file', path: configFile };
         policyProvider = filePolicyProvider(config.sites);
         warnings.push(...config.warnings, ...expiryWarnings(config.sites, now()));

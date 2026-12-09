@@ -7,7 +7,7 @@ import { ADMIN_PASSWORD, KEY_LIST_ONE, KEY_LIST_TWO } from './helpers.ts';
 
 const SECRET = 'k3j9x7q2m5v8b1n4';
 const CONFIG = JSON.stringify({
-    sites: {
+    services: {
         default: { keys: [KEY_LIST_ONE[0]], slidingTimeout: '30m' },
         jellyfin: { keys: KEY_LIST_TWO, keyIsolation: false, geoAllow: ['us'], ipExclude: ['192.168.0.0/16'] },
     },

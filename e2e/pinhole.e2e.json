@@ -1,5 +1,5 @@
 {
-  "sites": {
+  "services": {
     "jellyfin": {
       "keys": [
         "jellyfin-key-basic-0000000001",

@@ -1,5 +1,5 @@
 {
-  "sites": {
+  "services": {
     "default": {
       "keys": ["replace-with-a-long-random-key-of-your-own"],
       "fixedTimeout": "2h",

@@ -73,7 +73,7 @@ const storedInvite = (raw: unknown, index: number): Invite => {
     const { id, tokenHash, site, label, idle, redeemedAt, boundIp, accessEndsAt, revokedAt } = raw;
     if (typeof id !== 'string' || !INVITE_ID.test(id)) throw corrupt(`${where} has no valid id`);
     if (typeof tokenHash !== 'string' || !SHA256_HEX.test(tokenHash)) throw corrupt(`${where} has no valid token hash`);
-    if (typeof site !== 'string' || !/^[a-zA-Z0-9]+$/.test(site)) throw corrupt(`${where} has no valid site`);
+    if (typeof site !== 'string' || !/^[a-zA-Z0-9]+$/.test(site)) throw corrupt(`${where} has no valid service name`);
     if (typeof label !== 'string' || label === '') throw corrupt(`${where} has no label`);
     if (!isIdle(idle)) throw corrupt(`${where} has no valid idle timeout`);
     const invite: Invite = {
@@ -126,7 +126,7 @@ export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhit
     if (!isRecord(sections)) throw corrupt('it has no "whitelists" section');
     const result: StoredWhitelists = {};
     for (const [site, raw] of Object.entries(sections)) {
-        if (!SITE_NAME.test(site)) throw corrupt(`"${site}" is not a site name`);
+        if (!SITE_NAME.test(site)) throw corrupt(`"${site}" is not a service name`);
         if (!isRecord(raw)) throw corrupt(`whitelist "${site}" is not an object`);
         const entries: Record<string, StoredEntry> = {};
         for (const [ip, entry] of Object.entries(raw)) {

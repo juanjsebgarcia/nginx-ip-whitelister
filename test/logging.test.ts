@@ -27,7 +27,7 @@ test('access keys are scrubbed from the logs', async (t) => {
 });
 
 const TWO_SITES = JSON.stringify({
-    sites: {
+    services: {
         alpha: { keys: ['alpha-key-0000000000000001'] },
         delta: { keys: ['delta-key-000000000000001'], totp: ['JBSWY3DPEHPK3PXP'] },
         beta: { keys: ['beta-key-00000000000000001', { label: 'Mum', key: 'beta-key-labelled-000000002' }] },

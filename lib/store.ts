@@ -498,12 +498,12 @@ export class Store {
         }
         if (droppedInvites > 0) {
             logger.notice(
-                `Dropped ${droppedInvites} ${droppedInvites === 1 ? 'invite' : 'invites'}: invites need CONFIG_FILE and a site that is still in it, with keys.`,
+                `Dropped ${droppedInvites} ${droppedInvites === 1 ? 'invite' : 'invites'}: invites need CONFIG_FILE and a service that is still in it, with keys.`,
             );
         }
         if (unknownSites.length > 0) {
             logger.notice(
-                `Dropped whitelist entries of sites that are no longer in the config file: ${unknownSites.join(', ')}.`,
+                `Dropped whitelist entries of services that are no longer in the config file: ${unknownSites.join(', ')}.`,
             );
         }
     }

@@ -12,7 +12,7 @@ const PLAIN_KEY = 'a-plain-key-that-is-long-enough';
 const HOUR = 60 * 60 * 1000;
 
 const config = (keys: unknown[], extra: Record<string, unknown> = {}) =>
-    JSON.stringify({ sites: { default: { keys, fixedTimeout: '7d', slidingTimeout: '7d', ...extra } } });
+    JSON.stringify({ services: { default: { keys, fixedTimeout: '7d', slidingTimeout: '7d', ...extra } } });
 const parse = (keys: unknown[]) => parseConfig(config(keys), parseInterval, parseRange);
 const policyOf = (keys: unknown[]) => filePolicyProvider(parse(keys).sites);
 
@@ -145,7 +145,7 @@ test('the fixed timeout of an entry is capped at its key expiry, and the admin p
     // the policy's timeouts are recorded on an entry by its next request
     await visit(R, '/verify', IPV4_ONE, '/').expect(200);
     await visit(R, '/verify', IPV4_TWO, '/').expect(200);
-    const page = (await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const page = (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.ok(page.includes('key ends in 2h'), 'the key expiry is shown');
     assert.equal(page.match(/key ends in/g)?.length, 1, 'only the entry with an expiring key shows one');
     assert.ok(page.includes('&lt;i&gt;Dave&lt;/i&gt;') && !page.includes('<i>Dave</i>'), 'escaped');
@@ -156,7 +156,7 @@ test('the fixed timeout of an entry is capped at its key expiry, and the admin p
 test('start-up warns about expired keys and keys expiring within 7 days, by label', () => {
     const now = Date.UTC(2027, 0, 10, 12);
     const text = JSON.stringify({
-        sites: {
+        services: {
             soon: {
                 keys: [
                     { label: 'Past', key: 'past-key-0000000000000001', expires: '2027-01-09' },

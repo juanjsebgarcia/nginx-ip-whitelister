@@ -11,10 +11,12 @@ const PLAIN_KEY = 'a-plain-key-that-is-long-enough';
 const SHORT_KEY = 'short-key';
 
 const policy = (keys: unknown[]) =>
-    filePolicyProvider(parseConfig(JSON.stringify({ sites: { default: { keys } } }), parseInterval, parseRange).sites);
+    filePolicyProvider(
+        parseConfig(JSON.stringify({ services: { default: { keys } } }), parseInterval, parseRange).sites,
+    );
 
 const adminPage = async (R: Awaited<ReturnType<typeof startApp>>) =>
-    (await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
 
 test('the admin page shows the label, escaped, and never the key', async (t) => {
     const R = await startApp(t, {

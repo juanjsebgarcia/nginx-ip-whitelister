@@ -26,7 +26,7 @@ const PLAIN = 'a-plain-key-that-is-long-enough';
 
 const policy = (keys: unknown[] = [{ label: 'Mum', key: MUM }, PLAIN]) =>
     filePolicyProvider(
-        parseConfig(JSON.stringify({ sites: { films: { keys, keyIsolation: false } } }), parseInterval, parseRange)
+        parseConfig(JSON.stringify({ services: { films: { keys, keyIsolation: false } } }), parseInterval, parseRange)
             .sites,
     );
 
@@ -219,7 +219,7 @@ test('a key total survives its IP being removed, and a new entry starts from zer
     await login(R, IPV4_ONE, MUM);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1 });
     assert.equal(counter.labelsOf('films')[0]?.[1].bytes, 101);
-    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/services/films').set('authorization', ADMIN_AUTH).expect(200);
     assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|data">1 B</, 'the new entry counts from zero');
     assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|requests">1</);
 });
@@ -259,7 +259,7 @@ test('admin page: Data, Requests and Last seen columns, and the By key table, on
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1_200_000_000 });
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 0 });
     counter.record({ site: 'films', ip: '9.9.9.9', bytes: 2000 });
-    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/services/films').set('authorization', ADMIN_AUTH).expect(200);
     assert.match(page.text, /<th scope="col">Requests<\/th><th scope="col">Data<\/th>/);
     assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|data">1\.2 GB</);
     assert.match(page.text, /data-live="v\|films\|1\.2\.3\.4\|requests">2</);
@@ -275,7 +275,7 @@ test('admin page: Data, Requests and Last seen columns, and the By key table, on
 
     const off = await startApp(t, { policy: policy() });
     await login(off, IPV4_ONE, MUM);
-    const plain = await off.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const plain = await off.admin.get('/admin/services/films').set('authorization', ADMIN_AUTH).expect(200);
     const body = plain.text.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
     assert.ok(!/<th scope="col">Data|unattributed|\|data"/.test(body), 'the page changed with the feature off');
 });
@@ -285,7 +285,7 @@ test('admin page escapes labels in the By key table', async (t) => {
     const R = await startApp(t, { policy: policy([{ label: '<b>x</b>', key: MUM }]), traffic: counter });
     await login(R, IPV4_ONE, MUM);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 1 });
-    const page = await R.admin.get('/admin/sites/films').set('authorization', ADMIN_AUTH).expect(200);
+    const page = await R.admin.get('/admin/services/films').set('authorization', ADMIN_AUTH).expect(200);
     assert.ok(!page.text.includes('<b>x</b>'));
     assert.ok(page.text.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
@@ -433,7 +433,7 @@ test('upload on: up bytes go to the visitor, its key and the unattributed total;
         lastSeen: 1_000_000,
     });
 
-    const page = (await adminGet(R, '/admin/sites/films')).text;
+    const page = (await adminGet(R, '/admin/services/films')).text;
     assert.match(page, /data-live="v\|films\|1\.2\.3\.4\|data">3\.0 kB</);
     assert.match(page, /data-live="v\|films\|1\.2\.3\.4\|data-up">1\.0 kB</);
     assert.match(page, /data-live="v\|films\|5\.6\.7\.8\|data-up">2\.0 MB</);
@@ -454,7 +454,7 @@ test('upload on: every page shows down and up apart, with arrows and words', asy
     const mumDown = 'v\\|films\\|1\\.2\\.3\\.4\\|data">1\\.2 GB';
     const mumUp = 'v\\|films\\|1\\.2\\.3\\.4\\|data-up">34\\.0 MB';
 
-    const site = (await adminGet(R, '/admin/sites/films')).text;
+    const site = (await adminGet(R, '/admin/services/films')).text;
     // visitor rows
     assert.match(site, /<th scope="col">Requests<\/th><th scope="col">Data <span class="dir-key">/);
     assert.match(site, /class="dir-key">[^]*?↓<\/span>down [^]*?↑<\/span>up<\/span>/);
@@ -480,7 +480,7 @@ test('upload on: every page shows down and up apart, with arrows and words', asy
     assert.match(site, /data-chart="c\|films\|up"\s+data-values="[\d,]*34000500"/);
     assert.ok(!/<[^>]*\sstyle=/i.test(bodyOf(site)), 'no inline style attributes (CSP)');
 
-    const visitor = (await adminGet(R, `/admin/visitor?site=films&ip=${IPV4_ONE}`)).text;
+    const visitor = (await adminGet(R, `/admin/visitor?service=films&ip=${IPV4_ONE}`)).text;
     assert.match(visitor, /<dt>Data<\/dt><dd><span class="updown">/);
     assert.match(visitor, downThenUp(mumDown, mumUp));
 
@@ -496,7 +496,7 @@ test('upload on: every page shows down and up apart, with arrows and words', asy
     assert.match(keys, /<td class="two" data-label="Data"><span class="updown stacked">/);
     assert.match(keys, downThenUp('k\\|films\\|1\\|data">0 B', 'k\\|films\\|1\\|data-up">0 B'));
 
-    for (const path of ['/admin/sites', '/admin/activity', '/admin/invites']) await adminGet(R, path);
+    for (const path of ['/admin/services', '/admin/activity', '/admin/invites']) await adminGet(R, path);
 });
 
 test('upload off: nothing about uploads on any page, with or without traffic accounting', async (t) => {
@@ -510,9 +510,9 @@ test('upload off: nothing about uploads on any page, with or without traffic acc
         }
         for (const path of [
             '/admin/',
-            '/admin/sites',
-            '/admin/sites/films',
-            `/admin/visitor?site=films&ip=${IPV4_ONE}`,
+            '/admin/services',
+            '/admin/services/films',
+            `/admin/visitor?service=films&ip=${IPV4_ONE}`,
             '/admin/keys',
             '/admin/invites',
             '/admin/activity',
@@ -522,7 +522,7 @@ test('upload off: nothing about uploads on any page, with or without traffic acc
             assert.equal(found, '', `${path} (traffic ${withTraffic ? 'on' : 'off'})`);
         }
         if (withTraffic) {
-            const site = (await adminGet(R, '/admin/sites/films')).text;
+            const site = (await adminGet(R, '/admin/services/films')).text;
             assert.match(site, /<th scope="col">Requests<\/th><th scope="col">Data<\/th>/);
             assert.match(site, /<figcaption>Data, last 24 hours<\/figcaption>/);
             assert.match(site, /Since Nginx Pinhole started, by data sent\./);
@@ -539,14 +539,14 @@ test('upload off: nothing about uploads on any page, with or without traffic acc
             assert.match(keys, /<th scope="col">Active IPs<\/th><th scope="col">Requests<\/th><\/tr>/);
             assert.ok(!keys.includes('data-label="Data"') && !keys.includes('|data"'));
             assert.match(keys, /<td data-label="Requests"><span data-live="k\|films\|0\|requests">/);
-            const site = (await adminGet(R, '/admin/sites/films')).text;
+            const site = (await adminGet(R, '/admin/services/films')).text;
             assert.match(site, /<th scope="col">Last seen<\/th><th scope="col"><span class="visually-hidden">Actions/);
             assert.match(
                 site,
                 /<th scope="col">Key<\/th><th scope="col">Requests<\/th><th scope="col">Active IPs<\/th>/,
             );
             assert.ok(!site.includes('data-label="Data"') && !site.includes('>Data, last 24 hours<'));
-            const visitor = (await adminGet(R, `/admin/visitor?site=films&ip=${IPV4_ONE}`)).text;
+            const visitor = (await adminGet(R, `/admin/visitor?service=films&ip=${IPV4_ONE}`)).text;
             assert.ok(!visitor.includes('<dt>Data</dt>') && !visitor.includes('<dt>Requests</dt>'));
             assert.match((await adminGet(R, '/admin/')).text, /<dt>Requests today<\/dt>/);
         }

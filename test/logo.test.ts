@@ -67,7 +67,7 @@ const gradientContrast = (start: string, end: string, background: string): numbe
 const policy = () =>
     filePolicyProvider(
         parseConfig(
-            JSON.stringify({ sites: { default: { keys: ['logo-key-0000000000000001'] } } }),
+            JSON.stringify({ services: { default: { keys: ['logo-key-0000000000000001'] } } }),
             parseInterval,
             parseRange,
         ).sites,
