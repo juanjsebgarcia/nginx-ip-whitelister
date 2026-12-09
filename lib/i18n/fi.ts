@@ -62,6 +62,11 @@ export const fi: Messages = {
     'language.current': 'Kieli: {name}',
     'language.current.auto': 'Kieli: Automaattinen ({name})',
     'language.auto': 'Automaattinen',
+    'lock.attention': {
+        one: 'Tietoturvan tarkistuslista: {count} kohta vaatii huomiota',
+        other: 'Tietoturvan tarkistuslista: {count} kohtaa vaatii huomiota',
+    },
+    'lock.ok': 'Tietoturvan tarkistuslista: ei tunnettuja ongelmia',
     'toolbar.label': 'Päivitys',
     'toolbar.updated': 'Päivitetty {time}',
     'toolbar.refresh': 'Päivitä',

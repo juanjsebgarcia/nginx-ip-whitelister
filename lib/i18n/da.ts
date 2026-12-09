@@ -53,6 +53,11 @@ export const da: Messages = {
     'language.current': 'Sprog: {name}',
     'language.current.auto': 'Sprog: Automatisk ({name})',
     'language.auto': 'Automatisk',
+    'lock.attention': {
+        one: 'Sikkerhedstjekliste: {count} punkt kræver opmærksomhed',
+        other: 'Sikkerhedstjekliste: {count} punkter kræver opmærksomhed',
+    },
+    'lock.ok': 'Sikkerhedstjekliste: ingen kendte problemer',
     'toolbar.label': 'Opdatering',
     'toolbar.updated': 'Opdateret {time}',
     'toolbar.refresh': 'Opdater',

@@ -53,6 +53,8 @@ export const zhHant: Messages = {
     'language.current': '語言：{name}',
     'language.current.auto': '語言：自動（{name}）',
     'language.auto': '自動',
+    'lock.attention': { other: '安全檢查清單：{count} 個項目需要留意' },
+    'lock.ok': '安全檢查清單：沒有已知問題',
     'toolbar.label': '重新整理',
     'toolbar.updated': '更新於 {time}',
     'toolbar.refresh': '重新整理',

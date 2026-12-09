@@ -55,6 +55,8 @@ export const ja: Messages = {
     'language.current': '言語：{name}',
     'language.current.auto': '言語：自動（{name}）',
     'language.auto': '自動',
+    'lock.attention': { other: 'セキュリティチェックリスト: {count} 件の項目に確認が必要です' },
+    'lock.ok': 'セキュリティチェックリスト: 既知の問題はありません',
     'toolbar.label': '更新',
     'toolbar.updated': '更新: {time}',
     'toolbar.refresh': '更新',

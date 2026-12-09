@@ -1,3 +1,4 @@
+import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
 
 import { isoTime } from '../lib/admin_format.ts';
@@ -250,10 +251,11 @@ export const statusPage =
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
+            attention: attentionOf(ctx),
             i,
             body: h`<p class="note">${t('status.intro')}</p>
 ${versionSection(i, view)}
-<section class="card" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
+<section class="card" id="security" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
 <ul class="checks">${view.checks.map((check) => checkItem(i, check))}</ul></section>
 ${policySection(i, view, target)}
 ${stateSection(ctx, i, view, res.locals.url, nowMs)}
@@ -342,6 +344,7 @@ export const adminResetTraffic =
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
+            attention: attentionOf(ctx),
             i,
             body: h`<section class="card">
 <p>${t('status.reset.warning')}</p>

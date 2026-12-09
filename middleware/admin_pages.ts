@@ -1,3 +1,4 @@
+import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
 import type { ActivityEvent } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
@@ -69,6 +70,7 @@ const send = (
         csrfToken: frame.ctx.csrfToken,
         theme: themeOf(frame.req, frame.ctx),
         automaticLanguage: chosenLocale(frame.req, frame.ctx) === undefined,
+        attention: attentionOf(frame.ctx),
         i: frame.i,
         status,
         ...head,

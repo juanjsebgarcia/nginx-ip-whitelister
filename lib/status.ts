@@ -6,6 +6,7 @@ import type { AdminContext } from './admin_model.ts';
 import { FAILURE_LIMIT, FAILURE_WINDOW_MS } from './alerts.ts';
 import type { DestinationStatus } from './alerts.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
+import { DEFAULT_LOCALE, i18n } from './i18n.ts';
 import type { I18n } from './i18n.ts';
 import { isPrivateIP } from './private_ip.ts';
 import { MIN_ADMIN_PASSWORD } from './settings.ts';
@@ -30,7 +31,18 @@ export interface StatusInfo {
     traffic?: { port: number; host: string };
     // "YYYY-MM"; read from dbip-country-lite.version when not given
     geoipMonth?: string;
+    // whether the process runs in a container; found out when not given
+    container?: boolean;
 }
+
+// Docker and Podman each leave a file that says so.
+const IN_CONTAINER = ['/.dockerenv', '/run/.containerenv'].some((file) => {
+    try {
+        return fs.existsSync(file);
+    } catch {
+        return false;
+    }
+});
 
 // The commit from the environment, when it looks like one.
 export const readCommit = (env: Readonly<Record<string, string | undefined>>): string | undefined => {
@@ -123,12 +135,22 @@ const WILDCARDS = ['', '0.0.0.0', '::', '[::]'];
 
 // The checks of the security checklist, worded in the language of the page.
 
-const adminBindCheck = ({ t }: I18n, admin: StatusInfo['admin']): Check => {
+// In a container, listening on every interface is the only way the port can be
+// published at all, and what the image does: who reaches it is decided by the
+// port mapping, which cannot be seen from inside. So there it is a note, with
+// the same words about what to check, and a correct Docker install is not told
+// to fix something it cannot change. Outside a container it is a setting to
+// change, and stays a "Check".
+const adminBindCheck = ({ t }: I18n, admin: StatusInfo['admin'], container: boolean): Check => {
     const title = t('status.check.bind.title');
     if (!admin) return { outcome: 'info', title, detail: t('status.check.bind.unknown') };
     const host = admin.host.trim();
     if (WILDCARDS.includes(host)) {
-        return { outcome: 'warn', title, detail: t('status.check.bind.wildcard', { port: String(admin.port) }) };
+        return {
+            outcome: container ? 'info' : 'warn',
+            title,
+            detail: t('status.check.bind.wildcard', { port: String(admin.port) }),
+        };
     }
     const address = host.replace(/^\[|\]$/g, '');
     if (net.isIP(address) !== 0) {
@@ -157,7 +179,7 @@ const policyCheck = ({ t }: I18n, policy: StatusView['policy']): Check => {
 
 const octal = (mode: number): string => `0${mode.toString(8).padStart(3, '0')}`;
 
-const stateCheck = ({ t }: I18n, state: StateStatus): Check => {
+const stateCheck = ({ t }: I18n, state: Pick<StateStatus, 'file' | 'mode'>): Check => {
     const title = t('status.check.state.title');
     if (state.file === undefined) return { outcome: 'info', title, detail: t('status.check.state.none') };
     if (state.mode === undefined) {
@@ -187,8 +209,42 @@ const alertsCheck = (i: I18n, destinations: readonly DestinationStatus[]): Check
 
 const minutes = FAILURE_WINDOW_MS / 60000;
 
-export const buildStatus = (ctx: AdminContext, i: I18n): StatusView => {
+// The security checklist: what the Status page lists, and what the padlock of
+// the header counts. `state` is the database file and its permissions, which
+// the Status page has read already.
+export const securityChecks = (
+    ctx: AdminContext,
+    i: I18n,
+    state: Pick<StateStatus, 'file' | 'mode'> = ctx.persistence.permissions(),
+): Check[] => {
     const { t } = i;
+    const { info } = ctx.status;
+    const passwordOk = ctx.status.passwordLength >= MIN_ADMIN_PASSWORD;
+    return [
+        {
+            outcome: passwordOk ? 'ok' : 'warn',
+            title: t('status.check.password.title'),
+            detail: t(passwordOk ? 'status.check.password.ok' : 'status.check.password.short', {
+                min: MIN_ADMIN_PASSWORD,
+            }),
+        },
+        adminBindCheck(i, info.admin, info.container ?? IN_CONTAINER),
+        policyCheck(i, info.policy ?? { kind: 'unknown' }),
+        stateCheck(i, state),
+        alertsCheck(i, ctx.alerts.destinations()),
+        {
+            outcome: 'ok',
+            title: t('status.check.lockout.title'),
+            detail: t('status.check.lockout.detail', { limit: FAILURE_LIMIT, minutes }),
+        },
+    ];
+};
+
+// How many lines of the checklist are at "Check": the number on the padlock.
+export const attentionOf = (ctx: AdminContext): number =>
+    securityChecks(ctx, i18n(DEFAULT_LOCALE)).filter((check) => check.outcome === 'warn').length;
+
+export const buildStatus = (ctx: AdminContext, i: I18n): StatusView => {
     const nowMs = ctx.now();
     const { info } = ctx.status;
     const provider = ctx.policyProvider;
@@ -243,7 +299,6 @@ export const buildStatus = (ctx: AdminContext, i: I18n): StatusView => {
     };
 
     const destinations = ctx.alerts.destinations();
-    const passwordOk = ctx.status.passwordLength >= MIN_ADMIN_PASSWORD;
 
     return {
         version: packageJson.version,
@@ -265,23 +320,6 @@ export const buildStatus = (ctx: AdminContext, i: I18n): StatusView => {
             ignored: ctx.traffic?.ignored ?? 0,
         },
         admin: { host: info.admin?.host, port: info.admin?.port, theme: ctx.defaultTheme },
-        checks: [
-            {
-                outcome: passwordOk ? 'ok' : 'warn',
-                title: t('status.check.password.title'),
-                detail: t(passwordOk ? 'status.check.password.ok' : 'status.check.password.short', {
-                    min: MIN_ADMIN_PASSWORD,
-                }),
-            },
-            adminBindCheck(i, info.admin),
-            policyCheck(i, policy),
-            stateCheck(i, state),
-            alertsCheck(i, destinations),
-            {
-                outcome: 'ok',
-                title: t('status.check.lockout.title'),
-                detail: t('status.check.lockout.detail', { limit: FAILURE_LIMIT, minutes }),
-            },
-        ],
+        checks: securityChecks(ctx, i, state),
     };
 };

@@ -55,6 +55,12 @@ export const fr: Messages = {
     'language.current': 'Langue : {name}',
     'language.current.auto': 'Langue : Automatique ({name})',
     'language.auto': 'Automatique',
+    'lock.attention': {
+        one: 'Liste de contrôle de sécurité : {count} point à vérifier',
+        many: 'Liste de contrôle de sécurité : {count} de points à vérifier',
+        other: 'Liste de contrôle de sécurité : {count} points à vérifier',
+    },
+    'lock.ok': 'Liste de contrôle de sécurité : aucun problème connu',
     'toolbar.label': 'Actualisation',
     'toolbar.updated': 'Mise à jour : {time}',
     'toolbar.refresh': 'Actualiser',

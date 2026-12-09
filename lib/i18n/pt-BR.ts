@@ -57,6 +57,12 @@ export const ptBR: Messages = {
     'language.current': 'Idioma: {name}',
     'language.current.auto': 'Idioma: Automático ({name})',
     'language.auto': 'Automático',
+    'lock.attention': {
+        one: 'Lista de verificação de segurança: {count} item precisa de atenção',
+        many: 'Lista de verificação de segurança: {count} de itens precisam de atenção',
+        other: 'Lista de verificação de segurança: {count} itens precisam de atenção',
+    },
+    'lock.ok': 'Lista de verificação de segurança: nenhum problema conhecido',
     'toolbar.label': 'Atualização',
     'toolbar.updated': 'Atualizado às {time}',
     'toolbar.refresh': 'Atualizar',

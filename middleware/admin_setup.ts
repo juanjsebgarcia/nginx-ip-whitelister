@@ -1,3 +1,4 @@
+import { attentionOf } from '../lib/status.ts';
 import { siteOf } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
 import {
@@ -267,6 +268,7 @@ export const setupPage =
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
+            attention: attentionOf(ctx),
             i,
             live: { rev: snapshot.rev, now: snapshot.now, stored: liveChoice(ctx) },
             body: h`${

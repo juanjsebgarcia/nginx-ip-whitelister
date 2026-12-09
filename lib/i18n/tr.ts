@@ -55,6 +55,11 @@ export const tr: Messages = {
     'language.current': 'Dil: {name}',
     'language.current.auto': 'Dil: Otomatik ({name})',
     'language.auto': 'Otomatik',
+    'lock.attention': {
+        one: 'Güvenlik denetim listesi: {count} madde ilgi bekliyor',
+        other: 'Güvenlik denetim listesi: {count} madde ilgi bekliyor',
+    },
+    'lock.ok': 'Güvenlik denetim listesi: bilinen bir sorun yok',
     'toolbar.label': 'Yenileme',
     'toolbar.updated': 'Güncellendi: {time}',
     'toolbar.refresh': 'Yenile',

@@ -56,6 +56,11 @@ export const nb: Messages = {
     'language.current': 'Språk: {name}',
     'language.current.auto': 'Språk: Automatisk ({name})',
     'language.auto': 'Automatisk',
+    'lock.attention': {
+        one: 'Sikkerhetssjekkliste: {count} punkt trenger oppmerksomhet',
+        other: 'Sikkerhetssjekkliste: {count} punkter trenger oppmerksomhet',
+    },
+    'lock.ok': 'Sikkerhetssjekkliste: ingen kjente problemer',
     'toolbar.label': 'Oppdatering',
     'toolbar.updated': 'Oppdatert {time}',
     'toolbar.refresh': 'Oppdater',

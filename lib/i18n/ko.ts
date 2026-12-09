@@ -61,6 +61,8 @@ export const ko: Messages = {
     'language.current': '언어: {name}',
     'language.current.auto': '언어: 자동({name})',
     'language.auto': '자동',
+    'lock.attention': { other: '보안 점검 목록: 확인이 필요한 항목 {count}개' },
+    'lock.ok': '보안 점검 목록: 알려진 문제 없음',
     'toolbar.label': '새로 고침',
     'toolbar.updated': '업데이트: {time}',
     'toolbar.refresh': '새로 고침',

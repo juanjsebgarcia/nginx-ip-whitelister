@@ -1,3 +1,4 @@
+import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
 import { chosenLocale, fold, foldOpen, languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
 import { inviteAnchor } from '../lib/admin_map.ts';
@@ -225,6 +226,7 @@ const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: S
         csrfToken: ctx.csrfToken,
         theme: themeOf(req, ctx),
         automaticLanguage: chosenLocale(req, ctx) === undefined,
+        attention: attentionOf(ctx),
         i,
         status,
         ...(heading === undefined ? {} : { heading }),

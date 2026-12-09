@@ -53,6 +53,8 @@ export const zhHans: Messages = {
     'language.current': '语言：{name}',
     'language.current.auto': '语言：自动（{name}）',
     'language.auto': '自动',
+    'lock.attention': { other: '安全检查清单：{count} 个项目需要留意' },
+    'lock.ok': '安全检查清单：没有已知问题',
     'toolbar.label': '刷新',
     'toolbar.updated': '更新于 {time}',
     'toolbar.refresh': '刷新',

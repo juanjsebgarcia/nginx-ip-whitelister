@@ -56,6 +56,11 @@ export const nl: Messages = {
     'language.current': 'Taal: {name}',
     'language.current.auto': 'Taal: Automatisch ({name})',
     'language.auto': 'Automatisch',
+    'lock.attention': {
+        one: 'Beveiligingscontrolelijst: {count} punt vraagt aandacht',
+        other: 'Beveiligingscontrolelijst: {count} punten vragen aandacht',
+    },
+    'lock.ok': 'Beveiligingscontrolelijst: geen bekende problemen',
     'toolbar.label': 'Vernieuwen',
     'toolbar.updated': 'Bijgewerkt: {time}',
     'toolbar.refresh': 'Vernieuwen',

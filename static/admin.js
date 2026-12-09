@@ -914,11 +914,21 @@ const swap = (doc) => {
     return true;
 };
 
+// The padlock is in the header, which is never swapped: it takes the state of
+// the one in the page just fetched, whether Live is on or not.
+const syncLock = (doc) => {
+    const lock = document.querySelector('[data-lock]');
+    const fresh = doc.querySelector('[data-lock]');
+    if (!lock || !fresh || lock.getAttribute('data-lock') === fresh.getAttribute('data-lock')) return;
+    lock.replaceWith(document.importNode(fresh, true));
+};
+
 const tick = async () => {
     if (document.visibilityState !== 'visible') return;
     try {
         const doc = await fetchPage();
         if (!doc) return;
+        syncLock(doc);
         const changed = doc.body.getAttribute('data-rev') !== document.body.getAttribute('data-rev');
         let swapped = false;
         if (live && !busy()) {
@@ -960,6 +970,7 @@ if (document.body.hasAttribute('data-rev') && toggle instanceof HTMLInputElement
             const doc = await fetchPage();
             // pressing the dot is a request to refresh, so a half-typed form does not stop it;
             // the show-once link still does
+            if (doc) syncLock(doc);
             if (doc && !main?.querySelector('#invite-link') && swap(doc)) {
                 setDot('idle');
                 themeHook?.page?.(doc, true);

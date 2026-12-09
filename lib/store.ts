@@ -961,6 +961,23 @@ export class Store {
 
     // ---- for the admin Status page ----
 
+    // The database file and the permission bits of its files together, or
+    // undefined when they cannot be read. It is what the security checklist
+    // looks at, and costs no query: every admin page asks for it.
+    permissions(): { file: string | undefined; mode: number | undefined } {
+        const file = this.#file;
+        if (file === undefined) return { file, mode: undefined };
+        try {
+            let mode = 0;
+            for (const each of filesOf(file)) {
+                if (fs.existsSync(each)) mode |= fs.statSync(each).mode & 0o777;
+            }
+            return { file, mode };
+        } catch {
+            return { file, mode: undefined };
+        }
+    }
+
     status(): StoreStatus {
         const file = this.#file;
         let size: number | undefined;

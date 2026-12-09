@@ -715,7 +715,8 @@ button.danger:hover {
    header at its right end, whatever line the icons are on, so it is inside
    the window on a phone too. */
 
-.menu > summary {
+.menu > summary,
+.lock {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -734,12 +735,47 @@ button.danger:hover {
 }
 
 .menu > summary:hover,
+.lock:hover,
 .menu[open] > summary {
     background: var(--surface-2);
 }
 
-:root[data-theme='contrast'] .menu > summary {
+:root[data-theme='contrast'] .menu > summary,
+:root[data-theme='contrast'] .lock {
     border-width: 2px;
+}
+
+/* the padlock: the security checklist at a glance (padlock in lib/admin_html.ts).
+   Quiet when nothing needs attention; the colours of a warning, an open
+   shackle and a number when something does. It does not move or flash. */
+.lock {
+    position: relative;
+    box-sizing: border-box;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+:root .picks .lock.warn {
+    color: var(--warn-text);
+    background: var(--warn-bg);
+    border-color: var(--warn-text);
+}
+
+.lock-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    color: var(--warn-bg);
+    background: var(--warn-text);
 }
 
 .icon {
@@ -2677,7 +2713,8 @@ p.ok {
 }
 
 /* the icons are two more grey buttons of the time; their lists are plain windows */
-:root[data-theme='router'] .menu > summary {
+:root[data-theme='router'] .menu > summary,
+:root[data-theme='router'] .lock {
     width: 30px;
     height: 28px;
     background: #d9d9d9;
@@ -2883,7 +2920,8 @@ p.ok {
 }
 
 /* the icons are two keys set into the dark bar; their lists are grey like the slab */
-:root[data-theme='console'] .menu > summary {
+:root[data-theme='console'] .menu > summary,
+:root[data-theme='console'] .lock {
     background: linear-gradient(to bottom, #ececea, #cdcdcb);
     border-color: #6f706d;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
@@ -3142,6 +3180,7 @@ p.ok {
 
 /* the menus: white frames on black, and the choice in use as a solid block */
 :root[data-theme='teletext'] .menu > summary,
+:root[data-theme='teletext'] .lock,
 :root[data-theme='teletext'] .menu-panel {
     border: 2px solid #ffffff;
     box-shadow: none;
@@ -3206,7 +3245,8 @@ p.ok {
         padding: 9px 12px;
     }
 
-    :root[data-theme='router'] .menu > summary {
+    :root[data-theme='router'] .menu > summary,
+    :root[data-theme='router'] .lock {
         width: 40px;
         height: 40px;
     }

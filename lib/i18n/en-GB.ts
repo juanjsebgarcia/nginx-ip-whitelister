@@ -47,6 +47,12 @@ export const enGB = {
     'language.current': 'Language: {name}',
     'language.current.auto': 'Language: Automatic ({name})',
     'language.auto': 'Automatic',
+    // the padlock of the header: never "secure", only what the checklist found
+    'lock.attention': {
+        one: 'Security checklist: {count} item needs attention',
+        other: 'Security checklist: {count} items need attention',
+    },
+    'lock.ok': 'Security checklist: no known problems',
     'toolbar.label': 'Refresh',
     'toolbar.updated': 'Updated {time}',
     'toolbar.refresh': 'Refresh',

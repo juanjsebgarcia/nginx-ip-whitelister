@@ -53,6 +53,11 @@ export const sv: Messages = {
     'language.current': 'Språk: {name}',
     'language.current.auto': 'Språk: Automatiskt ({name})',
     'language.auto': 'Automatiskt',
+    'lock.attention': {
+        one: 'Säkerhetschecklista: {count} punkt behöver ses över',
+        other: 'Säkerhetschecklista: {count} punkter behöver ses över',
+    },
+    'lock.ok': 'Säkerhetschecklista: inga kända problem',
     'toolbar.label': 'Uppdatering',
     'toolbar.updated': 'Uppdaterad {time}',
     'toolbar.refresh': 'Uppdatera',

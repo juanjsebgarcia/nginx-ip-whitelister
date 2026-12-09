@@ -58,6 +58,13 @@ export const pl: Messages = {
     'language.current': 'Język: {name}',
     'language.current.auto': 'Język: Automatyczny ({name})',
     'language.auto': 'Automatyczny',
+    'lock.attention': {
+        one: 'Lista kontrolna bezpieczeństwa: {count} pozycja wymaga uwagi',
+        few: 'Lista kontrolna bezpieczeństwa: {count} pozycje wymagają uwagi',
+        many: 'Lista kontrolna bezpieczeństwa: {count} pozycji wymaga uwagi',
+        other: 'Lista kontrolna bezpieczeństwa: {count} pozycji wymaga uwagi',
+    },
+    'lock.ok': 'Lista kontrolna bezpieczeństwa: brak znanych problemów',
     'toolbar.label': 'Odświeżanie',
     'toolbar.updated': 'Zaktualizowano o {time}',
     'toolbar.refresh': 'Odśwież',

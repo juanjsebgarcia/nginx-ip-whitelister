@@ -122,6 +122,8 @@ export interface PageOptions {
     theme: Theme;
     // no language was chosen with the selector: the page follows the browser
     automaticLanguage: boolean;
+    // how many lines of the security checklist need attention (attentionOf)
+    attention: number;
     // the language of the page
     i: I18n;
     status?: number;
@@ -165,6 +167,18 @@ interface MenuItem {
 // choice is a submit button, so it opens, closes and posts without scripts;
 // the script only closes it on Escape or a click elsewhere. `name` says what
 // the icon stands for and what is chosen now ("Theme: Dark").
+// The padlock of the header: the state of the Status page's security
+// checklist, and the way to it. Open and coloured with a number when lines of
+// it need attention; closed and quiet when none does. It never says that
+// anything is safe: only that the checklist found nothing.
+const LOCK_CLOSED = icon(h`<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />`);
+const LOCK_OPEN = icon(h`<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" />`);
+export const SECURITY_HREF = '/admin/status#security';
+const padlock = ({ t }: I18n, attention: number): Safe => {
+    const words = attention > 0 ? t('lock.attention', { count: attention }) : t('lock.ok');
+    return h`<a class="lock${attention > 0 ? ' warn' : ''}" href="${SECURITY_HREF}" data-lock="${attention}" aria-label="${words}" title="${words}">${attention > 0 ? h`${LOCK_OPEN}<span class="lock-count" aria-hidden="true">${attention}</span>` : LOCK_CLOSED}</a>`;
+};
+
 const menu = (
     kind: string,
     picture: Safe,
@@ -323,6 +337,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                         </nav>
                         ${decoration(live?.now ?? Date.now())}
                         <div class="picks">
+                            ${padlock(i, options.attention)}
                             ${themeMenu(i, options.csrfToken, options.theme, options.here)}
                             ${languageMenu(i, options.csrfToken, options.here, options.automaticLanguage)}
                         </div>

@@ -56,6 +56,11 @@ export const de: Messages = {
     'language.current': 'Sprache: {name}',
     'language.current.auto': 'Sprache: Automatisch ({name})',
     'language.auto': 'Automatisch',
+    'lock.attention': {
+        one: 'Sicherheits-Checkliste: {count} Punkt braucht Aufmerksamkeit',
+        other: 'Sicherheits-Checkliste: {count} Punkte brauchen Aufmerksamkeit',
+    },
+    'lock.ok': 'Sicherheits-Checkliste: keine bekannten Probleme',
     'toolbar.label': 'Aktualisierung',
     'toolbar.updated': 'Aktualisiert: {time}',
     'toolbar.refresh': 'Aktualisieren',
