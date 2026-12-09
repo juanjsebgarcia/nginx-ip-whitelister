@@ -32,7 +32,7 @@
     "auth",
     "request"
   ],
-  "author": "zuavra.net",
+  "author": "Juan Garcia Alvite",
   "license": "EUPL-1.2",
   "dependencies": {
     "mmdb-lib": "=3.0.2",
