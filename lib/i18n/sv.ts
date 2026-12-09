@@ -277,6 +277,7 @@ export const sv: Messages = {
     'event.inviteRedeemed': 'Inbjudan {b}{label}{/b} öppnades på {site} från {ip}',
     'event.inviteReuse': 'Inbjudan {b}{label}{/b} på {site} öppnades från ett annat nätverk, {ip}, och nekades',
     'event.inviteRevoked': 'Inbjudan {b}{label}{/b} på {site} återkallades',
+    'event.inviteRelinked': 'En ny länk utfärdades för inbjudan {b}{label}{/b} på {site}',
     'event.failedAttempt': 'Fel nyckel eller kod provades på {site} från {ip}',
     'event.adminLoginFailed': 'Fel adminlösenord provades från {ip}',
     'event.lockout': '{ip} gissade fel för många gånger på {site} och är spärrad från inloggning en stund',
@@ -314,6 +315,16 @@ export const sv: Messages = {
         'Ange {c}publicUrl{/c} för den här tjänsten i konfigurationsfilen för att få en fullständig länk och QR-kod.',
     'invites.hours': { one: '{count} timme', other: '{count} timmar' },
     'invites.days': { one: '{count} dag', other: '{count} dagar' },
+    'invites.newLink': 'Ny länk',
+    'invites.newLink.title': 'Ny länk för inbjudan ”{label}”',
+    'invites.newLink.warning':
+        'En ny länk ersätter den befintliga: länken och QR-koden som du redan har delat slutar fungera.',
+    'invites.newLink.facts':
+        'För ”{label}” på tjänsten ”{site}”. Den nya länken kan öppnas första gången fram till {until}, precis som den gamla. Åtkomsten varar i {duration}; tidsgräns för inaktivitet: {idle}.',
+    'invites.newLink.confirm': 'Skapa ny länk',
+    'invites.relinked.title': 'Ny länk skapad',
+    'invites.error.notPending':
+        'En ny länk kan bara skapas för en inbjudan som fortfarande väntar: inte öppnad, inte utgången och inte återkallad.',
     'invites.minutes': { one: '{count} minut', other: '{count} minuter' },
     'invites.custom': 'Egen tid…',
     'invites.customHint': 'används när ”Egen tid” är vald',

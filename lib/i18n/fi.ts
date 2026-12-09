@@ -292,6 +292,7 @@ export const fi: Messages = {
     'event.inviteReuse':
         'Kutsu {b}{label}{/b} palvelussa {site} yritettiin avata toisesta verkosta ({ip}), ja se evättiin',
     'event.inviteRevoked': 'Kutsu {b}{label}{/b} palvelussa {site} peruttiin',
+    'event.inviteRelinked': 'Kutsulle {b}{label}{/b} luotiin uusi linkki palveluun {site}',
     'event.failedAttempt': 'Palvelussa {site} kokeiltiin väärää avainta tai koodia osoitteesta {ip}',
     'event.adminLoginFailed': 'Väärää hallintasalasanaa kokeiltiin osoitteesta {ip}',
     'event.lockout':
@@ -329,6 +330,15 @@ export const fi: Messages = {
         'Aseta tälle palvelulle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',
     'invites.hours': { one: '{count} tunti', other: '{count} tuntia' },
     'invites.days': { one: '{count} päivä', other: '{count} päivää' },
+    'invites.newLink': 'Uusi linkki',
+    'invites.newLink.title': 'Uusi linkki kutsulle ”{label}”',
+    'invites.newLink.warning': 'Uusi linkki korvaa nykyisen: jo jakamasi linkki ja QR-koodi lakkaavat toimimasta.',
+    'invites.newLink.facts':
+        'Kutsu ”{label}” palveluun ”{site}”. Uuden linkin voi avata ensimmäisen kerran {until} asti, kuten vanhankin. Pääsyn kesto: {duration}; joutoaikaraja: {idle}.',
+    'invites.newLink.confirm': 'Luo uusi linkki',
+    'invites.relinked.title': 'Uusi linkki luotu',
+    'invites.error.notPending':
+        'Uuden linkin voi luoda vain kutsulle, joka odottaa vielä: sitä ei ole avattu, se ei ole vanhentunut eikä sitä ole peruttu.',
     'invites.minutes': { one: '{count} minuutti', other: '{count} minuuttia' },
     'invites.custom': 'Oma aika…',
     'invites.customHint': 'käytössä, kun valittuna on Oma aika',

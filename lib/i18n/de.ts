@@ -283,6 +283,7 @@ export const de: Messages = {
     'event.inviteReuse':
         'Einladung {b}{label}{/b} für {site} wurde aus einem anderen Netz, {ip}, geöffnet und abgelehnt',
     'event.inviteRevoked': 'Einladung {b}{label}{/b} für {site} wurde widerrufen',
+    'event.inviteRelinked': 'Für die Einladung {b}{label}{/b} für {site} wurde ein neuer Link ausgestellt',
     'event.failedAttempt': 'Bei {site} wurde von {ip} aus ein falscher Schlüssel oder Code versucht',
     'event.adminLoginFailed': 'Von {ip} aus wurde ein falsches Admin-Passwort versucht',
     'event.lockout': '{ip} hat bei {site} zu oft falsch geraten und ist vorübergehend für die Anmeldung gesperrt',
@@ -319,6 +320,16 @@ export const de: Messages = {
         'Für einen vollständigen Link mit QR-Code in der Konfigurationsdatei {c}publicUrl{/c} für diesen Dienst setzen.',
     'invites.hours': { one: '{count} Stunde', other: '{count} Stunden' },
     'invites.days': { one: '{count} Tag', other: '{count} Tage' },
+    'invites.newLink': 'Neuer Link',
+    'invites.newLink.title': 'Neuer Link für die Einladung „{label}“',
+    'invites.newLink.warning':
+        'Ein neuer Link ersetzt den bisherigen: Der bereits weitergegebene Link und QR-Code funktionieren dann nicht mehr.',
+    'invites.newLink.facts':
+        'Für „{label}“ beim Dienst „{site}“. Der neue Link kann wie der alte bis {until} zum ersten Mal geöffnet werden. Der Zugang dauert {duration}; Inaktivitäts-Timeout: {idle}.',
+    'invites.newLink.confirm': 'Neuen Link erstellen',
+    'invites.relinked.title': 'Neuer Link erstellt',
+    'invites.error.notPending':
+        'Einen neuen Link gibt es nur für eine offene Einladung: nicht geöffnet, nicht abgelaufen und nicht widerrufen.',
     'invites.minutes': { one: '{count} Minute', other: '{count} Minuten' },
     'invites.custom': 'Eigene Angabe…',
     'invites.customHint': 'gilt, wenn „Eigene Angabe“ gewählt ist',

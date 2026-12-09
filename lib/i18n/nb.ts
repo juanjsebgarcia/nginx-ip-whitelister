@@ -280,6 +280,7 @@ export const nb: Messages = {
     'event.inviteRedeemed': 'Invitasjonen {b}{label}{/b} ble åpnet på {site} fra {ip}',
     'event.inviteReuse': 'Invitasjonen {b}{label}{/b} på {site} ble åpnet fra et annet nettverk, {ip}, og avvist',
     'event.inviteRevoked': 'Invitasjonen {b}{label}{/b} på {site} ble tilbakekalt',
+    'event.inviteRelinked': 'En ny lenke ble utstedt for invitasjonen {b}{label}{/b} på {site}',
     'event.failedAttempt': 'Feil nøkkel eller kode ble forsøkt på {site} fra {ip}',
     'event.adminLoginFailed': 'Feil adminpassord ble forsøkt fra {ip}',
     'event.lockout': '{ip} gjettet feil for mange ganger på {site} og er utestengt fra innlogging en stund',
@@ -316,6 +317,16 @@ export const nb: Messages = {
         'Angi {c}publicUrl{/c} for denne tjenesten i konfigurasjonsfilen for å få en fullstendig lenke og QR-kode.',
     'invites.hours': { one: '{count} time', other: '{count} timer' },
     'invites.days': { one: '{count} dag', other: '{count} dager' },
+    'invites.newLink': 'Ny lenke',
+    'invites.newLink.title': 'Ny lenke for invitasjonen «{label}»',
+    'invites.newLink.warning':
+        'En ny lenke erstatter den eksisterende: lenken og QR-koden du allerede har delt, slutter å virke.',
+    'invites.newLink.facts':
+        'Til «{label}» på tjenesten «{site}». Den nye lenken kan åpnes første gang fram til {until}, som den gamle. Tilgangen varer i {duration}; inaktivitetsgrense: {idle}.',
+    'invites.newLink.confirm': 'Lag ny lenke',
+    'invites.relinked.title': 'Ny lenke laget',
+    'invites.error.notPending':
+        'En ny lenke kan bare lages for en invitasjon som fortsatt venter: ikke åpnet, ikke utløpt og ikke tilbakekalt.',
     'invites.minutes': { one: '{count} minutt', other: '{count} minutter' },
     'invites.custom': 'Egen tid…',
     'invites.customHint': 'brukes når «Egen tid» er valgt',

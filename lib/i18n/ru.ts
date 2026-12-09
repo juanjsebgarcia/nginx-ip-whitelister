@@ -297,6 +297,7 @@ export const ru: Messages = {
     'event.inviteRedeemed': 'Приглашение {b}{label}{/b} открыто в сервисе {site} с адреса {ip}',
     'event.inviteReuse': 'Приглашение {b}{label}{/b} в сервисе {site} открыто из другой сети, {ip}, и отклонено',
     'event.inviteRevoked': 'Приглашение {b}{label}{/b} в сервисе {site} отозвано',
+    'event.inviteRelinked': 'Для приглашения {b}{label}{/b} в сервисе {site} выдана новая ссылка',
     'event.failedAttempt': 'Неверный ключ или код при входе в сервис {site} с адреса {ip}',
     'event.adminLoginFailed': 'Неверный пароль администратора с адреса {ip}',
     'event.lockout': '{ip}: слишком много неверных попыток в сервисе {site}, вход на время заблокирован',
@@ -332,6 +333,16 @@ export const ru: Messages = {
         'Чтобы получить полную ссылку и QR-код, задайте {c}publicUrl{/c} для этого сервиса в файле конфигурации.',
     'invites.hours': plural('{count} час', '{count} часа', '{count} часов'),
     'invites.days': plural('{count} день', '{count} дня', '{count} дней'),
+    'invites.newLink': 'Новая ссылка',
+    'invites.newLink.title': 'Новая ссылка для приглашения «{label}»',
+    'invites.newLink.warning':
+        'Новая ссылка заменит прежнюю: ссылка и QR-код, которыми вы уже поделились, перестанут работать.',
+    'invites.newLink.facts':
+        'Для «{label}» в сервисе «{site}». Новую ссылку, как и прежнюю, можно впервые открыть до {until}. Срок доступа: {duration}; тайм-аут бездействия: {idle}.',
+    'invites.newLink.confirm': 'Создать новую ссылку',
+    'invites.relinked.title': 'Новая ссылка создана',
+    'invites.error.notPending':
+        'Новую ссылку можно создать только для приглашения, которое ещё ожидает: не открыто, не истекло и не отозвано.',
     'invites.minutes': { one: '{count} минута', few: '{count} минуты', many: '{count} минут', other: '{count} минуты' },
     'invites.custom': 'Свой срок…',
     'invites.customHint': 'используется, если выбран «Свой срок»',

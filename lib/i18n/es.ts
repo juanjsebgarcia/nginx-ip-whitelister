@@ -280,6 +280,7 @@ export const es: Messages = {
     'event.inviteRedeemed': 'La invitación {b}{label}{/b} se abrió en {site} desde {ip}',
     'event.inviteReuse': 'La invitación {b}{label}{/b} de {site} se abrió desde otra red, {ip}, y se rechazó',
     'event.inviteRevoked': 'Se revocó la invitación {b}{label}{/b} de {site}',
+    'event.inviteRelinked': 'Se emitió un enlace nuevo para la invitación {b}{label}{/b} en {site}',
     'event.failedAttempt': 'Se probó una clave o un código incorrecto en {site} desde {ip}',
     'event.adminLoginFailed': 'Se probó una contraseña de administración incorrecta desde {ip}',
     'event.lockout':
@@ -317,6 +318,16 @@ export const es: Messages = {
         'Define {c}publicUrl{/c} para este servicio en el archivo de configuración para obtener un enlace completo y un código QR.',
     'invites.hours': plural('{count} hora', '{count} horas'),
     'invites.days': plural('{count} día', '{count} días'),
+    'invites.newLink': 'Enlace nuevo',
+    'invites.newLink.title': 'Enlace nuevo para la invitación «{label}»',
+    'invites.newLink.warning':
+        'Crear un enlace nuevo sustituye al actual: el enlace y el código QR que ya compartiste dejarán de funcionar.',
+    'invites.newLink.facts':
+        'Para «{label}» en el servicio «{site}». El enlace nuevo se puede abrir por primera vez hasta: {until}, igual que el anterior. El acceso dura {duration}; tiempo de inactividad: {idle}.',
+    'invites.newLink.confirm': 'Crear enlace nuevo',
+    'invites.relinked.title': 'Enlace nuevo creado',
+    'invites.error.notPending':
+        'Solo se puede crear un enlace nuevo para una invitación pendiente: sin abrir, sin caducar y sin revocar.',
     'invites.minutes': { one: '{count} minuto', many: '{count} minutos', other: '{count} minutos' },
     'invites.custom': 'Personalizado…',
     'invites.customHint': 'se usa si se elige «Personalizado»',

@@ -37,7 +37,7 @@ import {
     isLive,
     removeInviteEntry,
 } from '../lib/invites.ts';
-import type { Choice, Invite, TimeField } from '../lib/invites.ts';
+import type { Choice, Idle, Invite, TimeField } from '../lib/invites.ts';
 import { MAX_LABEL_LENGTH } from '../lib/policy.ts';
 import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
 
@@ -46,6 +46,8 @@ import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
 
 export const CREATE_ROUTE = '/admin/invites/create';
 export const REVOKE_ROUTE = '/admin/invites/revoke';
+// GET asks whether to, POST does it
+export const RELINK_ROUTE = '/admin/invites/relink';
 
 // the config sites that can have invites: those with keys (a site without
 // keys lets everyone in, so there is nothing to invite anyone to)
@@ -83,6 +85,16 @@ export const durationText = ({ t }: I18n, ms: number): string => {
     if (ms % HOUR_MS === 0) return t('invites.hours', { count: ms / HOUR_MS });
     return t('invites.minutes', { count: Math.round(ms / MINUTE_MS) });
 };
+
+// How long an invite's access lasts, in the words of the form where it is one
+// of the offered choices ("24 hours", not "1 day").
+const accessWords = (i: I18n, ms: number): string => {
+    const offered = ACCESS_DURATIONS.find((c) => c.meaning === ms);
+    return offered ? choiceText(i, offered.value) : durationText(i, ms);
+};
+
+const idleWords = (i: I18n, idle: Idle): string =>
+    idle === 'default' ? i.t('invites.idleDefault') : idle === 'none' ? i.t('invites.idleNone') : durationText(i, idle);
 
 // What the form holds: empty and at its defaults when it is first shown, what
 // was entered when it comes back with something to put right.
@@ -213,6 +225,27 @@ const createInvite = (ctx: AdminContext, i: I18n, name: string, cancel: string):
 <dialog class="modal" id="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title">${i.h('invites.new.title', { site: name })}</h2>${inviteForm(ctx, i, name, cancel)}</dialog>`;
 };
 
+const relinkHref = (id: string): string => `${RELINK_ROUTE}?invite=${encodeURIComponent(id)}`;
+
+// "Create a new link?": what it costs, which invite it is, and the button that
+// does it. It is in a dialog beside each pending invite, and on a page of its
+// own (RELINK_ROUTE) for when there is no script to open the dialog.
+const relinkConfirm = (ctx: AdminContext, i: I18n, invite: Invite, cancel: string): Safe => {
+    const { t } = i;
+    return h`<div class="callout warn"><p>${t('invites.newLink.warning')}</p></div>
+<p class="relink-facts">${t('invites.newLink.facts', { label: invite.label, site: invite.site, until: i.dateTime(invite.redeemBy), duration: accessWords(i, invite.accessMs), idle: idleWords(i, invite.idle) })}</p>
+<form method="post" action="${RELINK_ROUTE}" class="relink-form">${hiddenFields(ctx, { invite: invite.id })}<div class="form-actions"><button type="submit" class="primary relink-confirm">${t('invites.newLink.confirm')}</button> <a class="button" href="${cancel}" data-dialog-close>${t('status.reset.cancel')}</a></div></form>`;
+};
+
+// "New link", for an invite that nobody has opened yet: a link to the page
+// that asks, and the dialog that asks the same for the script to open.
+const relinkAction = (ctx: AdminContext, i: I18n, invite: Invite, here: string): Safe => {
+    const { t } = i;
+    const id = `relink-${invite.id}`;
+    const title = t('invites.newLink.title', { label: invite.label });
+    return h`<a class="button relink" href="${relinkHref(invite.id)}" data-dialog="${id}" aria-label="${title}">${t('invites.newLink')}</a><dialog class="modal" id="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title">${title}</h2>${relinkConfirm(ctx, i, invite, here)}</dialog> `;
+};
+
 // The list of one site's invites. `here` is where the revoke form returns to.
 const inviteList = (ctx: AdminContext, i: I18n, invites: readonly Invite[], here: string): Safe => {
     const { t } = i;
@@ -227,7 +260,7 @@ const inviteList = (ctx: AdminContext, i: I18n, invites: readonly Invite[], here
 <td data-label="${t('col.label')}">${invite.label}</td>
 <td data-label="${t('col.status')}"><span class="badge st-${status}">${t(`invites.badge.${status}`)}</span> <span class="detail">${statusText(i, invite, status)}</span></td>
 <td data-label="${t('col.created')}">${i.dateTime(invite.createdAt)}</td>
-<td class="actions">${
+<td class="actions">${status === 'pending' ? relinkAction(ctx, i, invite, here) : ''}${
                   isLive(status)
                       ? h`<form method="post" action="${REVOKE_ROUTE}">${hiddenFields(ctx, { id: invite.id, next: here })}<button type="submit" class="revoke danger" data-confirm="${t('invites.confirmRevoke')}" title="${t('invites.revokeTitle')}">${t('invites.revoke')}</button></form>`
                       : ''
@@ -509,29 +542,99 @@ export const adminInviteCreate =
         logger.info('Invite created.');
         alerts.inviteCreated({ site, label: invite.label, redeemBy: invite.redeemBy });
 
-        const publicUrl = ctx.policyProvider.lookup?.(site)?.publicUrl;
-        const link = `${publicUrl ?? ''}/?${token}`;
-        // A QR code of the link, for a guest's device to scan from this screen.
-        // It is drawn into this page only. Without a publicUrl there is no
-        // whole address to put in it.
-        const qr = publicUrl === undefined ? null : encodeQr(link);
-        const qrBlock =
-            publicUrl === undefined
-                ? h``
-                : qr
-                  ? h`<figure class="qr-frame">${qrSvg(qr, t('invites.created.qrLabel'))}<figcaption>${t('invites.created.qrCaption')}</figcaption></figure>`
-                  : h`<p class="note" id="qr-refused">${t('invites.created.qrRefused', { max: MAX_QR_BYTES })}</p>`;
-        page(
-            call,
-            200,
-            t('invites.created.title'),
-            h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: accessText(i) })}</p>
+        linkPage(call, invite, token, t('invites.created.title'), accessText(i));
+    };
+
+// The page that shows an invite's link, once: after the invite is made, and
+// after it is given a new link. The token is in this page and nowhere else.
+const linkPage = (call: Call, invite: Invite, token: string, title: string, duration: string): void => {
+    const { ctx, i } = call;
+    const { t } = i;
+    const { site } = invite;
+    const publicUrl = ctx.policyProvider.lookup?.(site)?.publicUrl;
+    const link = `${publicUrl ?? ''}/?${token}`;
+    // A QR code of the link, for a guest's device to scan from this screen.
+    // It is drawn into this page only. Without a publicUrl there is no
+    // whole address to put in it.
+    const qr = publicUrl === undefined ? null : encodeQr(link);
+    const qrBlock =
+        publicUrl === undefined
+            ? h``
+            : qr
+              ? h`<figure class="qr-frame">${qrSvg(qr, t('invites.created.qrLabel'))}<figcaption>${t('invites.created.qrCaption')}</figcaption></figure>`
+              : h`<p class="note" id="qr-refused">${t('invites.created.qrRefused', { max: MAX_QR_BYTES })}</p>`;
+    page(
+        call,
+        200,
+        title,
+        h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration })}</p>
 <p class="warn">${i.h('invites.created.once')}</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}
 ${publicUrl === undefined ? h`<p class="note">${i.h('invites.created.noPublicUrl')}</p>` : ''}
 <p><a href="${invitesHref(site)}">${t('invites.back')}</a></p>`,
-        );
+    );
+};
+
+// A new link for an invite that nobody has opened yet, for when the first one
+// went astray or to the wrong person. GET asks whether to (it changes nothing:
+// where "New link" leads without scripts); POST does it, and answers with the
+// page that shows the link once.
+//
+// The token of an invite is never kept, so the old link cannot be shown again;
+// what can be done is to make another. The invite stays the one it was: label,
+// times and the deadline for opening it. The deadline is not moved, because a
+// new link is a replacement and not an extension: an invite the admin meant to
+// be gone by Friday is still gone by Friday. For more time, make a new invite.
+//
+// No alert is sent. invite_created told the owner that a way in to the service
+// was handed out; a new link hands out nothing more (the same single use, the
+// same times, and the old link dies), so there is nothing new to be told. It is
+// in the activity feed and the log.
+export const adminInviteRelink =
+    (ctx: AdminContext): AppHandler =>
+    async (req, res) => {
+        const { logger, whitelistStore } = res.locals;
+        logger.addMeta('ADMIN', 'INVITE_RELINK');
+        const call = callOf(ctx, req, res);
+        const { i } = call;
+        const asking = req.method === 'GET' || req.method === 'HEAD';
+        if (asking && !ctx.invites) {
+            refuse(call, 403, ({ t }) => t('invites.error.unavailable'));
+            return;
+        }
+        const form = asking ? res.locals.url.searchParams : await guard(call);
+        const { invites } = ctx;
+        if (!form || !invites) return;
+
+        const invite = invites.get(form.get('invite') ?? '');
+        if (!invite) {
+            refuse(call, 404, ({ t }) => t('invites.error.noSuch'));
+            return;
+        }
+        if (inviteStatus(invite, ctx.now(), whitelistStore) !== 'pending') {
+            refuse(call, 409, ({ t }) => t('invites.error.notPending'));
+            return;
+        }
+        if (asking) {
+            page(
+                call,
+                200,
+                i.t('invites.newLink'),
+                h`<section class="card invites invite-page">${relinkConfirm(ctx, i, invite, invitesHref(invite.site))}</section>`,
+                h`${i.t('invites.newLink.title', { label: invite.label })}`,
+            );
+            return;
+        }
+
+        const token = invites.relink(invite);
+        // the token is on its way to the page and nowhere else; hide it in any line of this request
+        logger.addScrubString(token);
+        logger.addMeta('site', invite.site);
+        logger.addMeta('invite', invite.label, true);
+        logger.info('Invite given a new link; the old one no longer works.');
+        ctx.activity.add({ kind: 'invite_relinked', site: invite.site, label: invite.label });
+        linkPage(call, invite, token, i.t('invites.relinked.title'), accessWords(i, invite.accessMs));
     };
 
 // The form that makes an invite, on a page of its own: where "Create invite"

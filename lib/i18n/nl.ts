@@ -282,6 +282,7 @@ export const nl: Messages = {
     'event.inviteReuse':
         'Uitnodiging {b}{label}{/b} voor {site} is geopend vanaf een ander netwerk, {ip}, en geweigerd',
     'event.inviteRevoked': 'Uitnodiging {b}{label}{/b} voor {site} is ingetrokken',
+    'event.inviteRelinked': 'Er is een nieuwe link uitgegeven voor uitnodiging {b}{label}{/b} op {site}',
     'event.failedAttempt': 'Op {site} is vanaf {ip} een verkeerde sleutel of code geprobeerd',
     'event.adminLoginFailed': 'Vanaf {ip} is een verkeerd beheerderswachtwoord geprobeerd',
     'event.lockout': '{ip} heeft op {site} te vaak verkeerd gegokt en is een tijdje geblokkeerd voor aanmelden',
@@ -318,6 +319,16 @@ export const nl: Messages = {
         'Stel {c}publicUrl{/c} voor deze dienst in het configuratiebestand in voor een volledige link en QR-code.',
     'invites.hours': { one: '{count} uur', other: '{count} uur' },
     'invites.days': { one: '{count} dag', other: '{count} dagen' },
+    'invites.newLink': 'Nieuwe link',
+    'invites.newLink.title': 'Nieuwe link voor uitnodiging “{label}”',
+    'invites.newLink.warning':
+        'Een nieuwe link vervangt de bestaande: de link en QR-code die je al hebt gedeeld, werken dan niet meer.',
+    'invites.newLink.facts':
+        'Voor “{label}” op dienst “{site}”. De nieuwe link kan net als de oude tot {until} voor het eerst worden geopend. De toegang duurt {duration}; time-out bij inactiviteit: {idle}.',
+    'invites.newLink.confirm': 'Nieuwe link maken',
+    'invites.relinked.title': 'Nieuwe link gemaakt',
+    'invites.error.notPending':
+        'Een nieuwe link kan alleen worden gemaakt voor een uitnodiging die nog openstaat: niet geopend, niet verlopen en niet ingetrokken.',
     'invites.minutes': { one: '{count} minuut', other: '{count} minuten' },
     'invites.custom': 'Aangepast…',
     'invites.customHint': 'geldt als ‘Aangepast’ is gekozen',

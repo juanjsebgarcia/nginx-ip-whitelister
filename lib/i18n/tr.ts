@@ -270,6 +270,7 @@ export const tr: Messages = {
     'event.inviteRedeemed': '{b}{label}{/b} daveti {site} servisinde açıldı (adres: {ip})',
     'event.inviteReuse': '{site} servisindeki {b}{label}{/b} daveti başka bir ağdan açıldı (adres: {ip}) ve reddedildi',
     'event.inviteRevoked': '{site} servisindeki {b}{label}{/b} daveti iptal edildi',
+    'event.inviteRelinked': '{site} servisindeki {b}{label}{/b} daveti için yeni bağlantı verildi',
     'event.failedAttempt': '{site} servisinde yanlış bir anahtar veya kod denendi (adres: {ip})',
     'event.adminLoginFailed': 'Yanlış bir yönetici parolası denendi (adres: {ip})',
     'event.lockout': '{ip}, {site} servisinde çok fazla yanlış deneme yaptı; girişi bir süreliğine kilitlendi',
@@ -305,6 +306,16 @@ export const tr: Messages = {
         'Tam bağlantı ve QR kodu almak için yapılandırma dosyasında bu servise {c}publicUrl{/c} ayarını ekleyin.',
     'invites.hours': plural('{count} saat'),
     'invites.days': plural('{count} gün'),
+    'invites.newLink': 'Yeni bağlantı',
+    'invites.newLink.title': '“{label}” daveti için yeni bağlantı',
+    'invites.newLink.warning':
+        'Yeni bağlantı oluşturmak mevcut bağlantının yerini alır: daha önce paylaştığınız bağlantı ve QR kodu artık çalışmaz.',
+    'invites.newLink.facts':
+        '“{label}” için, “{site}” servisinde. Yeni bağlantı, eskisi gibi, ilk kez şu zamana kadar açılabilir: {until}. Erişim süresi: {duration}; boşta kalma süresi: {idle}.',
+    'invites.newLink.confirm': 'Yeni bağlantı oluştur',
+    'invites.relinked.title': 'Yeni bağlantı oluşturuldu',
+    'invites.error.notPending':
+        'Yeni bağlantı yalnızca hâlâ bekleyen bir davet için oluşturulabilir: açılmamış, süresi dolmamış ve iptal edilmemiş.',
     'invites.minutes': { one: '{count} dakika', other: '{count} dakika' },
     'invites.custom': 'Özel…',
     'invites.customHint': '“Özel” seçildiğinde kullanılır',

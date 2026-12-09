@@ -314,6 +314,7 @@ export const pl: Messages = {
     'event.inviteRedeemed': 'Zaproszenie {b}{label}{/b} otwarto w usłudze {site} z adresu {ip}',
     'event.inviteReuse': 'Zaproszenie {b}{label}{/b} w usłudze {site} otwarto z innej sieci, {ip}, i odrzucono',
     'event.inviteRevoked': 'Zaproszenie {b}{label}{/b} w usłudze {site} unieważniono',
+    'event.inviteRelinked': 'Wydano nowy link dla zaproszenia {b}{label}{/b} w usłudze {site}',
     'event.failedAttempt': 'Błędny klucz lub kod w usłudze {site} z adresu {ip}',
     'event.adminLoginFailed': 'Błędne hasło administratora z adresu {ip}',
     'event.lockout': '{ip}: zbyt wiele błędnych prób w usłudze {site}, logowanie zablokowane na pewien czas',
@@ -349,6 +350,15 @@ export const pl: Messages = {
         'Ustaw {c}publicUrl{/c} dla tej usługi w pliku konfiguracyjnym, aby otrzymać pełny link i kod QR.',
     'invites.hours': plural('{count} godzina', '{count} godziny', '{count} godzin', '{count} godziny'),
     'invites.days': plural('{count} dzień', '{count} dni', '{count} dni', '{count} dnia'),
+    'invites.newLink': 'Nowy link',
+    'invites.newLink.title': 'Nowy link dla zaproszenia „{label}”',
+    'invites.newLink.warning': 'Nowy link zastępuje dotychczasowy: udostępniony już link i kod QR przestaną działać.',
+    'invites.newLink.facts':
+        'Dla „{label}” w usłudze „{site}”. Nowy link można otworzyć po raz pierwszy do {until}, tak jak poprzedni. Czas dostępu: {duration}; limit bezczynności: {idle}.',
+    'invites.newLink.confirm': 'Utwórz nowy link',
+    'invites.relinked.title': 'Utworzono nowy link',
+    'invites.error.notPending':
+        'Nowy link można utworzyć tylko dla zaproszenia, które wciąż oczekuje: nieotwartego, niewygasłego i nieunieważnionego.',
     'invites.minutes': { one: '{count} minuta', few: '{count} minuty', many: '{count} minut', other: '{count} minuty' },
     'invites.custom': 'Własny…',
     'invites.customHint': 'używane, gdy wybrano „Własny”',

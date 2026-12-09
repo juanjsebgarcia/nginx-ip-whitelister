@@ -20,7 +20,9 @@ On the **Invites** page, open the service and press **Create invite**; a service
 
 The label follows the same rules as a key label: 1 to 64 printable characters. It is shown in the admin panel, logs and alerts.
 
-The next page shows the link **once**, with a copy button. Pinhole keeps only a SHA-256 hash of the token, so the link cannot be shown again. Make another invite if you lose it.
+The next page shows the link **once**, with a copy button. Pinhole keeps only a SHA-256 hash of the token, so the link cannot be shown again.
+
+If you lose the link, or it went to the wrong person, press **New link** beside the invite. It asks first, then gives the same invite a fresh link and QR code, shown once like the first. The old link and QR code stop working at once: opening them is refused like a wrong key. The invite keeps its label, its times and its deadline for the first opening; a new link replaces the old one, it does not give more time. **New link** is offered only while the invite is pending: not once it has been opened, has expired or was revoked.
 
 - With a [`publicUrl`](configuration.md#service-settings) on the service, the link is complete (`<publicUrl>/?<token>`, for example `https://media.example.com/?<token>`) and the page also shows a **QR code**. A guest's phone on the right network can scan it from your screen.
 - Without a `publicUrl` the page shows `/?<token>` and you add the service's address in front. There is no QR code.
@@ -55,6 +57,6 @@ Each service lists its invites with the label, a status (pending, redeemed and b
 
 ## Alerts and persistence
 
-With [alerts](alerts.md) on: `invite_created` (low), `invite_redeemed` (default) and `invite_reuse` (high). None contains the token.
+With [alerts](alerts.md) on: `invite_created` (low), `invite_redeemed` (default) and `invite_reuse` (high). None contains the token. A new link for a pending invite sends no alert, since it hands out nothing more than the invite already did; it is in the activity feed and the log.
 
 With [`STATE_FILE`](database.md) set, invites survive a restart together with the addresses they admitted. Without it they live in memory only, and the admin panel says so.

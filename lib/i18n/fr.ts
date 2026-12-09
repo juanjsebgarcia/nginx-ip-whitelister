@@ -281,6 +281,7 @@ export const fr: Messages = {
     'event.inviteRedeemed': 'Invitation {b}{label}{/b} ouverte sur {site} depuis {ip}',
     'event.inviteReuse': 'Invitation {b}{label}{/b} sur {site} ouverte depuis un autre réseau, {ip}, et refusée',
     'event.inviteRevoked': 'Invitation {b}{label}{/b} sur {site} révoquée',
+    'event.inviteRelinked': "Nouveau lien émis pour l'invitation {b}{label}{/b} sur {site}",
     'event.failedAttempt': 'Une clé ou un code erroné a été essayé sur {site} depuis {ip}',
     'event.adminLoginFailed': "Un mot de passe d'administration erroné a été essayé depuis {ip}",
     'event.lockout':
@@ -318,6 +319,16 @@ export const fr: Messages = {
         'Définissez {c}publicUrl{/c} pour ce service dans le fichier de configuration pour obtenir un lien complet et un code QR.',
     'invites.hours': plural('{count} heure', '{count} heures'),
     'invites.days': plural('{count} jour', '{count} jours'),
+    'invites.newLink': 'Nouveau lien',
+    'invites.newLink.title': "Nouveau lien pour l'invitation « {label} »",
+    'invites.newLink.warning':
+        "Créer un nouveau lien remplace l'actuel : le lien et le code QR déjà partagés cesseront de fonctionner.",
+    'invites.newLink.facts':
+        "Pour « {label} » sur le service « {site} ». Le nouveau lien peut être ouvert pour la première fois jusqu'au {until}, comme l'ancien. L'accès dure {duration} ; limite d'inactivité : {idle}.",
+    'invites.newLink.confirm': 'Créer le nouveau lien',
+    'invites.relinked.title': 'Nouveau lien créé',
+    'invites.error.notPending':
+        'Un nouveau lien ne peut être créé que pour une invitation encore en attente : ni ouverte, ni expirée, ni révoquée.',
     'invites.minutes': { one: '{count} minute', many: '{count} minutes', other: '{count} minutes' },
     'invites.custom': 'Personnalisé…',
     'invites.customHint': 'utilisé si « Personnalisé » est choisi',

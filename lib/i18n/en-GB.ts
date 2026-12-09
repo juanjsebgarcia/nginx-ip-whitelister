@@ -288,6 +288,7 @@ export const enGB = {
     'event.inviteRedeemed': 'Invite {b}{label}{/b} was opened on {site} from {ip}',
     'event.inviteReuse': 'Invite {b}{label}{/b} on {site} was opened from another network, {ip}, and refused',
     'event.inviteRevoked': 'Invite {b}{label}{/b} on {site} was revoked',
+    'event.inviteRelinked': 'A new link was issued for invite {b}{label}{/b} on {site}',
     'event.failedAttempt': 'A wrong key or code was tried on {site} from {ip}',
     'event.adminLoginFailed': 'A wrong admin password was tried from {ip}',
     'event.lockout': '{ip} made too many wrong guesses on {site} and is locked out of logging in for a while',
@@ -325,6 +326,16 @@ export const enGB = {
     'invites.hintPublicUrl': 'Set {c}publicUrl{/c} for this service in the config file to get a full link and QR code.',
     'invites.hours': { one: '{count} hour', other: '{count} hours' },
     'invites.days': { one: '{count} day', other: '{count} days' },
+    'invites.newLink': 'New link',
+    'invites.newLink.title': 'New link for invite "{label}"',
+    'invites.newLink.warning':
+        'Creating a new link replaces the existing one: the link and QR code you already shared will stop working.',
+    'invites.newLink.facts':
+        'For "{label}" on service "{site}". The new link can be opened for the first time until {until}, as the old one could. Access lasts {duration}; idle timeout: {idle}.',
+    'invites.newLink.confirm': 'Create new link',
+    'invites.relinked.title': 'New link created',
+    'invites.error.notPending':
+        'A new link can only be made for an invite that is still pending: not opened, not expired and not revoked.',
     'invites.minutes': { one: '{count} minute', other: '{count} minutes' },
     'invites.custom': 'Custom…',
     'invites.customHint': 'used when Custom is chosen',

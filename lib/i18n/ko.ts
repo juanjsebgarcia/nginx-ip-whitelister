@@ -273,6 +273,7 @@ export const ko: Messages = {
     'event.inviteRedeemed': '{site}의 초대가 {ip}에서 열렸습니다: {b}{label}{/b}',
     'event.inviteReuse': '{site}의 초대가 다른 네트워크({ip})에서 열려 거부되었습니다: {b}{label}{/b}',
     'event.inviteRevoked': '{site}의 초대가 폐기되었습니다: {b}{label}{/b}',
+    'event.inviteRelinked': '{site}의 초대 {b}{label}{/b}에 새 링크가 발급되었습니다',
     'event.failedAttempt': '{ip}에서 {site}에 잘못된 키 또는 코드를 시도했습니다',
     'event.adminLoginFailed': '{ip}에서 잘못된 관리자 비밀번호를 시도했습니다',
     'event.lockout': '{ip}: {site}에서 잘못된 시도가 너무 많아 한동안 로그인이 잠겼습니다',
@@ -307,6 +308,16 @@ export const ko: Messages = {
         '전체 링크와 QR 코드를 받으려면 설정 파일에서 이 서비스의 {c}publicUrl{/c} 값을 설정하세요.',
     'invites.hours': { other: '{count}시간' },
     'invites.days': { other: '{count}일' },
+    'invites.newLink': '새 링크',
+    'invites.newLink.title': '초대 "{label}"의 새 링크',
+    'invites.newLink.warning':
+        '새 링크를 만들면 기존 링크가 대체됩니다. 이미 공유한 링크와 QR 코드는 더 이상 작동하지 않습니다.',
+    'invites.newLink.facts':
+        '서비스 "{site}"의 "{label}"용입니다. 새 링크도 기존과 같이 {until}까지 처음 열 수 있습니다. 접근 유지 기간: {duration}, 유휴 제한 시간: {idle}.',
+    'invites.newLink.confirm': '새 링크 만들기',
+    'invites.relinked.title': '새 링크를 만들었습니다',
+    'invites.error.notPending':
+        '새 링크는 아직 대기 중인 초대에만 만들 수 있습니다(열리지 않았고, 만료되거나 취소되지 않은 초대).',
     'invites.minutes': { other: '{count}분' },
     'invites.custom': '직접 입력…',
     'invites.customHint': "'직접 입력'을 선택한 경우에 사용됩니다",

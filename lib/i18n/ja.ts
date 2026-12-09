@@ -268,6 +268,7 @@ export const ja: Messages = {
     'event.inviteRedeemed': '{site} の招待 {b}{label}{/b} が {ip} から開かれました',
     'event.inviteReuse': '{site} の招待 {b}{label}{/b} が別のネットワーク（{ip}）から開かれ、拒否されました',
     'event.inviteRevoked': '{site} の招待 {b}{label}{/b} が取り消されました',
+    'event.inviteRelinked': '{site} の招待 {b}{label}{/b} に新しいリンクが発行されました',
     'event.failedAttempt': '{ip} から {site} で誤ったキーまたはコードが試されました',
     'event.adminLoginFailed': '{ip} から誤った管理者パスワードが試されました',
     'event.lockout': '{ip} は {site} で誤入力が多すぎたため、しばらくログインできません（ロックアウト）',
@@ -303,6 +304,16 @@ export const ja: Messages = {
         '完全なリンクと QR コードを表示するには、設定ファイルでこのサービスの {c}publicUrl{/c} を設定してください。',
     'invites.hours': { other: '{count}時間' },
     'invites.days': { other: '{count}日間' },
+    'invites.newLink': '新しいリンク',
+    'invites.newLink.title': '招待「{label}」の新しいリンク',
+    'invites.newLink.warning':
+        '新しいリンクを作成すると、既存のリンクは置き換えられます。すでに共有したリンクと QR コードは使えなくなります。',
+    'invites.newLink.facts':
+        'サービス「{site}」の「{label}」用です。新しいリンクも、これまでと同じく {until} まで初回のアクセスができます。アクセスの期間：{duration}、アイドルタイムアウト：{idle}。',
+    'invites.newLink.confirm': '新しいリンクを作成',
+    'invites.relinked.title': '新しいリンクを作成しました',
+    'invites.error.notPending':
+        '新しいリンクを作成できるのは、まだ保留中の招待だけです（未使用で、期限切れでも取り消し済みでもないもの）。',
     'invites.minutes': { other: '{count}分' },
     'invites.custom': 'カスタム…',
     'invites.customHint': '「カスタム」を選んだ場合に使われます',

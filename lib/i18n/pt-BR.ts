@@ -284,6 +284,7 @@ export const ptBR: Messages = {
     'event.inviteRedeemed': 'O convite {b}{label}{/b} foi aberto em {site} a partir de {ip}',
     'event.inviteReuse': 'O convite {b}{label}{/b} em {site} foi aberto a partir de outra rede, {ip}, e recusado',
     'event.inviteRevoked': 'O convite {b}{label}{/b} em {site} foi revogado',
+    'event.inviteRelinked': 'Um novo link foi emitido para o convite {b}{label}{/b} em {site}',
     'event.failedAttempt': 'Tentaram uma chave ou um código errado em {site} a partir de {ip}',
     'event.adminLoginFailed': 'Tentaram uma senha de administração errada a partir de {ip}',
     'event.lockout': '{ip} errou tentativas demais em {site} e está bloqueado: não pode fazer login por um tempo',
@@ -320,6 +321,16 @@ export const ptBR: Messages = {
         'Defina {c}publicUrl{/c} para este serviço no arquivo de configuração para ter um link completo e um QR code.',
     'invites.hours': plural('{count} hora', '{count} horas'),
     'invites.days': plural('{count} dia', '{count} dias'),
+    'invites.newLink': 'Novo link',
+    'invites.newLink.title': 'Novo link para o convite “{label}”',
+    'invites.newLink.warning':
+        'Criar um novo link substitui o atual: o link e o QR code que você já compartilhou vão parar de funcionar.',
+    'invites.newLink.facts':
+        'Para “{label}” no serviço “{site}”. O novo link pode ser aberto pela primeira vez até {until}, como o anterior. O acesso dura {duration}; limite de ociosidade: {idle}.',
+    'invites.newLink.confirm': 'Criar novo link',
+    'invites.relinked.title': 'Novo link criado',
+    'invites.error.notPending':
+        'Só é possível criar um novo link para um convite ainda pendente: não aberto, não expirado e não revogado.',
     'invites.minutes': { one: '{count} minuto', many: '{count} minutos', other: '{count} minutos' },
     'invites.custom': 'Personalizado…',
     'invites.customHint': 'usado quando “Personalizado” é escolhido',

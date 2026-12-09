@@ -280,6 +280,7 @@ export const it: Messages = {
     'event.inviteRedeemed': 'Invito {b}{label}{/b} aperto su {site} da {ip}',
     'event.inviteReuse': "Invito {b}{label}{/b} su {site} aperto da un'altra rete, {ip}, e rifiutato",
     'event.inviteRevoked': 'Invito {b}{label}{/b} su {site} revocato',
+    'event.inviteRelinked': "Nuovo link emesso per l'invito {b}{label}{/b} su {site}",
     'event.failedAttempt': 'Tentativo con una chiave o un codice errato su {site} da {ip}',
     'event.adminLoginFailed': 'Tentativo con una password di amministrazione errata da {ip}',
     'event.lockout': "{ip} ha fatto troppi tentativi errati su {site} e per un po' non può effettuare il login",
@@ -316,6 +317,16 @@ export const it: Messages = {
         'Imposta {c}publicUrl{/c} per questo servizio nel file di configurazione per avere un link completo e un codice QR.',
     'invites.hours': plural('{count} ora', '{count} ore'),
     'invites.days': plural('{count} giorno', '{count} giorni'),
+    'invites.newLink': 'Nuovo link',
+    'invites.newLink.title': "Nuovo link per l'invito «{label}»",
+    'invites.newLink.warning':
+        'Creare un nuovo link sostituisce quello attuale: il link e il codice QR già condivisi smetteranno di funzionare.',
+    'invites.newLink.facts':
+        "Per «{label}» sul servizio «{site}». Il nuovo link può essere aperto per la prima volta fino a: {until}, come il precedente. L'accesso dura {duration}; scadenza per inattività: {idle}.",
+    'invites.newLink.confirm': 'Crea nuovo link',
+    'invites.relinked.title': 'Nuovo link creato',
+    'invites.error.notPending':
+        'Un nuovo link si può creare solo per un invito ancora in attesa: non aperto, non scaduto e non revocato.',
     'invites.minutes': { one: '{count} minuto', many: '{count} minuti', other: '{count} minuti' },
     'invites.custom': 'Personalizzata…',
     'invites.customHint': 'usata se si sceglie «Personalizzata»',

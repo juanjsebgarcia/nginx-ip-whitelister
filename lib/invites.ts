@@ -202,6 +202,17 @@ export class InviteStore {
         return { invite, token };
     }
 
+    // A new token for an invite, in place of the one it had. The old link
+    // stops working at once: its hash is forgotten, and the hash is all that
+    // ever knew it. Everything else about the invite stays, its deadline too.
+    relink(invite: Invite): string {
+        const token = crypto.randomBytes(32).toString('base64url');
+        this.#idByHash.delete(invite.tokenHash);
+        invite.tokenHash = hashToken(token);
+        this.#idByHash.set(invite.tokenHash, invite.id);
+        return token;
+    }
+
     // For restoring saved invites.
     add(invite: Invite): void {
         this.#add(invite);

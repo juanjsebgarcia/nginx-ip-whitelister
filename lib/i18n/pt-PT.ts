@@ -284,6 +284,7 @@ export const ptPT: Messages = {
     'event.inviteRedeemed': 'O convite {b}{label}{/b} foi aberto em {site} a partir de {ip}',
     'event.inviteReuse': 'O convite {b}{label}{/b} em {site} foi aberto a partir de outra rede, {ip}, e recusado',
     'event.inviteRevoked': 'O convite {b}{label}{/b} em {site} foi revogado',
+    'event.inviteRelinked': 'Foi emitida uma nova ligação para o convite {b}{label}{/b} em {site}',
     'event.failedAttempt': 'Foi tentada uma chave ou um código errado em {site} a partir de {ip}',
     'event.adminLoginFailed': 'Foi tentada uma palavra-passe de administração errada a partir de {ip}',
     'event.lockout':
@@ -321,6 +322,16 @@ export const ptPT: Messages = {
         'Defina {c}publicUrl{/c} para este serviço no ficheiro de configuração para obter uma ligação completa e um código QR.',
     'invites.hours': plural('{count} hora', '{count} horas'),
     'invites.days': plural('{count} dia', '{count} dias'),
+    'invites.newLink': 'Nova ligação',
+    'invites.newLink.title': 'Nova ligação para o convite «{label}»',
+    'invites.newLink.warning':
+        'Criar uma nova ligação substitui a atual: a ligação e o código QR que já partilhou deixam de funcionar.',
+    'invites.newLink.facts':
+        'Para «{label}» no serviço «{site}». A nova ligação pode ser aberta pela primeira vez até {until}, tal como a anterior. O acesso dura {duration}; limite de inatividade: {idle}.',
+    'invites.newLink.confirm': 'Criar nova ligação',
+    'invites.relinked.title': 'Nova ligação criada',
+    'invites.error.notPending':
+        'Só é possível criar uma nova ligação para um convite ainda pendente: não aberto, não expirado e não revogado.',
     'invites.minutes': { one: '{count} minuto', many: '{count} minutos', other: '{count} minutos' },
     'invites.custom': 'Personalizado…',
     'invites.customHint': 'usado quando se escolhe «Personalizado»',

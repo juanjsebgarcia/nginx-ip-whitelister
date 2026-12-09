@@ -277,6 +277,7 @@ export const da: Messages = {
     'event.inviteRedeemed': 'Invitationen {b}{label}{/b} blev åbnet på {site} fra {ip}',
     'event.inviteReuse': 'Invitationen {b}{label}{/b} på {site} blev åbnet fra et andet netværk, {ip}, og afvist',
     'event.inviteRevoked': 'Invitationen {b}{label}{/b} på {site} blev tilbagekaldt',
+    'event.inviteRelinked': 'Der blev udstedt et nyt link til invitationen {b}{label}{/b} på {site}',
     'event.failedAttempt': 'En forkert nøgle eller kode blev prøvet på {site} fra {ip}',
     'event.adminLoginFailed': 'En forkert adminadgangskode blev prøvet fra {ip}',
     'event.lockout': '{ip} gættede forkert for mange gange på {site} og er spærret for login i et stykke tid',
@@ -313,6 +314,16 @@ export const da: Messages = {
         'Angiv {c}publicUrl{/c} for denne tjeneste i konfigurationsfilen for at få et fuldt link og en QR-kode.',
     'invites.hours': { one: '{count} time', other: '{count} timer' },
     'invites.days': { one: '{count} dag', other: '{count} dage' },
+    'invites.newLink': 'Nyt link',
+    'invites.newLink.title': 'Nyt link til invitationen ”{label}”',
+    'invites.newLink.warning':
+        'Et nyt link erstatter det eksisterende: det link og den QR-kode, du allerede har delt, holder op med at virke.',
+    'invites.newLink.facts':
+        'Til ”{label}” på tjenesten ”{site}”. Det nye link kan åbnes første gang indtil {until}, ligesom det gamle. Adgangen varer {duration}; timeout ved inaktivitet: {idle}.',
+    'invites.newLink.confirm': 'Opret nyt link',
+    'invites.relinked.title': 'Nyt link oprettet',
+    'invites.error.notPending':
+        'Et nyt link kan kun oprettes til en invitation, der stadig afventer: ikke åbnet, ikke udløbet og ikke tilbagekaldt.',
     'invites.minutes': { one: '{count} minut', other: '{count} minutter' },
     'invites.custom': 'Egen tid…',
     'invites.customHint': 'bruges, når ”Egen tid” er valgt',

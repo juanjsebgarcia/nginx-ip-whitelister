@@ -450,6 +450,8 @@ const eventText = (i: I18n, event: ActivityEvent): Safe => {
             return th('event.inviteReuse', { label, site, ip: from });
         case 'invite_revoked':
             return th('event.inviteRevoked', { label, site });
+        case 'invite_relinked':
+            return th('event.inviteRelinked', { label, site });
         case 'failed_attempt':
             return h`${th('event.failedAttempt', { site, ip })}${times}`;
         case 'admin_login_failed':

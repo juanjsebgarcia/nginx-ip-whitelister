@@ -1261,3 +1261,216 @@ test('a custom time survives a restart as it was entered', async (t) => {
     clock.now += 8 * MINUTE;
     await plain(second.R, IPV4_ONE).expect(403);
 });
+
+// ---- a new link for a pending invite ----
+
+const linkOf = (page: string): string =>
+    /\?([\w-]{43})$/.exec(/<code id="invite-link">([^<]*)<\/code>/.exec(page)?.[1] ?? '')?.[1] ?? '';
+// the ids of the invites that the page offers a new link for
+const relinkIds = (page: string): string[] =>
+    [...page.matchAll(/href="\/admin\/invites\/relink\?invite=([0-9a-f]{16})"/g)].map((m) => m[1] ?? '');
+const relink = (r: Rig, invite: string, token: string) =>
+    r.R.admin.post('/admin/invites/relink').set('authorization', ADMIN_AUTH).form({ token, invite });
+
+test('a new link replaces the old one: the old is refused like a wrong key, the new one works', async (t) => {
+    const file = tempFile(t);
+    const r = await rig(t, { stateFile: file });
+    const { R, create, overview, csrf, hooks, settle, clock } = r;
+    const first = await create({ label: 'Aunt Carol', redeem: '24h', access: '3d', idle: '1h' });
+    const [id] = relinkIds(await overview());
+    assert.ok(id, 'a pending invite offers a new link');
+    clock.now += 5 * HOUR;
+
+    const reply = await relink(r, id, await csrf()).expect(200);
+    const second = linkOf(reply.text);
+    assert.equal(second.length, 43);
+    assert.notEqual(second, first.token);
+    // the page that shows a link once, QR code and all, for the same invite
+    assert.match(reply.text, /<h1><span class="h1-text">New link created<\/span><\/h1>/);
+    assert.ok(reply.text.includes(`https://media.example.com/?${second}`));
+    assert.match(reply.text, /<figure class="qr-frame">/);
+    assert.ok(reply.text.includes('Aunt Carol') && reply.text.includes('3 days'));
+    assert.equal(reply.headers['cache-control'], 'no-store');
+    // the same invite: one row, same deadline as before (24 hours from when it was made, not from now)
+    const page = await overview();
+    assert.deepEqual(inviteIds(page), [id]);
+    assert.ok(page.includes('Aunt Carol') && !page.includes(second));
+    assert.match(reply.text, /02\/01\/2030, 12:00/, 'the deadline did not move');
+
+    // only the hash of the new token is kept, and the old one is gone
+    R.app.persistence.flush();
+    const saved = dumpDatabase(file);
+    assert.ok(saved.includes(hashToken(second)) && !saved.includes(second));
+    assert.ok(!saved.includes(hashToken(first.token)), 'the old hash is forgotten');
+
+    // the old link is an unknown token now: refused, and counted as wrong keys are
+    for (let attempt = 0; attempt < 10; attempt++) await redeem(R, first.token, IPV4_TWO).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'failures').length, 1, 'ten tries raise the failures alert');
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse').length, 0);
+    // the new one lets its first visitor in, with the invite's own times
+    await redeem(R, second, IPV4_ONE).expect(200);
+    clock.now += 50 * MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 61 * MINUTE;
+    await plain(R, IPV4_ONE).expect(403);
+});
+
+test('a new link keeps the deadline of the invite: it replaces, it does not extend', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf, clock } = r;
+    await create({ redeem: '1h' });
+    const [id] = relinkIds(await overview());
+    assert.ok(id);
+    clock.now += 50 * MINUTE;
+    const second = linkOf((await relink(r, id, await csrf()).expect(200)).text);
+    clock.now += 11 * MINUTE;
+    await redeem(R, second, IPV4_ONE).expect(403);
+    // and an invite past its deadline has no new link to give
+    assert.deepEqual(relinkIds(await overview()), []);
+    await relink(r, id, await csrf()).expect(409);
+});
+
+test('only a pending invite offers a new link, and only a pending one gets it', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf, revoke, clock } = r;
+    const used = await create({ label: 'used' });
+    await create({ label: 'revoked' });
+    await create({ label: 'expired', redeem: '1h' });
+    await create({ label: 'waiting' });
+    // newest first: waiting, expired, revoked, used
+    const [waiting = '', expired = '', revoked = '', usedId = ''] = inviteIds(await overview());
+    await redeem(R, used.token, IPV4_ONE).expect(200);
+    await revoke(revoked).expect(303);
+    clock.now += 2 * HOUR;
+
+    const page = await overview();
+    assert.deepEqual(relinkIds(page), [waiting], 'the one pending invite');
+    const token = await csrf();
+    for (const [id, status] of [
+        [usedId, 409],
+        [revoked, 409],
+        [expired, 409],
+        ['0123456789abcdef', 404],
+        ['', 404],
+    ] as const) {
+        const reply = await relink(r, id, token);
+        assert.equal(reply.status, status, id);
+        assert.equal(linkOf(reply.text), '');
+        // and the page that asks says the same
+        await R.admin.get(`/admin/invites/relink?invite=${id}`).set('authorization', ADMIN_AUTH).expect(status);
+    }
+    assert.match(
+        (await relink(r, usedId, token)).text,
+        /A new link can only be made for an invite that is still pending/,
+    );
+    // the redeemed invite is still bound to its visitor
+    assert.match(await overview(), /redeemed by 1\.2\.3\.4/);
+    // the service's own page offers it for the same invite
+    const service = (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(relinkIds(service), [waiting]);
+});
+
+test('"New link" asks first: a dialog for the script, and a page without it, both with the warning', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview } = r;
+    const { token } = await create({ label: 'Aunt <Carol>', access: '3d', idle: 'none' });
+    const page = await overview();
+    const [id] = relinkIds(page);
+    assert.ok(id);
+    const warning =
+        'Creating a new link replaces the existing one: the link and QR code you already shared will stop working.';
+    // in the list: a link to the page that asks, and a dialog with the same question
+    assert.ok(
+        page.includes(
+            `<a class="button relink" href="/admin/invites/relink?invite=${id}" data-dialog="relink-${id}" aria-label="New link for invite &quot;Aunt &lt;Carol&gt;&quot;">New link</a>`,
+        ),
+    );
+    const dialog =
+        new RegExp(
+            `<dialog class="modal" id="relink-${id}" aria-labelledby="relink-${id}-title">(.*?)</dialog>`,
+            's',
+        ).exec(page)?.[1] ?? '';
+    const asked = (await R.admin.get(`/admin/invites/relink?invite=${id}`).set('authorization', ADMIN_AUTH).expect(200))
+        .text;
+    for (const body of [dialog, asked]) {
+        assert.ok(body.includes(`<div class="callout warn"><p>${warning}</p></div>`));
+        assert.ok(body.includes('New link for invite &quot;Aunt &lt;Carol&gt;&quot;'));
+        assert.match(body, /For &quot;Aunt &lt;Carol&gt;&quot; on service &quot;default&quot;\./);
+        assert.match(body, /Access lasts 3 days; idle timeout: none \(only the access duration ends it\)\./);
+        assert.match(
+            body,
+            new RegExp(
+                `<form method="post" action="/admin/invites/relink" class="relink-form"><input type="hidden" name="token" value="[\\w-]+"><input type="hidden" name="invite" value="${id}">`,
+            ),
+        );
+        assert.match(body, /<button type="submit" class="primary relink-confirm">Create new link<\/button>/);
+        assert.match(body, /<a class="button" href="[^"]+" data-dialog-close>Cancel<\/a>/);
+    }
+    // asking changes nothing
+    await redeem(R, token, IPV4_ONE).expect(200);
+});
+
+test('a new link needs the token of the forms, a POST to change anything, and the admin password', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf } = r;
+    const { token } = await create();
+    const [id] = relinkIds(await overview());
+    assert.ok(id);
+    const good = await csrf();
+    const post = () => R.admin.post('/admin/invites/relink').set('authorization', ADMIN_AUTH);
+    await post().form({ invite: id }).expect(403);
+    await post().form({ invite: id, token: 'wrong' }).expect(403);
+    await R.admin
+        .post(`/admin/invites/relink?token=${good}`)
+        .set('authorization', ADMIN_AUTH)
+        .form({ invite: id })
+        .expect(403);
+    await R.admin.post('/admin/invites/relink').form({ invite: id, token: good }).expect(401);
+    await R.admin.get(`/admin/invites/relink?invite=${id}`).expect(401);
+    // a GET with the token still only asks
+    const asked = await R.admin
+        .get(`/admin/invites/relink?invite=${id}&token=${good}`)
+        .set('authorization', ADMIN_AUTH)
+        .expect(200);
+    assert.equal(linkOf(asked.text), '');
+    // through all of that the first link stayed good
+    await redeem(R, token, IPV4_ONE).expect(200);
+});
+
+test('a new link is in the activity feed and the log, without the token, and raises no alert', async (t) => {
+    let second = '';
+    let r: Rig | undefined;
+    const logs = await captureLogs(async () => {
+        r = await rig(t);
+        await r.create({ label: 'Aunt Carol' });
+        await r.settle();
+        r.hooks.length = 0;
+        r.ntfy.length = 0;
+        const [id = ''] = relinkIds(await r.overview());
+        second = linkOf((await relink(r, id, await r.csrf()).expect(200)).text);
+        await r.settle();
+    });
+    assert.ok(r);
+    assert.equal(second.length, 43);
+    assert.ok(!logs.includes(second), 'the token is in the log');
+    assert.match(logs, /"ADMIN":"INVITE_RELINK"[^\n]*Invite given a new link; the old one no longer works\./);
+    assert.deepEqual([r.hooks, r.ntfy], [[], []], 'no alert');
+    const feed = (await r.R.admin.get('/admin/activity').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.match(feed, /data-kind="invite_relinked"/);
+    assert.match(feed, /A new link was issued for invite <(\w+)[^>]*>Aunt Carol<\/\1> on /);
+    assert.ok(!feed.includes(second));
+});
+
+test('a new link survives a restart, and the old one stays dead', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const old = await first.create();
+    const [id = ''] = relinkIds(await first.overview());
+    const fresh = linkOf((await relink(first, id, await first.csrf()).expect(200)).text);
+    first.R.app.persistence.flush();
+    const second = await rig(t, { stateFile: file, clock });
+    await redeem(second.R, old.token, IPV4_TWO).expect(403);
+    await redeem(second.R, fresh, IPV4_ONE).expect(200);
+});

@@ -1493,9 +1493,22 @@ td.actions {
     white-space: nowrap;
 }
 
-td button {
+td button,
+td.actions > .button {
     min-height: 34px;
     padding: 4px 12px;
+}
+
+/* an invite's two actions sit side by side: "New link" is a link, "Revoke" a form */
+table.invite-list td.actions form {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+table.invite-list td.actions > .button {
+    box-sizing: border-box;
+    vertical-align: middle;
+    line-height: 24px;
 }
 
 /* ---- a site's part of a page, folded under its title ----
@@ -1650,6 +1663,18 @@ dialog.modal::backdrop {
 
 .invite-form .form-error {
     margin: 0;
+}
+
+/* "Create a new link?": the warning, which invite it is, and the two buttons */
+.relink-facts {
+    margin: 0 0 14px;
+    overflow-wrap: anywhere;
+}
+
+/* in the list the question is asked in a cell that is cut short and kept on one line */
+td dialog.modal {
+    white-space: normal;
+    text-align: start;
 }
 
 /* a custom time: a number and its unit, in a row under the choice it belongs to */
