@@ -15,7 +15,15 @@ import {
     who,
 } from '../lib/admin_html.ts';
 import type { Section } from '../lib/admin_html.ts';
-import { MAP_EXPANDED_HREF, networkMap, siteHref, visitorHref } from '../lib/admin_map.ts';
+import {
+    MAP_EXPANDED_HREF,
+    inviteHref,
+    keyAnchor,
+    keyHref,
+    networkMap,
+    siteHref,
+    visitorHref,
+} from '../lib/admin_map.ts';
 import { buildSnapshot, liveId, siteByName } from '../lib/admin_model.ts';
 import type { AdminContext, KeyView, SiteView, Snapshot, VisitorView } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
@@ -48,6 +56,7 @@ const send = (
     body: Safe,
     status = 200,
     withRev = true,
+    head: { heading?: Safe; crumbs?: Safe } = {},
 ): void => {
     sendPage(frame.res, {
         title,
@@ -58,6 +67,7 @@ const send = (
         theme: themeOf(frame.req, frame.ctx.defaultTheme),
         i: frame.i,
         status,
+        ...head,
         ...(withRev
             ? {
                   live: {
@@ -110,7 +120,7 @@ const notFound = (frame: Frame, section: Section, what: string, back: string, ba
         section,
         title,
         '/admin/',
-        h`<h1>${title}</h1><p class="note">${what}</p><p><a href="${back}">${backText}</a></p>`,
+        h`<p class="note">${what}</p><p><a href="${back}">${backText}</a></p>`,
         404,
         false,
     );
@@ -165,14 +175,13 @@ export const overviewPage =
             'overview',
             t('nav.overview'),
             expanded ? MAP_EXPANDED_HREF : '/admin/',
-            h`<h1>${t('nav.overview')}</h1>
-${
-    snapshot.sites.length === 0
-        ? h`<p class="note card">${t('overview.empty')}</p>`
-        : h`<p class="lead">${lead}</p>
+            h`${
+                snapshot.sites.length === 0
+                    ? h`<p class="note card">${t('overview.empty')}</p>`
+                    : h`<p class="lead">${lead}</p>
 ${networkMap(i, snapshot, expanded)}
 <div class="grid">${snapshot.sites.map((site) => siteCard(i, snapshot, site))}</div>`
-}`,
+            }`,
         );
         res.locals.logger.info('Viewed the overview.');
     };
@@ -200,14 +209,13 @@ export const sitesPage =
             'sites',
             t('nav.sites'),
             '/admin/sites',
-            h`<h1>${t('nav.sites')}</h1>
-${
-    snapshot.sites.length === 0
-        ? h`<p class="note card">${t('sites.empty')}</p>`
-        : h`<div class="table-wrap"><table class="cards">
+            h`${
+                snapshot.sites.length === 0
+                    ? h`<p class="note card">${t('sites.empty')}</p>`
+                    : h`<div class="table-wrap"><table class="cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${column}</th>`)}</tr></thead>
 <tbody>${snapshot.sites.map(
-              (site) => h`<tr>
+                          (site) => h`<tr>
 <td data-label="${columns[0]}"><a href="${siteHref(site.name)}">${site.name}</a></td>
 <td data-label="${columns[1]}">${live(values, liveId.site(site.name, 'visitors'))}</td>
 <td data-label="${columns[2]}">${site.policy ? site.keys.length : t('common.unknown')}</td>
@@ -215,8 +223,8 @@ ${
 <td data-label="${columns[4]}">${latestLogin(i, site, snapshot.now)}</td>
 <td data-label="${columns[5]}">${lastRequest(ctx, i, site.name, snapshot.now)}</td>
 </tr>`,
-          )}</tbody></table></div>`
-}`,
+                      )}</tbody></table></div>`
+            }`,
         );
     };
 
@@ -248,6 +256,15 @@ const expiryNote = (i: I18n, visitor: VisitorView): Safe =>
         ? h``
         : h`<span class="expiry ${visitor.keyLeft <= 0 ? 'bad' : 'warn'}">${visitor.keyLeft <= 0 ? i.t('site.keyExpired') : i.t('site.keyEndsIn', { time: i.interval(visitor.keyLeft) })}</span>`;
 
+// Where the key or the invite that let a visitor in is listed: the key's row
+// on the Keys page, or the invite's row among the site's invites. Nothing when
+// it is listed nowhere (a key that has left the config, or header mode).
+const letInHref = (ctx: AdminContext, visitor: VisitorView): string | undefined => {
+    const { inviteId } = visitor.entry;
+    if (inviteId !== undefined) return ctx.invites?.get(inviteId) ? inviteHref(visitor.site, inviteId) : undefined;
+    return visitor.keyIndex === undefined ? undefined : keyHref(visitor.site, visitor.keyIndex);
+};
+
 const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: string): Safe => {
     const { ctx, i, snapshot } = frame;
     const { t } = i;
@@ -255,7 +272,7 @@ const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: str
     const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
     return h`<tr data-ip="${visitor.ip}">
 <td data-label="${t('col.ip')}"><a href="${visitorHref(site.name, visitor.ip)}">${visitor.ip}</a>${visitor.ip === you ? h` <span class="badge you">${t('site.you')}</span>` : ''}</td>
-<td data-label="${t('col.who')}">${who(visitor.who, visitor.colour)}${visitor.keyLeft === undefined ? '' : h`<br>${expiryNote(i, visitor)}`}</td>
+<td data-label="${t('col.who')}">${who(visitor.who, visitor.colour, undefined, letInHref(ctx, visitor))}${visitor.keyLeft === undefined ? '' : h`<br>${expiryNote(i, visitor)}`}</td>
 <td data-label="${t('col.country')}">${visitor.country || '-'}</td>
 <td data-label="${t('col.signedIn')}"><time datetime="${isoTime(visitor.entry.createdAt)}">${i.stamp(visitor.entry.createdAt, snapshot.now)}</time></td>
 <td data-label="${t('col.timeLeft')}">${live(values, id('fixed'))}</td>
@@ -347,9 +364,7 @@ export const sitePage =
             'sites',
             t('common.siteNamed', { name: site.name }),
             here,
-            h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <span>${site.name}</span></nav>
-<h1>${frame.i.h('common.siteQuoted', { name: site.name })}</h1>
-<p class="note">${rules}</p>
+            h`<p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">${t('site.activity24h')}</h2>
 <div class="charts">${charts(i, snapshot, site)}</div>
 <p class="note">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
@@ -378,6 +393,12 @@ ${
 ${byKeySection(i, snapshot, site)}
 ${siteInvitesSection(ctx, i, site.name)}
 ${setupPointer(ctx, i, site.name, snapshot.now)}`,
+            200,
+            true,
+            {
+                heading: i.h('common.siteQuoted', { name: site.name }),
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <span>${site.name}</span></nav>`,
+            },
         );
         res.locals.logger.info('Viewed a site.');
     };
@@ -468,8 +489,11 @@ export const visitorPage =
         const id = (field: string) => liveId.visitor(site.name, ip, field);
         const here = visitorHref(site.name, ip);
         const entry = visitor.entry;
+        const listed = letInHref(ctx, visitor);
         const via = visitor.isInvite
-            ? th('visitor.viaInvite', { label: visitor.who })
+            ? th('visitor.viaInvite', {
+                  label: listed === undefined ? visitor.who : h`<a href="${listed}">${visitor.who}</a>`,
+              })
             : visitor.keyIndex === undefined
               ? th('visitor.viaKeyHint', { hint: visitor.who })
               : th('visitor.viaKey', { label: visitor.who });
@@ -482,14 +506,12 @@ export const visitorPage =
             'sites',
             t('visitor.title', { ip }),
             here,
-            h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>
-<h1>${th('visitor.title', { ip: h`<span class="mono">${ip}</span>` })}</h1>
-<section class="card" aria-labelledby="detail-title"><div class="card-head"><h2 id="detail-title">${t('visitor.details')}</h2>
+            h`<section class="card" aria-labelledby="detail-title"><div class="card-head"><h2 id="detail-title">${t('visitor.details')}</h2>
 <div class="row"><button type="button" class="js-only" data-copy-text="${ip}">${t('visitor.copyIp')}</button>
 ${kickOne(ctx, i, visitor, siteHref(site.name))}</div></div>
 <dl class="detail-list">
 ${dwell(t('col.site'), h`<a href="${siteHref(site.name)}">${site.name}</a>`)}
-${dwell(t('visitor.letInBy'), h`${via} ${visitor.isInvite ? '' : who(visitor.who, visitor.colour)}`)}
+${dwell(t('visitor.letInBy'), h`${via} ${visitor.isInvite ? '' : who(visitor.who, visitor.colour, undefined, listed)}`)}
 ${dwell(t('col.country'), h`${visitor.country || t('common.unknown')}`)}
 ${dwell(t('col.signedIn'), th('visitor.signedInAgo', { when: moment(entry.createdAt), time: live(values, id('since')) }))}
 ${dwell(t('visitor.accessEnds'), th('visitor.accessEndsIn', { when: moment(now + visitor.fixedLeft), time: live(values, id('fixed')) }))}
@@ -525,6 +547,12 @@ ${timeline(
     t('visitor.noEvents'),
 )}
 <p class="note">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
+            200,
+            true,
+            {
+                heading: th('visitor.title', { ip: h`<span class="mono">${ip}</span>` }),
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>`,
+            },
         );
         res.locals.logger.info('Viewed a visitor.');
     };
@@ -549,7 +577,7 @@ const keyRow = (i: I18n, snapshot: Snapshot, key: KeyView): Safe => {
     const { t } = i;
     const { values } = snapshot;
     const id = (field: string) => liveId.key(key.site, key.index, field);
-    return h`<tr class="key-${key.status}">
+    return h`<tr class="key-${key.status}" id="${keyAnchor(key.site, key.index)}">
 <td data-label="${t('col.key')}">${who(key.name, key.colour, key.hint === undefined ? undefined : i.who(key.hint))}</td>
 <td data-label="${t('col.colour')}">${key.colour}</td>
 <td data-label="${t('col.expiry')}">${keyExpiry(i, key, snapshot.now)}</td>
@@ -574,8 +602,7 @@ export const keysPage =
             'keys',
             t('nav.keys'),
             '/admin/keys',
-            h`<h1>${t('nav.keys')}</h1>
-<p class="note">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
+            h`<p class="note">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
 ${
     withKeys.length === 0
         ? h`<p class="note card">${t('keys.empty')}</p>`
@@ -605,8 +632,7 @@ export const activityPage =
             'activity',
             t('nav.activity'),
             '/admin/activity',
-            h`<h1>${t('nav.activity')}</h1>
-<p class="note">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
+            h`<p class="note">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
 <section class="card">${timeline(i, ctx.activity.recent(), snapshot.now, t(ctx.persistent ? 'activity.empty.kept' : 'activity.empty'))}</section>`,
         );
         res.locals.logger.info('Viewed the activity.');

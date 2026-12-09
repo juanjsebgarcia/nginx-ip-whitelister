@@ -1,5 +1,5 @@
 // Small enhancements for the admin pages. Everything works without this
-// script; it adds confirmations, copy buttons, the theme switch, chart
+// script; it adds confirmations, copy buttons, the manners of the header's menus, chart
 // tooltips, the highlight and cards of the network map, and the Live view.
 const root = document.documentElement;
 root.classList.add('js');
@@ -332,12 +332,53 @@ const copy = async (button, text, source) => {
     }
 };
 
-// the theme and language forms post as soon as something is chosen (their buttons are for no-script use)
-for (const select of document.querySelectorAll('select[data-autosubmit]')) {
-    select.addEventListener('change', () => {
-        select.form?.submit();
+// ---- the menus of the header (theme, language) ----
+// Each is a <details> that opens and posts without this script. The script
+// keeps one open at a time, closes it on Escape (the keyboard goes back to its
+// button), on a click elsewhere and when the keyboard leaves it, and lets the
+// arrow keys walk its choices.
+const menus = Array.from(document.querySelectorAll('details[data-menu]'));
+for (const menu of menus) {
+    menu.addEventListener('toggle', () => {
+        if (!menu.open) return;
+        for (const other of menus) {
+            if (other !== menu) other.open = false;
+        }
+    });
+    menu.addEventListener('keydown', (event) => {
+        if (!menu.open) return;
+        if (event.key === 'Escape') {
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
+            event.preventDefault();
+            return;
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const items = Array.from(menu.querySelectorAll('.menu-item'));
+        const at = items.indexOf(document.activeElement);
+        const last = items.length - 1;
+        const to =
+            event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? last
+                  : event.key === 'ArrowDown'
+                    ? Math.min(last, at + 1)
+                    : at <= 0
+                      ? last
+                      : at - 1;
+        items[to]?.focus();
+        event.preventDefault();
+    });
+    menu.addEventListener('focusout', (event) => {
+        if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) menu.open = false;
     });
 }
+document.addEventListener('click', (event) => {
+    for (const menu of menus) {
+        if (menu.open && !(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
+    }
+});
 
 const clock = (ms) => clockFormat.format(ms);
 const formatBytes = (bytes) => {
@@ -507,8 +548,8 @@ const mapNavigate = async (href) => {
         const doc = await fetchPage();
         if (!doc || !swap(doc)) throw new Error('no page');
         // the forms of the header come back to the address the page is on now
-        const freshNext = doc.querySelector('form.pick input[name="next"]');
-        for (const next of document.querySelectorAll('form.pick input[name="next"]')) {
+        const freshNext = doc.querySelector('form.menu-panel input[name="next"]');
+        for (const next of document.querySelectorAll('form.menu-panel input[name="next"]')) {
             if (freshNext) next.value = freshNext.value;
         }
         themeHook?.page?.(doc, true);
@@ -670,8 +711,8 @@ const mapArrived = (before) => {
 };
 
 // ---- the Live view ----
-// The toolbar is in the page from the start but hidden; showing it is what
-// switches the feature on. Every few seconds the script fetches the page it is
+// The toolbar is in the head of the page from the start, with its switch and
+// its dot hidden; showing them is what switches the feature on. Every few seconds the script fetches the page it is
 // on, from this server only, and compares what it holds (data-rev). With Live
 // on, the content area (<main>) is replaced by the fetched one; with Live off
 // the activity dot only says that there is something new.
@@ -725,11 +766,17 @@ const fetchPage = async () => {
 const isControl = (element) =>
     element instanceof Element && element.matches('input, select, textarea, [contenteditable]');
 
+// The head of the page (pageHeader in lib/admin_html.ts) is inside <main> but
+// is not part of what the Live view replaces: its switch and its dot stay.
+const inHead = (element) => element.closest('[data-page-head]') !== null;
+
 // Whether replacing the content now would get in the way of the person using it
 const busy = () => {
     if (!main) return true;
-    if (isControl(document.activeElement) && main.contains(document.activeElement)) return true;
+    const active = document.activeElement;
+    if (isControl(active) && main.contains(active) && !inHead(active)) return true;
     for (const control of main.querySelectorAll('input, select, textarea')) {
+        if (inHead(control)) continue;
         if (control instanceof HTMLSelectElement) {
             if (Array.from(control.options).some((option) => option.selected !== option.defaultSelected)) return true;
         } else if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio')) {
@@ -754,7 +801,26 @@ const swap = (doc) => {
     const opened = new Map(Array.from(main.querySelectorAll('details[id]'), (box) => [box.id, box.open]));
     // the network map is not swapped abruptly: it moves from the old one to the new
     const oldMap = mapBefore();
-    main.replaceChildren(...document.importNode(fresh, true).childNodes);
+    const arrived = document.importNode(fresh, true);
+    const head = main.querySelector(':scope > [data-page-head]');
+    const freshHead = arrived.querySelector(':scope > [data-page-head]');
+    if (head && freshHead) {
+        // The head stays in the page, so that the Live switch keeps its
+        // listener and the keyboard its place; what is before and after it is
+        // replaced, and its title takes the new words.
+        const nodes = Array.from(arrived.childNodes);
+        const at = nodes.indexOf(freshHead);
+        for (const child of Array.from(main.childNodes)) {
+            if (child !== head) child.remove();
+        }
+        head.before(...nodes.slice(0, at));
+        head.after(...nodes.slice(at + 1));
+        const title = head.querySelector('h1');
+        const freshTitle = freshHead.querySelector('h1');
+        if (title && freshTitle) title.replaceChildren(...freshTitle.childNodes);
+    } else {
+        main.replaceChildren(...arrived.childNodes);
+    }
     mapArrived(oldMap);
     for (const box of main.querySelectorAll('details[id]')) {
         if (opened.has(box.id)) box.open = opened.get(box.id);

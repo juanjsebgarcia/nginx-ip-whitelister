@@ -456,7 +456,7 @@ a:hover {
     background: var(--accent);
     color: var(--on-accent);
     padding: 8px 12px;
-    z-index: 10;
+    z-index: 40;
 }
 
 .skip:focus {
@@ -493,7 +493,9 @@ html.js .js-only {
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
-    z-index: 5;
+    /* above everything in the content (the network map has layers of its
+       own), so that the menus of the header open over it */
+    z-index: 20;
 }
 
 :root[data-theme='contrast'] .top {
@@ -587,38 +589,13 @@ html.js .js-only {
     text-decoration-thickness: 3px;
 }
 
-/* the choices of the header: theme and language. In a long language they
-   take a line each instead of being cut short. */
+/* the choices of the header: theme and language, an icon each (the menus
+   themselves are with the controls, below) */
 .picks {
     margin-left: auto;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px 14px;
-    min-width: 0;
+    gap: 8px;
     font-size: 14px;
-}
-
-.pick {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    min-width: 0;
-}
-
-.pick label {
-    color: var(--muted);
-}
-
-.pick select {
-    min-width: 0;
-    max-width: 100%;
-}
-
-html.js .pick button {
-    display: none;
 }
 
 main {
@@ -636,7 +613,36 @@ h3 {
 
 h1 {
     font-size: 26px;
+    margin: 0;
+}
+
+/* The head of every page (pageHeader in lib/admin_html.ts): the title, and
+   beside it the toolbar on the pages that have one. They share a baseline;
+   where both do not fit on a line the toolbar goes under the title. */
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 20px;
     margin: 8px 0 12px;
+}
+
+.page-head h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* a row that a link leads to (a key, an invite) is marked, and is not left
+   under the header, which stays in place */
+tr[id] {
+    scroll-margin-top: 140px;
+}
+
+tr:target {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
 }
 
 h2 {
@@ -701,18 +707,124 @@ button.danger:hover {
     color: var(--on-danger);
 }
 
+/* ---- the menus of the header ----
+   A <details>: the summary is a square button with an icon, the panel a form
+   whose every choice is a button. The panel hangs from the bottom edge of the
+   header at its right end, whatever line the icons are on, so it is inside
+   the window on a phone too. */
+
+.menu > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.menu > summary:hover,
+.menu[open] > summary {
+    background: var(--surface-2);
+}
+
+:root[data-theme='contrast'] .menu > summary {
+    border-width: 2px;
+}
+
+.icon {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+}
+
+.menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 8px;
+    z-index: 1;
+    box-sizing: border-box;
+    min-width: 200px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    margin-top: 4px;
+    padding: 6px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 30%);
+    font-size: 15px;
+    text-shadow: none;
+}
+
+:root[data-theme='contrast'] .menu-panel {
+    border-width: 2px;
+}
+
+.menu-items {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* twenty languages: two columns, so that the list is not taller than a phone */
+.menu.language .menu-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.menu button.menu-item {
+    display: block;
+    position: relative;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px 8px 32px;
+    text-align: start;
+    font-weight: 400;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+.menu button.menu-item:hover {
+    background: var(--surface-2);
+}
+
+/* the one in use: a tick, and heavier words */
+.menu button.menu-item[aria-current] {
+    font-weight: 700;
+}
+
+.menu button.menu-item[aria-current]::before {
+    content: '✓';
+    position: absolute;
+    left: 10px;
+}
+
 /* ---- text blocks ---- */
 
 .toolbar {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 12px 16px 0;
     color: var(--muted);
     font-size: 14px;
+    font-weight: 400;
 }
 
 .toolbar .button {
@@ -2008,11 +2120,6 @@ p.ok {
         font-size: 15px;
     }
 
-    .picks {
-        margin-left: 0;
-        flex: 1 1 100%;
-    }
-
     .stats {
         grid-template-columns: 1fr 1fr;
     }
@@ -2166,6 +2273,11 @@ p.ok {
     text-shadow: none;
 }
 
+/* a list that opens over moving content cannot be see-through either */
+:root[data-theme='rain'] .menu-panel {
+    background: #010c05;
+}
+
 /* drawn by the theme's hook in static/admin.js; behind everything, and faint */
 :root[data-theme='rain'] canvas.rain {
     position: fixed;
@@ -2184,8 +2296,9 @@ p.ok {
     border-bottom: 2px solid var(--accent);
     /* a strip under the words where the grid shows */
     padding-bottom: 30px;
-    overflow: hidden;
-    isolation: isolate;
+    /* the grid is wider than the header and is cut at its sides; the menus
+       hang below the header and are not cut */
+    overflow-x: clip;
 }
 
 /* the grid that runs to the horizon: two sets of lines on a tilted plane */
@@ -2206,15 +2319,13 @@ p.ok {
 }
 
 /* words in the header sit on a dark plate, so the grid never runs through them */
-:root[data-theme='hackerman'] .top nav a,
-:root[data-theme='hackerman'] .pick label {
+:root[data-theme='hackerman'] .top nav a {
     background: rgb(18 5 42 / 82%);
 }
 
-:root[data-theme='hackerman'] .pick label {
-    color: var(--text);
-    padding: 2px 8px;
-    border-radius: 4px;
+:root[data-theme='hackerman'] .menu-panel {
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgb(255 43 214 / 45%);
 }
 
 :root[data-theme='hackerman'] .top nav a:hover,
@@ -2315,13 +2426,43 @@ p.ok {
     font-size: 12px;
 }
 
-:root[data-theme='router'] .pick label {
+/* the icons are two more grey buttons of the time; their lists are plain windows */
+:root[data-theme='router'] .menu > summary {
+    width: 30px;
+    height: 28px;
+    background: #d9d9d9;
+    color: #000000;
+    border: 2px outset #f2f2f2;
+}
+
+:root[data-theme='router'] .menu[open] > summary {
+    border-style: inset;
+}
+
+:root[data-theme='router'] .menu-panel {
+    background: #ffffff;
+    border: 2px outset #f2f2f2;
+    font-size: 13px;
+}
+
+:root[data-theme='router'] .menu button.menu-item {
+    min-height: 28px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+:root[data-theme='router'] .menu button.menu-item:hover {
+    background: #17335c;
     color: #ffffff;
 }
 
 :root[data-theme='router'] h1 {
     font-size: 18px;
     color: #17335c;
+}
+
+/* the rule under the title runs under the toolbar beside it as well */
+:root[data-theme='router'] .page-head {
     border-bottom: 1px solid var(--border);
     padding-bottom: 4px;
 }
@@ -2349,7 +2490,7 @@ p.ok {
     font-size: 16px;
 }
 
-:root[data-theme='router'] button:not(.dot),
+:root[data-theme='router'] button:not(.dot, .menu-item),
 :root[data-theme='router'] .button {
     background: #d9d9d9;
     color: #000000;
@@ -2359,12 +2500,12 @@ p.ok {
     padding: 2px 12px;
 }
 
-:root[data-theme='router'] button:not(.dot):hover,
+:root[data-theme='router'] button:not(.dot, .menu-item):hover,
 :root[data-theme='router'] .button:hover {
     background: #e8e8e8;
 }
 
-:root[data-theme='router'] button:not(.dot):active,
+:root[data-theme='router'] button:not(.dot, .menu-item):active,
 :root[data-theme='router'] .button:active {
     border-style: inset;
 }
@@ -2485,13 +2626,25 @@ p.ok {
     border-bottom-color: var(--bar-text);
 }
 
-:root[data-theme='console'] .pick label {
-    color: var(--bar-muted);
-}
-
 /* the ring of the page is dark blue, which the dark bar would swallow */
 :root[data-theme='console'] .top :focus-visible {
     outline-color: var(--bar-text);
+}
+
+/* the icons are two keys set into the dark bar; their lists are grey like the slab */
+:root[data-theme='console'] .menu > summary {
+    background: linear-gradient(to bottom, #ececea, #cdcdcb);
+    border-color: #6f706d;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
+}
+
+:root[data-theme='console'] .menu[open] > summary {
+    background: #c4c4c2;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+:root[data-theme='console'] .menu-panel :focus-visible {
+    outline-color: var(--focus);
 }
 
 /* the power lamp: a green light in a dark socket, always on */
@@ -2516,35 +2669,17 @@ p.ok {
         0 0 7px 2px rgb(61 220 104 / 55%);
 }
 
-/* the slab: the toolbar, where there is one, is its top and the content the rest */
-:root[data-theme='console'] .toolbar,
+/* the slab that holds the content */
 :root[data-theme='console'] main {
     width: min(1100px, calc(100% - 32px));
     background: var(--bg);
     border: 1px solid #5f605e;
-}
-
-:root[data-theme='console'] .toolbar {
-    margin-top: 16px;
-    border-bottom: 0;
-    border-radius: 14px 14px 0 0;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
-}
-
-:root[data-theme='console'] main {
     margin-top: 16px;
     margin-bottom: 16px;
     border-radius: 14px;
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 70%),
         0 2px 5px rgb(0 0 0 / 30%);
-}
-
-:root[data-theme='console'] .toolbar + main {
-    margin-top: 0;
-    border-top: 0;
-    border-radius: 0 0 14px 14px;
-    box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
 }
 
 /* a row of ridges moulded into the bottom edge of the slab */
@@ -2566,7 +2701,7 @@ p.ok {
 }
 
 /* keys of grey plastic: lit from above, pressed in when held down */
-:root[data-theme='console'] button:not(.dot),
+:root[data-theme='console'] button:not(.dot, .menu-item),
 :root[data-theme='console'] .button {
     background: linear-gradient(to bottom, #ececea, #cdcdcb);
     border-color: #6f706d;
@@ -2575,12 +2710,12 @@ p.ok {
         0 1px 1px rgb(0 0 0 / 20%);
 }
 
-:root[data-theme='console'] button:not(.dot):hover,
+:root[data-theme='console'] button:not(.dot, .menu-item):hover,
 :root[data-theme='console'] .button:hover {
     background: linear-gradient(to bottom, #f6f6f4, #dadad8);
 }
 
-:root[data-theme='console'] button:not(.dot):active,
+:root[data-theme='console'] button:not(.dot, .menu-item):active,
 :root[data-theme='console'] .button:active {
     background: #c4c4c2;
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
@@ -2718,16 +2853,28 @@ p.ok {
 }
 
 /* Double height: the title is set at twice the size in a box twice as wide,
-   and squeezed back to half its width, so it still wraps where it should. */
+   and squeezed back to half its width, so it still wraps where it should.
+   The h1 keeps its place in the row beside the toolbar and takes the room
+   that is left; it is the words inside it that are stretched and squeezed. */
 :root[data-theme='teletext'] main {
     overflow-x: clip;
 }
 
-:root[data-theme='teletext'] h1 {
-    width: 200%;
+:root[data-theme='teletext'] .page-head {
+    align-items: center;
+}
+
+:root[data-theme='teletext'] .page-head h1 {
+    flex: 1 1 12em;
     font-size: 40px;
     line-height: 1.1;
     color: #ffff00;
+    overflow-wrap: normal;
+}
+
+:root[data-theme='teletext'] .h1-text {
+    display: block;
+    width: 200%;
     transform: scaleX(0.5);
     transform-origin: 0 0;
 }
@@ -2738,6 +2885,19 @@ p.ok {
 
 :root[data-theme='teletext'] .card {
     border-width: 2px;
+}
+
+/* the menus: white frames on black, and the choice in use as a solid block */
+:root[data-theme='teletext'] .menu > summary,
+:root[data-theme='teletext'] .menu-panel {
+    border: 2px solid #ffffff;
+    box-shadow: none;
+}
+
+:root[data-theme='teletext'] .menu button.menu-item:hover,
+:root[data-theme='teletext'] .menu button.menu-item[aria-current] {
+    background: #00ffff;
+    color: #000000;
 }
 
 /* the states are solid blocks of colour with black words */
@@ -2780,19 +2940,24 @@ p.ok {
         padding: 9px 10px;
     }
 
-    :root[data-theme='router'] button:not(.dot),
+    :root[data-theme='router'] button:not(.dot, .menu-item),
     :root[data-theme='router'] .button,
     :root[data-theme='router'] select,
     :root[data-theme='router'] input[type='text'] {
         min-height: 40px;
     }
 
-    :root[data-theme='router'] button:not(.dot),
+    :root[data-theme='router'] button:not(.dot, .menu-item),
     :root[data-theme='router'] .button {
         padding: 9px 12px;
     }
 
-    :root[data-theme='teletext'] h1 {
+    :root[data-theme='router'] .menu > summary {
+        width: 40px;
+        height: 40px;
+    }
+
+    :root[data-theme='teletext'] .page-head h1 {
         font-size: 34px;
     }
 
@@ -2813,9 +2978,7 @@ p.ok {
     }
 
     /* no room for the shell at the sides: the slab is the whole width */
-    :root[data-theme='console'] .toolbar,
-    :root[data-theme='console'] main,
-    :root[data-theme='console'] .toolbar + main {
+    :root[data-theme='console'] main {
         width: 100%;
         margin-top: 0;
         margin-bottom: 0;

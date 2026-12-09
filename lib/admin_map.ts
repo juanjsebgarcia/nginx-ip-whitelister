@@ -18,6 +18,17 @@ export const visitorHref = (site: string, ip: string): string =>
     `/admin/visitor?site=${encodeURIComponent(site)}&ip=${encodeURIComponent(ip)}`;
 // the Overview with the idle visitors drawn one by one
 export const MAP_EXPANDED_HREF = '/admin/?map=all';
+
+// Where a key and an invite are listed. A key's row on the Keys page is named
+// by its site and its place in the config (what "key #N" counts too), an
+// invite's row by the invite's id: neither says anything of the key or the
+// link themselves.
+export const keyAnchor = (site: string, index: number): string => `key-${site}-${index}`;
+export const keyHref = (site: string, index: number): string =>
+    `/admin/keys#${encodeURIComponent(keyAnchor(site, index))}`;
+export const inviteAnchor = (id: string): string => `invite-${id}`;
+export const inviteHref = (site: string, id: string): string =>
+    `${siteHref(site)}#${encodeURIComponent(inviteAnchor(id))}`;
 const MAP_FOLDED_HREF = '/admin/';
 
 // the largest unit only: "12m"

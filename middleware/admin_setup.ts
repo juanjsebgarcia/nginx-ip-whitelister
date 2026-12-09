@@ -181,14 +181,13 @@ export const setupPage =
             theme: themeOf(req, ctx.defaultTheme),
             i,
             live: { rev: snapshot.rev, now: snapshot.now },
-            body: h`<h1>${t('nav.setup')}</h1>
-${
-    names.length === 0
-        ? h`<p class="note card">${t('overview.empty')}</p>`
-        : h`${setupIntro(ctx, i)}
+            body: h`${
+                names.length === 0
+                    ? h`<p class="note card">${t('overview.empty')}</p>`
+                    : h`${setupIntro(ctx, i)}
 ${names.length > 1 ? h`<nav class="jump" aria-label="${t('setup.jump.label')}"><span>${t('setup.jump')}</span> ${names.map((name) => h`<a href="#${sectionId(name)}">${name}</a> `)}</nav>` : ''}
 ${names.map((name) => siteSetup(ctx, i, name, snapshot.now))}`
-}`,
+            }`,
         });
         res.locals.logger.info('Viewed the setup.');
     };
