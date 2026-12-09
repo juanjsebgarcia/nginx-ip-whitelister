@@ -104,16 +104,20 @@ The attack campaign (`lab:attack`) is run by a stranger unless it says otherwise
 
 | Scenario | What it tries |
 |---|---|
+| `admin-surface` | The admin panel's own surface (run once): a state change needs a POST with the per-process token, the redirect target cannot be steered off the admin pages, a guest's invite label is escaped where it is shown, the Host header does not steer the panel's links, and the sign-in gives a bare challenge. |
 | `big-requests` | Large headers and bodies: does a stranger's body ever reach the service, does an admitted upload arrive whole, and what happens when headers exceed Nginx Pinhole's own limit. |
+| `invite-abuse` | Two networks racing to redeem one pending link at the same instant (only one is let in), a token mangled by case, length, padding or encoding, and a token carried in the Referer rather than the address bar. |
 | `l11-server-errors` | Paths (such as ones starting `//`) that make Nginx Pinhole log a server error instead of judging the request. |
 | `l2-geo-address-forms` | `geoDeny` against 8.8.8.8 over IPv4, through NAT64 (`64:ff9b::808:808`), and in IPv4-mapped forms named in `X-Real-IP`. |
 | `l8-stale-dns` | Nginx Pinhole's address taken over by a service that answers yes to everything while the proxy keeps the old address cached. |
+| `long-lived` | A kept-alive TLS connection held open across a kick and across the sliding timeout: the second request on it must still be judged afresh, so access ends mid-connection. |
 | `m1-forged-headers` | Forged and doubled `X-Forwarded-For`, `X-Original-URI` and policy headers from the visitor. |
 | `paths-and-methods` | The internal auth location asked for directly, doubled and encoded slashes, dot segments, absolute-form request lines, every method. |
 | `pinhole-down` | Nginx Pinhole stopped, then frozen: every request must be refused within the snippet's timeouts, and things must work again when it is back. |
 | `slowloris` | 200 slow connections held open: an admitted visitor is still served and Nginx Pinhole stays within its memory cap. |
 | `smuggling` | CL/TE and TE/CL smuggling, pipelining, header folding and connection reuse between a stranger and an admitted visitor. |
 | `startup-resolve` | The proxy started while Nginx Pinhole's name does not resolve: it must fail closed. |
+| `syslog-spoof` | Forged and malformed traffic syslog datagrams from a foothold on the home network (run once): Nginx Pinhole must stay up and admit nobody on the strength of a datagram. The traffic figures are forgeable by anyone who can reach the port, and are for information only. |
 | `u1-realip` | A client choosing the address the proxy reports, with `X-Real-IP` from a private peer, a trusted CDN range and the published port; then the same with `$realip_remote_addr` in the snippet. |
 
 A step that fails today because of a known finding is reported as `XFAIL` (see below). At the time of writing those are C1 (Caddy warns about a line of its snippet), U1 on Nginx Proxy Manager (its stock `real_ip` configuration lets a client choose `$remote_addr`), and the L2, L8, L11 and H1 steps.
