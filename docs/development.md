@@ -47,7 +47,7 @@ Each test comes from its own IP address on a private Docker network. The stack i
 | When | What runs |
 |---|---|
 | Every pull request | The checks, the end-to-end tests, an image build, a smoke test of that image, and a Grype scan of its SBOM. |
-| Merge to `master` | The same, then `latest` and `sha-<commit>` are published with their SBOMs and signed attestations. |
+| Merge to `master` | The checks and the end-to-end tests, then `latest` and `sha-<commit>` are built for both platforms and published with their SBOMs and signed attestations, and their SBOMs are scanned with Grype. The smoke test runs on pull requests only. |
 | A release | The version tags are published the same way, and the SBOMs are attached to the release. |
 | 3rd of each month | The GeoIP database is refreshed and a new image published. |
 | Every Monday | The published `latest` image is scanned again with Grype. |
