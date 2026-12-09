@@ -33,7 +33,7 @@
     "request"
   ],
   "author": "zuavra.net",
-  "license": "MIT",
+  "license": "EUPL-1.2",
   "dependencies": {
     "mmdb-lib": "=3.0.2",
     "qrcode-generator": "=2.0.4"
