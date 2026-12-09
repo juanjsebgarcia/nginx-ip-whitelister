@@ -143,7 +143,7 @@ test('status: the page renders for a minimal instance and is the last item of th
     assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), 'inline event handler');
     assert.ok(!/(src|href)="https?:\/\//.test(body), 'external asset');
 
-    assert.match(page, /<h1>Status<\/h1>/);
+    assert.match(page, /<h1><span class="h1-text">Status<\/span><\/h1>/);
     const nav = [...page.matchAll(/<a\s+href="(\/admin\/[a-z]*)"[^>]*>\s*([A-Za-z]+)\s*<\/a\s*>\s*<\/li>/g)];
     assert.deepEqual(
         nav.map((item) => item[2]),

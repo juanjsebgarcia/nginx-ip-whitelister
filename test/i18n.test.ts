@@ -144,13 +144,13 @@ const decode = (text: string): string =>
 // What a person can read on a page: the text between the tags and the
 // attributes that are shown or spoken. Code is left out (snippets, header
 // names and settings are the same in every language), and so are the names of
-// the languages in the selector, each of which is in its own language.
+// the languages in the menu, each of which is in its own language.
 const visibleText = (html: string): string => {
     const body = html
         .replace(/<style[^>]*>[^]*?<\/style>/g, ' ')
         .replace(/<script[^>]*>[^]*?<\/script>/g, ' ')
         .replace(/<(pre|code|textarea|title)\b[^>]*>[^]*?<\/\1>/g, ' ')
-        .replace(/<select id="language-select"[^]*?<\/select>/g, ' ')
+        .replace(/(<details class="menu language"[^]*?)<ul class="menu-items">[^]*?<\/ul>/g, '$1 ')
         // the favicon is a drawing in an address
         .replace(/<link\b[^>]*>/g, ' ');
     const shown = [...body.matchAll(/\s(?:aria-label|title|placeholder|alt|data-confirm)="([^"]*)"/g)].map(
@@ -367,7 +367,11 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     assert.equal(langOf(plain), 'en-GB');
     assert.equal(plain.headers['content-language'], 'en-GB');
     // the quotation marks of a message are its own text and are not turned into entities
-    assert.ok((await get(R, '/admin/sites/default').expect(200)).text.includes('<h1>Site "default"</h1>'));
+    assert.ok(
+        (await get(R, '/admin/sites/default').expect(200)).text.includes(
+            '<h1><span class="h1-text">Site "default"</span></h1>',
+        ),
+    );
     const asked = await get(R, '/admin/').set('accept-language', 'fi-FI, en;q=0.5').expect(200);
     assert.equal(langOf(asked), 'fi');
     assert.equal(asked.headers['content-language'], 'fi');
@@ -375,7 +379,12 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     // the cookie wins over the header
     const chosen = await get(R, '/admin/', 'ja').set('accept-language', 'de').expect(200);
     assert.equal(langOf(chosen), 'ja');
-    assert.ok(chosen.text.includes('<option value="ja" lang="ja"  selected>日本語</option>'));
+    assert.ok(
+        chosen.text.includes(
+            '<button type="submit" class="menu-item" name="language" value="ja" lang="ja" aria-current="true">日本語</button>',
+        ),
+    );
+    assert.ok(chosen.text.includes('<summary aria-label="言語：日本語" title="言語：日本語">'));
     // a cookie that names no language of ours is as good as none
     for (const bad of ['xx', 'JA', 'en', '"><script>', '']) {
         const page = await get(R, '/admin/', bad).set('accept-language', 'de').expect(200);
@@ -396,10 +405,13 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     for (const { tag, name } of LOCALES) {
         assert.match(
             plain.text,
-            new RegExp(`<option value="${tag}" lang="${tag}"\\s*(selected)?>${name.replace(/[()]/g, '\\$&')}</option>`),
+            new RegExp(
+                `<button type="submit" class="menu-item" name="language" value="${tag}" lang="${tag}"( aria-current="true")?>${name.replace(/[()]/g, '\\$&')}</button>`,
+            ),
         );
     }
-    assert.match(plain.text, /<label for="language-select">Language<\/label>/);
+    assert.equal(plain.text.match(/name="language" value="[^"]+" lang="[^"]+" aria-current="true"/g)?.length, 1);
+    assert.match(plain.text, /<summary aria-label="Language: English \(UK\)" title="Language: English \(UK\)">/);
 
     const other = await startApp(t, { policy: policy(), language: 'ko' });
     assert.equal(langOf(await get(other, '/admin/').expect(200)), 'ko');
@@ -516,7 +528,7 @@ test('the script holds no words of its own', () => {
     );
     // the name of a key of the keyboard is not a word of the page
     assert.deepEqual(
-        wordy.filter((text) => text !== 'Escape'),
+        wordy.filter((text) => !['Escape', 'Home', 'End'].includes(text)),
         [],
     );
     assert.ok(!/toLocaleString\('en|'en-GB'\)\s*\.format/.test(code));

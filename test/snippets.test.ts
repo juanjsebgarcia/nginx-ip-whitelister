@@ -214,7 +214,7 @@ test('the Setup page shows the generated snippets and the checker for every site
     const R = await startApp(t, { policy: policy(), proxy: facts });
     const token = await adminToken(R);
     const page = await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200);
-    assert.match(page.text, /<h1>Setup<\/h1>/);
+    assert.match(page.text, /<h1><span class="h1-text">Setup<\/span><\/h1>/);
     assert.match(page.text, /href="\/admin\/setup"\s+aria-current="page"/);
     const csp = String(page.headers['content-security-policy'] ?? '');
     assert.match(csp, /default-src 'none'/);
