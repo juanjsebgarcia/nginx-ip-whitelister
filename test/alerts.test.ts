@@ -95,7 +95,7 @@ test('alert settings: off when nothing is set, and valid URLs are accepted', () 
     assert.deepEqual(readAlertSettings({ ALERT_NTFY_URL: NTFY }), { ntfyUrl: NTFY });
 });
 
-test('alert settings: http is only accepted for private addresses and names without dots', () => {
+test('alert settings: http is only accepted for private addresses and local names', () => {
     for (const url of [
         'http://localhost:8080/x',
         'http://webhook:8080/x',
@@ -104,11 +104,42 @@ test('alert settings: http is only accepted for private addresses and names with
         'http://192.168.1.5:8080/x',
         'http://[::1]:8080/x',
         'http://[fd00::5]/x',
+        'http://webhook./x',
+        'http://ntfy.local/x',
+        'http://homeassistant.local:8123/api/webhook/x',
+        'http://nas.lan/x',
+        'http://router.home.arpa/x',
+        'http://hooks.corp.internal/x',
+        'http://a.b.local./x',
     ]) {
         assert.ok(readAlertSettings({ ALERT_WEBHOOK_URL: url }), `refused ${url}`);
+        assert.ok(readAlertSettings({ ALERT_NTFY_URL: url }), `refused ${url}`);
     }
-    for (const url of ['http://example.com/x', 'http://8.8.8.8/x', 'http://[2606:4700::1]/x', 'http://ntfy.local/x']) {
-        assert.throws(() => readAlertSettings({ ALERT_WEBHOOK_URL: url }), /https/, `accepted ${url}`);
+    // the scheme and the name are matched whatever their case
+    assert.deepEqual(readAlertSettings({ ALERT_NTFY_URL: 'HTTP://NAS.LAN' }), { ntfyUrl: 'http://nas.lan/' });
+    for (const url of [
+        'http://example.com/x',
+        'http://8.8.8.8/x',
+        'http://[2606:4700::1]/x',
+        // a local suffix counts only as the end of the name, and as whole labels
+        'http://evil.local.example.com/x',
+        'http://nas.lan.example.com./x',
+        'http://foolocal.example/x',
+        'http://example.foolocal/x',
+        'http://example.xlan/x',
+        'http://example.arpa/x',
+        'http://home.example.arpa/x',
+    ]) {
+        assert.throws(
+            () => readAlertSettings({ ALERT_WEBHOOK_URL: url }),
+            /^Error: ALERT_WEBHOOK_URL must use https:\/\/ \(http:\/\/ is only accepted for private addresses, names without dots, and names ending in \.local, \.lan, \.home\.arpa or \.internal\)\.$/,
+            `accepted ${url}`,
+        );
+        assert.throws(() => readAlertSettings({ ALERT_NTFY_URL: url }), /ALERT_NTFY_URL must use https/);
+    }
+    // https is accepted for any name
+    for (const url of ['https://example.com/x', 'https://evil.local.example.com/x', 'https://nas.lan/x']) {
+        assert.deepEqual(readAlertSettings({ ALERT_WEBHOOK_URL: url }), { webhookUrl: url });
     }
 });
 

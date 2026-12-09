@@ -687,10 +687,10 @@ export const pl: Messages = {
     'status.check.alerts.off': 'Alerty są wyłączone.',
     'status.check.alerts.ok': 'Połączenie z każdym celem alertów odbywa się przez HTTPS.',
     'status.check.alerts.plain': plural(
-        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
-        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw bez kropek. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw lokalnych. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw lokalnych. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw lokalnych. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
+        'Połączenie z {hosts} odbywa się zwykłym http, które {product} akceptuje tylko dla adresów prywatnych i nazw lokalnych. Adresy odwiedzających i etykiety są przesyłane bez szyfrowania, więc upewnij się, że ruch nie opuszcza twojej sieci.',
     ),
     'status.check.lockout.title': 'Blokada po błędnych próbach',
     'status.check.lockout.detail':

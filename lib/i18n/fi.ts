@@ -643,8 +643,8 @@ export const fi: Messages = {
     'status.check.alerts.off': 'Hälytykset ovat pois päältä.',
     'status.check.alerts.ok': 'Jokaiseen hälytysten kohteeseen otetaan yhteys HTTPS-yhteydellä.',
     'status.check.alerts.plain': {
-        one: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
-        other: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja pisteettömille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+        one: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja paikallisille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
+        other: 'Salaamaton http on käytössä: {hosts}. {product} hyväksyy sen vain yksityisosoitteille ja paikallisille nimille. Kävijöiden osoitteet sekä avainten ja kutsujen nimet lähetetään salaamattomina, joten varmista, että liikenne pysyy omassa verkossasi.',
     },
     'status.check.lockout.title': 'Lukitus väärien arvausten jälkeen',
     'status.check.lockout.detail':
