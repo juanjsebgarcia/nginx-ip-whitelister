@@ -629,8 +629,8 @@ export const ptPT: Messages = {
     'status.check.alerts.off': 'Os alertas estão desligados.',
     'status.check.alerts.ok': 'Todos os destinos de alerta são contactados por HTTPS.',
     'status.check.alerts.plain': plural(
-        '{hosts} é contactado por http simples, que o {product} só aceita para endereços privados e nomes sem pontos. Os endereços e as etiquetas dos visitantes são enviados sem encriptação, por isso certifique-se de que o tráfego fica na sua própria rede.',
-        '{hosts} são contactados por http simples, que o {product} só aceita para endereços privados e nomes sem pontos. Os endereços e as etiquetas dos visitantes são enviados sem encriptação, por isso certifique-se de que o tráfego fica na sua própria rede.',
+        '{hosts} é contactado por http simples, que o {product} só aceita para endereços privados e nomes locais. Os endereços e as etiquetas dos visitantes são enviados sem encriptação, por isso certifique-se de que o tráfego fica na sua própria rede.',
+        '{hosts} são contactados por http simples, que o {product} só aceita para endereços privados e nomes locais. Os endereços e as etiquetas dos visitantes são enviados sem encriptação, por isso certifique-se de que o tráfego fica na sua própria rede.',
     ),
     'status.check.lockout.title': 'Bloqueio após tentativas erradas',
     'status.check.lockout.detail':

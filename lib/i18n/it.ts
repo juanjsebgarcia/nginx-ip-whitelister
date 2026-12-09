@@ -625,8 +625,8 @@ export const it: Messages = {
     'status.check.alerts.off': 'Le notifiche non sono attive.',
     'status.check.alerts.ok': 'Tutte le destinazioni delle notifiche sono raggiunte tramite HTTPS.',
     'status.check.alerts.plain': plural(
-        'La connessione a {hosts} avviene in http semplice, che {product} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
-        'Le connessioni a {hosts} avvengono in http semplice, che {product} accetta solo per indirizzi privati e nomi senza punti. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
+        'La connessione a {hosts} avviene in http semplice, che {product} accetta solo per indirizzi privati e nomi locali. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
+        'Le connessioni a {hosts} avvengono in http semplice, che {product} accetta solo per indirizzi privati e nomi locali. Gli indirizzi e le etichette dei visitatori viaggiano in chiaro, quindi assicurati che il traffico resti nella tua rete.',
     ),
     'status.check.lockout.title': 'Blocco dopo tentativi errati',
     'status.check.lockout.detail':

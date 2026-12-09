@@ -627,8 +627,8 @@ export const es: Messages = {
     'status.check.alerts.off': 'Las alertas están desactivadas.',
     'status.check.alerts.ok': 'Todos los destinos de alerta se alcanzan por HTTPS.',
     'status.check.alerts.plain': plural(
-        'Se accede a {hosts} por http sin cifrar, que {product} solo acepta para direcciones privadas y nombres sin puntos. Las direcciones y etiquetas de los visitantes se envían sin cifrar, así que asegúrate de que el tráfico no sale de tu propia red.',
-        'Se accede a {hosts} por http sin cifrar, que {product} solo acepta para direcciones privadas y nombres sin puntos. Las direcciones y etiquetas de los visitantes se envían sin cifrar, así que asegúrate de que el tráfico no sale de tu propia red.',
+        'Se accede a {hosts} por http sin cifrar, que {product} solo acepta para direcciones privadas y nombres locales. Las direcciones y etiquetas de los visitantes se envían sin cifrar, así que asegúrate de que el tráfico no sale de tu propia red.',
+        'Se accede a {hosts} por http sin cifrar, que {product} solo acepta para direcciones privadas y nombres locales. Las direcciones y etiquetas de los visitantes se envían sin cifrar, así que asegúrate de que el tráfico no sale de tu propia red.',
     ),
     'status.check.lockout.title': 'Bloqueo tras intentos fallidos',
     'status.check.lockout.detail':

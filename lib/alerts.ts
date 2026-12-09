@@ -41,6 +41,11 @@ export interface AlertSettings {
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+// Name endings that only resolve on a local network: .local is mDNS (RFC 6762),
+// .home.arpa is the home network (RFC 8375), .internal is reserved by ICANN for
+// private use (2024), and .lan is what many home routers hand out.
+const LOCAL_SUFFIXES = ['.local', '.lan', '.home.arpa', '.internal'];
+
 // A URL from the environment, or a message for the operator. The message never
 // repeats the URL: it may carry a secret (a topic name, a token in the query).
 const parseAlertUrl = (name: string, value: string): string => {
@@ -57,12 +62,17 @@ const parseAlertUrl = (name: string, value: string): string => {
         throw new Error(`${name} must not contain a user name or password.`);
     }
     // http only where the traffic stays on a machine or a private network:
-    // loopback and private addresses, and names without dots (a Docker service)
-    const host = url.hostname.replace(/^\[|\]$/g, '');
-    const local = net.isIP(host) !== 0 ? isPrivateIP(host) : !host.includes('.');
+    // loopback and private addresses, names without dots (a Docker service)
+    // and names under a local-only suffix. URL has already lower-cased the
+    // name; a trailing dot is the same name written in full.
+    const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    const local =
+        net.isIP(host) !== 0
+            ? isPrivateIP(host)
+            : !host.includes('.') || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix));
     if (url.protocol === 'http:' && !local) {
         throw new Error(
-            `${name} must use https:// (http:// is only accepted for private addresses and names without dots).`,
+            `${name} must use https:// (http:// is only accepted for private addresses, names without dots, and names ending in .local, .lan, .home.arpa or .internal).`,
         );
     }
     return url.href;

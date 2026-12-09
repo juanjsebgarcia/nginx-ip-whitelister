@@ -636,8 +636,8 @@ export const de: Messages = {
     'status.check.alerts.off': 'Alarme sind aus.',
     'status.check.alerts.ok': 'Jedes Alarmziel wird über HTTPS erreicht.',
     'status.check.alerts.plain': {
-        one: '{hosts} wird über einfaches http erreicht, was {product} nur für private Adressen und Namen ohne Punkte akzeptiert. Besucheradressen und Bezeichnungen werden unverschlüsselt gesendet; der Datenverkehr sollte also im eigenen Netz bleiben.',
-        other: '{hosts} werden über einfaches http erreicht, was {product} nur für private Adressen und Namen ohne Punkte akzeptiert. Besucheradressen und Bezeichnungen werden unverschlüsselt gesendet; der Datenverkehr sollte also im eigenen Netz bleiben.',
+        one: '{hosts} wird über einfaches http erreicht, was {product} nur für private Adressen und lokale Namen akzeptiert. Besucheradressen und Bezeichnungen werden unverschlüsselt gesendet; der Datenverkehr sollte also im eigenen Netz bleiben.',
+        other: '{hosts} werden über einfaches http erreicht, was {product} nur für private Adressen und lokale Namen akzeptiert. Besucheradressen und Bezeichnungen werden unverschlüsselt gesendet; der Datenverkehr sollte also im eigenen Netz bleiben.',
     },
     'status.check.lockout.title': 'Sperre nach falschen Versuchen',
     'status.check.lockout.detail':

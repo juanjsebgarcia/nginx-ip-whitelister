@@ -599,7 +599,7 @@ export const ko: Messages = {
     'status.check.alerts.off': '알림이 꺼져 있습니다.',
     'status.check.alerts.ok': '모든 알림 대상에 HTTPS로 연결합니다.',
     'status.check.alerts.plain': {
-        other: '{hosts}: 암호화되지 않은 http로 연결합니다. {product}에서는 사설 주소와 점이 없는 이름에만 이를 허용합니다. 방문자 주소와 레이블이 암호화 없이 전송되므로 트래픽이 내 네트워크 안에 머물게 하세요.',
+        other: '{hosts}: 암호화되지 않은 http로 연결합니다. {product}에서는 사설 주소와 로컬 이름에만 이를 허용합니다. 방문자 주소와 레이블이 암호화 없이 전송되므로 트래픽이 내 네트워크 안에 머물게 하세요.',
     },
     'status.check.lockout.title': '잘못된 시도 후 잠금',
     'status.check.lockout.detail':

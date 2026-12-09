@@ -567,7 +567,7 @@ export const zhHant: Messages = {
     'status.check.alerts.off': '警示已關閉。',
     'status.check.alerts.ok': '所有警示目的地均透過 HTTPS 連線。',
     'status.check.alerts.plain': {
-        other: '{hosts} 透過未加密的 http 連線，{product} 只對私人位址和不含點的名稱接受這種方式。訪客位址和標籤會以未加密方式傳送，請確保流量不離開您自己的網路。',
+        other: '{hosts} 透過未加密的 http 連線，{product} 只對私人位址和本地名稱接受這種方式。訪客位址和標籤會以未加密方式傳送，請確保流量不離開您自己的網路。',
     },
     'status.check.lockout.title': '猜錯後鎖定',
     'status.check.lockout.detail':

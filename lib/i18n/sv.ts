@@ -621,8 +621,8 @@ export const sv: Messages = {
     'status.check.alerts.off': 'Larm är av.',
     'status.check.alerts.ok': 'Alla larmmål nås över HTTPS.',
     'status.check.alerts.plain': {
-        one: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
-        other: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och namn utan punkter. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
+        one: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och lokala namn. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
+        other: '{hosts} nås över okrypterad http, vilket {product} bara godtar för privata adresser och lokala namn. Besökarnas adresser och etiketter skickas okrypterat, så se till att trafiken stannar i ditt eget nätverk.',
     },
     'status.check.lockout.title': 'Spärr efter felaktiga gissningar',
     'status.check.lockout.detail':

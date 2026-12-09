@@ -622,8 +622,8 @@ export const nb: Messages = {
     'status.check.alerts.off': 'Varsler er av.',
     'status.check.alerts.ok': 'Alle varslingsmål nås over HTTPS.',
     'status.check.alerts.plain': {
-        one: '{hosts} nås over vanlig http, som {product} bare godtar for private adresser og navn uten punktum. Adressene til besøkende og etiketter sendes ukryptert, så sørg for at trafikken holder seg i ditt eget nettverk.',
-        other: '{hosts} nås over vanlig http, som {product} bare godtar for private adresser og navn uten punktum. Adressene til besøkende og etiketter sendes ukryptert, så sørg for at trafikken holder seg i ditt eget nettverk.',
+        one: '{hosts} nås over vanlig http, som {product} bare godtar for private adresser og lokale navn. Adressene til besøkende og etiketter sendes ukryptert, så sørg for at trafikken holder seg i ditt eget nettverk.',
+        other: '{hosts} nås over vanlig http, som {product} bare godtar for private adresser og lokale navn. Adressene til besøkende og etiketter sendes ukryptert, så sørg for at trafikken holder seg i ditt eget nettverk.',
     },
     'status.check.lockout.title': 'Utestengelse etter feil gjetninger',
     'status.check.lockout.detail':

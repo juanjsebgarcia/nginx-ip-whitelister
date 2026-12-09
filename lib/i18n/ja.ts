@@ -604,7 +604,7 @@ export const ja: Messages = {
     'status.check.alerts.off': 'アラートはオフです。',
     'status.check.alerts.ok': 'すべてのアラート送信先に HTTPS で接続しています。',
     'status.check.alerts.plain': {
-        other: '{hosts} には暗号化されていない http で接続しています。{product} がこれを受け入れるのは、プライベートアドレスとドットのない名前だけです。訪問者のアドレスとラベルが暗号化されずに送信されるため、通信が自分のネットワーク内にとどまるようにしてください。',
+        other: '{hosts} には暗号化されていない http で接続しています。{product} がこれを受け入れるのは、プライベートアドレスとローカルの名前だけです。訪問者のアドレスとラベルが暗号化されずに送信されるため、通信が自分のネットワーク内にとどまるようにしてください。',
     },
     'status.check.lockout.title': '誤入力後のロックアウト',
     'status.check.lockout.detail':

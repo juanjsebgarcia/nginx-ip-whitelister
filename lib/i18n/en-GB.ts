@@ -655,8 +655,8 @@ export const enGB = {
     'status.check.alerts.ok': 'Every alert destination is reached over HTTPS.',
     // {hosts} is one host name, or two joined with "and"; {count} is how many
     'status.check.alerts.plain': {
-        one: '{hosts} is reached over plain http, which {product} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
-        other: '{hosts} are reached over plain http, which {product} only accepts for private addresses and names without dots. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+        one: '{hosts} is reached over plain http, which {product} only accepts for private addresses and local names. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
+        other: '{hosts} are reached over plain http, which {product} only accepts for private addresses and local names. Visitor addresses and labels are sent unencrypted, so make sure the traffic stays on your own network.',
     },
     'status.check.lockout.title': 'Lockout after wrong guesses',
     // {limit} and {minutes} are both 10

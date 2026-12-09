@@ -567,7 +567,7 @@ export const zhHans: Messages = {
     'status.check.alerts.off': '告警已关闭。',
     'status.check.alerts.ok': '所有告警目标均通过 HTTPS 访问。',
     'status.check.alerts.plain': {
-        other: '{hosts} 通过明文 http 访问，{product} 只对私有地址和不带点的名称接受这种方式。访客地址和标签会以明文发送，请确保流量不离开您自己的网络。',
+        other: '{hosts} 通过明文 http 访问，{product} 只对私有地址和本地名称接受这种方式。访客地址和标签会以明文发送，请确保流量不离开您自己的网络。',
     },
     'status.check.lockout.title': '猜错后锁定',
     'status.check.lockout.detail':
