@@ -265,11 +265,15 @@ test('schema: a new database is at the newest version and has the documented tab
     const R = await startApp(t, { policy: sites(), stateFile: file });
     R.app.persistence.start();
     assert.equal(SCHEMA_VERSION, MIGRATIONS.length);
-    assert.deepEqual(rows(file, 'SELECT version FROM schema_version'), [{ version: SCHEMA_VERSION }]);
+    assert.deepEqual(
+        rows(file, 'SELECT version FROM schema_version ORDER BY version'),
+        MIGRATIONS.map((_, index) => ({ version: index + 1 })),
+    );
     assert.deepEqual(
         rows(file, "SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").map((row) => row['name']),
         [
             'activity',
+            'admin_preferences',
             'invites',
             'meta',
             'schema_version',
@@ -281,19 +285,21 @@ test('schema: a new database is at the newest version and has the documented tab
     );
     const pragma = (name: string) => Object.values(queryDatabase(file, `PRAGMA ${name}`)[0] ?? {})[0];
     assert.equal(pragma('journal_mode'), 'wal');
-    assert.match(await page(R, '/admin/status'), /<dt>Schema version<\/dt><dd>1<\/dd>/);
+    assert.ok((await page(R, '/admin/status')).includes(`<dt>Schema version</dt><dd>${SCHEMA_VERSION}</dd>`));
 });
 
 test('schema: an older database is brought forward one version at a time and keeps its data', (t) => {
     const file = path.join(tempDir(t), 'state.db');
     const clock = { now: 1000 };
-    const one = openDatabase(file, () => clock.now);
+    // the first version of the schema, as the first release with a database made it
+    const first = MIGRATIONS.slice(0, 1);
+    const one = openDatabase(file, () => clock.now, first);
     assert.equal(schemaVersionOf(one), 1);
     one.prepare("INSERT INTO meta (name, value) VALUES ('kept', 'yes')").run();
     one.close();
 
     const later = [
-        ...MIGRATIONS,
+        ...first,
         (db: DatabaseSync) => {
             db.exec('ALTER TABLE invites ADD COLUMN note TEXT');
         },
@@ -739,14 +745,14 @@ test('status: the page shows the database, its size, its rows and when it was wr
     const section = /<section class="card" aria-labelledby="state-title">[^]*?<\/section>/.exec(html)?.[0] ?? '';
     assert.match(section, /<h2 id="state-title">State file<\/h2>/);
     assert.ok(section.includes(`<dt>Path</dt><dd><code>${file}</code></dd>`));
-    assert.match(section, /<dt>Schema version<\/dt><dd>1<\/dd>/);
+    assert.ok(section.includes(`<dt>Schema version</dt><dd>${SCHEMA_VERSION}</dd>`));
     const flushed = new Date(START + MINUTE).toISOString().replace('.', '\\.');
     assert.match(section, new RegExp(`<dt>Last successful write</dt><dd><time datetime="${flushed}"`));
     assert.match(section, new RegExp(`<dt>Last traffic flush</dt><dd><time datetime="${flushed}"`));
     assert.match(section, /<dt>Size<\/dt><dd>[\d.]+ kB<\/dd>/);
     assert.match(
         section,
-        /<dt>Rows per table<\/dt><dd><code>whitelist_entries 1, invites 0, traffic_5min 1, traffic_hour 1, traffic_day 1, activity 1<\/code><\/dd>/,
+        /<dt>Rows per table<\/dt><dd><code>whitelist_entries 1, invites 0, traffic_5min 1, traffic_hour 1, traffic_day 1, activity 1, admin_preferences 0<\/code><\/dd>/,
     );
     assert.match(section, /<dt>Oldest traffic data<\/dt><dd>2030-06-15<\/dd>/);
     assert.match(section, /<form method="post" action="\/admin\/status\/reset-traffic">/);

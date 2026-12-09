@@ -561,6 +561,12 @@ export const nl: Messages = {
     'status.state.lastFlush': 'Verkeer laatst opgeslagen',
     'status.state.rows': 'Rijen per tabel',
     'status.state.oldest': 'Oudste verkeersgegevens',
+    'status.state.preferences': 'Onthouden keuzes',
+    'status.state.preferences.browser': 'door elke browser bewaard (STATE_FILE is niet ingesteld)',
+    'status.state.preferences.unset': 'niet gekozen',
+    'status.state.preferences.theme': 'Thema: {name}',
+    'status.state.preferences.language': 'Taal: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     'status.reset.button': 'Verkeersgegevens wissen',
     'status.reset.note':
         'Wist de verkeersgeschiedenis en de totalen, na een extra bevestiging. Wie is toegelaten en de uitnodigingen blijven bewaard.',

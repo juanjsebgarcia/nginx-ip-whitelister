@@ -9,6 +9,7 @@ import {
     downUp,
     languageOf,
     live,
+    liveChoice,
     sendPage,
     sparkline,
     themeOf,
@@ -64,7 +65,7 @@ const send = (
         here,
         body,
         csrfToken: frame.ctx.csrfToken,
-        theme: themeOf(frame.req, frame.ctx.defaultTheme),
+        theme: themeOf(frame.req, frame.ctx),
         i: frame.i,
         status,
         ...head,
@@ -73,6 +74,7 @@ const send = (
                   live: {
                       rev: frame.snapshot.rev,
                       now: frame.snapshot.now,
+                      stored: liveChoice(frame.ctx),
                   },
               }
             : {}),
@@ -127,7 +129,7 @@ const notFound = (frame: Frame, section: Section, what: string, back: string, ba
 };
 
 const frameOf = (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Frame => {
-    const i = languageOf(req, ctx.defaultLanguage);
+    const i = languageOf(req, ctx);
     return { ctx, req, res, i, snapshot: buildSnapshot(ctx, i) };
 };
 

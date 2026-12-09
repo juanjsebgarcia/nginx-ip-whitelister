@@ -113,6 +113,17 @@ ${
 }</section>`;
 };
 
+// What the state database remembers of the admin's choices, in plain words.
+const preferencesText = (ctx: AdminContext, { t }: I18n): Safe => {
+    if (!ctx.persistence.persistent) return h`<span class="muted">${t('status.state.preferences.browser')}</span>`;
+    const { theme, language, live } = ctx.persistence.preferences;
+    const unset = t('status.state.preferences.unset');
+    const languageName = LOCALES.find((locale) => locale.tag === language)?.name;
+    return h`<span data-preference="theme">${t('status.state.preferences.theme', { name: theme === undefined ? unset : t(`theme.${theme}`) })}</span><br>
+<span data-preference="language">${t('status.state.preferences.language', { name: languageName ?? unset })}</span><br>
+<span data-preference="live">${t('status.state.preferences.live', { state: live === undefined ? unset : t(live ? 'common.on' : 'common.off') })}</span>`;
+};
+
 const stateSection = (ctx: AdminContext, i: I18n, view: StatusView, url: URL, nowMs: number): Safe => {
     const { t } = i;
     const { state } = view;
@@ -131,6 +142,7 @@ ${item(t('status.state.entries'), i.number(state.entries))}
 ${item(t('nav.invites'), i.number(state.invites))}
 ${item(t('status.state.rows'), h`<code>${state.tables.map((table) => `${table.name} ${table.rows}`).join(', ')}</code>`)}
 ${item(t('status.state.oldest'), state.oldestTraffic === undefined ? t('common.none') : formatTimestamp(state.oldestTraffic).slice(0, 10))}
+${item(t('status.state.preferences'), preferencesText(ctx, i))}
 </dl>
 ${state.failing ? h`<p class="note warn">${t('status.state.failing')}</p>` : ''}
 <form method="post" action="${RESET_TRAFFIC_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">${t('status.reset.button')}</button></form>
@@ -211,7 +223,7 @@ export const statusPage =
     (ctx: AdminContext): AppHandler =>
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'STATUS');
-        const i = languageOf(req, ctx.defaultLanguage);
+        const i = languageOf(req, ctx);
         const { t } = i;
         const view = buildStatus(ctx, i);
         const nowMs = ctx.now();
@@ -220,7 +232,7 @@ export const statusPage =
             section: 'status',
             here: STATUS_ROUTE,
             csrfToken: ctx.csrfToken,
-            theme: themeOf(req, ctx.defaultTheme),
+            theme: themeOf(req, ctx),
             i,
             body: h`<p class="note">${t('status.intro')}</p>
 ${versionSection(i, view)}
@@ -303,7 +315,7 @@ export const adminResetTraffic =
     async (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'RESET_TRAFFIC');
         if (!(await postWithToken(ctx, req, res))) return;
-        const i = languageOf(req, ctx.defaultLanguage);
+        const i = languageOf(req, ctx);
         const { t } = i;
         sendPage(res, {
             title: t('status.reset.button'),
@@ -311,7 +323,7 @@ export const adminResetTraffic =
             section: 'status',
             here: STATUS_ROUTE,
             csrfToken: ctx.csrfToken,
-            theme: themeOf(req, ctx.defaultTheme),
+            theme: themeOf(req, ctx),
             i,
             body: h`<section class="card">
 <p>${t('status.reset.warning')}</p>

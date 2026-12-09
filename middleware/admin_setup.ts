@@ -1,6 +1,6 @@
 import { siteOf } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
-import { languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
+import { languageOf, liveChoice, sendPage, themeOf } from '../lib/admin_html.ts';
 import { buildSnapshot } from '../lib/admin_model.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
@@ -169,7 +169,7 @@ export const setupPage =
     (ctx: AdminContext): AppHandler =>
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'SETUP');
-        const i = languageOf(req, ctx.defaultLanguage);
+        const i = languageOf(req, ctx);
         const { t } = i;
         const snapshot = buildSnapshot(ctx, i);
         const names = snapshot.sites.map((site) => site.name);
@@ -178,9 +178,9 @@ export const setupPage =
             section: 'setup',
             here: SETUP_ROUTE,
             csrfToken: ctx.csrfToken,
-            theme: themeOf(req, ctx.defaultTheme),
+            theme: themeOf(req, ctx),
             i,
-            live: { rev: snapshot.rev, now: snapshot.now },
+            live: { rev: snapshot.rev, now: snapshot.now, stored: liveChoice(ctx) },
             body: h`${
                 names.length === 0
                     ? h`<p class="note card">${t('overview.empty')}</p>`
@@ -230,7 +230,7 @@ export const adminSetupCheck =
             // a sentence for the person who pressed the button, so in their language
             res.setHeader('Content-Type', 'text/plain; charset=utf-8');
             res.end(
-                languageOf(req, ctx.defaultLanguage).t('setup.tooMany', {
+                languageOf(req, ctx).t('setup.tooMany', {
                     max: MAX_LIVE_PROBES,
                     minutes: PROBE_TTL_MS / 60000,
                 }),

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { parseRange } from '../lib/cidr.ts';
-import { MIGRATIONS, openDatabase } from '../lib/db.ts';
+import { MIGRATIONS, SCHEMA_VERSION, openDatabase } from '../lib/db.ts';
 import { KeyHasher, hashKey } from '../lib/keys.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { readSettings } from '../lib/settings.ts';
@@ -288,7 +288,10 @@ test('a missing file is a first run: the database is made at once', async (t) =>
     });
     assert.match(logs, /is new; starting with empty whitelists/);
     assert.deepEqual(savedEntries(file), {});
-    assert.equal(queryDatabase(file, 'SELECT MAX(version) AS version FROM schema_version')[0]?.['version'], 1);
+    assert.equal(
+        queryDatabase(file, 'SELECT MAX(version) AS version FROM schema_version')[0]?.['version'],
+        SCHEMA_VERSION,
+    );
 });
 
 test('a state database in a directory that cannot be written stops the start', async (t) => {
@@ -543,7 +546,9 @@ test('a database written by a newer version of Nginx Pinhole makes the process e
 
     await assert.rejects(
         startApp(t, { policy: sites(CONFIG), stateFile }),
-        /written by a newer version of Nginx Pinhole \(schema version 2; this one knows up to 1\)\. Update Nginx Pinhole, or move the file aside/,
+        new RegExp(
+            `written by a newer version of Nginx Pinhole \\(schema version ${SCHEMA_VERSION + 1}; this one knows up to ${SCHEMA_VERSION}\\)\\. Update Nginx Pinhole, or move the file aside`,
+        ),
     );
     const proc = startProcess({ CONFIG_FILE: configFile, STATE_FILE: stateFile, PORT: String(await freePort()) });
     t.after(() => proc.child.kill('SIGKILL'));

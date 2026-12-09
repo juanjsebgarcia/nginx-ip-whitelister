@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { clockTime } from './admin_format.ts';
-import type { ChartData } from './admin_model.ts';
+import type { AdminContext, ChartData } from './admin_model.ts';
 import type { Colour } from './colours.ts';
 import type { AppResponse } from './context.ts';
 import { h, raw, text } from './html.ts';
@@ -42,19 +42,35 @@ const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
     return undefined;
 };
 
-// The theme from the visitor's cookie when it is a known one, else the default.
-export const themeOf = (req: IncomingMessage, fallback: Theme): Theme => {
+// What a page needs to know to choose its theme and its language: the
+// defaults, and the state database, which holds what the admin chose when
+// there is a STATE_FILE (lib/preferences.ts).
+type Choices = Pick<AdminContext, 'defaultTheme' | 'defaultLanguage' | 'persistence'>;
+
+// The theme of a page: the one kept in the state database, else the one in
+// the browser's cookie when it is a known one, else the default.
+export const themeOf = (req: IncomingMessage, ctx: Choices): Theme => {
     const value = cookieOf(req, THEME_COOKIE) ?? '';
-    return isTheme(value) ? value : fallback;
+    return ctx.persistence.preferences.theme ?? (isTheme(value) ? value : ctx.defaultTheme);
 };
 
-// The language of a request: the one chosen with the selector (a cookie), else
-// the best one we have for the browser's Accept-Language, else the default.
-export const localeOf = (req: IncomingMessage, fallback: Locale): Locale => {
+// The language of a request: the one chosen with the selector (kept in the
+// state database, else in a cookie), else the best one we have for the
+// browser's Accept-Language, else the default.
+export const localeOf = (req: IncomingMessage, ctx: Choices): Locale => {
     const chosen = cookieOf(req, LANGUAGE_COOKIE) ?? '';
-    return isLocale(chosen) ? chosen : (negotiate(req.headers['accept-language']) ?? fallback);
+    return (
+        ctx.persistence.preferences.language ??
+        (isLocale(chosen) ? chosen : (negotiate(req.headers['accept-language']) ?? ctx.defaultLanguage))
+    );
 };
-export const languageOf = (req: IncomingMessage, fallback: Locale): I18n => i18n(localeOf(req, fallback));
+export const languageOf = (req: IncomingMessage, ctx: Choices): I18n => i18n(localeOf(req, ctx));
+
+// Whether the Live view is on, for the toolbar: what the state database holds
+// (null when nothing was chosen yet), or undefined without a STATE_FILE, when
+// each browser remembers it for itself.
+export const liveChoice = (ctx: Pick<AdminContext, 'persistence'>): boolean | null | undefined =>
+    ctx.persistence.persistent ? (ctx.persistence.preferences.live ?? null) : undefined;
 
 // Where a form sends the browser back to. Only a path of the admin pages is
 // taken, so that a form cannot be made to redirect anywhere else.
@@ -77,6 +93,7 @@ const NAV: readonly { section: Section; href: string }[] = [
 
 export const THEME_ROUTE = '/admin/theme';
 export const LANGUAGE_ROUTE = '/admin/language';
+export const LIVE_ROUTE = '/admin/live';
 
 // An inline favicon, so that the browser does not ask for /favicon.ico. It has
 // colours of its own: a favicon cannot follow the theme of the page.
@@ -99,7 +116,9 @@ export interface PageOptions {
     // Set on the pages that can follow the live state: the toolbar with the
     // Live switch is shown, and the script compares `rev` (what is on the page)
     // with the same page fetched later.
-    live?: { rev: string; now: number };
+    // `stored` is liveChoice(ctx): whether the switch is on, when the state
+    // database remembers it.
+    live?: { rev: string; now: number; stored: boolean | null | undefined };
     // What the page's h1 says, when that is more than the plain title.
     heading?: Safe;
     // The trail that leads back from a page inside a section, above the heading.
@@ -182,12 +201,26 @@ const languageMenu = ({ t, locale }: I18n, csrfToken: string, here: string): Saf
     );
 
 // Without scripts the toggle and the dot stay hidden and "Refresh" is the way
-// to see new data; the script shows them.
-const toolbar = ({ t, h: th, clock }: I18n, here: string, now: number): Safe =>
+// to see new data; the script shows them. When the state database remembers
+// the switch (`stored` is not undefined) the page says how it stands, and the
+// script posts a change to LIVE_ROUTE with the token of the forms; otherwise
+// the script keeps it in the browser.
+const liveSwitch = (stored: boolean | null | undefined, csrfToken: string): Safe =>
+    stored === undefined
+        ? h`<input type="checkbox" data-live-toggle>`
+        : h`<input type="checkbox" data-live-toggle data-live-route="${LIVE_ROUTE}" data-live-stored="${stored === null ? '' : stored ? 'on' : 'off'}" data-token="${csrfToken}"${stored ? raw(' checked') : ''}>`;
+
+const toolbar = (
+    { t, h: th, clock }: I18n,
+    here: string,
+    now: number,
+    stored: boolean | null | undefined,
+    csrfToken: string,
+): Safe =>
     h`<div class="toolbar" role="group" aria-label="${t('toolbar.label')}">
 <span class="status" data-status>${th('toolbar.updated', { time: h`<time datetime="${new Date(now).toISOString()}">${clock(now)}</time>` })}</span>
 <a class="button" href="${here}">${t('toolbar.refresh')}</a>
-<label class="live-toggle" hidden><input type="checkbox" data-live-toggle> ${t('toolbar.live')}</label>
+<label class="live-toggle" hidden>${liveSwitch(stored, csrfToken)} ${t('toolbar.live')}</label>
 <button type="button" class="dot" data-live-dot data-state="idle" title="${t('toolbar.noNew')}" hidden><span class="visually-hidden" data-dot-text>${t('toolbar.noNew')}</span></button>
 </div>`;
 
@@ -197,8 +230,12 @@ const toolbar = ({ t, h: th, clock }: I18n, here: string, now: number): Safe =>
 // and the words of the h1, and leaves the toolbar's controls where they are
 // (static/admin.js, swap). The span is what a theme may stretch or squeeze
 // without the h1 losing its place in the row.
-export const pageHeader = (i: I18n, heading: Safe | string, live?: { here: string; now: number }): Safe =>
-    h`<div class="page-head" data-page-head><h1><span class="h1-text">${heading}</span></h1>${live ? toolbar(i, live.here, live.now) : ''}</div>`;
+export const pageHeader = (
+    i: I18n,
+    heading: Safe | string,
+    live?: { here: string; now: number; stored: boolean | null | undefined; csrfToken: string },
+): Safe =>
+    h`<div class="page-head" data-page-head><h1><span class="h1-text">${heading}</span></h1>${live ? toolbar(i, live.here, live.now, live.stored, live.csrfToken) : ''}</div>`;
 
 // An empty place in the header that a theme may decorate. It says nothing to
 // a screen reader and is not shown unless a theme's CSS shows it. The clock is
@@ -266,7 +303,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                         </div>
                     </header>
                     <main id="main">
-                        ${options.crumbs ?? ''}${pageHeader(i, options.heading ?? options.title, live ? { here: options.here, now: live.now } : undefined)}${options.body}
+                        ${options.crumbs ?? ''}${pageHeader(i, options.heading ?? options.title, live ? { here: options.here, now: live.now, stored: live.stored, csrfToken: options.csrfToken } : undefined)}${options.body}
                     </main>
                     <script nonce="${nonce}">
                         ${raw(js)}

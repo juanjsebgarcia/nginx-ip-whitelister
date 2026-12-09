@@ -13,6 +13,8 @@ import { SALT_BYTES, keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SITE, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
 import type { AccessKey, Policy } from './policy.ts';
+import { PREFERENCE_NAMES, preferenceText, readPreference } from './preferences.ts';
+import type { PreferenceName, Preferences } from './preferences.ts';
 import type { StructLogger } from './structLogger.ts';
 import type { Clock } from './time.ts';
 import type { TrafficCounter } from './traffic.ts';
@@ -22,8 +24,8 @@ import type { TrafficCounter } from './traffic.ts';
 // requests are judged and the pages are drawn; this file loads it from the
 // database at the start and writes what has changed back:
 //
-// - who is let in, the invites and the activity feed within a second of a
-//   change, in one transaction per second at most;
+// - who is let in, the invites, the activity feed and the admin's preferences
+//   within a second of a change, in one transaction per second at most;
 // - the traffic counters, the "last seen" times and the other numbers that
 //   move with every request once a minute, in one transaction, and when Nginx Pinhole
 //   is told to stop.
@@ -207,6 +209,9 @@ export class Store {
     readonly #dirtyEvents = new Set<ActivityEvent>();
     readonly #eventRows = new WeakMap<ActivityEvent, number>();
     readonly #pending = new Map<string, Pending>();
+    // what the admin chose for the admin pages, and which of it is not written yet
+    readonly #preferences: Preferences = {};
+    readonly #dirtyPreferences = new Set<PreferenceName>();
     #lastWriteAt = 0;
     #lastFlushAt: number;
     #lastPruneAt: number;
@@ -222,6 +227,11 @@ export class Store {
         this.#db = openDatabase(this.#file, now, options.migrations);
         this.#lastFlushAt = now();
         this.#lastPruneAt = now();
+        if (this.#file !== undefined) {
+            for (const row of this.#all('SELECT name, value FROM admin_preferences')) {
+                readPreference(this.#preferences, row['name'], row['value']);
+            }
+        }
         if (options.activity) {
             options.activity.onChange = (event) => {
                 this.#dirtyEvents.add(event);
@@ -241,6 +251,23 @@ export class Store {
     // the database file, which is not STATE_FILE when that named a JSON file
     get file(): string | undefined {
         return this.#file;
+    }
+
+    // What the admin chose for the admin pages. Kept only with STATE_FILE:
+    // without it there is nothing here, and each browser remembers for itself.
+    get preferences(): Readonly<Preferences> {
+        return this.#preferences;
+    }
+
+    // Remembers one choice; it is written with the next write, within a second.
+    // Returns false, and remembers nothing, without STATE_FILE.
+    setPreference<Name extends PreferenceName>(name: Name, value: NonNullable<Preferences[Name]>): boolean {
+        if (this.#file === undefined) return false;
+        if (this.#preferences[name] !== value) {
+            this.#preferences[name] = value;
+            this.#dirtyPreferences.add(name);
+        }
+        return true;
     }
 
     #statement(sql: string): StatementSync {
@@ -686,6 +713,9 @@ export class Store {
 
         const events = [...this.#dirtyEvents];
         const counters = everything ? [...this.#pending.values()] : [];
+        const preferences = PREFERENCE_NAMES.filter((name) => this.#dirtyPreferences.has(name)).map(
+            (name) => [name, preferenceText(this.#preferences, name)] as const,
+        );
 
         if (
             changedInvites.length +
@@ -693,7 +723,8 @@ export class Store {
                 changed.length +
                 gone.length +
                 events.length +
-                counters.length >
+                counters.length +
+                preferences.length >
             0
         ) {
             transaction(this.#db, () => {
@@ -749,6 +780,16 @@ export class Store {
                     );
                 }
                 for (const id of goneInvites) this.#run('DELETE FROM invites WHERE id = ?', id);
+                for (const [name, value] of preferences) {
+                    if (value === undefined) continue;
+                    this.#run(
+                        `INSERT INTO admin_preferences (name, value, updated_at) VALUES (?, ?, ?)
+                         ON CONFLICT (name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                        name,
+                        value,
+                        nowMs,
+                    );
+                }
                 for (const event of events) {
                     const row = this.#eventRows.get(event);
                     if (row !== undefined) {
@@ -801,6 +842,10 @@ export class Store {
             this.#invites.clear();
             for (const [id, json] of liveInvites) this.#invites.set(id, json);
             for (const event of events) this.#dirtyEvents.delete(event);
+            for (const [name, value] of preferences) {
+                // chosen again while this was being written: that one is still to write
+                if (preferenceText(this.#preferences, name) === value) this.#dirtyPreferences.delete(name);
+            }
             if (everything) this.#pending.clear();
             this.#lastWriteAt = nowMs;
             if (this.#file !== undefined) makePrivate(this.#file);
@@ -828,7 +873,8 @@ export class Store {
     }
 
     // Deletes the traffic history and every total, in the database and in
-    // memory. Who is let in, the invites and the activity feed stay.
+    // memory. Who is let in, the invites, the activity feed and the admin's
+    // preferences stay.
     resetTraffic(): void {
         const { history, traffic, now } = this.#options;
         transaction(this.#db, () => {

@@ -22,7 +22,7 @@ import {
     adminTestAlert,
     statusPage,
 } from '../middleware/admin_status.ts';
-import { adminLanguage, adminTheme } from '../middleware/admin_theme.ts';
+import { adminLanguage, adminLive, adminTheme } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
@@ -294,7 +294,7 @@ export const createApp = (
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
         const postRoutes =
-            /^\/admin\/(delete|theme|language|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
+            /^\/admin\/(delete|theme|language|live|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
@@ -346,6 +346,7 @@ export const createApp = (
         admin.use(new RegExp(`^${RESET_TRAFFIC_CONFIRM_ROUTE}/?$`), adminResetTrafficConfirm(ctx));
         admin.use(/^\/admin\/theme\/?$/, adminTheme(ctx));
         admin.use(/^\/admin\/language\/?$/, adminLanguage(ctx));
+        admin.use(/^\/admin\/live\/?$/, adminLive(ctx));
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
         admin.use(new RegExp(`^${SETUP_ROUTE}/?$`), setupPage(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
