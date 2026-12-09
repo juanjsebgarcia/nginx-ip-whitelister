@@ -628,8 +628,8 @@ export const fr: Messages = {
     'status.check.alerts.off': 'Les alertes sont désactivées.',
     'status.check.alerts.ok': "Toutes les destinations d'alerte sont jointes en HTTPS.",
     'status.check.alerts.plain': plural(
-        "La connexion à {hosts} se fait en http simple, ce que {product} n'accepte que pour les adresses privées et les noms sans point. Les adresses et les libellés des visiteurs sont envoyés en clair : assurez-vous que ce trafic reste sur votre propre réseau.",
-        "Les connexions à {hosts} se font en http simple, ce que {product} n'accepte que pour les adresses privées et les noms sans point. Les adresses et les libellés des visiteurs sont envoyés en clair : assurez-vous que ce trafic reste sur votre propre réseau.",
+        "La connexion à {hosts} se fait en http simple, ce que {product} n'accepte que pour les adresses privées et les noms locaux. Les adresses et les libellés des visiteurs sont envoyés en clair : assurez-vous que ce trafic reste sur votre propre réseau.",
+        "Les connexions à {hosts} se font en http simple, ce que {product} n'accepte que pour les adresses privées et les noms locaux. Les adresses et les libellés des visiteurs sont envoyés en clair : assurez-vous que ce trafic reste sur votre propre réseau.",
     ),
     'status.check.lockout.title': 'Blocage après des tentatives erronées',
     'status.check.lockout.detail':

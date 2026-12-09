@@ -621,8 +621,8 @@ export const da: Messages = {
     'status.check.alerts.off': 'Alarmer er slået fra.',
     'status.check.alerts.ok': 'Alle alarmdestinationer nås over HTTPS.',
     'status.check.alerts.plain': {
-        one: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
-        other: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og navne uden punktummer. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
+        one: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og lokale navne. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
+        other: '{hosts} nås over ukrypteret http, hvilket {product} kun accepterer for private adresser og lokale navne. De besøgendes adresser og etiketter sendes ukrypteret, så sørg for, at trafikken bliver på dit eget netværk.',
     },
     'status.check.lockout.title': 'Spærring efter forkerte gæt',
     'status.check.lockout.detail':

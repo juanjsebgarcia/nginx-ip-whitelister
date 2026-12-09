@@ -626,8 +626,8 @@ export const ptBR: Messages = {
     'status.check.alerts.off': 'Os alertas estão desativados.',
     'status.check.alerts.ok': 'Todos os destinos de alerta são acessados por HTTPS.',
     'status.check.alerts.plain': plural(
-        '{hosts} é acessado por http simples, que o {product} só aceita para endereços privados e nomes sem pontos. Os endereços e os rótulos dos visitantes são enviados sem criptografia, então garanta que o tráfego fique na sua própria rede.',
-        '{hosts} são acessados por http simples, que o {product} só aceita para endereços privados e nomes sem pontos. Os endereços e os rótulos dos visitantes são enviados sem criptografia, então garanta que o tráfego fique na sua própria rede.',
+        '{hosts} é acessado por http simples, que o {product} só aceita para endereços privados e nomes locais. Os endereços e os rótulos dos visitantes são enviados sem criptografia, então garanta que o tráfego fique na sua própria rede.',
+        '{hosts} são acessados por http simples, que o {product} só aceita para endereços privados e nomes locais. Os endereços e os rótulos dos visitantes são enviados sem criptografia, então garanta que o tráfego fique na sua própria rede.',
     ),
     'status.check.lockout.title': 'Bloqueio após tentativas erradas',
     'status.check.lockout.detail':

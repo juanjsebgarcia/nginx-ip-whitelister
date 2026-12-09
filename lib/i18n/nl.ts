@@ -629,8 +629,8 @@ export const nl: Messages = {
     'status.check.alerts.off': 'Meldingen staan uit.',
     'status.check.alerts.ok': 'Elke meldingsbestemming wordt via HTTPS bereikt.',
     'status.check.alerts.plain': {
-        one: '{hosts} wordt via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
-        other: '{hosts} worden via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en namen zonder punten. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
+        one: '{hosts} wordt via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en lokale namen. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
+        other: '{hosts} worden via gewoon http bereikt, wat {product} alleen accepteert voor privéadressen en lokale namen. Adressen van bezoekers en labels worden onversleuteld verzonden, dus zorg dat het verkeer op je eigen netwerk blijft.',
     },
     'status.check.lockout.title': 'Blokkering na verkeerde pogingen',
     'status.check.lockout.detail':

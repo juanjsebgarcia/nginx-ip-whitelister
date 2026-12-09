@@ -603,7 +603,7 @@ export const tr: Messages = {
     'status.check.alerts.off': 'Uyarı bildirimleri kapalı.',
     'status.check.alerts.ok': 'Tüm uyarı bildirimi hedeflerine HTTPS üzerinden ulaşılıyor.',
     'status.check.alerts.plain': plural(
-        'Şifrelenmemiş http ile ulaşılan hedef: {hosts}. {product} bunu yalnızca özel adresler ve noktasız adlar için kabul eder. Ziyaretçi adresleri ve etiketleri şifrelenmeden gönderilir; trafiğin kendi ağınızda kaldığından emin olun.',
+        'Şifrelenmemiş http ile ulaşılan hedef: {hosts}. {product} bunu yalnızca özel adresler ve yerel adlar için kabul eder. Ziyaretçi adresleri ve etiketleri şifrelenmeden gönderilir; trafiğin kendi ağınızda kaldığından emin olun.',
     ),
     'status.check.lockout.title': 'Yanlış denemelerden sonra kilitleme',
     'status.check.lockout.detail':

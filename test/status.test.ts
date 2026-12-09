@@ -442,7 +442,7 @@ test('status: lengths of time are said in words', () => {
 
 test('status: the checklist warns about an open admin port, legacy headers, loose file permissions and http alerts', async (t) => {
     const stateFile = path.join(tempDir(t), 'state.db');
-    const rig = alertRig({ webhookUrl: 'http://webhook:8080/hook-path-secret', ntfyUrl: NTFY });
+    const rig = alertRig({ webhookUrl: 'http://homeassistant.local:8123/hook-path-secret', ntfyUrl: NTFY });
     const R = await startApp(t, {
         alerts: rig.alerter,
         stateFile,
@@ -456,7 +456,11 @@ test('status: the checklist warns about an open admin port, legacy headers, loos
     assert.match(page, /&quot;127\.0\.0\.1:3001:3001&quot;/);
     assert.equal(check(page, 'Policy source is not legacy headers'), 'warn');
     assert.equal(check(page, 'HTTPS for alert destinations'), 'warn');
-    assert.match(page, /webhook:8080 is reached over plain http/);
+    // a name on the local network is still plain http: the line says Check
+    assert.match(
+        page,
+        /homeassistant\.local:8123 is reached over plain http, which Nginx Pinhole only accepts for private addresses and local names\./,
+    );
     assert.ok(!page.includes('hook-path-secret'));
     if (process.platform !== 'win32') {
         assert.equal(check(page, 'State file permissions are 0600'), 'warn');
