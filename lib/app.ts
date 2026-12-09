@@ -22,7 +22,7 @@ import {
     adminTestAlert,
     statusPage,
 } from '../middleware/admin_status.ts';
-import { adminLanguage, adminLive, adminTheme } from '../middleware/admin_theme.ts';
+import { adminLanguage, adminLive, adminTheme, adoptCookies } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
@@ -326,6 +326,7 @@ export const createApp = (
         addCommonHandlers(admin);
         admin.use(null, rejectOtherMethods(postRoutes));
         admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now), activity));
+        admin.use(null, adoptCookies(ctx));
         // the plain addresses, and the old overview, lead to the overview
         admin.use(/^\/(admin|admin\/whitelist)?\/?$/, (_req, res) => {
             if (res.locals.url.pathname === '/admin/') return;

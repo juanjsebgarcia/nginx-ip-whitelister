@@ -15,7 +15,9 @@ import { ADMIN_AUTH, IPV4_ONE, adminToken, queryDatabase, startApp, tempDir, vis
 
 // What the admin chose for the admin pages (the theme, the language and the
 // Live switch) is kept in the state database when there is one, for every
-// browser; without one the cookies and the browser remember, as before.
+// browser; without one the cookies and the browser remember, as before. With
+// one, the cookies of the time before it are taken over once and then count
+// for nothing.
 
 const KEY = 'mums-secret-key-0123456789';
 const policy = () =>
@@ -100,9 +102,8 @@ test('with STATE_FILE the theme, the language and Live are kept in the database,
     R.app.persistence.start();
     const token = await adminToken(R);
 
-    // nothing chosen yet: the cookies and the browser's language count, as they always did
-    assert.equal(themeOf((await get(R, '/admin/', { cookie: 'admin_theme=router' }).expect(200)).text), 'router');
-    assert.equal(langOf((await get(R, '/admin/', { cookie: 'admin_lang=ja' }).expect(200)).text), 'ja');
+    // nothing chosen yet: the default theme and the browser's language
+    assert.equal(themeOf((await get(R, '/admin/').expect(200)).text), 'auto');
     assert.equal(langOf((await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text), 'fr');
     const fresh = switchOf((await get(R, '/admin/').expect(200)).text);
     assert.ok(fresh.includes('data-live-route="/admin/live"') && fresh.includes('data-live-stored=""'), fresh);
@@ -119,7 +120,12 @@ test('with STATE_FILE the theme, the language and Live are kept in the database,
     assert.equal(
         themeOf((await get(R, '/admin/', { cookie: 'admin_theme=router' }).expect(200)).text),
         'dark',
-        'the database comes before a cookie',
+        'a cookie counts for nothing',
+    );
+    assert.equal(
+        langOf((await get(R, '/admin/', { cookie: 'admin_lang=ja' }).expect(200)).text),
+        'en-GB',
+        'a theme was chosen here, so no cookie of before is taken over any more',
     );
     assert.deepEqual(R.app.persistence.preferences, { theme: 'dark' });
     // written with the next write, not while the request is answered
@@ -179,6 +185,105 @@ test('with STATE_FILE the theme, the language and Live are kept in the database,
     assert.deepEqual(again.app.persistence.preferences, { theme: 'dark', language: 'de', live: true });
 });
 
+const languageMenuOf = (html: string): string =>
+    /<details class="menu language" data-menu>[^]*?<\/details>/.exec(html)?.[0] ?? '';
+const AUTOMATIC_MARKED = 'name="language" value="auto" aria-current="true">';
+const adoptedAt = (file: string): unknown =>
+    queryDatabase(file, "SELECT value FROM meta WHERE name = 'preferences_adopted'")[0]?.['value'];
+
+test('with STATE_FILE the cookies of before are taken over once, and then the database alone counts', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const clock = { now: 5000 };
+    const R = await start(t, file, { now: () => clock.now });
+    R.app.persistence.start();
+    // requests without a cookie, and with cookies that name nothing we know, leave the chance open
+    const token = await adminToken(R);
+    await get(R, '/admin/', { cookie: 'admin_theme=paper; admin_lang=xx; other=1' }).expect(200);
+    assert.equal(R.app.persistence.preferencesAdopted, false);
+    // nor is it for anybody who has not signed in
+    await R.admin.get('/admin/').set('cookie', 'admin_theme=router').expect(401);
+    assert.deepEqual(R.app.persistence.preferences, {});
+
+    // the browser of before arrives: its theme and its language become the stored ones, in that very page
+    const first = await get(R, '/admin/', {
+        'accept-language': 'fr',
+        cookie: 'admin_theme=router; admin_lang=ja',
+    }).expect(200);
+    assert.equal(themeOf(first.text), 'router');
+    assert.equal(langOf(first.text), 'ja');
+    assert.equal(first.headers['set-cookie'], undefined);
+    assert.deepEqual(R.app.persistence.preferences, { theme: 'router', language: 'ja' });
+    assert.equal(R.app.persistence.preferencesAdopted, true);
+    // every browser sees them, and the Status page says so
+    const other = (await get(R, '/admin/status', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(themeOf(other), 'router');
+    assert.equal(langOf(other), 'ja');
+    assert.ok(
+        stateSection(other).includes('<span data-preference="language">言語：日本語</span>'),
+        stateSection(other),
+    );
+    assert.ok(!stateSection(other).includes('data-preference="theme">テーマ：未選択'));
+    clock.now += 1000;
+    R.app.persistence.tick();
+    assert.deepEqual(saved(file), [
+        { name: 'language', value: 'ja' },
+        { name: 'theme', value: 'router' },
+    ]);
+    assert.equal(adoptedAt(file), 6000);
+
+    // once: another browser's cookies change nothing now
+    const late = (await get(R, '/admin/', { cookie: 'admin_theme=console; admin_lang=de' }).expect(200)).text;
+    assert.equal(themeOf(late), 'router');
+    assert.equal(langOf(late), 'ja');
+    // "Automatic" in one browser is not undone by the cookie another still holds
+    await post(R, '/admin/language', { token, language: 'auto' }).expect(303);
+    const after = (await get(R, '/admin/', { 'accept-language': 'fr', cookie: 'admin_lang=ja' }).expect(200)).text;
+    assert.equal(langOf(after), 'fr');
+    assert.ok(languageMenuOf(after).includes(AUTOMATIC_MARKED));
+
+    // and not after a restart either: the database remembers that it was done
+    R.app.persistence.flush();
+    R.app.persistence.stop();
+    const again = await start(t, file);
+    assert.equal(again.app.persistence.preferencesAdopted, true);
+    const page = (await get(again, '/admin/', { 'accept-language': 'it', cookie: 'admin_lang=de' }).expect(200)).text;
+    assert.equal(langOf(page), 'it');
+    assert.equal(themeOf(page), 'router');
+});
+
+test('with STATE_FILE a cookie is taken over only where nothing is chosen, and a choice made first ends the chance', async (t) => {
+    // a stored theme stays; the language, never chosen, is taken from the cookie
+    const kept = path.join(tempDir(t), 'state.db');
+    openDatabase(kept, () => 1000).close();
+    const db = new DatabaseSync(kept);
+    db.prepare("INSERT INTO admin_preferences (name, value, updated_at) VALUES ('theme', 'dark', 1000)").run();
+    db.close();
+    const R = await start(t, kept);
+    const page = (await get(R, '/admin/', { cookie: 'admin_theme=router; admin_lang=ko' }).expect(200)).text;
+    assert.equal(themeOf(page), 'dark');
+    assert.equal(langOf(page), 'ko');
+    assert.deepEqual(R.app.persistence.preferences, { theme: 'dark', language: 'ko' });
+
+    // "Automatic" chosen before any cookie was seen: the cookie that comes later is not taken over
+    const fresh = path.join(tempDir(t), 'state.db');
+    const S = await start(t, fresh);
+    await post(S, '/admin/language', { token: await adminToken(S), language: 'auto' }).expect(303);
+    assert.equal(S.app.persistence.preferencesAdopted, true);
+    const later = (
+        await get(S, '/admin/', { 'accept-language': 'fr', cookie: 'admin_theme=router; admin_lang=de' }).expect(200)
+    ).text;
+    assert.equal(langOf(later), 'fr');
+    assert.equal(themeOf(later), 'auto');
+    assert.deepEqual(S.app.persistence.preferences, {});
+    S.app.persistence.flush();
+    assert.equal(typeof adoptedAt(fresh), 'number');
+    // the Live switch is not a choice of theme or language, and ends nothing
+    const third = path.join(tempDir(t), 'state.db');
+    const T = await start(t, third);
+    await post(T, '/admin/live', { token: await adminToken(T), live: 'on' }).expect(204);
+    assert.equal(T.app.persistence.preferencesAdopted, false);
+});
+
 test('choices are checked when they are made: unknown values, a missing token and other methods change nothing', async (t) => {
     const file = path.join(tempDir(t), 'state.db');
     const R = await start(t, file);
@@ -197,9 +302,6 @@ test('choices are checked when they are made: unknown values, a missing token an
 });
 
 const count = (text: string, part: string): number => text.split(part).length - 1;
-const languageMenuOf = (html: string): string =>
-    /<details class="menu language" data-menu>[^]*?<\/details>/.exec(html)?.[0] ?? '';
-const AUTOMATIC_MARKED = 'name="language" value="auto" aria-current="true">';
 const GONE = 'admin_lang=; Path=/admin; Max-Age=0; SameSite=Strict; HttpOnly';
 
 test('with STATE_FILE "Automatic" deletes the stored language and the cookie, and the page follows the browser again', async (t) => {
@@ -347,8 +449,8 @@ test('a stored value that this version does not know is passed over, as if nothi
 
     const R = await start(t, file);
     assert.deepEqual(R.app.persistence.preferences, {});
-    const page = (await get(R, '/admin/', { 'accept-language': 'it', cookie: 'admin_theme=console' }).expect(200)).text;
-    assert.equal(themeOf(page), 'console', 'the cookie is the fallback');
+    const page = (await get(R, '/admin/', { 'accept-language': 'it' }).expect(200)).text;
+    assert.equal(themeOf(page), 'auto');
     assert.equal(langOf(page), 'it');
     assert.ok(switchOf(page).includes('data-live-stored=""') && !switchOf(page).includes('checked'));
     assert.ok(!page.includes('paper') && !page.includes('xx-YY'));

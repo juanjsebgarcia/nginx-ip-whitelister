@@ -103,6 +103,8 @@ The brush button in the header opens a menu with Automatic (follows the device),
 
 With `STATE_FILE` the chosen theme is remembered in the state database, the same in every browser. Without it, it is kept in a cookie, per browser. `ADMIN_THEME` is the theme until one is chosen.
 
+With `STATE_FILE` the database is the only place the theme and the language are read from. A theme or language cookie left by a version that kept them only in the browser is taken over once, by the first signed-in request that brings one, and cookies are ignored from then on.
+
 | Theme | Looks like |
 |---|---|
 | Digital rain (`rain`) | Green monospace on black, with faint glyphs falling behind the content. |
@@ -131,7 +133,7 @@ A page is in the language the browser asks for. `ADMIN_LANGUAGE` sets the langua
 
 The globe button in the header opens a menu of all 20, each under its own name, and a choice made there overrides the browser. With `STATE_FILE` the choice is remembered in the state database, the same in every browser; without it, it is kept in a cookie, per browser.
 
-**Automatic**, the first entry of that menu, takes the choice away again: the stored language and the cookie are deleted, and the page follows the browser, then `ADMIN_LANGUAGE`. It is the entry ticked while no language is chosen. A browser that still holds a language cookie from an earlier choice keeps that language until Automatic is chosen there too.
+**Automatic**, the first entry of that menu, takes the choice away again: the stored language and the cookie are deleted, and the page follows the browser, then `ADMIN_LANGUAGE`. It is the entry ticked while no language is chosen. With `STATE_FILE` that holds for every browser at once. Without it, a browser that still holds a language cookie from an earlier choice keeps that language until Automatic is chosen there too.
 
 Numbers, dates and durations follow the language, always with the 24-hour clock and decimal units. Only the admin panel is translated. Log lines, alerts, start-up errors and proxy snippets stay in English.
 
@@ -147,4 +149,4 @@ The charts and activity feed are drawn from memory: 24 hours of 5-minute buckets
 - A strict Content-Security-Policy (`default-src 'none'`, a per-response nonce, no inline styles or handlers).
 - No external assets. Fonts, charts and icons are system fonts and inline SVG.
 - Everything that changes something is a POST with a per-process token in the form body: kick, theme, language, the Live switch, invites, setup checks, test alerts, traffic reset.
-- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which then comes first.
+- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which is then the only place they are read from.

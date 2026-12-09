@@ -34,7 +34,7 @@ export type Theme = (typeof THEMES)[number]['value'];
 export const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme.value === value);
 export const THEME_COOKIE = 'admin_theme';
 
-const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
+export const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
     for (const part of (req.headers.cookie ?? '').split(';')) {
         const [name, ...rest] = part.trim().split('=');
         if (name === wanted) return rest.join('=');
@@ -47,24 +47,30 @@ const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
 // there is a STATE_FILE (lib/preferences.ts).
 type Choices = Pick<AdminContext, 'defaultTheme' | 'defaultLanguage' | 'persistence'>;
 
-// The theme of a page: the one kept in the state database, else the one in
-// the browser's cookie when it is a known one, else the default.
+// The theme of a page. With a state database that alone says what was
+// chosen, the same for every browser; without one the browser's cookie does,
+// when it names a known theme. Else the default.
 export const themeOf = (req: IncomingMessage, ctx: Choices): Theme => {
+    if (ctx.persistence.persistent) return ctx.persistence.preferences.theme ?? ctx.defaultTheme;
     const value = cookieOf(req, THEME_COOKIE) ?? '';
-    return ctx.persistence.preferences.theme ?? (isTheme(value) ? value : ctx.defaultTheme);
+    return isTheme(value) ? value : ctx.defaultTheme;
 };
 
-// The language of a request: the one chosen with the selector (kept in the
-// state database, else in a cookie), else the best one we have for the
-// browser's Accept-Language, else the default.
+// The language of a request: the one chosen with the selector, else the best
+// one we have for the browser's Accept-Language, else the default.
 export const localeOf = (req: IncomingMessage, ctx: Choices): Locale =>
     chosenLocale(req, ctx) ?? negotiate(req.headers['accept-language']) ?? ctx.defaultLanguage;
 
 // The language chosen with the selector, or undefined when none is: then the
-// language is "Automatic" and follows the browser.
+// language is "Automatic" and follows the browser. As for the theme, the
+// choice is in the state database when there is one, and only there: a cookie
+// left in one browser does not undo an "Automatic" chosen in another. (The
+// cookies of a version that had no such database are taken over once: see
+// adoptCookies in middleware/admin_theme.ts.)
 export const chosenLocale = (req: IncomingMessage, ctx: Choices): Locale | undefined => {
+    if (ctx.persistence.persistent) return ctx.persistence.preferences.language;
     const chosen = cookieOf(req, LANGUAGE_COOKIE) ?? '';
-    return ctx.persistence.preferences.language ?? (isLocale(chosen) ? chosen : undefined);
+    return isLocale(chosen) ? chosen : undefined;
 };
 // What the language menu posts for "Automatic"; no language has this tag.
 export const AUTOMATIC_LANGUAGE = 'auto';
