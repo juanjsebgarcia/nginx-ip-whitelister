@@ -552,6 +552,12 @@ export const da: Messages = {
     'status.state.lastFlush': 'Trafik senest gemt',
     'status.state.rows': 'Rækker pr. tabel',
     'status.state.oldest': 'Ældste trafikdata',
+    'status.state.preferences': 'Huskede valg',
+    'status.state.preferences.browser': 'gemmes af hver browser (STATE_FILE er ikke sat)',
+    'status.state.preferences.unset': 'ikke valgt',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Sprog: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     'status.reset.button': 'Nulstil trafikdata',
     'status.reset.note':
         'Sletter trafikhistorikken og totalerne efter en ekstra bekræftelse. Hvem der er lukket ind, og invitationerne bevares.',

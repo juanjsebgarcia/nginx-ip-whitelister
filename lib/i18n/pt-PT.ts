@@ -559,6 +559,12 @@ export const ptPT: Messages = {
     'status.state.lastFlush': 'Última gravação do tráfego',
     'status.state.rows': 'Linhas por tabela',
     'status.state.oldest': 'Dados de tráfego mais antigos',
+    'status.state.preferences': 'Escolhas memorizadas',
+    'status.state.preferences.browser': 'guardadas por cada navegador (STATE_FILE não está definido)',
+    'status.state.preferences.unset': 'não escolhido',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Idioma: {name}',
+    'status.state.preferences.live': 'Em direto: {state}',
     'status.reset.button': 'Repor os dados de tráfego',
     'status.reset.note':
         'Elimina o histórico de tráfego e os totais, depois de pedir confirmação. Quem tem acesso e os convites são mantidos.',

@@ -574,6 +574,12 @@ export const fi: Messages = {
     'status.state.lastFlush': 'Liikenne tallennettu viimeksi',
     'status.state.rows': 'Rivejä taulua kohti',
     'status.state.oldest': 'Vanhimmat liikennetiedot',
+    'status.state.preferences': 'Muistetut valinnat',
+    'status.state.preferences.browser': 'kukin selain säilyttää ne (STATE_FILE ei ole asetettu)',
+    'status.state.preferences.unset': 'ei valittu',
+    'status.state.preferences.theme': 'Teema: {name}',
+    'status.state.preferences.language': 'Kieli: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     'status.reset.button': 'Nollaa liikennetiedot',
     'status.reset.note':
         'Poistaa liikennehistorian ja summat, kun olet vahvistanut sen vielä kerran. Sisään päästetyt ja kutsut säilyvät.',

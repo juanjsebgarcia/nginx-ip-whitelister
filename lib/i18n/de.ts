@@ -565,6 +565,12 @@ export const de: Messages = {
     'status.state.lastFlush': 'Letzte Speicherung des Datenverkehrs',
     'status.state.rows': 'Zeilen je Tabelle',
     'status.state.oldest': 'Älteste Datenverkehrsdaten',
+    'status.state.preferences': 'Gemerkte Auswahl',
+    'status.state.preferences.browser': 'von jedem Browser gespeichert (STATE_FILE ist nicht gesetzt)',
+    'status.state.preferences.unset': 'nicht gewählt',
+    'status.state.preferences.theme': 'Design: {name}',
+    'status.state.preferences.language': 'Sprache: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     'status.reset.button': 'Datenverkehrsdaten zurücksetzen',
     'status.reset.note':
         'Löscht nach einer Rückfrage den Datenverkehrsverlauf und die Summen. Wer zugelassen ist und die Einladungen bleiben erhalten.',

@@ -580,6 +580,12 @@ export const enGB = {
     'status.state.lastFlush': 'Last traffic flush',
     'status.state.rows': 'Rows per table',
     'status.state.oldest': 'Oldest traffic data',
+    'status.state.preferences': 'Remembered choices',
+    'status.state.preferences.browser': 'kept by each browser (STATE_FILE is not set)',
+    'status.state.preferences.unset': 'not chosen',
+    'status.state.preferences.theme': 'Theme: {name}',
+    'status.state.preferences.language': 'Language: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     // the button, the note under it, and the page that asks once more
     'status.reset.button': 'Reset traffic data',
     'status.reset.note':

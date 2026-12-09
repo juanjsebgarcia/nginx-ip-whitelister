@@ -553,6 +553,12 @@ export const sv: Messages = {
     'status.state.lastFlush': 'Trafik senast sparad',
     'status.state.rows': 'Rader per tabell',
     'status.state.oldest': 'Äldsta trafikdata',
+    'status.state.preferences': 'Sparade val',
+    'status.state.preferences.browser': 'sparas av varje webbläsare (STATE_FILE är inte satt)',
+    'status.state.preferences.unset': 'inte valt',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Språk: {name}',
+    'status.state.preferences.live': 'Live: {state}',
     'status.reset.button': 'Nollställ trafikdata',
     'status.reset.note':
         'Raderar trafikhistoriken och summorna efter en extra bekräftelse. Vilka som är insläppta och inbjudningarna behålls.',

@@ -1,0 +1,316 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { parseRange } from '../lib/cidr.ts';
+import { MIGRATIONS, SCHEMA_VERSION, openDatabase, schemaVersionOf } from '../lib/db.ts';
+import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
+import { readPreference } from '../lib/preferences.ts';
+import type { Preferences } from '../lib/preferences.ts';
+import { parseInterval } from '../lib/time.ts';
+import { TrafficCounter } from '../lib/traffic.ts';
+import { ADMIN_AUTH, IPV4_ONE, adminToken, queryDatabase, startApp, tempDir, visit } from './helpers.ts';
+
+// What the admin chose for the admin pages (the theme, the language and the
+// Live switch) is kept in the state database when there is one, for every
+// browser; without one the cookies and the browser remember, as before.
+
+const KEY = 'mums-secret-key-0123456789';
+const policy = () =>
+    filePolicyProvider(
+        parseConfig(
+            JSON.stringify({ sites: { default: { keys: [{ label: 'Mum', key: KEY }], fixedTimeout: '7d' } } }),
+            parseInterval,
+            parseRange,
+        ).sites,
+    );
+
+type Started = Awaited<ReturnType<typeof startApp>>;
+const start = (t: TestContext, file?: string, extra: Parameters<typeof startApp>[1] = {}) =>
+    startApp(t, { policy: policy(), ...(file === undefined ? {} : { stateFile: file }), ...extra });
+const get = (R: Started, where: string, headers: Record<string, string> = {}) => {
+    let call = R.admin.get(where).set('authorization', ADMIN_AUTH);
+    for (const [name, value] of Object.entries(headers)) call = call.set(name, value);
+    return call;
+};
+const post = (R: Started, where: string, fields: Record<string, string>) =>
+    R.admin.post(where).set('authorization', ADMIN_AUTH).form(fields);
+const themeOf = (html: string): string => /<html lang="[^"]+" data-theme="([^"]+)"/.exec(html)?.[1] ?? 'auto';
+const langOf = (html: string): string => /<html lang="([^"]+)"/.exec(html)?.[1] ?? '';
+const switchOf = (html: string): string => /<input type="checkbox" data-live-toggle[^>]*>/.exec(html)?.[0] ?? '';
+const saved = (file: string) =>
+    queryDatabase(file, 'SELECT name, value FROM admin_preferences ORDER BY name').map((row) => ({ ...row }));
+const stateSection = (html: string): string =>
+    /<section class="card" aria-labelledby="state-title">[^]*?<\/section>/.exec(html)?.[0] ?? '';
+
+test('schema: a database of the version before gains the table of preferences and keeps everything else', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const before = MIGRATIONS.length - 1;
+    assert.equal(SCHEMA_VERSION, 2, 'this test is about the step from version 1 to version 2');
+    const old = openDatabase(file, () => 1000, MIGRATIONS.slice(0, before));
+    assert.equal(schemaVersionOf(old), before);
+    assert.equal(
+        old.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE name = 'admin_preferences'").get()?.['n'],
+        0,
+    );
+    old.prepare("INSERT INTO meta (name, value) VALUES ('kept', 'yes')").run();
+    old.prepare(
+        "INSERT INTO activity (at, kind, severity, site, ip, label) VALUES (900, 'login', 'info', 'default', '1.2.3.4', 'Mum')",
+    ).run();
+    old.close();
+
+    const R = await start(t, file, { now: () => 2000 });
+    R.app.persistence.start();
+    assert.deepEqual(
+        queryDatabase(file, 'SELECT version, applied_at FROM schema_version ORDER BY version').map((row) => ({
+            ...row,
+        })),
+        [
+            { version: 1, applied_at: 1000 },
+            { version: 2, applied_at: 2000 },
+        ],
+    );
+    assert.deepEqual(
+        queryDatabase(
+            file,
+            'SELECT name, type, "notnull" AS required, pk FROM pragma_table_info(\'admin_preferences\')',
+        ).map((row) => ({ ...row })),
+        [
+            { name: 'name', type: 'TEXT', required: 1, pk: 1 },
+            { name: 'value', type: 'TEXT', required: 1, pk: 0 },
+            { name: 'updated_at', type: 'INTEGER', required: 1, pk: 0 },
+        ],
+    );
+    assert.deepEqual(saved(file), []);
+    assert.equal(queryDatabase(file, "SELECT value FROM meta WHERE name = 'kept'")[0]?.['value'], 'yes');
+    assert.equal(queryDatabase(file, 'SELECT COUNT(*) AS n FROM activity')[0]?.['n'], 1);
+    assert.match((await get(R, '/admin/activity').expect(200)).text, /logged in on default/);
+    // nothing was chosen, so everything is as it would be without the table
+    const page = (await get(R, '/admin/').expect(200)).text;
+    assert.equal(themeOf(page), 'auto');
+    assert.equal(langOf(page), 'en-GB');
+});
+
+test('with STATE_FILE the theme, the language and Live are kept in the database, for every browser and across a restart', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const clock = { now: 5000 };
+    const R = await start(t, file, { now: () => clock.now });
+    R.app.persistence.start();
+    const token = await adminToken(R);
+
+    // nothing chosen yet: the cookies and the browser's language count, as they always did
+    assert.equal(themeOf((await get(R, '/admin/', { cookie: 'admin_theme=router' }).expect(200)).text), 'router');
+    assert.equal(langOf((await get(R, '/admin/', { cookie: 'admin_lang=ja' }).expect(200)).text), 'ja');
+    assert.equal(langOf((await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text), 'fr');
+    const fresh = switchOf((await get(R, '/admin/').expect(200)).text);
+    assert.ok(fresh.includes('data-live-route="/admin/live"') && fresh.includes('data-live-stored=""'), fresh);
+    assert.ok(fresh.includes(`data-token="${token}"`) && !fresh.includes('checked'), fresh);
+    const unset = stateSection((await get(R, '/admin/status').expect(200)).text);
+    assert.match(unset, /<dt>Remembered choices<\/dt><dd><span data-preference="theme">Theme: not chosen<\/span>/);
+    assert.ok(unset.includes('Language: not chosen') && unset.includes('Live: not chosen'));
+
+    // the theme: the form as before, the cookie as before, and the database
+    const themed = await post(R, '/admin/theme', { token, theme: 'dark', next: '/admin/keys' }).expect(303);
+    assert.equal(themed.headers.location, '/admin/keys');
+    assert.ok(String(themed.headers['set-cookie']).startsWith('admin_theme=dark;'));
+    assert.equal(themeOf((await get(R, '/admin/').expect(200)).text), 'dark', 'a browser without the cookie');
+    assert.equal(
+        themeOf((await get(R, '/admin/', { cookie: 'admin_theme=router' }).expect(200)).text),
+        'dark',
+        'the database comes before a cookie',
+    );
+    assert.deepEqual(R.app.persistence.preferences, { theme: 'dark' });
+    // written with the next write, not while the request is answered
+    assert.deepEqual(saved(file), []);
+    clock.now += 1000;
+    R.app.persistence.tick();
+    assert.deepEqual(saved(file), [{ name: 'theme', value: 'dark' }]);
+    assert.equal(
+        queryDatabase(file, "SELECT updated_at FROM admin_preferences WHERE name = 'theme'")[0]?.['updated_at'],
+        6000,
+    );
+
+    // Live: a POST from the script, with the token, answered without a page
+    const live = await post(R, '/admin/live', { token, live: 'on' }).expect(204);
+    assert.equal(live.text, '');
+    const on = switchOf((await get(R, '/admin/sites/default').expect(200)).text);
+    assert.ok(on.includes('data-live-stored="on"') && on.endsWith(' checked>'), on);
+    const status = stateSection((await get(R, '/admin/status').expect(200)).text);
+    assert.ok(status.includes('<span data-preference="theme">Theme: Dark</span>'), status);
+    assert.ok(status.includes('<span data-preference="language">Language: not chosen</span>'));
+    assert.ok(status.includes('<span data-preference="live">Live: on</span>'));
+
+    // the language
+    const spoken = await post(R, '/admin/language', { token, language: 'de' }).expect(303);
+    assert.ok(String(spoken.headers['set-cookie']).startsWith('admin_lang=de;'));
+    assert.equal(langOf((await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text), 'de');
+    assert.equal(langOf((await get(R, '/admin/', { cookie: 'admin_lang=ja' }).expect(200)).text), 'de');
+    assert.ok(
+        stateSection((await get(R, '/admin/status').expect(200)).text).includes(
+            '<span data-preference="language">Sprache: Deutsch</span>',
+        ),
+    );
+    await post(R, '/admin/live', { token, live: 'off' }).expect(204);
+    const off = switchOf((await get(R, '/admin/').expect(200)).text);
+    assert.ok(off.includes('data-live-stored="off"') && !off.includes('checked'), off);
+    await post(R, '/admin/live', { token, live: 'on' }).expect(204);
+    R.app.persistence.flush();
+    assert.deepEqual(saved(file), [
+        { name: 'language', value: 'de' },
+        { name: 'live', value: 'on' },
+        { name: 'theme', value: 'dark' },
+    ]);
+    // every value is one of the few words it may be: nothing of the request is kept
+    for (const row of queryDatabase(file, 'SELECT * FROM admin_preferences'))
+        assert.ok(!JSON.stringify(row).includes(token));
+
+    // a restart, and a browser that has never been here
+    R.app.persistence.stop();
+    const again = await start(t, file);
+    const page = (await get(again, '/admin/', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(themeOf(page), 'dark');
+    assert.equal(langOf(page), 'de');
+    assert.ok(switchOf(page).includes('data-live-stored="on"'));
+    assert.deepEqual(again.app.persistence.preferences, { theme: 'dark', language: 'de', live: true });
+});
+
+test('choices are checked when they are made: unknown values, a missing token and other methods change nothing', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const R = await start(t, file);
+    const token = await adminToken(R);
+    await post(R, '/admin/theme', { token, theme: 'paper' }).expect(403);
+    await post(R, '/admin/language', { token, language: 'xx' }).expect(403);
+    for (const live of ['maybe', '', '1', 'ON']) await post(R, '/admin/live', { token, live }).expect(403);
+    await post(R, '/admin/live', { live: 'on' }).expect(403);
+    await post(R, '/admin/live', { token: 'x'.repeat(token.length), live: 'on' }).expect(403);
+    await R.admin.post('/admin/live').form({ token, live: 'on' }).expect(401);
+    await get(R, '/admin/live').expect(405);
+    await R.post('/admin/live').form({ token, live: 'on' }).expect(405);
+    R.app.persistence.flush();
+    assert.deepEqual(R.app.persistence.preferences, {});
+    assert.deepEqual(saved(file), []);
+});
+
+test('without STATE_FILE nothing changes: cookies for the theme and the language, the browser for Live', async (t) => {
+    const R = await start(t, undefined, { language: 'ko' });
+    R.app.persistence.start();
+    const token = await adminToken(R);
+    const themed = await post(R, '/admin/theme', { token, theme: 'dark' }).expect(303);
+    assert.ok(String(themed.headers['set-cookie']).startsWith('admin_theme=dark;'));
+    const spoken = await post(R, '/admin/language', { token, language: 'de' }).expect(303);
+    assert.ok(String(spoken.headers['set-cookie']).startsWith('admin_lang=de;'));
+    // only the browser that holds the cookie sees the choice
+    const other = (await get(R, '/admin/').expect(200)).text;
+    assert.equal(themeOf(other), 'auto');
+    assert.equal(langOf(other), 'ko', 'ADMIN_LANGUAGE');
+    assert.equal(langOf((await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text), 'fr');
+    const same = (await get(R, '/admin/', { cookie: 'admin_theme=dark; admin_lang=de' }).expect(200)).text;
+    assert.equal(themeOf(same), 'dark');
+    assert.equal(langOf(same), 'de');
+    // the switch is as it was: nothing for the script to post to, so it keeps to localStorage
+    assert.equal(switchOf(same), '<input type="checkbox" data-live-toggle>');
+    assert.equal((await post(R, '/admin/live', { token, live: 'on' }).expect(409)).text, 'NO STATE FILE');
+    R.app.persistence.flush();
+    assert.deepEqual(R.app.persistence.preferences, {});
+    assert.equal(R.app.persistence.setPreference('theme', 'dark'), false);
+    assert.equal(R.app.persistence.status().tables.find((table) => table.name === 'admin_preferences')?.rows, 0);
+    const status = stateSection((await get(R, '/admin/status', { cookie: 'admin_lang=en-GB' }).expect(200)).text);
+    assert.match(
+        status,
+        /<dt>Remembered choices<\/dt><dd><span class="muted">kept by each browser \(STATE_FILE is not set\)<\/span><\/dd>/,
+    );
+});
+
+test('a stored value that this version does not know is passed over, as if nothing had been chosen', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    openDatabase(file, () => 1000).close();
+    const db = new DatabaseSync(file);
+    const add = db.prepare('INSERT INTO admin_preferences (name, value, updated_at) VALUES (?, ?, 1000)');
+    // a theme that was removed, a language of a newer version, nonsense, and a preference of a newer version
+    for (const [name, value] of [
+        ['theme', 'paper'],
+        ['language', 'xx-YY'],
+        ['live', 'maybe'],
+        ['density', 'compact'],
+    ]) {
+        add.run(name ?? '', value ?? '');
+    }
+    db.close();
+
+    const R = await start(t, file);
+    assert.deepEqual(R.app.persistence.preferences, {});
+    const page = (await get(R, '/admin/', { 'accept-language': 'it', cookie: 'admin_theme=console' }).expect(200)).text;
+    assert.equal(themeOf(page), 'console', 'the cookie is the fallback');
+    assert.equal(langOf(page), 'it');
+    assert.ok(switchOf(page).includes('data-live-stored=""') && !switchOf(page).includes('checked'));
+    assert.ok(!page.includes('paper') && !page.includes('xx-YY'));
+    const status = stateSection((await get(R, '/admin/status').expect(200)).text);
+    assert.ok(status.includes('Theme: not chosen') && status.includes('Live: not chosen'));
+    // a new choice takes the place of the unknown one; what is not understood is left alone
+    await post(R, '/admin/theme', { token: await adminToken(R), theme: 'teletext' }).expect(303);
+    R.app.persistence.flush();
+    assert.deepEqual(saved(file), [
+        { name: 'density', value: 'compact' },
+        { name: 'language', value: 'xx-YY' },
+        { name: 'live', value: 'maybe' },
+        { name: 'theme', value: 'teletext' },
+    ]);
+
+    // the reader itself: only the three names, only their known values, only text
+    const read: Preferences = {};
+    for (const [name, value] of [
+        ['theme', 'bios'],
+        ['theme', 7],
+        ['language', 'EN-gb'],
+        ['live', 'true'],
+        ['live', 1],
+        ['token', 'on'],
+    ] as const) {
+        readPreference(read, name, value);
+    }
+    assert.deepEqual(read, {});
+    readPreference(read, 'theme', 'hackerman');
+    readPreference(read, 'language', 'pt-BR');
+    readPreference(read, 'live', 'off');
+    assert.deepEqual(read, { theme: 'hackerman', language: 'pt-BR', live: false });
+});
+
+test('"Reset traffic data" leaves the preferences alone', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const traffic = new TrafficCounter({ now: Date.now, upload: true, canonicalSite: (name) => name });
+    const R = await start(t, file, { traffic });
+    R.app.persistence.start();
+    const token = await adminToken(R);
+    await visit(R, '/verify', IPV4_ONE, `/?${KEY}`).expect(200);
+    traffic.record({ site: 'default', ip: IPV4_ONE, bytes: 1000, up: 10 });
+    await post(R, '/admin/theme', { token, theme: 'rain' }).expect(303);
+    await post(R, '/admin/language', { token, language: 'en-US' }).expect(303);
+    await post(R, '/admin/live', { token, live: 'on' }).expect(204);
+    R.app.persistence.flush();
+    const before = saved(file);
+    assert.equal(before.length, 3);
+    assert.equal(queryDatabase(file, 'SELECT COUNT(*) AS n FROM traffic_day')[0]?.['n'], 1);
+
+    await post(R, '/admin/status/reset-traffic/confirm', { token }).expect(303);
+    assert.equal(queryDatabase(file, 'SELECT COUNT(*) AS n FROM traffic_day')[0]?.['n'], 0);
+    assert.deepEqual(saved(file), before);
+    assert.deepEqual(R.app.persistence.preferences, { theme: 'rain', language: 'en-US', live: true });
+    const page = (await get(R, '/admin/').expect(200)).text;
+    assert.equal(themeOf(page), 'rain');
+    assert.equal(langOf(page), 'en-US');
+    assert.ok(switchOf(page).includes('data-live-stored="on"'));
+});
+
+test('the script posts the Live switch to the server when the page names an address, and keeps to the browser otherwise', () => {
+    const script = fs.readFileSync(new URL('../static/admin.js', import.meta.url), 'utf8');
+    assert.ok(script.includes("toggle?.getAttribute('data-live-route')"));
+    assert.ok(script.includes("toggle?.getAttribute('data-live-stored')"));
+    assert.match(script, /fetch\(liveRoute, \{\s+method: 'POST',\s+credentials: 'same-origin',/);
+    assert.ok(script.includes("toggle?.getAttribute('data-token')"), 'the token of the forms goes in the body');
+    assert.ok(script.includes('localStorage.setItem(LIVE_KEY') && script.includes("'admin-live'"));
+    // the page is not reloaded for it
+    const remember = /const remember = [^]*?\n};/.exec(script)?.[0] ?? '';
+    assert.ok(remember.includes('fetch(') && !/location\.|\.reload\(|submit\(/.test(remember));
+});

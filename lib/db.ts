@@ -109,6 +109,17 @@ export const MIGRATIONS: readonly Migration[] = [
             CREATE INDEX activity_at ON activity (at);
         `);
     },
+    // What the admin chose for the look of the admin pages (lib/preferences.ts):
+    // one row per choice, none for a choice that was never made.
+    (db) => {
+        db.exec(`
+            CREATE TABLE admin_preferences (
+                name TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            ) WITHOUT ROWID;
+        `);
+    },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -121,6 +132,7 @@ export const TABLES = [
     'traffic_hour',
     'traffic_day',
     'activity',
+    'admin_preferences',
 ] as const;
 
 const transaction = <T>(db: DatabaseSync, action: () => T): T => {

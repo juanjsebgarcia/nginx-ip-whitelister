@@ -579,6 +579,12 @@ export const ru: Messages = {
     'status.state.lastFlush': 'Последнее сохранение трафика',
     'status.state.rows': 'Строк в таблицах',
     'status.state.oldest': 'Самые старые данные о трафике',
+    'status.state.preferences': 'Запомненные настройки',
+    'status.state.preferences.browser': 'хранятся в каждом браузере (STATE_FILE не задан)',
+    'status.state.preferences.unset': 'не выбрано',
+    'status.state.preferences.theme': 'Тема: {name}',
+    'status.state.preferences.language': 'Язык: {name}',
+    'status.state.preferences.live': 'Автообновление: {state}',
     'status.reset.button': 'Сбросить данные о трафике',
     'status.reset.note':
         'Удаляет историю трафика и итоги после дополнительного подтверждения. Список впущенных и приглашения сохраняются.',

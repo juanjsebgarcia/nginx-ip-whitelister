@@ -536,6 +536,12 @@ export const tr: Messages = {
     'status.state.lastFlush': 'Son trafik kaydı',
     'status.state.rows': 'Tablo başına satır',
     'status.state.oldest': 'En eski trafik verisi',
+    'status.state.preferences': 'Hatırlanan tercihler',
+    'status.state.preferences.browser': 'her tarayıcı kendisi saklar (STATE_FILE ayarlı değil)',
+    'status.state.preferences.unset': 'seçilmedi',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Dil: {name}',
+    'status.state.preferences.live': 'Canlı: {state}',
     'status.reset.button': 'Trafik verilerini sıfırla',
     'status.reset.note':
         'Bir kez daha sorduktan sonra trafik geçmişini ve toplamları siler. İçeri alınanlar ve davetler korunur.',
