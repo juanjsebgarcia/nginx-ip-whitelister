@@ -237,7 +237,7 @@ const setupIntro = (ctx: AdminContext, i: I18n): Safe => {
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const address = new URL(upstreamOf(ctx.proxy)).host;
     const code = (text: string): Safe => h`<code>${text}</code>`;
-    return h`<p class="note">${t('setup.intro')}</p>
+    return h`<p class="note help">${t('setup.intro')}</p>
 ${
     ctx.proxy.upstream !== null
         ? h`<p class="note">${i.h('setup.upstreamExplicit', { address: code(address) })}</p>`

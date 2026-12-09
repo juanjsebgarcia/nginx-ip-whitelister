@@ -1,3 +1,4 @@
+import packageJson from '../package.json' with { type: 'json' };
 import type { IncomingMessage } from 'node:http';
 import { clockTime } from './admin_format.ts';
 import type { AdminContext, ChartData } from './admin_model.ts';
@@ -282,6 +283,13 @@ export const pageHeader = (
 const decoration = (now: number): Safe =>
     h`<span class="deco deco-head" aria-hidden="true"><span class="deco-clock" data-clock>${clockTime(now)}</span></span>`;
 
+// A second such place, at the far end of the header: the name of the product
+// and its version, for a theme that boxes them the way a device once showed
+// its model and firmware. The header already says the name to everyone (the
+// wordmark), so this too is hidden from assistive technology.
+const titleBox = (): Safe =>
+    h`<span class="deco deco-title" aria-hidden="true"><span class="deco-name">${PRODUCT_NAME}</span><span class="deco-version">v${packageJson.version}</span></span>`;
+
 // Sends a whole page. The CSP lets the page run nothing but its own nonce'd
 // style and script, and talk to nothing but this server.
 export const sendPage = (res: AppResponse, options: PageOptions): void => {
@@ -341,6 +349,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                             ${themeMenu(i, options.csrfToken, options.theme, options.here)}
                             ${languageMenu(i, options.csrfToken, options.here, options.automaticLanguage)}
                         </div>
+                        ${titleBox()}
                     </header>
                     <main id="main">
                         ${options.crumbs ?? ''}${pageHeader(i, options.heading ?? options.title, live ? { here: options.here, now: live.now, stored: live.stored, csrfToken: options.csrfToken } : undefined)}${options.body}

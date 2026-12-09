@@ -189,7 +189,7 @@ export const overviewPage =
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('overview.empty')}</p>`
-                    : h`<p class="lead">${lead}</p>
+                    : h`<p class="lead help">${lead}</p>
 ${networkMap(i, snapshot, expanded)}
 <div class="grid">${snapshot.sites.map((site) => siteCard(i, snapshot, site))}</div>`
             }`,
@@ -380,7 +380,7 @@ export const sitePage =
             h`<p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">${t('site.activity24h')}</h2>
 <div class="charts">${charts(i, snapshot, site)}</div>
-<p class="note">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
+<p class="note help">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
 <section class="card" aria-labelledby="visitors-title"><div class="card-head"><h2 id="visitors-title">${t('site.visitors')}</h2>
 ${
     site.visitors.length > 0
@@ -561,7 +561,7 @@ ${timeline(
     now,
     t('visitor.noEvents'),
 )}
-<p class="note">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
+<p class="note help">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
             200,
             true,
             {
@@ -628,7 +628,7 @@ export const keysPage =
             'keys',
             t('nav.keys'),
             '/admin/keys',
-            h`<p class="note">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
+            h`<p class="note help">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
 ${
     withKeys.length === 0
         ? h`<p class="note card">${t('keys.empty')}</p>`
@@ -658,7 +658,7 @@ export const activityPage =
             'activity',
             t('nav.activity'),
             '/admin/activity',
-            h`<p class="note">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
+            h`<p class="note help">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
 <section class="card">${timeline(i, ctx.activity.recent(), snapshot.now, t(ctx.persistent ? 'activity.empty.kept' : 'activity.empty'))}</section>`,
         );
         res.locals.logger.info('Viewed the activity.');

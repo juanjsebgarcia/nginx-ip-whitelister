@@ -118,7 +118,7 @@ With `STATE_FILE` the database is the only place the theme and the language are 
 |---|---|
 | Digital rain (`rain`) | Green monospace on black, with faint glyphs falling behind the content. |
 | Hackerman (`hackerman`) | Purple, magenta and cyan, a grid running to the horizon. With Live on, a new login is announced with "I'm in.". |
-| Router, 2004 (`router`) | Pale blue and grey, tabs, small type, bevelled buttons, and a lamp per service. |
+| Router, 2004 (`router`) | The set-up page of a home router of the time, drawn from scratch: a purple band, black tabs, the page in three columns (section names on black, content, help on purple), small type, grey bevelled controls and windows, and a lamp per service. |
 | Console grey (`console`) | The grey plastic of a mid-1990s games console. |
 | Teletext (`teletext`) | Primary colours on black, a double-height title, a page number and a clock. |
 

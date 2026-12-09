@@ -1028,3 +1028,62 @@ test("a service's visitors: rows of one height, the name on one line beside its 
     assert.match(css, /table\.visitors \.who-name \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
     assert.match(css, /th \.dir-key \{\s*display: block;/);
 });
+
+// ---- the Router theme ----
+
+test('the Router theme is our own drawing: three columns, period controls, no brand and nothing fetched', async (t) => {
+    const css = fs.readFileSync('./static/admin.css', 'utf8');
+    const rules = (css.match(/[^{}]*:root\[data-theme='router'\][^{}]*\{[^{}]*\}/g) ?? []).join('\n');
+    // a pastiche of a style, never of a maker: no name, mark or model number of any
+    assert.ok(!/linksys|cisco|wrt\s*-?\d|netgear|d-?link|belkin|tp-?link/i.test(css), 'a brand in the style sheet');
+    // device fonts only, and no image from anywhere, not even one written into the sheet
+    assert.match(rules, /--font: Verdana, Tahoma, 'DejaVu Sans', Arial, var\(--cjk\), sans-serif;/);
+    assert.ok(!/@font-face|url\(/.test(css));
+    // the page: a black column, the content, a purple column; one column on a phone
+    assert.match(rules, /main \{[^}]*grid-template-columns: var\(--side\) minmax\(0, 1fr\) var\(--help\);/);
+    assert.match(rules, /main > section\.card \{[^}]*grid-template-columns: subgrid;/);
+    const phone = css.slice(css.lastIndexOf('@media (max-width: 720px)'));
+    assert.match(
+        phone,
+        /:root\[data-theme='router'\] main,\s*:root\[data-theme='router'\] main > section\.card \{\s*display: block;/,
+    );
+    // the controls of the time: a list with its arrow drawn here, bevels that turn over when pressed
+    assert.match(rules, /select \{[^}]*appearance: none;[^}]*background-image:/);
+    assert.match(rules, /:active \{[^}]*border-color: #404040 #ffffff #ffffff #404040;/);
+    assert.match(rules, /input:is\(\[type='checkbox'\], \[type='radio'\]\) \{[^}]*appearance: none;/);
+    // focus is dotted, as it was, and two pixels thick, so that it is found
+    assert.match(rules, /:focus-visible \{\s*outline: 2px dotted #000000;/);
+    // nothing of the theme moves, but the lamps, and those only when motion is welcome
+    assert.ok(!/animation|transition/.test(rules.replace(/[^{}]*\.led\[data-state='traffic'\][^{}]*\{[^{}]*\}/g, '')));
+
+    // the band: white on the purple of the band and of its darker strip is readable (AA)
+    const colour = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(rules)?.[1] ?? '';
+    const luminance = (hex: string): number => {
+        const [r = 0, g = 0, b = 0] = [1, 3, 5]
+            .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+            .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const onWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05);
+    for (const name of ['band', 'band-dark', 'select', 'link', 'muted']) {
+        assert.ok(onWhite(colour(name)) >= 4.5, `${name} ${colour(name)} against white: ${onWhite(colour(name))}`);
+    }
+
+    // the page gives the theme what it needs and no more: the name and version for
+    // the box at the end of the band, hidden from assistive technology and from
+    // every other theme; and the texts that it sets in the help column
+    const R = await startApp(t, { policy: policy() });
+    const page = (await get(R, '/admin/').expect(200)).text;
+    assert.match(
+        page,
+        /<span class="deco deco-title" aria-hidden="true"><span class="deco-name">Nginx Pinhole<\/span><span class="deco-version">v\d+\.\d+\.\d+[^<]*<\/span><\/span>/,
+    );
+    assert.match(css, /\n\.deco \{\s*display: none;\s*\}/);
+    assert.match(page, /<p class="lead help">/);
+    assert.match((await get(R, '/admin/keys').expect(200)).text, /<p class="note help">/);
+    assert.match((await get(R, '/admin/status').expect(200)).text, /<p class="note help">/);
+    assert.ok(
+        !/\.help\b/.test(css.replace(/[^{}]*:root\[data-theme='router'\][^{}]*\{[^{}]*\}/g, '')),
+        'only Router styles help',
+    );
+});
