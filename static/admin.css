@@ -1354,6 +1354,9 @@ table.visitors td.who-cell .line.detail {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* short enough for the two lines to fit the height that every row has */
+    font-size: 13px;
+    line-height: 1.3;
 }
 
 table.visitors .who {

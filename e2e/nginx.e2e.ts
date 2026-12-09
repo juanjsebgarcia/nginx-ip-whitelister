@@ -586,7 +586,9 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data">([\\d.]+) (B|kB|MB|GB)<`,
         ).exec(html);
         visitorBytes = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
-        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue">([\d.]+) (B|kB|MB|GB)</.exec(html);
+        const key = /class="who-name" title="Traffic">Traffic<\/span>[^]*?class="barvalue">([\d.]+) (B|kB|MB|GB)</.exec(
+            html,
+        );
         keyBytes = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
     }
     // at least the bodies of the three fetches (the display rounds to 0.1 of a unit)
@@ -611,7 +613,10 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data-up">([\\d.]+) (B|kB|MB|GB)<`,
         ).exec(html);
         visitorUp = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
-        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue up">([\d.]+) (B|kB|MB|GB)</.exec(html);
+        const key =
+            /class="who-name" title="Traffic">Traffic<\/span>[^]*?class="barvalue up">([\d.]+) (B|kB|MB|GB)</.exec(
+                html,
+            );
         keyUp = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
     }
     // at least the posted body; the request lines and headers of this visitor's
