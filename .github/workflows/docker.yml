@@ -27,7 +27,8 @@ env:
   # Grype fails the scan job when the image has a vulnerability of this
   # severity or worse that already has a fix: one of negligible, low, medium,
   # high or critical. Anything less is still listed under Security > Code
-  # scanning, as a warning.
+  # scanning, as a warning. scan-published.yml has the same setting for its
+  # weekly scan of the published image: change both together.
   SCAN_FAIL_ON: critical
 
 jobs:

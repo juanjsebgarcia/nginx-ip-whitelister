@@ -1,4 +1,8 @@
-FROM node:26 AS build
+# Both base images are pinned by digest (of the multi-platform index, so the
+# same line serves amd64 and arm64): a build of the same commit always starts
+# from the same bytes. The tag is kept so that Dependabot knows which tag to
+# follow when it proposes a newer digest.
+FROM node:26@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS build
 WORKDIR /opt/nginx-pinhole
 COPY LICENSE index.ts healthcheck.ts dbip-country-lite.mmdb dbip-country-lite.version package.json package-lock.json ./
 COPY lib ./lib
@@ -8,7 +12,7 @@ RUN npm ci --omit=dev
 # the directory for STATE_FILE: it is made here because the final image has no shell
 RUN mkdir /state
 
-FROM gcr.io/distroless/nodejs26-debian13
+FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd37e1514e08f02cf3df92bb3f87be946c05507b0b
 COPY --from=build /opt/nginx-pinhole /opt/nginx-pinhole
 # World-writable, so that a named volume mounted here (it copies this
 # directory's owner and mode) is writable whatever `user:` the container runs
