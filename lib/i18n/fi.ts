@@ -62,13 +62,18 @@ export const fi: Messages = {
     'language.current': 'Kieli: {name}',
     'language.current.auto': 'Kieli: Automaattinen ({name})',
     'language.auto': 'Automaattinen',
+    'lock.attention': {
+        one: 'Tietoturvan tarkistuslista: {count} kohta vaatii huomiota',
+        other: 'Tietoturvan tarkistuslista: {count} kohtaa vaatii huomiota',
+    },
+    'lock.ok': 'Tietoturvan tarkistuslista: ei tunnettuja ongelmia',
     'toolbar.label': 'Päivitys',
     'toolbar.updated': 'Päivitetty {time}',
     'toolbar.refresh': 'Päivitä',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Ei uutta tietoa',
-    'toolbar.new': 'Uutta tietoa',
-    'toolbar.newClick': 'Uutta tietoa: päivitä napsauttamalla',
+    'toolbar.noNew': 'Ei mitään uutta sivun lataamisen jälkeen',
+    'toolbar.new': 'Uutta toimintaa: tämä sivu päivitettiin juuri',
+    'toolbar.newClick': 'Uutta toimintaa sivun lataamisen jälkeen: päivitä napsauttamalla',
 
     // ---- words used in many places ----
     'common.unknown': 'tuntematon',
@@ -101,6 +106,7 @@ export const fi: Messages = {
     'col.status': 'Tila',
     'col.created': 'Luotu',
     'col.lastProxyRequest': 'Viimeisin pyyntö välityspalvelimelta',
+    'col.lastTraffic': 'Viimeisin liikenneviesti välityspalvelimelta',
     'data.down': 'alas',
     'data.up': 'ylös',
 
@@ -305,7 +311,6 @@ export const fi: Messages = {
     'keys.expiresSoon': 'Vanhenee pian',
     'keys.valid': 'Voimassa',
     'keys.since': 'alkaen {when}',
-    'keys.inTime': 'jäljellä {time} ({when})',
     'keys.until': 'päättyy {when}',
 
     // ---- invites ----
@@ -318,6 +323,7 @@ export const fi: Messages = {
     'invites.linkWorksFor': 'Linkin voimassaolo',
     'invites.accessLasts': 'Pääsyn kesto',
     'invites.create': 'Luo kutsu',
+    'invites.new.title': 'Luo kutsu sivustolle ”{site}”',
     'invites.hint': 'Kun luot kutsun, sen linkki ja QR-koodi näytetään kerran.',
     'invites.hintPublicUrl':
         'Aseta tälle sivustolle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',
@@ -375,17 +381,31 @@ export const fi: Messages = {
         'Välityspalvelimeen liitettävä teksti ja tämän sivuston Tarkista määritys -painike ovat {a}Määritys-sivulla{/a}.',
     'setup.intro':
         'Jokaiselle sivustolle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain sivuston nimi, osoite, josta {product} löytyy, portit ja aikakatkaisut.',
-    'setup.jump.label': 'Tämän sivun sivustot',
-    'setup.jump': 'Siirry:',
-    'setup.once.title': 'Kerran, kaikille sivustoille',
-    'setup.once.body':
-        'Liikennelaskenta tarvitsee tämän rivin kerran koko Nginx Proxy Manager -asennukselle, ei jokaiselle Proxy Host -kohteelle erikseen. Lisää se tiedostoon {file} ({c}/data{/c}-taltiossa; luo tiedosto, jos sitä ei ole) ja käynnistä sitten Nginx Proxy Manager uudelleen. Ilman sitä alla olevat Proxy Host -kohteet hylätään, koska muodon nimi on tuntematon.',
+    'setup.once.title': 'Pakollinen yleinen liikenneasetus',
+    'setup.global.off':
+        'Liikennelaskenta on pois päältä ({c}TRAFFIC_SYSLOG_PORT{/c} ei ole asetettu), joten välityspalvelin ei tarvitse yleistä asetusta: vain kunkin sivuston tekstin alta.',
+    'setup.global.lead':
+        'Liikennelaskenta tarvitsee yhden rivin koko Nginx Proxy Manager -asennukselle, ei jokaiselle Proxy Host -kohteelle erikseen. Ilman sitä alla olevat Proxy Host -kohteet hylätään, koska muodon nimi on tuntematon.',
+    'setup.global.step.file':
+        'Lisää tämä rivi tiedostoon {file} ({c}/data{/c}-taltiossa; luo tiedosto, jos sitä ei ole):',
+    'setup.global.step.restart': 'Käynnistä Nginx Proxy Manager uudelleen.',
+    'setup.global.working': 'Liikenneviestejä saapuu. Hyväksytty sen jälkeen, kun {product} käynnistyi: {accepted}.',
+    'setup.global.notSeen': 'Ei vielä havaittu',
+    'setup.global.notSeenDetail':
+        'Yhtään liikenneviestiä ei ole saapunut sen jälkeen, kun {product} käynnistyi. Tarkista, että alla oleva rivi on paikallaan ja Nginx Proxy Manager on käynnistetty uudelleen, että jokaisessa Proxy Host -kohteessa on sen teksti tältä sivulta ja että välityspalvelin tavoittaa osoitteen {address} UDP:llä. Avaa sitten jokin sivusto välityspalvelimen kautta.',
+    'setup.global.ignored':
+        'Saapuneita mutta ohitettuja viestejä: {ignored}. Lähettäjää ei ole sallittu, tai ne eivät ole nginxin lokirivejä; katso {a}Liikennelaskenta Tila-sivulla{/a}.',
     'setup.once.nginx':
         'Pelkkä nginx tarvitsee saman rivin {c}http{/c}-lohkoonsa; kunkin sivuston Pelkkä nginx -teksti alla sisältää sen.',
     'setup.never': 'Ei koskaan',
     'setup.sinceStart': 'sen jälkeen, kun {product} käynnistyi',
     'setup.lookedRight': 'Näytti oikealta',
     'setup.lookedWrong': 'Näytti väärältä',
+    'setup.state.proxyOk': 'Välityspalvelin kysyy',
+    'setup.state.proxyNever': 'Välityspalvelin ei ole kysynyt',
+    'setup.state.proxyWrong': 'Välityspalvelimen pyynnössä vikaa',
+    'setup.state.traffic': 'Liikennettä saapuu',
+    'setup.state.noTraffic': 'Ei vielä liikennettä',
     'setup.check': 'Tarkista määritys',
     'setup.checkAgain': 'Tarkista uudelleen',
     'setup.checkFor': 'Tarkista määritys: sivusto {site}',
@@ -416,8 +436,13 @@ export const fi: Messages = {
     'setup.paste': 'Välityspalvelimeen liitettävä teksti',
     'setup.upstreamExplicit':
         'Näissä katkelmissa {product} on osoitteessa {address}, joka tulee asetuksesta {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'Näissä katkelmissa lukee {address}: {host} on sen kontin nimi, jossa {product} toimii Docker-verkossa, jonka se jakaa välityspalvelimen kanssa (esimerkin compose-tiedostossa {hostname}), ja {port} on {c}PORT{/c}. {product} ei voi tietää, miten välityspalvelimesi tavoittaa sen. Jos se tapahtuu toisella nimellä tai osoitteella, muuta se liitettävään tekstiin tai aseta {c}PROXY_UPSTREAM{/c} (esimerkiksi {example}), niin katkelmat käyttävät sitä.',
+    'setup.upstream.lead':
+        'Nämä katkelmat tavoittavat kohteen {product} osoitteesta {address}. {product} ei voi tietää, miten välityspalvelimesi tavoittaa sen, joten tarkista:',
+    'setup.upstream.host':
+        '{host} on sen kontin nimi, jossa {product} toimii Docker-verkossa, jonka se jakaa välityspalvelimen kanssa (esimerkin compose-tiedostossa {hostname}).',
+    'setup.upstream.port': '{port} on {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Jos välityspalvelin tavoittaa sen toisella nimellä tai osoitteella, muuta se liitettävään tekstiin tai aseta {c}PROXY_UPSTREAM{/c} (esimerkiksi {example}), niin katkelmat käyttävät sitä.',
     'setup.headerMode':
         'Tämä {product} ottaa käytäntönsä pyynnön otsakkeista, joten välityspalvelin tarvitsee myös {c}proxy_set_header x-nipw-...{/c}-rivinsä samaan {c}location = /__auth{/c}-lohkoon. Niissä on avaimesi, joten niitä ei koskaan näytetä tässä.',
     'setup.npm.intro':

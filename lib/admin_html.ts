@@ -34,7 +34,7 @@ export type Theme = (typeof THEMES)[number]['value'];
 export const isTheme = (value: string): value is Theme => THEMES.some((theme) => theme.value === value);
 export const THEME_COOKIE = 'admin_theme';
 
-const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
+export const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
     for (const part of (req.headers.cookie ?? '').split(';')) {
         const [name, ...rest] = part.trim().split('=');
         if (name === wanted) return rest.join('=');
@@ -47,24 +47,30 @@ const cookieOf = (req: IncomingMessage, wanted: string): string | undefined => {
 // there is a STATE_FILE (lib/preferences.ts).
 type Choices = Pick<AdminContext, 'defaultTheme' | 'defaultLanguage' | 'persistence'>;
 
-// The theme of a page: the one kept in the state database, else the one in
-// the browser's cookie when it is a known one, else the default.
+// The theme of a page. With a state database that alone says what was
+// chosen, the same for every browser; without one the browser's cookie does,
+// when it names a known theme. Else the default.
 export const themeOf = (req: IncomingMessage, ctx: Choices): Theme => {
+    if (ctx.persistence.persistent) return ctx.persistence.preferences.theme ?? ctx.defaultTheme;
     const value = cookieOf(req, THEME_COOKIE) ?? '';
-    return ctx.persistence.preferences.theme ?? (isTheme(value) ? value : ctx.defaultTheme);
+    return isTheme(value) ? value : ctx.defaultTheme;
 };
 
-// The language of a request: the one chosen with the selector (kept in the
-// state database, else in a cookie), else the best one we have for the
-// browser's Accept-Language, else the default.
+// The language of a request: the one chosen with the selector, else the best
+// one we have for the browser's Accept-Language, else the default.
 export const localeOf = (req: IncomingMessage, ctx: Choices): Locale =>
     chosenLocale(req, ctx) ?? negotiate(req.headers['accept-language']) ?? ctx.defaultLanguage;
 
 // The language chosen with the selector, or undefined when none is: then the
-// language is "Automatic" and follows the browser.
+// language is "Automatic" and follows the browser. As for the theme, the
+// choice is in the state database when there is one, and only there: a cookie
+// left in one browser does not undo an "Automatic" chosen in another. (The
+// cookies of a version that had no such database are taken over once: see
+// adoptCookies in middleware/admin_theme.ts.)
 export const chosenLocale = (req: IncomingMessage, ctx: Choices): Locale | undefined => {
+    if (ctx.persistence.persistent) return ctx.persistence.preferences.language;
     const chosen = cookieOf(req, LANGUAGE_COOKIE) ?? '';
-    return ctx.persistence.preferences.language ?? (isLocale(chosen) ? chosen : undefined);
+    return isLocale(chosen) ? chosen : undefined;
 };
 // What the language menu posts for "Automatic"; no language has this tag.
 export const AUTOMATIC_LANGUAGE = 'auto';
@@ -116,6 +122,8 @@ export interface PageOptions {
     theme: Theme;
     // no language was chosen with the selector: the page follows the browser
     automaticLanguage: boolean;
+    // how many lines of the security checklist need attention (attentionOf)
+    attention: number;
     // the language of the page
     i: I18n;
     status?: number;
@@ -159,6 +167,18 @@ interface MenuItem {
 // choice is a submit button, so it opens, closes and posts without scripts;
 // the script only closes it on Escape or a click elsewhere. `name` says what
 // the icon stands for and what is chosen now ("Theme: Dark").
+// The padlock of the header: the state of the Status page's security
+// checklist, and the way to it. Open and coloured with a number when lines of
+// it need attention; closed and quiet when none does. It never says that
+// anything is safe: only that the checklist found nothing.
+const LOCK_CLOSED = icon(h`<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />`);
+const LOCK_OPEN = icon(h`<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" />`);
+export const SECURITY_HREF = '/admin/status#security';
+const padlock = ({ t }: I18n, attention: number): Safe => {
+    const words = attention > 0 ? t('lock.attention', { count: attention }) : t('lock.ok');
+    return h`<a class="lock${attention > 0 ? ' warn' : ''}" href="${SECURITY_HREF}" data-lock="${attention}" aria-label="${words}" title="${words}">${attention > 0 ? h`${LOCK_OPEN}<span class="lock-count" aria-hidden="true">${attention}</span>` : LOCK_CLOSED}</a>`;
+};
+
 const menu = (
     kind: string,
     picture: Safe,
@@ -317,6 +337,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                         </nav>
                         ${decoration(live?.now ?? Date.now())}
                         <div class="picks">
+                            ${padlock(i, options.attention)}
                             ${themeMenu(i, options.csrfToken, options.theme, options.here)}
                             ${languageMenu(i, options.csrfToken, options.here, options.automaticLanguage)}
                         </div>
@@ -341,14 +362,45 @@ export const loadResources = (css: string, js: string): void => {
 
 // ---- small pieces ----
 
+// One site's part of a page that lists every site: a card that folds away
+// under its title. It is a <details>, so it opens and closes without scripts;
+// the script only opens the one a link's fragment points into, and the Live
+// view leaves each as the reader has it. `state` is the little that is worth
+// seeing while it is closed. `level` is the heading the title is.
+export const fold = (options: {
+    id: string;
+    open: boolean;
+    title: Safe | string;
+    state?: Safe;
+    body: Safe;
+    level?: 2 | 3;
+    kind?: string;
+    site?: string;
+}): Safe => {
+    const { id, open, title, state, body, level = 2, kind = 'card', site } = options;
+    const heading = level === 2 ? h`<h2 class="fold-title">${title}</h2>` : h`<h3 class="fold-title">${title}</h3>`;
+    return h`<details class="fold ${kind}" id="${id}"${site === undefined ? '' : h` data-site="${site}"`}${open ? raw(' open') : ''}><summary>${heading}${state === undefined ? '' : h`<span class="fold-state">${state}</span>`}</summary><div class="fold-body">${body}</div></details>`;
+};
+
+// Which site a page was asked to show open: "?site=name", when that is one of
+// `names`. A page with one site has it open anyway.
+export const targetSite = (url: URL, names: readonly string[]): string | undefined => {
+    const asked = url.searchParams.get('site');
+    return asked !== null && names.includes(asked) ? asked : undefined;
+};
+export const foldOpen = (name: string, names: readonly string[], target: string | undefined): boolean =>
+    names.length === 1 || name === target;
+
 export const chip = (colour: Colour): Safe => h`<span class="chip c-${colour}" aria-hidden="true"></span>`;
 
 // A label with its colour chip. The label is always there as text; with
 // `href` it is a link to where the key or invite of that name is listed.
-export const who = (label: string, colour: Colour, extra?: string, href?: string): Safe => {
+// `chipTitle` names the colour for whoever points at the chip.
+export const who = (label: string, colour: Colour, extra?: string, href?: string, chipTitle?: string): Safe => {
     const note = extra === undefined ? '' : h` <span class="muted">${extra}</span>`;
     const name = href === undefined ? h`${label}` : h`<a href="${href}">${label}</a>`;
-    return h`<span class="who"><span class="chip c-${colour}" aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
+    const title = chipTitle === undefined ? '' : h` title="${chipTitle}"`;
+    return h`<span class="who"><span class="chip c-${colour}"${title} aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
 };
 
 export const WIDTH = 96;
@@ -409,9 +461,10 @@ export const arrow = (way: 'down' | 'up'): Safe =>
 export const direction = ({ t }: I18n, way: 'down' | 'up'): Safe =>
     h`${arrow(way)}<span class="visually-hidden">${t(`data.${way}`)} </span>`;
 
-// Two amounts side by side: down, then up.
-export const downUp = (i: I18n, down: Safe, up: Safe): Safe =>
-    h`<span class="updown"><span class="dir down">${direction(i, 'down')}${down}</span> <span class="dir up">${direction(i, 'up')}${up}</span></span>`;
+// Two amounts: down, then up. Side by side, or `stacked`, up under down,
+// where a table has no width to spare.
+export const downUp = (i: I18n, down: Safe, up: Safe, stacked = false): Safe =>
+    h`<span class="updown${stacked ? ' stacked' : ''}"><span class="dir down">${direction(i, 'down')}${down}</span> <span class="dir up">${direction(i, 'up')}${up}</span></span>`;
 
 // What goes after "Data" in a column heading when both directions are shown.
 export const directionKey = ({ t }: I18n): Safe =>

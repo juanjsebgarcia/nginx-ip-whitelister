@@ -492,6 +492,8 @@ test('upload on: every page shows down and up apart, with arrows and words', asy
     const keys = (await adminGet(R, '/admin/keys')).text;
     assert.match(keys, /<th scope="col">Data <span class="dir-key">/);
     assert.match(keys, downThenUp('k\\|films\\|0\\|data">1\\.2 GB', 'k\\|films\\|0\\|data-up">34\\.0 MB'));
+    // on the Keys page the two are on two lines, down over up
+    assert.match(keys, /<td class="two" data-label="Data"><span class="updown stacked">/);
     assert.match(keys, downThenUp('k\\|films\\|1\\|data">0 B', 'k\\|films\\|1\\|data-up">0 B'));
 
     for (const path of ['/admin/sites', '/admin/activity', '/admin/invites']) await adminGet(R, path);
@@ -525,6 +527,28 @@ test('upload off: nothing about uploads on any page, with or without traffic acc
             assert.match(site, /<figcaption>Data, last 24 hours<\/figcaption>/);
             assert.match(site, /Since Nginx Pinhole started, by data sent\./);
             assert.match(site, /data-live="v\|films\|1\.2\.3\.4\|data">1\.0 kB</);
+            // the Keys page: one amount, on one line
+            const keys = (await adminGet(R, '/admin/keys')).text;
+            assert.match(keys, /<th scope="col">Requests<\/th><th scope="col">Data<\/th><\/tr>/);
+            assert.match(keys, /<td data-label="Data"><span data-live="k\|films\|0\|data">1\.0 kB<\/span><\/td>/);
+        } else {
+            // Without traffic accounting no page has a data column. Requests stay
+            // where /verify counts them (per site and per key); a visitor's own
+            // requests are counted from the access log only, so they go as well.
+            const keys = (await adminGet(R, '/admin/keys')).text;
+            assert.match(keys, /<th scope="col">Active IPs<\/th><th scope="col">Requests<\/th><\/tr>/);
+            assert.ok(!keys.includes('data-label="Data"') && !keys.includes('|data"'));
+            assert.match(keys, /<td data-label="Requests"><span data-live="k\|films\|0\|requests">/);
+            const site = (await adminGet(R, '/admin/sites/films')).text;
+            assert.match(site, /<th scope="col">Last seen<\/th><th scope="col"><span class="visually-hidden">Actions/);
+            assert.match(
+                site,
+                /<th scope="col">Key<\/th><th scope="col">Requests<\/th><th scope="col">Active IPs<\/th>/,
+            );
+            assert.ok(!site.includes('data-label="Data"') && !site.includes('>Data, last 24 hours<'));
+            const visitor = (await adminGet(R, `/admin/visitor?site=films&ip=${IPV4_ONE}`)).text;
+            assert.ok(!visitor.includes('<dt>Data</dt>') && !visitor.includes('<dt>Requests</dt>'));
+            assert.match((await adminGet(R, '/admin/')).text, /<dt>Requests today<\/dt>/);
         }
     }
 });

@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
-import { CREATE_ROUTE, REVOKE_ROUTE, adminInviteCreate, adminInviteRevoke } from '../middleware/admin_invites.ts';
+import {
+    CREATE_ROUTE,
+    NEW_ROUTE,
+    REVOKE_ROUTE,
+    adminInviteCreate,
+    adminInviteRevoke,
+    inviteNewPage,
+} from '../middleware/admin_invites.ts';
 import {
     activityPage,
     keysPage,
@@ -22,7 +29,7 @@ import {
     adminTestAlert,
     statusPage,
 } from '../middleware/admin_status.ts';
-import { adminLanguage, adminLive, adminTheme } from '../middleware/admin_theme.ts';
+import { adminLanguage, adminLive, adminTheme, adoptCookies } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
 import { loadResources } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
@@ -326,6 +333,7 @@ export const createApp = (
         addCommonHandlers(admin);
         admin.use(null, rejectOtherMethods(postRoutes));
         admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now), activity));
+        admin.use(null, adoptCookies(ctx));
         // the plain addresses, and the old overview, lead to the overview
         admin.use(/^\/(admin|admin\/whitelist)?\/?$/, (_req, res) => {
             if (res.locals.url.pathname === '/admin/') return;
@@ -350,6 +358,7 @@ export const createApp = (
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
         admin.use(new RegExp(`^${SETUP_ROUTE}/?$`), setupPage(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
+        admin.use(new RegExp(`^${NEW_ROUTE}/?$`), inviteNewPage(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
         addFallbackHandlers(admin);

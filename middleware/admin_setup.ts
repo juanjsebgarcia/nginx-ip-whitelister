@@ -1,6 +1,16 @@
+import { attentionOf } from '../lib/status.ts';
 import { siteOf } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
-import { chosenLocale, languageOf, liveChoice, sendPage, themeOf } from '../lib/admin_html.ts';
+import {
+    chosenLocale,
+    fold,
+    foldOpen,
+    languageOf,
+    liveChoice,
+    sendPage,
+    targetSite,
+    themeOf,
+} from '../lib/admin_html.ts';
 import { buildSnapshot } from '../lib/admin_model.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
@@ -29,23 +39,39 @@ export const SETUP_CHECK_ROUTE = '/admin/setup-check';
 
 // Site names hold only letters and digits, so they are safe in an id.
 const sectionId = (site: string): string => `setup-${site}`;
-export const setupHref = (site: string): string => `${SETUP_ROUTE}#${sectionId(site)}`;
+// A site's section of the Setup page: "?site=" has the page open it, the
+// fragment takes the browser to it.
+export const setupHref = (site: string): string => `${SETUP_ROUTE}?site=${encodeURIComponent(site)}#${sectionId(site)}`;
 
 const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
 
 // When the proxy last asked Nginx Pinhole about the site, and whether that request
-// looked as the README says it should.
-export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
+// looked as the README says it should. `stacked` is for a table cell: the
+// same words on two lines, always two, so that every row is as tall as the next.
+export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number, stacked = false): Safe => {
     const { t } = i;
     const last = ctx.probes.lastRequest(site);
+    const lines = (first: Safe, second: Safe): Safe =>
+        stacked
+            ? h`<span class="line">${first}</span><span class="line detail">${second}</span>`
+            : h`${first} <span class="detail">${second}</span>`;
     if (!last) {
-        return h`<span class="badge st-pending">${t('setup.never')}</span> <span class="detail">${t('setup.sinceStart')}</span>`;
+        return lines(h`<span class="badge st-pending">${t('setup.never')}</span>`, h`${t('setup.sinceStart')}`);
     }
     const problems = requestProblems(last, i);
-    const when = h`<time datetime="${isoTime(last.at)}" title="${i.dateTime(last.at)}">${i.stamp(last.at, nowMs)}</time> <span class="detail">(${i.ago(last.at, nowMs)})</span>`;
+    const when = h`<time datetime="${isoTime(last.at)}" title="${i.dateTime(last.at)}">${i.stamp(last.at, nowMs)}</time>`;
+    const ago = h`(${i.ago(last.at, nowMs)})`;
+    if (stacked) {
+        return problems.length === 0
+            ? lines(h`${when} <span class="badge st-ok">${t('setup.lookedRight')}</span>`, ago)
+            : lines(
+                  h`${when} <span class="badge sv-alert">${t('setup.lookedWrong')}</span>`,
+                  h`${ago} ${problems.join('; ')}`,
+              );
+    }
     return problems.length === 0
-        ? h`${when} <span class="badge st-ok">${t('setup.lookedRight')}</span>`
-        : h`${when} <span class="badge sv-alert">${t('setup.lookedWrong')}</span> <span class="detail">${problems.join('; ')}</span>`;
+        ? h`${when} <span class="detail">${ago}</span> <span class="badge st-ok">${t('setup.lookedRight')}</span>`
+        : h`${when} <span class="detail">${ago}</span> <span class="badge sv-alert">${t('setup.lookedWrong')}</span> <span class="detail">${problems.join('; ')}</span>`;
 };
 
 const BADGES: Readonly<Record<CheckState, string>> = {
@@ -104,16 +130,56 @@ export const setupPointer = (ctx: AdminContext, i: I18n, site: string, nowMs: nu
 <p>${i.h('setup.pointer', { a: h`<a href="${setupHref(site)}">` })}</p>
 </section>`;
 
+// When the latest traffic message for a site arrived, since the start. The
+// counter files the default site under "" as well (lib/traffic.ts).
+const lastTraffic = (ctx: AdminContext, site: string): number | undefined => {
+    const times = (site === 'default' ? ['', 'default'] : [site])
+        .map((store) => ctx.traffic?.lastMessageOf(store))
+        .filter((at) => at !== undefined);
+    return times.length === 0 ? undefined : Math.max(...times);
+};
+
+// What shows of a site while its section is closed: whether the proxy has
+// asked about it, and with traffic accounting whether its traffic arrives.
+const siteState = (ctx: AdminContext, i: I18n, site: string): Safe => {
+    const { t } = i;
+    const last = ctx.probes.lastRequest(site);
+    const proxy = !last
+        ? h`<span class="badge st-pending" data-state="proxy-never">${t('setup.state.proxyNever')}</span>`
+        : requestProblems(last, i).length === 0
+          ? h`<span class="badge st-ok" data-state="proxy-ok">${t('setup.state.proxyOk')}</span>`
+          : h`<span class="badge sv-alert" data-state="proxy-wrong">${t('setup.state.proxyWrong')}</span>`;
+    const traffic = !ctx.traffic
+        ? ''
+        : lastTraffic(ctx, site) === undefined
+          ? h`<span class="badge st-pending" data-state="traffic-none">${t('setup.state.noTraffic')}</span>`
+          : h`<span class="badge st-ok" data-state="traffic-ok">${t('setup.state.traffic')}</span>`;
+    return h`${proxy}${traffic}`;
+};
+
 // One site on the Setup page: the check, then the text for each kind of proxy.
-const siteSetup = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
+const siteSetup = (ctx: AdminContext, i: I18n, site: string, nowMs: number, open: boolean): Safe => {
     const { t } = i;
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const snippets = snippetsFor(site, ctx.proxy, !fileMode);
     const probe = ctx.probes.forSite(site);
     const publicUrl = ctx.policyProvider.lookup?.(site)?.publicUrl;
-    const id = sectionId(site);
-    return h`<section class="card setup" id="${id}" data-site="${site}" aria-labelledby="${id}-title"><h2 id="${id}-title">${i.h('common.siteNamed', { name: h`<a href="${siteHref(site)}">${site}</a>` })}${publicUrl === undefined ? '' : h` <span class="site-url">${publicUrl}</span>`}</h2>
-<dl class="detail-list"><div><dt>${t('col.lastProxyRequest')}</dt><dd data-last-request>${lastRequest(ctx, i, site, nowMs)}</dd></div></dl>
+    const traffic = lastTraffic(ctx, site);
+    const trafficLine = !ctx.traffic
+        ? ''
+        : h`<div><dt>${t('col.lastTraffic')}</dt><dd data-last-traffic>${
+              traffic === undefined
+                  ? h`<span class="badge st-pending">${t('setup.never')}</span> <span class="detail">${t('setup.sinceStart')}</span>`
+                  : h`<time datetime="${isoTime(traffic)}" title="${i.dateTime(traffic)}">${i.stamp(traffic, nowMs)}</time> <span class="detail">(${i.ago(traffic, nowMs)})</span>`
+          }</dd></div>`;
+    return fold({
+        id: sectionId(site),
+        kind: 'card setup',
+        site,
+        open,
+        title: h`${t('common.siteNamed', { name: site })}${publicUrl === undefined ? '' : h` <span class="site-url">${publicUrl}</span>`}`,
+        state: siteState(ctx, i, site),
+        body: h`<dl class="detail-list"><div><dt>${t('col.site')}</dt><dd><a href="${siteHref(site)}">${site}</a></dd></div><div><dt>${t('col.lastProxyRequest')}</dt><dd data-last-request>${lastRequest(ctx, i, site, nowMs)}</dd></div>${trafficLine}</dl>
 <h3>${t('setup.check')}</h3>
 <p class="note">${t('setup.checkNote', { minutes: PROBE_TTL_MS / 60000 })}</p>
 <form method="post" action="${SETUP_CHECK_ROUTE}">${hiddenFields(ctx, { site })}<button type="submit" class="${probe ? '' : 'primary'}" aria-label="${t(probe ? 'setup.checkAgainFor' : 'setup.checkFor', { site })}">${t(probe ? 'setup.checkAgain' : 'setup.check')}</button></form>
@@ -131,7 +197,36 @@ ${snippetBlock(i, `snippet-nginx-${site}`, snippets.nginx)}
 <details id="setup-caddy-${site}"><summary>${t('setup.caddy.summary')}</summary>
 <p>${t('setup.caddy.intro')}${ctx.proxy.trafficPort === null ? '' : ` ${t('setup.caddy.traffic')}`}</p>
 ${snippetBlock(i, `snippet-caddy-${site}`, snippets.caddy)}
-</details>
+</details>`,
+    });
+};
+
+// The one thing traffic accounting needs outside the proxy hosts, and whether
+// it works: traffic messages have been accepted since the start, which is what
+// the Status page counts. Without traffic accounting, one line says so.
+const globalSetup = (ctx: AdminContext, i: I18n): Safe => {
+    const { t } = i;
+    const code = (text: string): Safe => h`<code>${text}</code>`;
+    if (ctx.proxy.trafficPort === null) {
+        return h`<p class="note" id="setup-once" data-global="off">${i.h('setup.global.off')}</p>`;
+    }
+    const accepted = ctx.traffic?.accepted ?? 0;
+    const ignored = ctx.traffic?.ignored ?? 0;
+    const target = `${new URL(upstreamOf(ctx.proxy)).hostname}:${ctx.proxy.trafficPort}`;
+    const state =
+        accepted > 0
+            ? h`<p class="ok state-line" role="status" data-global="ok"><span class="badge st-ok"><span aria-hidden="true">✓</span> ${t('setup.badge.pass')}</span> ${t('setup.global.working', { accepted: i.number(accepted) })}</p>`
+            : h`<div class="state-line pending" role="status" data-global="waiting"><p><span class="badge st-pending">${t('setup.global.notSeen')}</span> ${i.h('setup.global.notSeenDetail', { address: code(target) })}</p></div>`;
+    return h`<section class="card setup" id="setup-once" aria-labelledby="setup-once-title"><h2 id="setup-once-title">${t('setup.once.title')}</h2>
+${state}
+${ignored > 0 ? h`<p class="note" data-global-ignored>${i.h('setup.global.ignored', { ignored: i.number(ignored), a: h`<a href="/admin/status#traffic-title">` })}</p>` : ''}
+<p>${t('setup.global.lead')}</p>
+<ol class="steps">
+<li>${i.h('setup.global.step.file', { file: code(NPM_HTTP_TOP_FILE) })}
+${snippetBlock(i, 'snippet-npm-http', NGINX_LOG_FORMAT)}</li>
+<li>${t('setup.global.step.restart')}</li>
+</ol>
+<p class="note">${i.h('setup.once.nginx')}</p>
 </section>`;
 };
 
@@ -145,24 +240,15 @@ const setupIntro = (ctx: AdminContext, i: I18n): Safe => {
 ${
     ctx.proxy.upstream !== null
         ? h`<p class="note">${i.h('setup.upstreamExplicit', { address: code(address) })}</p>`
-        : h`<p class="note warn">${i.h('setup.upstreamDefault', {
-              address: code(address),
-              host: code(DEFAULT_UPSTREAM_HOST),
-              hostname: code(`hostname: ${DEFAULT_UPSTREAM_HOST}`),
-              port: String(ctx.proxy.port),
-              example: code(`PROXY_UPSTREAM=http://192.168.1.10:${ctx.proxy.port}`),
-          })}</p>`
+        : h`<div class="callout warn" data-upstream="default"><p>${i.h('setup.upstream.lead', { address: code(address) })}</p>
+<ul>
+<li>${i.h('setup.upstream.host', { host: code(DEFAULT_UPSTREAM_HOST), hostname: code(`hostname: ${DEFAULT_UPSTREAM_HOST}`) })}</li>
+<li>${i.h('setup.upstream.port', { port: code(String(ctx.proxy.port)) })}</li>
+<li>${i.h('setup.upstream.change', { example: code(`PROXY_UPSTREAM=http://192.168.1.10:${ctx.proxy.port}`) })}</li>
+</ul></div>`
 }
 ${fileMode ? '' : h`<p class="note warn">${i.h('setup.headerMode')}</p>`}
-${
-    ctx.proxy.trafficPort === null
-        ? ''
-        : h`<section class="card setup" id="setup-once" aria-labelledby="setup-once-title"><h2 id="setup-once-title">${t('setup.once.title')}</h2>
-<p>${i.h('setup.once.body', { file: code(NPM_HTTP_TOP_FILE) })}</p>
-${snippetBlock(i, 'snippet-npm-http', NGINX_LOG_FORMAT)}
-<p class="note">${i.h('setup.once.nginx')}</p>
-</section>`
-}`;
+${globalSetup(ctx, i)}`;
 };
 
 export const setupPage =
@@ -173,21 +259,23 @@ export const setupPage =
         const { t } = i;
         const snapshot = buildSnapshot(ctx, i);
         const names = snapshot.sites.map((site) => site.name);
+        // "?site=name" opens that site's section; the page keeps that address
+        const target = targetSite(res.locals.url, names);
         sendPage(res, {
             title: t('nav.setup'),
             section: 'setup',
-            here: SETUP_ROUTE,
+            here: target === undefined ? SETUP_ROUTE : `${SETUP_ROUTE}?site=${encodeURIComponent(target)}`,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
+            attention: attentionOf(ctx),
             i,
             live: { rev: snapshot.rev, now: snapshot.now, stored: liveChoice(ctx) },
             body: h`${
                 names.length === 0
                     ? h`<p class="note card">${t('overview.empty')}</p>`
                     : h`${setupIntro(ctx, i)}
-${names.length > 1 ? h`<nav class="jump" aria-label="${t('setup.jump.label')}"><span>${t('setup.jump')}</span> ${names.map((name) => h`<a href="#${sectionId(name)}">${name}</a> `)}</nav>` : ''}
-${names.map((name) => siteSetup(ctx, i, name, snapshot.now))}`
+${names.map((name) => siteSetup(ctx, i, name, snapshot.now, foldOpen(name, names, target)))}`
             }`,
         });
         res.locals.logger.info('Viewed the setup.');

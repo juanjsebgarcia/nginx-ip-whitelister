@@ -53,13 +53,15 @@ export const zhHans: Messages = {
     'language.current': '语言：{name}',
     'language.current.auto': '语言：自动（{name}）',
     'language.auto': '自动',
+    'lock.attention': { other: '安全检查清单：{count} 个项目需要留意' },
+    'lock.ok': '安全检查清单：没有已知问题',
     'toolbar.label': '刷新',
     'toolbar.updated': '更新于 {time}',
     'toolbar.refresh': '刷新',
     'toolbar.live': '实时',
-    'toolbar.noNew': '没有新数据',
-    'toolbar.new': '有新数据',
-    'toolbar.newClick': '有新数据：点击刷新',
+    'toolbar.noNew': '此页面加载后没有新动态',
+    'toolbar.new': '有新动态：此页面刚刚已更新',
+    'toolbar.newClick': '此页面加载后有新动态：点击刷新',
 
     // ---- words used in many places ----
     'common.unknown': '未知',
@@ -92,6 +94,7 @@ export const zhHans: Messages = {
     'col.status': '状态',
     'col.created': '创建时间',
     'col.lastProxyRequest': '代理的最近请求',
+    'col.lastTraffic': '代理的最近流量消息',
     'data.down': '下行',
     'data.up': '上行',
 
@@ -275,7 +278,6 @@ export const zhHans: Messages = {
     'keys.expiresSoon': '即将过期',
     'keys.valid': '有效',
     'keys.since': '于 {when}',
-    'keys.inTime': '{time}后（{when}）',
     'keys.until': '至 {when}',
 
     // ---- invites ----
@@ -286,6 +288,7 @@ export const zhHans: Messages = {
     'invites.linkWorksFor': '链接有效期',
     'invites.accessLasts': '访问时长',
     'invites.create': '创建邀请',
+    'invites.new.title': '为站点“{site}”创建邀请',
     'invites.hint': '创建邀请后，其链接和二维码只显示一次。',
     'invites.hintPublicUrl': '在配置文件中为此站点设置 {c}publicUrl{/c}，即可得到完整链接和二维码。',
     'invites.hours': { other: '{count} 小时' },
@@ -335,16 +338,29 @@ export const zhHans: Messages = {
     'setup.pointer': '此站点要粘贴到代理中的文本和“检查设置”按钮在{a}设置页{/a}上。',
     'setup.intro':
         '每个站点都有：要粘贴到反向代理中的文本，以及用来验证代理是否正确接入的“检查设置”按钮。配置片段中不含密钥、验证码或密码：只有站点名称、{product} 的地址、端口和超时时间。',
-    'setup.jump.label': '本页的站点',
-    'setup.jump': '跳转到：',
-    'setup.once.title': '只需一次，适用于所有站点',
-    'setup.once.body':
-        '流量统计需要这一行，整个 Nginx Proxy Manager 只加一次，而不是每个代理主机各加一次。请把它写入文件 {file}（位于 {c}/data{/c} 卷内；文件不存在就新建），然后重启 Nginx Proxy Manager。缺少它时，下面的代理主机会被拒绝，因为格式名称未知。',
+    'setup.once.title': '必需的全局流量设置',
+    'setup.global.off':
+        '流量统计已关闭（未设置 {c}TRAFFIC_SYSLOG_PORT{/c}），因此代理不需要全局设置，只需要下面各站点的文本。',
+    'setup.global.lead':
+        '流量统计需要一行配置，整个 Nginx Proxy Manager 只加一次，而不是每个代理主机各加一次。缺少它时，下面的代理主机会被拒绝，因为格式名称未知。',
+    'setup.global.step.file': '把这一行写入文件 {file}（位于 {c}/data{/c} 卷内；文件不存在就新建）：',
+    'setup.global.step.restart': '重启 Nginx Proxy Manager。',
+    'setup.global.working': '流量消息正在到达。自 {product} 启动以来已接受：{accepted}。',
+    'setup.global.notSeen': '尚未看到',
+    'setup.global.notSeenDetail':
+        '自 {product} 启动以来，还没有流量消息到达。请确认下面这一行已写入且 Nginx Proxy Manager 已重启、每个代理主机都有本页提供的文本，并且代理能通过 UDP 连到 {address}。然后通过代理打开一个站点。',
+    'setup.global.ignored':
+        '已到达但被忽略的消息：{ignored}。发送方不在允许之列，或者不是 nginx 的日志行；请参阅{a}状态页面的流量统计{/a}。',
     'setup.once.nginx': '原生 nginx 需要在 {c}http{/c} 块中加入同一行；下面各站点的“原生 nginx”文本已包含它。',
     'setup.never': '从未',
     'setup.sinceStart': '自 {product} 启动以来',
     'setup.lookedRight': '看起来正常',
     'setup.lookedWrong': '看起来有问题',
+    'setup.state.proxyOk': '代理有请求',
+    'setup.state.proxyNever': '代理尚未请求',
+    'setup.state.proxyWrong': '代理的请求有问题',
+    'setup.state.traffic': '流量已到达',
+    'setup.state.noTraffic': '尚无流量',
     'setup.check': '检查设置',
     'setup.checkAgain': '再次检查',
     'setup.checkFor': '检查站点 {site} 的设置',
@@ -369,8 +385,13 @@ export const zhHans: Messages = {
     'setup.verdict.below': '下面逐项说明需要修改什么。',
     'setup.paste': '要粘贴到代理中的内容',
     'setup.upstreamExplicit': '这些配置片段中 {product} 的地址 {address} 来自 {c}PROXY_UPSTREAM{/c}。',
-    'setup.upstreamDefault':
-        '这些配置片段使用 {address}：{host} 是 {product} 容器在它与代理共用的 Docker 网络上的名称（示例 compose 文件中为 {hostname}），{port} 即 {c}PORT{/c}。{product} 无法得知您的代理如何连到它。如果用的是其他名称或地址，请在粘贴的文本中修改，或者设置 {c}PROXY_UPSTREAM{/c}（例如 {example}），这些配置片段就会使用它。',
+    'setup.upstream.lead':
+        '这些配置片段通过 {address} 连到 {product}。{product} 无法得知您的代理如何连到它，因此请确认：',
+    'setup.upstream.host':
+        '{host} 是 {product} 容器在它与代理共用的 Docker 网络上的名称（示例 compose 文件中为 {hostname}）。',
+    'setup.upstream.port': '{port} 即 {c}PORT{/c}。',
+    'setup.upstream.change':
+        '如果代理用的是其他名称或地址，请在粘贴的文本中修改，或者设置 {c}PROXY_UPSTREAM{/c}（例如 {example}），这些配置片段就会使用它。',
     'setup.headerMode':
         '此 {product} 从请求头读取策略，因此代理还需要在同一个 {c}location = /__auth{/c} 块中加入相应的 {c}proxy_set_header x-nipw-...{/c} 行。这些行包含您的密钥，所以从不在此显示。',
     'setup.npm.intro': '编辑代理主机，打开 {b}Advanced{/b} 选项卡，将以下内容粘贴到“Custom Nginx Configuration”中：',

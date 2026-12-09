@@ -234,16 +234,31 @@ test('status: a busy instance shows its version, policy, features and checklist'
     const policy = /<section class="card" aria-labelledby="policy-title">[^]*?<\/section>/.exec(page)?.[0] ?? '';
     assert.ok(!policy.includes('<table'), 'the policy is a table again');
     assert.ok(!page.includes('<table'), 'a table on the Status page');
-    assert.equal(policy.match(/<article class="status-site"/g)?.length, 3);
+    // each site folds away under its name; with several, all are closed
+    assert.equal(policy.match(/<details class="fold status-site"/g)?.length, 3);
+    assert.ok(!/<details class="fold status-site"[^>]* open>/.test(policy));
     const card = (name: string) =>
-        new RegExp(`<article class="status-site" data-site="${name}">[^]*?</article>`).exec(policy)?.[0] ?? '';
+        new RegExp(
+            `<details class="fold status-site" id="policy-${name}" data-site="${name}">[^]*?</dl></div></details>`,
+        ).exec(policy)?.[0] ?? '';
+    const asked = (await R.admin.get('/admin/status?site=films').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(
+        [...asked.matchAll(/<details class="fold status-site" id="policy-(\w+)" data-site="\w+" open>/g)].map(
+            (match) => match[1],
+        ),
+        ['films'],
+    );
     const fact = (text: string, label: string) =>
         new RegExp(`<dt>${label}</dt><dd>([^]*?)</dd>`).exec(text)?.[1]?.replace(/<[^>]+>/g, '');
     const main = card('default');
-    assert.match(
-        main,
-        /<h3><a href="\/admin\/sites\/default">default<\/a> <span class="site-url">https:\/\/media\.example\.com<\/span><\/h3>/,
+    assert.ok(
+        main.includes(
+            '<summary><h3 class="fold-title">Site default <span class="site-url">https://media.example.com</span></h3><span class="fold-state"><span class="tally">5 keys</span></span></summary>',
+        ),
+        main.slice(0, 400),
     );
+    assert.equal(fact(main, 'Site'), 'default');
+    assert.ok(main.includes('<dd><a href="/admin/sites/default">default</a></dd>'));
     assert.equal(fact(main, 'Keys'), '5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days; 1 expired');
     assert.equal(fact(main, 'One-time codes'), 'on');
     assert.equal(fact(main, 'Countries'), 'allowed: GB, IE; denied: KP');
@@ -252,7 +267,10 @@ test('status: a busy instance shows its version, policy, features and checklist'
     assert.equal(fact(main, 'Ends after idle'), '3 hours');
     assert.equal(fact(main, 'Live invites'), '0');
     const films = card('films');
-    assert.match(films, /<h3><a href="\/admin\/sites\/films">films<\/a><\/h3>/);
+    assert.match(
+        films,
+        /<h3 class="fold-title">Site films<\/h3><span class="fold-state"><span class="tally">1 key<\/span>/,
+    );
     assert.equal(fact(films, 'Keys'), '1 key: 1 unlabelled');
     assert.equal(fact(films, 'One-time codes'), 'off');
     assert.equal(fact(films, 'Countries'), 'any');
@@ -440,17 +458,105 @@ test('status: lengths of time are said in words', () => {
 
 // ---- the checklist ----
 
+// the padlock of the header, as it is in the page
+const padlockOf = (page: string): string => /<a class="lock[^"]*"[^]*?<\/a>/.exec(page)?.[0] ?? '';
+
+test('the padlock is closed and quiet when no line of the checklist is at Check, notes or not', async (t) => {
+    const R = await startApp(t, { status: { policy: { kind: 'file', path: '/config.json' } } });
+    const page = await statusPage(R);
+    // nothing at Check; the unknown address and the alerts that are off are notes
+    assert.ok(!page.includes('<li class="check-warn"'));
+    assert.ok(page.includes('<li class="check-info"'));
+    for (const where of ['/admin/', '/admin/keys', '/admin/status']) {
+        const lock = padlockOf((await get(R, where).expect(200)).text);
+        assert.match(
+            lock,
+            /^<a class="lock" href="\/admin\/status#security" data-lock="0" aria-label="Security checklist: no known problems" title="Security checklist: no known problems"><svg class="icon"[^>]*aria-hidden="true" focusable="false">[^]*<\/svg><\/a>$/,
+            where,
+        );
+        assert.ok(!lock.includes('lock-count'));
+    }
+    // one line is "1 item needs", and the words follow the language of the page
+    const one = await startApp(t, { status: { admin: { port: 3001, host: '8.8.8.8' } } });
+    assert.match(
+        padlockOf(await statusPage(one)),
+        /data-lock="1" aria-label="Security checklist: 1 item needs attention"/,
+    );
+    const french = (await get(one, '/admin/').set('accept-language', 'fr').expect(200)).text;
+    assert.match(padlockOf(french), /aria-label="Liste de contrôle de sécurité : 1 point à vérifier"/);
+    // it never claims that anything is safe
+    for (const locale of ['en-GB', 'en-US'] as const) {
+        const say = i18n(locale);
+        for (const words of [
+            say.t('lock.ok'),
+            say.t('lock.attention', { count: 1 }),
+            say.t('lock.attention', { count: 3 }),
+        ]) {
+            assert.ok(!/\bsecure\b|\bsafe\b/i.test(words), words);
+        }
+    }
+    // the script keeps it in step with the page the Live view fetches
+    const script = fs.readFileSync(new URL('../static/admin.js', import.meta.url), 'utf8');
+    assert.match(script, /syncLock\(doc\);/);
+    // and it does not move: no animation on it in the style sheet
+    const css = fs.readFileSync(new URL('../static/admin.css', import.meta.url), 'utf8');
+    for (const rule of css.match(/[^{}]*\.lock[^{}]*\{[^}]*\}/g) ?? [])
+        assert.ok(!/animation|transition/.test(rule), rule);
+});
+
+test('listening on every interface is a note inside a container and a Check outside one', async (t) => {
+    const admin = { port: 3001, host: '0.0.0.0' };
+    const policy = { kind: 'file', path: '/config.json' } as const;
+    const inside = await startApp(t, { status: { policy, admin, container: true } });
+    const page = await statusPage(inside);
+    assert.equal(check(page, 'Admin pages on a loopback or private address'), 'info');
+    // the same words about what to check: the port mapping decides who reaches it
+    assert.match(page, /listen on every network interface \(0\.0\.0\.0\), port 3001: anyone who can reach that port/);
+    assert.match(page, /Inside a container this is usual and fine as long as the port is not published/);
+    assert.match(padlockOf(page), /class="lock" [^>]*data-lock="0"/);
+    const outside = await startApp(t, { status: { policy, admin, container: false } });
+    const bare = await statusPage(outside);
+    assert.equal(check(bare, 'Admin pages on a loopback or private address'), 'warn');
+    assert.match(padlockOf(bare), /class="lock warn" [^>]*data-lock="1"/);
+    // a public address is a Check wherever it runs
+    const open = await startApp(t, { status: { policy, admin: { port: 3001, host: '8.8.8.8' }, container: true } });
+    assert.equal(check(await statusPage(open), 'Admin pages on a loopback or private address'), 'warn');
+});
+
 test('status: the checklist warns about an open admin port, legacy headers, loose file permissions and http alerts', async (t) => {
     const stateFile = path.join(tempDir(t), 'state.db');
     const rig = alertRig({ webhookUrl: 'http://homeassistant.local:8123/hook-path-secret', ntfyUrl: NTFY });
     const R = await startApp(t, {
         alerts: rig.alerter,
         stateFile,
-        status: { policy: { kind: 'legacy-headers' }, admin: { port: 3001, host: '0.0.0.0' } },
+        status: { policy: { kind: 'legacy-headers' }, admin: { port: 3001, host: '0.0.0.0' }, container: false },
     });
     R.app.persistence.start();
     if (process.platform !== 'win32') fs.chmodSync(stateFile, 0o644);
     const page = await statusPage(R);
+    // the padlock of the header counts the lines at Check, on every page, and leads to the checklist
+    const lines = process.platform === 'win32' ? 3 : 4;
+    assert.equal(page.match(/<li class="check-warn"/g)?.length, lines);
+    assert.ok(page.includes('<section class="card" id="security" aria-labelledby="checks-title">'));
+    for (const where of [
+        '/admin/',
+        '/admin/sites',
+        '/admin/keys',
+        '/admin/invites',
+        '/admin/setup',
+        '/admin/activity',
+        '/admin/status',
+    ]) {
+        const lock = padlockOf((await get(R, where).expect(200)).text);
+        assert.equal(
+            lock,
+            `<a class="lock warn" href="/admin/status#security" data-lock="${lines}" aria-label="Security checklist: ${lines} items need attention" title="Security checklist: ${lines} items need attention"><svg[^]*?</svg><span class="lock-count" aria-hidden="true">${lines}</span></a>`.replace(
+                '<svg[^]*?</svg>',
+                /<svg[^]*?<\/svg>/.exec(lock)?.[0] ?? '',
+            ),
+            where,
+        );
+    }
     assert.equal(check(page, 'Admin pages on a loopback or private address'), 'warn');
     assert.match(page, /listen on every network interface \(0\.0\.0\.0\), port 3001: anyone who can reach that port/);
     assert.match(page, /&quot;127\.0\.0\.1:3001:3001&quot;/);

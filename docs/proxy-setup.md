@@ -18,6 +18,10 @@ With the [admin panel](admin-panel.md) on, **Setup** (`/admin/setup`) is the qui
 - **Caddy:** the block below, marked untested.
 - A **Check setup** button, and when the proxy last asked about the site.
 
+Each site is a section that folds away under its name. Closed, it says whether the proxy has asked about the site and, with [traffic accounting](traffic.md), whether its traffic messages arrive.
+
+With traffic accounting on, the page starts with **Mandatory global traffic setup**: the one line Nginx Proxy Manager needs for all proxy hosts. It shows OK once Pinhole has accepted traffic messages, and "Not seen yet" with what to check until then.
+
 <!-- screenshot: Setup page for one site, snippets and a passed check -->
 
 Each snippet has a copy button, and can be selected and copied without scripts. With [traffic accounting](traffic.md) on, the snippets include the traffic lines with the right port.

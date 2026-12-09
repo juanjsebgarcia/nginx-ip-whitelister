@@ -55,13 +55,19 @@ export const fr: Messages = {
     'language.current': 'Langue : {name}',
     'language.current.auto': 'Langue : Automatique ({name})',
     'language.auto': 'Automatique',
+    'lock.attention': {
+        one: 'Liste de contrôle de sécurité : {count} point à vérifier',
+        many: 'Liste de contrôle de sécurité : {count} de points à vérifier',
+        other: 'Liste de contrôle de sécurité : {count} points à vérifier',
+    },
+    'lock.ok': 'Liste de contrôle de sécurité : aucun problème connu',
     'toolbar.label': 'Actualisation',
     'toolbar.updated': 'Mise à jour : {time}',
     'toolbar.refresh': 'Actualiser',
     'toolbar.live': 'En direct',
-    'toolbar.noNew': 'Rien de nouveau',
-    'toolbar.new': 'Nouvelles données',
-    'toolbar.newClick': 'Nouvelles données : cliquez pour actualiser',
+    'toolbar.noNew': 'Rien de nouveau depuis le chargement de cette page',
+    'toolbar.new': "Nouvelle activité : cette page vient d'être mise à jour",
+    'toolbar.newClick': 'Nouvelle activité depuis le chargement de cette page : cliquez pour actualiser',
 
     // ---- words used in many places ----
     'common.unknown': 'inconnu',
@@ -94,6 +100,7 @@ export const fr: Messages = {
     'col.status': 'Statut',
     'col.created': 'Création',
     'col.lastProxyRequest': 'Dernière requête du proxy',
+    'col.lastTraffic': 'Dernier message de trafic du proxy',
     'data.down': 'descendant',
     'data.up': 'montant',
 
@@ -293,7 +300,6 @@ export const fr: Messages = {
     'keys.expiresSoon': 'Expire bientôt',
     'keys.valid': 'Valide',
     'keys.since': 'depuis le {when}',
-    'keys.inTime': 'dans {time} ({when})',
     'keys.until': "jusqu'au {when}",
 
     // ---- invites ----
@@ -306,6 +312,7 @@ export const fr: Messages = {
     'invites.linkWorksFor': 'Lien valable pendant',
     'invites.accessLasts': "Durée de l'accès",
     'invites.create': "Créer l'invitation",
+    'invites.new.title': 'Créer une invitation pour le site « {site} »',
     'invites.hint': "Après la création d'une invitation, son lien et un code QR sont affichés une seule fois.",
     'invites.hintPublicUrl':
         'Définissez {c}publicUrl{/c} pour ce site dans le fichier de configuration pour obtenir un lien complet et un code QR.',
@@ -363,17 +370,31 @@ export const fr: Messages = {
         'Le texte à coller dans le proxy et le bouton « Vérifier la configuration » de ce site se trouvent sur la {a}page Configuration{/a}.',
     'setup.intro':
         "Pour chaque site : le texte à coller dans le proxy inverse, et un bouton « Vérifier la configuration » qui prouve si le proxy est correctement configuré. Les extraits ne contiennent ni clé, ni code, ni mot de passe : seulement le nom du site, l'adresse de {product}, des ports et des délais.",
-    'setup.jump.label': 'Sites de cette page',
-    'setup.jump': 'Aller à :',
-    'setup.once.title': 'Une fois, pour tous les sites',
-    'setup.once.body':
-        "Le comptage du trafic a besoin de cette ligne une seule fois pour tout Nginx Proxy Manager, et non pour chaque hôte proxy. Mettez-la dans le fichier {file} (dans le volume {c}/data{/c} ; créez le fichier s'il n'existe pas), puis redémarrez Nginx Proxy Manager. Sans elle, les hôtes proxy ci-dessous sont refusés, car le nom du format est inconnu.",
+    'setup.once.title': 'Réglage global obligatoire pour le trafic',
+    'setup.global.off':
+        "Le comptage du trafic est désactivé ({c}TRAFFIC_SYSLOG_PORT{/c} n'est pas défini) : le proxy n'a donc besoin d'aucun réglage global, seulement du texte de chaque site ci-dessous.",
+    'setup.global.lead':
+        "Le comptage du trafic a besoin d'une ligne pour tout Nginx Proxy Manager, et non pour chaque hôte proxy. Sans elle, les hôtes proxy ci-dessous sont refusés, car le nom du format est inconnu.",
+    'setup.global.step.file':
+        "Mettez cette ligne dans le fichier {file} (dans le volume {c}/data{/c} ; créez le fichier s'il n'existe pas) :",
+    'setup.global.step.restart': 'Redémarrez Nginx Proxy Manager.',
+    'setup.global.working': 'Les messages de trafic arrivent. Acceptés depuis le démarrage de {product} : {accepted}.',
+    'setup.global.notSeen': 'Pas encore vu',
+    'setup.global.notSeenDetail':
+        "Aucun message de trafic n'est arrivé depuis le démarrage de {product}. Vérifiez que la ligne ci-dessous est en place et que Nginx Proxy Manager a été redémarré, que chaque hôte proxy contient son texte de cette page et que le proxy peut joindre {address} en UDP. Ouvrez ensuite un site à travers le proxy.",
+    'setup.global.ignored':
+        "Messages arrivés mais ignorés : {ignored}. Leur expéditeur n'est pas autorisé, ou ce ne sont pas des lignes de journal de nginx ; voir {a}Comptage du trafic sur la page Statut{/a}.",
     'setup.once.nginx':
         'nginx seul a besoin de la même ligne dans son bloc {c}http{/c} ; le texte « nginx seul » de chaque site, plus bas, la contient.',
     'setup.never': 'Jamais',
     'setup.sinceStart': 'depuis le démarrage de {product}',
     'setup.lookedRight': 'Semblait correcte',
     'setup.lookedWrong': 'Semblait incorrecte',
+    'setup.state.proxyOk': 'Le proxy interroge',
+    'setup.state.proxyNever': "Le proxy n'a rien demandé",
+    'setup.state.proxyWrong': 'Requête du proxy incorrecte',
+    'setup.state.traffic': 'Le trafic arrive',
+    'setup.state.noTraffic': 'Pas encore de trafic',
     'setup.check': 'Vérifier la configuration',
     'setup.checkAgain': 'Vérifier à nouveau',
     'setup.checkFor': 'Vérifier la configuration du site {site}',
@@ -403,8 +424,13 @@ export const fr: Messages = {
     'setup.verdict.below': "Chacun indique ci-dessous ce qu'il faut changer.",
     'setup.paste': 'À coller dans le proxy',
     'setup.upstreamExplicit': "L'adresse de {product} dans ces extraits, {address}, vient de {c}PROXY_UPSTREAM{/c}.",
-    'setup.upstreamDefault':
-        "Ces extraits indiquent {address} : {host} est le nom du conteneur de {product} sur le réseau Docker qu'il partage avec le proxy ({hostname} dans le fichier compose d'exemple) et {port} est {c}PORT{/c}. {product} ne peut pas savoir comment votre proxy le joint. Si c'est par un autre nom ou une autre adresse, changez-le dans le texte que vous collez, ou définissez {c}PROXY_UPSTREAM{/c} (par exemple {example}) et ces extraits l'utiliseront.",
+    'setup.upstream.lead':
+        "Ces extraits joignent {product} à l'adresse {address}. {product} ne peut pas savoir comment votre proxy le joint ; vérifiez donc ceci :",
+    'setup.upstream.host':
+        "{host} est le nom du conteneur de {product} sur le réseau Docker qu'il partage avec le proxy ({hostname} dans le fichier compose d'exemple).",
+    'setup.upstream.port': '{port} est {c}PORT{/c}.',
+    'setup.upstream.change':
+        "Si le proxy le joint par un autre nom ou une autre adresse, changez-le dans le texte que vous collez, ou définissez {c}PROXY_UPSTREAM{/c} (par exemple {example}) et ces extraits l'utiliseront.",
     'setup.headerMode':
         'Ce {product} prend sa politique dans les en-têtes des requêtes : le proxy a donc aussi besoin de ses lignes {c}proxy_set_header x-nipw-...{/c} dans le même bloc {c}location = /__auth{/c}. Elles contiennent vos clés et ne sont donc jamais affichées ici.',
     'setup.npm.intro':

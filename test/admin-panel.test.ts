@@ -293,6 +293,13 @@ test('every page has the same head: its one h1 and, where the page can follow th
                 assert.equal(count(body, hook), 1, `${name}: ${hook}`);
                 assert.ok(head.includes(hook), `${name}: ${hook} in the head`);
             }
+            // the dot says in words what it means, as a tooltip and as its name
+            assert.ok(
+                head.includes(
+                    'data-state="idle" title="Nothing new since this page loaded" hidden><span class="visually-hidden" data-dot-text>Nothing new since this page loaded</span></button>',
+                ),
+                `${name}: the dot's words`,
+            );
             assert.match(
                 head,
                 /<span class="status" data-status>Updated <time datetime="[^"]+">\d\d:\d\d:\d\d<\/time><\/span>/,
@@ -361,6 +368,50 @@ test('a visitor is linked to the key or the invite that let it in, by an anchor 
     await login(headers, IPV4_ONE).expect(200);
     const unlisted = (await get(headers, '/admin/sites/default').expect(200)).text;
     assert.ok(whoOf(unlisted, IPV4_ONE).includes('class="who-name"') && !whoOf(unlisted, IPV4_ONE).includes('<a '));
+});
+
+test('the Keys page: rows of one height, the colour as a chip, dates over times', async (t) => {
+    const clock = { now: new Date(2030, 0, 15, 12, 0, 0).getTime() };
+    const R = await startApp(t, { policy: policy(), now: () => clock.now });
+    await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    const page = (await get(R, '/admin/keys').expect(200)).text;
+    assert.match(page, /<table class="keys even cards">/);
+    // no column for the colour: it is the chip beside the label, named for whoever points at it
+    assert.match(
+        page,
+        /<thead><tr><th scope="col">Key<\/th><th scope="col">Expiry<\/th><th scope="col">Last used<\/th><th scope="col">Active IPs<\/th><th scope="col">Requests<\/th><\/tr><\/thead>/,
+    );
+    assert.ok(!page.includes('data-label="Colour"'));
+    assert.ok(
+        page.includes(
+            '<span class="chip c-pink" title="Colour: pink" aria-hidden="true"></span><span class="who-name">Mum</span>',
+        ),
+    );
+    // last used: the date, and the time on a line under it, with no comma
+    assert.ok(
+        page.includes(
+            '<td class="two" data-label="Last used"><span class="stack"><span class="line"><span data-live="k|default|0|last">15/01/2030</span></span><span class="line sub"><span data-live="k|default|0|last-time">12:00</span></span></span></td>',
+        ),
+    );
+    assert.match(
+        page,
+        /data-live="k\|default\|2\|last">not since start<\/span><\/span><span class="line sub"><span data-live="k\|default\|2\|last-time"><\/span>/,
+    );
+    // expiry: the badge and the date, and the time under them
+    assert.match(
+        page,
+        /<span class="line"><span class="badge st-ok">Valid<\/span> <span class="detail">until 0[12]\/01\/2099<\/span><\/span><span class="line sub"><time datetime="[^"]+">\d\d:00<\/time>/,
+    );
+    assert.match(
+        page,
+        /<td class="two three" data-label="Expiry"><span class="badge st-never">Never expires<\/span><\/td>/,
+    );
+    // an expired key says since when; no cell joins a date and a time with a comma
+    assert.match(
+        page,
+        /<span class="badge sv-alert">Expired<\/span> <span class="detail">since [\d/]+<\/span><\/span><span class="line sub"><time datetime="[^"]+">\d\d:\d\d<\/time>/,
+    );
+    for (const [cell] of page.matchAll(/<td class="two[^>]*>[^]*?<\/td>/g)) assert.ok(!cell.includes(','), cell);
 });
 
 test('the theme and the language are chosen from two small menus that work without scripts', async (t) => {

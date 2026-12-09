@@ -25,10 +25,19 @@ The password is sent with HTTP Basic authentication, which is only as private as
 | Overview | `/admin/` | A network map, then a card per site. |
 | Sites | `/admin/sites` | Each site's visitors, with **Kick** and **Kick everyone**. |
 | Keys | `/admin/keys` | Every key of the config file, by label. |
-| Invites | `/admin/invites` | The [invites](invites.md) of every site, and the forms to make them. |
+| Invites | `/admin/invites` | The [invites](invites.md) of every site, and **Create invite**. |
 | Setup | `/admin/setup` | The [proxy snippets](proxy-setup.md#the-setup-page) and **Check setup**. |
 | Activity | `/admin/activity` | The latest security events, newest first. |
 | Status | `/admin/status` | How this instance is set up and whether its parts work. |
+
+The Invites, Setup and Status pages show each site as a section that folds away under its name. A section is open when it is the only one or when the address names it (`?site=name`); the closed ones show the little that matters: pending and in-use invites, whether the proxy asks and traffic arrives, the number of keys.
+
+### The padlock
+
+Every page has a padlock in the header, beside the theme and language buttons. It shows the state of the [security checklist](#status) and links to it.
+
+- Closed and quiet: no line of the checklist is at Check. Its tooltip says "Security checklist: no known problems". It does not say that anything is secure, only that the checklist found nothing.
+- Open, in the warning colours, with a number: that many lines are at Check.
 
 ### Overview
 
@@ -55,7 +64,7 @@ An address links to its visitor page: how it was let in, its country, when its a
 
 ### Keys
 
-Keys are listed by label, with colour, expiry ("Expires soon" within 7 days, "Expired"), when last used, the addresses on them now and their totals. A key without a label shows as "key #N" with its first and last three characters, or `(hidden)` when it is shorter than 16 characters. A key is never shown in full.
+Keys are listed by label, each with its colour, expiry ("Expires soon" within 7 days, "Expired"), when last used, the addresses on them now and their totals. With [traffic accounting](traffic.md) off there is no data column, only requests; without upload counting the data is one amount. A key without a label shows as "key #N" with its first and last three characters, or `(hidden)` when it is shorter than 16 characters. A key is never shown in full.
 
 Keys are only listed when the policy is in a config file.
 
@@ -80,7 +89,7 @@ Read-only, apart from the **Send test alert** and **Reset traffic data** buttons
 The security checklist covers:
 
 - The admin password has at least 12 characters.
-- The admin panel listens on a loopback or private address. Inside a container it usually listens on every interface, and Pinhole cannot see how the port is published, so this line stays on Check. It is fine as long as the port is not published to the internet.
+- The admin panel listens on a loopback or private address. Inside a container it listens on every interface, and Pinhole cannot see how the port is published, so there this line is a Note: it is fine as long as the port is not published to the internet. Outside a container, listening on every interface is a Check.
 - The policy does not come from `LEGACY_HEADERS`.
 - The state database has permissions `0600`.
 - Every alert destination uses HTTPS. Any plain `http://` destination, local names included, shows Check as a reminder that those alerts are unencrypted.
@@ -92,9 +101,9 @@ The security checklist covers:
 
 Each page has a toolbar beside its title. **Refresh** reloads the page. With scripts, the toolbar also has a **Live** switch, off by default. With `STATE_FILE` the switch is remembered in the [state database](database.md), the same in every browser; without it, each browser remembers its own.
 
-- With Live off, the page checks the server every 15 seconds and a dot turns green when there is something new.
+- With Live off, the page checks the server every 15 seconds and the dot beside the switch turns green when there is new activity since the page loaded. Press the dot, or **Refresh**, to see it.
 - With Live on, the content is replaced every 5 seconds without a reload, keeping the scroll position.
-- Nothing is replaced while you are using a form, selecting text or looking at an invite link. Nothing is fetched while the tab is hidden.
+- Nothing is replaced while you are using a form or a dialog, selecting text or looking at an invite link. Nothing is fetched while the tab is hidden.
 - On the map, visitors glide to their new places rather than jumping.
 
 ## Themes
@@ -102,6 +111,8 @@ Each page has a toolbar beside its title. **Refresh** reloads the page. With scr
 The brush button in the header opens a menu with Automatic (follows the device), Light, Dark and High contrast, and five that are not meant seriously. The value in brackets is the one for `ADMIN_THEME`.
 
 With `STATE_FILE` the chosen theme is remembered in the state database, the same in every browser. Without it, it is kept in a cookie, per browser. `ADMIN_THEME` is the theme until one is chosen.
+
+With `STATE_FILE` the database is the only place the theme and the language are read from. A theme or language cookie left by a version that kept them only in the browser is taken over once, by the first signed-in request that brings one, and cookies are ignored from then on.
 
 | Theme | Looks like |
 |---|---|
@@ -131,7 +142,7 @@ A page is in the language the browser asks for. `ADMIN_LANGUAGE` sets the langua
 
 The globe button in the header opens a menu of all 20, each under its own name, and a choice made there overrides the browser. With `STATE_FILE` the choice is remembered in the state database, the same in every browser; without it, it is kept in a cookie, per browser.
 
-**Automatic**, the first entry of that menu, takes the choice away again: the stored language and the cookie are deleted, and the page follows the browser, then `ADMIN_LANGUAGE`. It is the entry ticked while no language is chosen. A browser that still holds a language cookie from an earlier choice keeps that language until Automatic is chosen there too.
+**Automatic**, the first entry of that menu, takes the choice away again: the stored language and the cookie are deleted, and the page follows the browser, then `ADMIN_LANGUAGE`. It is the entry ticked while no language is chosen. With `STATE_FILE` that holds for every browser at once. Without it, a browser that still holds a language cookie from an earlier choice keeps that language until Automatic is chosen there too.
 
 Numbers, dates and durations follow the language, always with the 24-hour clock and decimal units. Only the admin panel is translated. Log lines, alerts, start-up errors and proxy snippets stay in English.
 
@@ -147,4 +158,4 @@ The charts and activity feed are drawn from memory: 24 hours of 5-minute buckets
 - A strict Content-Security-Policy (`default-src 'none'`, a per-response nonce, no inline styles or handlers).
 - No external assets. Fonts, charts and icons are system fonts and inline SVG.
 - Everything that changes something is a POST with a per-process token in the form body: kick, theme, language, the Live switch, invites, setup checks, test alerts, traffic reset.
-- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which then comes first.
+- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which is then the only place they are read from.

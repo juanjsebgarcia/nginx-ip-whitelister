@@ -1,5 +1,6 @@
+import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
-import { chosenLocale, languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
+import { chosenLocale, fold, foldOpen, languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
 import { inviteAnchor } from '../lib/admin_map.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
@@ -88,26 +89,47 @@ const statusText = (i: I18n, invite: Invite, status: ReturnType<typeof inviteSta
     }
 };
 
-// The invites of one site: the form that makes one and the list. `here` is
-// where the revoke form returns to.
-export const siteInvites = (ctx: AdminContext, i: I18n, name: string, withKeys: boolean, here: string): Safe => {
+export const NEW_ROUTE = '/admin/invites/new';
+// The Invites page with one site's section open.
+export const invitesHref = (site?: string): string =>
+    site === undefined ? '/admin/invites' : `/admin/invites?site=${encodeURIComponent(site)}`;
+const newHref = (site: string): string => `${NEW_ROUTE}?site=${encodeURIComponent(site)}`;
+// Site names hold only letters and digits, so they are safe in an id.
+const dialogId = (site: string): string => `new-invite-${site}`;
+
+// The form that makes an invite, and under it what happens next. It is on a
+// page of its own (NEW_ROUTE), and in a dialog on the pages that list invites;
+// both post to CREATE_ROUTE with the token of the forms. `cancel` is where
+// "Cancel" leads; in a dialog the script closes the dialog instead.
+const inviteForm = (ctx: AdminContext, i: I18n, name: string, cancel: string): Safe => {
     const { t } = i;
-    if (!withKeys) {
-        return h`<p class="note">${t('invites.noKeys')}</p>`;
-    }
-    const nowMs = ctx.now();
-    const invites = ctx.invites?.forSite(name) ?? [];
     return h`<form method="post" action="${CREATE_ROUTE}" class="invite-form">
 ${hiddenFields(ctx, { site: name })}
 <label>${t('col.label')} <input type="text" name="label" required maxlength="64" placeholder="${t('invites.placeholder')}"></label>
 <label>${t('invites.linkWorksFor')} <select name="redeem">${options(i, REDEEM_WINDOWS, DEFAULT_REDEEM_WINDOW)}</select></label>
 <label>${t('invites.accessLasts')} <select name="access">${options(i, ACCESS_DURATIONS, DEFAULT_ACCESS_DURATION)}</select></label>
 <label>${t('common.idleTimeout')} <select name="idle">${options(i, IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
-<button type="submit" class="create primary">${t('invites.create')}</button>
-</form>
 <p class="note invite-hint">${t('invites.hint')}${ctx.policyProvider.lookup?.(name)?.publicUrl === undefined ? h` ${i.h('invites.hintPublicUrl')}` : ''}</p>
-${
-    invites.length === 0
+<div class="form-actions"><button type="submit" class="create primary">${t('invites.create')}</button> <a class="button" href="${cancel}" data-dialog-close>${t('status.reset.cancel')}</a></div>
+</form>`;
+};
+
+// "Create invite": a link to the page of the form, which is all there is
+// without scripts. With them the script opens the dialog beside it instead
+// (static/admin.js), which holds the same form.
+const createInvite = (ctx: AdminContext, i: I18n, name: string, cancel: string): Safe => {
+    const { t } = i;
+    const id = dialogId(name);
+    const title = t('invites.new.title', { site: name });
+    return h`<a class="button primary create-invite" href="${newHref(name)}" data-dialog="${id}" aria-label="${title}">${t('invites.create')}</a>
+<dialog class="modal" id="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title">${i.h('invites.new.title', { site: name })}</h2>${inviteForm(ctx, i, name, cancel)}</dialog>`;
+};
+
+// The list of one site's invites. `here` is where the revoke form returns to.
+const inviteList = (ctx: AdminContext, i: I18n, invites: readonly Invite[], here: string): Safe => {
+    const { t } = i;
+    const nowMs = ctx.now();
+    return invites.length === 0
         ? h`<p class="note">${t('invites.none')}</p>`
         : h`<div class="table-wrap"><table class="invite-list cards">
 <thead><tr><th scope="col">${t('col.label')}</th><th scope="col">${t('col.status')}</th><th scope="col">${t('col.created')}</th><th scope="col"><span class="visually-hidden">${t('col.actions')}</span></th></tr></thead>
@@ -122,8 +144,7 @@ ${
                       ? h`<form method="post" action="${REVOKE_ROUTE}">${hiddenFields(ctx, { id: invite.id, next: here })}<button type="submit" class="revoke danger" data-confirm="${t('invites.confirmRevoke')}" title="${t('invites.revokeTitle')}">${t('invites.revoke')}</button></form>`
                       : ''
               }</td></tr>`;
-          })}</tbody></table></div>`
-}`;
+          })}</tbody></table></div>`;
 };
 
 const persistenceNote = (ctx: AdminContext, { t }: I18n): Safe =>
@@ -133,24 +154,51 @@ const persistenceNote = (ctx: AdminContext, { t }: I18n): Safe =>
           ? h``
           : h`<p class="note warn">${t('invites.memoryOnly')}</p>`;
 
-// The Invites page: every site's section.
-export const invitesPage = (ctx: AdminContext, i: I18n): Safe => {
+// How many of a site's invites are waiting and how many are in use, for the
+// closed section: the two words of the badges, each with its number.
+const liveCounts = (ctx: AdminContext, { t }: I18n, invites: readonly Invite[]): Safe => {
+    const nowMs = ctx.now();
+    const count = (wanted: string): number =>
+        invites.filter((invite) => inviteStatus(invite, nowMs, ctx.store) === wanted).length;
+    return h`<span class="tally" data-count="pending">${t('invites.badge.pending')} <strong>${count('pending')}</strong></span><span class="tally" data-count="active">${t('invites.badge.active')} <strong>${count('active')}</strong></span>`;
+};
+
+// The Invites page: a section for every site, closed until it is asked for.
+// `target` is the site whose section the address names ("?site=").
+export const invitesPage = (ctx: AdminContext, i: I18n, target?: string): Safe => {
     if (!ctx.invites) return persistenceNote(ctx, i);
     ctx.invites.purge();
+    const sites = inviteSites(ctx);
+    const names = sites.map((site) => site.name);
     return h`${persistenceNote(ctx, i)}
-${inviteSites(ctx).map(
-    ({ name, withKeys }) =>
-        h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">${i.h('common.siteQuoted', { name })}</h2>${siteInvites(ctx, i, name, withKeys, '/admin/invites')}</section>`,
-)}`;
+${sites.map(({ name, withKeys }) => {
+    const invites = ctx.invites?.forSite(name) ?? [];
+    const here = invitesHref(name);
+    return fold({
+        id: `inv-${name}`,
+        kind: 'card invites',
+        site: name,
+        open: foldOpen(name, names, target),
+        title: i.h('common.siteQuoted', { name }),
+        ...(withKeys ? { state: liveCounts(ctx, i, invites) } : {}),
+        body: withKeys
+            ? h`<div class="invite-new">${createInvite(ctx, i, name, here)}</div>${inviteList(ctx, i, invites, here)}`
+            : h`<p class="note">${i.t('invites.noKeys')}</p>`,
+    });
+})}`;
 };
 
 // The invites of one site, for its page.
 export const siteInvitesSection = (ctx: AdminContext, i: I18n, name: string): Safe => {
     const known = inviteSites(ctx).find((site) => site.name === name);
-    return h`<section class="card invites" aria-labelledby="invites-title"><h2 id="invites-title">${i.t('nav.invites')}</h2>${persistenceNote(ctx, i)}${
-        ctx.invites && known
-            ? siteInvites(ctx, i, name, known.withKeys, `/admin/sites/${encodeURIComponent(name)}`)
-            : ''
+    const here = `/admin/sites/${encodeURIComponent(name)}`;
+    const usable = ctx.invites !== undefined && known !== undefined;
+    return h`<section class="card invites" aria-labelledby="invites-title"><div class="card-head"><h2 id="invites-title">${i.t('nav.invites')}</h2>${usable && known.withKeys ? h`<div class="invite-new">${createInvite(ctx, i, name, here)}</div>` : ''}</div>${persistenceNote(ctx, i)}${
+        !usable
+            ? ''
+            : known.withKeys
+              ? inviteList(ctx, i, ctx.invites?.forSite(name) ?? [], here)
+              : h`<p class="note">${i.t('invites.noKeys')}</p>`
     }</section>`;
 };
 
@@ -169,7 +217,7 @@ const callOf = (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Call
     i: languageOf(req, ctx),
 });
 
-const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: Safe) => {
+const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: Safe, heading?: Safe) => {
     sendPage(res, {
         title,
         section: 'invites',
@@ -178,8 +226,10 @@ const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: S
         csrfToken: ctx.csrfToken,
         theme: themeOf(req, ctx),
         automaticLanguage: chosenLocale(req, ctx) === undefined,
+        attention: attentionOf(ctx),
         i,
         status,
+        ...(heading === undefined ? {} : { heading }),
     });
 };
 
@@ -300,7 +350,34 @@ export const adminInviteCreate =
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}
 ${publicUrl === undefined ? h`<p class="note">${i.h('invites.created.noPublicUrl')}</p>` : ''}
-<p><a href="/admin/invites">${t('invites.back')}</a></p>`,
+<p><a href="${invitesHref(site)}">${t('invites.back')}</a></p>`,
+        );
+    };
+
+// The form that makes an invite, on a page of its own: where "Create invite"
+// leads without scripts. It changes nothing; the form posts to CREATE_ROUTE.
+export const inviteNewPage =
+    (ctx: AdminContext): AppHandler =>
+    (req, res) => {
+        res.locals.logger.addMeta('ADMIN', 'INVITE_NEW');
+        const call = callOf(ctx, req, res);
+        const { t } = call.i;
+        if (!ctx.invites) {
+            refuse(call, 403, (say) => say.t('invites.error.unavailable'));
+            return;
+        }
+        const site = res.locals.url.searchParams.get('site') ?? '';
+        if (!inviteSites(ctx).find((known) => known.name === site)?.withKeys) {
+            refuse(call, 400, (say) => say.t('invites.error.noKeys'));
+            return;
+        }
+        ctx.invites.purge();
+        page(
+            call,
+            200,
+            t('invites.create'),
+            h`<section class="card invites invite-page">${inviteForm(ctx, call.i, site, invitesHref(site))}</section>`,
+            call.i.h('invites.new.title', { site }),
         );
     };
 
@@ -334,6 +411,6 @@ export const adminInviteRevoke =
         ctx.activity.add({ kind: 'invite_revoked', site: invite.site, label: invite.label });
 
         res.statusCode = 303;
-        res.setHeader('Location', safeNext(form.get('next'), '/admin/invites'));
+        res.setHeader('Location', safeNext(form.get('next'), invitesHref(invite.site)));
         res.end();
     };

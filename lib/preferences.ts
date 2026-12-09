@@ -10,7 +10,7 @@ import type { Locale } from './i18n.ts';
 //
 // A preference that was never chosen is not there, and the page falls back as
 // it always has: ADMIN_THEME, the browser's language or ADMIN_LANGUAGE, and
-// Live off. The language can be taken away again ("Automatic" in its menu). The language can be taken away again ("Automatic" in its menu).
+// Live off. The language can be taken away again ("Automatic" in its menu).
 export interface Preferences {
     theme?: Theme;
     language?: Locale;

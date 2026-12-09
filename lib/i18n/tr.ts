@@ -55,13 +55,18 @@ export const tr: Messages = {
     'language.current': 'Dil: {name}',
     'language.current.auto': 'Dil: Otomatik ({name})',
     'language.auto': 'Otomatik',
+    'lock.attention': {
+        one: 'Güvenlik denetim listesi: {count} madde ilgi bekliyor',
+        other: 'Güvenlik denetim listesi: {count} madde ilgi bekliyor',
+    },
+    'lock.ok': 'Güvenlik denetim listesi: bilinen bir sorun yok',
     'toolbar.label': 'Yenileme',
     'toolbar.updated': 'Güncellendi: {time}',
     'toolbar.refresh': 'Yenile',
     'toolbar.live': 'Canlı',
-    'toolbar.noNew': 'Yeni veri yok',
-    'toolbar.new': 'Yeni veri',
-    'toolbar.newClick': 'Yeni veri: yenilemek için tıklayın',
+    'toolbar.noNew': 'Bu sayfa yüklendiğinden beri yeni bir şey yok',
+    'toolbar.new': 'Yeni etkinlik: bu sayfa az önce güncellendi',
+    'toolbar.newClick': 'Bu sayfa yüklendiğinden beri yeni etkinlik var: yenilemek için tıklayın',
 
     // ---- words used in many places ----
     'common.unknown': 'bilinmiyor',
@@ -94,6 +99,7 @@ export const tr: Messages = {
     'col.status': 'Durum',
     'col.created': 'Oluşturulma',
     'col.lastProxyRequest': 'Proxy’den gelen son istek',
+    'col.lastTraffic': 'Proxy’den gelen son trafik iletisi',
     'data.down': 'indirme',
     'data.up': 'yükleme',
 
@@ -281,7 +287,6 @@ export const tr: Messages = {
     'keys.expiresSoon': 'Süresi yakında doluyor',
     'keys.valid': 'Geçerli',
     'keys.since': 'şu zamandan beri: {when}',
-    'keys.inTime': '{time} sonra ({when})',
     'keys.until': 'şu zamana kadar: {when}',
 
     // ---- invites ----
@@ -293,6 +298,7 @@ export const tr: Messages = {
     'invites.linkWorksFor': 'Bağlantının geçerlilik süresi',
     'invites.accessLasts': 'Erişim süresi',
     'invites.create': 'Davet oluştur',
+    'invites.new.title': '“{site}” sitesi için davet oluştur',
     'invites.hint': 'Bir davet oluşturduğunuzda bağlantısı ve QR kodu yalnızca bir kez gösterilir.',
     'invites.hintPublicUrl':
         'Tam bağlantı ve QR kodu almak için yapılandırma dosyasında bu siteye {c}publicUrl{/c} ayarını ekleyin.',
@@ -350,17 +356,31 @@ export const tr: Messages = {
         'Proxy’ye yapıştırılacak metin ve bu sitenin “Kurulumu denetle” düğmesi {a}Kurulum sayfasındadır{/a}.',
     'setup.intro':
         'Her site için: ters proxy’ye yapıştırılacak metin ve proxy’nin doğru bağlanıp bağlanmadığını kanıtlayan bir “Kurulumu denetle” düğmesi. Yapılandırma parçalarında anahtar, kod veya parola bulunmaz: yalnızca sitenin adı, {product} adresi, bağlantı noktaları ve zaman aşımları vardır.',
-    'setup.jump.label': 'Bu sayfadaki siteler',
-    'setup.jump': 'Şuraya git:',
-    'setup.once.title': 'Bir kez, tüm siteler için',
-    'setup.once.body':
-        'Trafik sayımı için bu satır her proxy host için ayrı ayrı değil, Nginx Proxy Manager’ın tamamı için bir kez gerekir. Satırı {file} dosyasına koyun ({c}/data{/c} biriminin içinde; dosya yoksa oluşturun), ardından Nginx Proxy Manager’ı yeniden başlatın. Bu satır olmadan aşağıdaki proxy host’lar reddedilir, çünkü biçim adı bilinmez.',
+    'setup.once.title': 'Zorunlu genel trafik kurulumu',
+    'setup.global.off':
+        'Trafik sayımı kapalı ({c}TRAFFIC_SYSLOG_PORT{/c} ayarlanmamış); bu yüzden proxy için genel bir kurulum gerekmez, yalnızca aşağıdaki her sitenin metni yeterlidir.',
+    'setup.global.lead':
+        'Trafik sayımı için her proxy host için ayrı ayrı değil, Nginx Proxy Manager’ın tamamı için tek bir satır gerekir. Bu satır olmadan aşağıdaki proxy host’lar reddedilir, çünkü biçim adı bilinmez.',
+    'setup.global.step.file':
+        'Bu satırı {file} dosyasına koyun ({c}/data{/c} biriminin içinde; dosya yoksa oluşturun):',
+    'setup.global.step.restart': 'Nginx Proxy Manager’ı yeniden başlatın.',
+    'setup.global.working': 'Trafik iletileri geliyor. {product} başladığından beri kabul edilen: {accepted}.',
+    'setup.global.notSeen': 'Henüz görülmedi',
+    'setup.global.notSeenDetail':
+        '{product} başladığından beri hiç trafik iletisi gelmedi. Aşağıdaki satırın yerinde olduğunu ve Nginx Proxy Manager’ın yeniden başlatıldığını, her proxy host’ta bu sayfadaki metninin bulunduğunu ve proxy’nin {address} adresine UDP ile ulaşabildiğini denetleyin. Ardından proxy üzerinden bir site açın.',
+    'setup.global.ignored':
+        'Gelen ama yok sayılan iletiler: {ignored}. Gönderenlerine izin verilmiyor ya da bunlar nginx günlük satırı değil; {a}Durum sayfasındaki Trafik sayımı{/a} bölümüne bakın.',
     'setup.once.nginx':
         'Yalın nginx için aynı satır {c}http{/c} bloğunda gerekir; aşağıda her sitenin “Yalın nginx” metni bunu içerir.',
     'setup.never': 'Hiç',
     'setup.sinceStart': '{product} başlatıldığından beri',
     'setup.lookedRight': 'Doğru görünüyordu',
     'setup.lookedWrong': 'Yanlış görünüyordu',
+    'setup.state.proxyOk': 'Proxy soruyor',
+    'setup.state.proxyNever': 'Proxy henüz sormadı',
+    'setup.state.proxyWrong': 'Proxy isteği hatalı',
+    'setup.state.traffic': 'Trafik geliyor',
+    'setup.state.noTraffic': 'Henüz trafik yok',
     'setup.check': 'Kurulumu denetle',
     'setup.checkAgain': 'Yeniden denetle',
     'setup.checkFor': '{site} sitesinin kurulumunu denetle',
@@ -387,8 +407,13 @@ export const tr: Messages = {
     'setup.paste': 'Proxy’ye yapıştırılacak metin',
     'setup.upstreamExplicit':
         'Bu yapılandırma parçalarındaki {product} adresi, {address}, {c}PROXY_UPSTREAM{/c} ayarından gelir.',
-    'setup.upstreamDefault':
-        'Bu yapılandırma parçalarında {address} yazıyor: {host}, {product} kapsayıcısının proxy ile paylaştığı Docker ağındaki adıdır (örnek compose dosyasında {hostname}), {port} ise {c}PORT{/c} değeridir. {product}, proxy’nizin kendisine nasıl ulaştığını bilemez. Başka bir ad veya adres kullanılıyorsa yapıştırdığınız metinde değiştirin ya da {c}PROXY_UPSTREAM{/c} ayarını yapın (örneğin {example}); bu parçalar o değeri kullanır.',
+    'setup.upstream.lead':
+        'Bu yapılandırma parçaları {product} hizmetine {address} adresinden ulaşır. {product}, proxy’nizin kendisine nasıl ulaştığını bilemez; bu yüzden şunları denetleyin:',
+    'setup.upstream.host':
+        '{host}, {product} kapsayıcısının proxy ile paylaştığı Docker ağındaki adıdır (örnek compose dosyasında {hostname}).',
+    'setup.upstream.port': '{port}, {c}PORT{/c} değeridir.',
+    'setup.upstream.change':
+        'Proxy başka bir ad veya adresle ulaşıyorsa yapıştırdığınız metinde değiştirin ya da {c}PROXY_UPSTREAM{/c} ayarını yapın (örneğin {example}); bu parçalar o değeri kullanır.',
     'setup.headerMode':
         'Bu {product} ilkesini istek başlıklarından alır; bu yüzden proxy’de aynı {c}location = /__auth{/c} bloğunun içinde {c}proxy_set_header x-nipw-...{/c} satırları da gerekir. Bu satırlar anahtarlarınızı içerdiğinden burada hiçbir zaman gösterilmez.',
     'setup.npm.intro':

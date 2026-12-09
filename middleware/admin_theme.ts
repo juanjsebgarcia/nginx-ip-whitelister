@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { AUTOMATIC_LANGUAGE, THEME_COOKIE, isTheme, safeNext } from '../lib/admin_html.ts';
+import { AUTOMATIC_LANGUAGE, THEME_COOKIE, cookieOf, isTheme, safeNext } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
@@ -14,6 +14,31 @@ import type { Locale } from '../lib/i18n.ts';
 // can be HttpOnly, and the page is already in the chosen theme and language
 // when it is first drawn. Without STATE_FILE the Live view is remembered by
 // the script, in the browser.
+
+// With STATE_FILE the database alone says what is chosen. A database that has
+// never done so takes over, once, the theme and the language that a browser
+// still holds in the cookies of a version that kept them nowhere else: on the
+// first request that brings a valid one, each only where nothing is chosen
+// yet. A theme or language chosen from the menus ends that chance as well
+// (lib/store.ts, adoptPreferences), so an old cookie in another browser cannot
+// come back after "Automatic". Only the admin gets here: this runs behind the
+// sign-in.
+export const adoptCookies =
+    (ctx: AdminContext): AppHandler =>
+    (req, res) => {
+        if (ctx.persistence.preferencesAdopted) return;
+        const theme = cookieOf(req, THEME_COOKIE) ?? '';
+        const language = cookieOf(req, LANGUAGE_COOKIE) ?? '';
+        const found = {
+            ...(isTheme(theme) ? { theme } : {}),
+            ...(isLocale(language) ? { language } : {}),
+        };
+        if (Object.keys(found).length === 0) return;
+        ctx.persistence.adoptPreferences(found);
+        res.locals.logger.notice(
+            `Took over the ${Object.keys(found).join(' and ')} of the admin pages from a browser's cookies into the state database.`,
+        );
+    };
 
 // Secure only when the request came over TLS, or the browser would drop the cookie
 const isSecure = (req: IncomingMessage): boolean =>

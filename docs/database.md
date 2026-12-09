@@ -66,7 +66,7 @@ Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, 
 
 In the traffic tables, `key_label` is the key's label, or the invite's with " (invite)" after it. `key_label` and `ip` are both empty for requests from addresses that were not admitted, which are counted per site only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`. Both byte columns stay 0 without [traffic accounting](traffic.md).
 
-`admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else.
+`admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The `meta` row `preferences_adopted` records that the theme and language cookies of an earlier version have been taken over, which happens once (or that a theme or language was chosen before any such cookie was seen); from then on cookies are not read. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else.
 
 ### Retention
 

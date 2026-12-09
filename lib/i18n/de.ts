@@ -56,13 +56,18 @@ export const de: Messages = {
     'language.current': 'Sprache: {name}',
     'language.current.auto': 'Sprache: Automatisch ({name})',
     'language.auto': 'Automatisch',
+    'lock.attention': {
+        one: 'Sicherheits-Checkliste: {count} Punkt braucht Aufmerksamkeit',
+        other: 'Sicherheits-Checkliste: {count} Punkte brauchen Aufmerksamkeit',
+    },
+    'lock.ok': 'Sicherheits-Checkliste: keine bekannten Probleme',
     'toolbar.label': 'Aktualisierung',
     'toolbar.updated': 'Aktualisiert: {time}',
     'toolbar.refresh': 'Aktualisieren',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Keine neuen Daten',
-    'toolbar.new': 'Neue Daten',
-    'toolbar.newClick': 'Neue Daten: zum Aktualisieren klicken',
+    'toolbar.noNew': 'Nichts Neues, seit diese Seite geladen wurde',
+    'toolbar.new': 'Neue Aktivität: Diese Seite wurde gerade aktualisiert',
+    'toolbar.newClick': 'Neue Aktivität, seit diese Seite geladen wurde: zum Aktualisieren klicken',
 
     // ---- words used in many places ----
     'common.unknown': 'unbekannt',
@@ -95,6 +100,7 @@ export const de: Messages = {
     'col.status': 'Status',
     'col.created': 'Erstellt',
     'col.lastProxyRequest': 'Letzte Anfrage vom Proxy',
+    'col.lastTraffic': 'Letzte Datenverkehrsmeldung vom Proxy',
     'data.down': 'Download',
     'data.up': 'Upload',
 
@@ -295,7 +301,6 @@ export const de: Messages = {
     'keys.expiresSoon': 'Läuft bald ab',
     'keys.valid': 'Gültig',
     'keys.since': 'seit {when}',
-    'keys.inTime': 'in {time} ({when})',
     'keys.until': 'bis {when}',
 
     // ---- invites ----
@@ -308,6 +313,7 @@ export const de: Messages = {
     'invites.linkWorksFor': 'Link gültig für',
     'invites.accessLasts': 'Zugang dauert',
     'invites.create': 'Einladung erstellen',
+    'invites.new.title': 'Einladung für die Website „{site}“ erstellen',
     'invites.hint': 'Nach dem Erstellen einer Einladung werden ihr Link und ein QR-Code einmalig angezeigt.',
     'invites.hintPublicUrl':
         'Für einen vollständigen Link mit QR-Code in der Konfigurationsdatei {c}publicUrl{/c} für diese Website setzen.',
@@ -365,17 +371,31 @@ export const de: Messages = {
         'Der Text zum Einfügen in den Proxy und die Schaltfläche „Einrichtung prüfen“ für diese Website stehen auf der {a}Seite „Einrichtung“{/a}.',
     'setup.intro':
         'Für jede Website: der Text zum Einfügen in den Reverse-Proxy und eine Schaltfläche „Einrichtung prüfen“, die nachweist, ob der Proxy richtig angebunden ist. Die Snippets enthalten weder Schlüssel noch Code oder Passwort: nur den Namen der Website, die Adresse von {product}, Ports und Timeouts.',
-    'setup.jump.label': 'Websites auf dieser Seite',
-    'setup.jump': 'Springen zu:',
-    'setup.once.title': 'Einmalig, für alle Websites',
-    'setup.once.body':
-        'Die Datenverkehrszählung braucht diese Zeile einmal für den gesamten Nginx Proxy Manager, nicht pro Proxy-Host. Sie gehört in die Datei {file} (im Volume {c}/data{/c}; die Datei anlegen, falls sie fehlt), danach Nginx Proxy Manager neu starten. Ohne sie werden die Proxy-Hosts unten abgelehnt, weil der Formatname unbekannt ist.',
+    'setup.once.title': 'Erforderliche globale Einrichtung für den Datenverkehr',
+    'setup.global.off':
+        'Die Datenverkehrszählung ist aus ({c}TRAFFIC_SYSLOG_PORT{/c} ist nicht gesetzt). Der Proxy braucht daher keine globale Einrichtung, nur den Text der einzelnen Websites unten.',
+    'setup.global.lead':
+        'Die Datenverkehrszählung braucht eine Zeile für den gesamten Nginx Proxy Manager, nicht pro Proxy-Host. Ohne sie werden die Proxy-Hosts unten abgelehnt, weil der Formatname unbekannt ist.',
+    'setup.global.step.file':
+        'Diese Zeile in die Datei {file} eintragen (im Volume {c}/data{/c}; die Datei anlegen, falls sie fehlt):',
+    'setup.global.step.restart': 'Nginx Proxy Manager neu starten.',
+    'setup.global.working': 'Datenverkehrsmeldungen kommen an. Angenommen seit dem Start von {product}: {accepted}.',
+    'setup.global.notSeen': 'Noch nicht gesehen',
+    'setup.global.notSeenDetail':
+        'Seit dem Start von {product} ist keine Datenverkehrsmeldung angekommen. Bitte prüfen, ob die Zeile unten eingetragen ist und Nginx Proxy Manager neu gestartet wurde, ob jeder Proxy-Host seinen Text von dieser Seite enthält und ob der Proxy {address} über UDP erreicht. Danach eine Website über den Proxy öffnen.',
+    'setup.global.ignored':
+        'Meldungen, die ankamen, aber ignoriert wurden: {ignored}. Ihr Absender ist nicht erlaubt, oder es sind keine Logzeilen von nginx; siehe {a}Datenverkehrszählung auf der Seite Status{/a}.',
     'setup.once.nginx':
         'Reines nginx braucht dieselbe Zeile in seinem {c}http{/c}-Block; der Text „Reines nginx“ jeder Website unten enthält sie.',
     'setup.never': 'Nie',
     'setup.sinceStart': 'seit dem Start von {product}',
     'setup.lookedRight': 'Sah richtig aus',
     'setup.lookedWrong': 'Sah falsch aus',
+    'setup.state.proxyOk': 'Proxy fragt an',
+    'setup.state.proxyNever': 'Proxy hat nicht angefragt',
+    'setup.state.proxyWrong': 'Proxy-Anfrage fehlerhaft',
+    'setup.state.traffic': 'Datenverkehr kommt an',
+    'setup.state.noTraffic': 'Noch kein Datenverkehr',
     'setup.check': 'Einrichtung prüfen',
     'setup.checkAgain': 'Erneut prüfen',
     'setup.checkFor': 'Einrichtung für Website {site} prüfen',
@@ -405,8 +425,13 @@ export const de: Messages = {
     'setup.paste': 'Zum Einfügen in den Proxy',
     'setup.upstreamExplicit':
         'Die Adresse von {product} in diesen Snippets, {address}, stammt aus {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'In diesen Snippets steht {address}: {host} ist der Name des Containers von {product} im Docker-Netzwerk, das er sich mit dem Proxy teilt ({hostname} in der Beispiel-Compose-Datei), und {port} ist {c}PORT{/c}. {product} kann nicht wissen, wie der Proxy es erreicht. Falls das unter einem anderen Namen oder einer anderen Adresse geschieht, im eingefügten Text ändern oder {c}PROXY_UPSTREAM{/c} setzen (zum Beispiel {example}); dann verwenden diese Snippets den Wert.',
+    'setup.upstream.lead':
+        'Diese Snippets erreichen {product} unter {address}. {product} kann nicht wissen, wie der Proxy es erreicht, daher bitte prüfen:',
+    'setup.upstream.host':
+        '{host} ist der Name des Containers von {product} im Docker-Netzwerk, das er sich mit dem Proxy teilt ({hostname} in der Beispiel-Compose-Datei).',
+    'setup.upstream.port': '{port} ist {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Falls der Proxy es unter einem anderen Namen oder einer anderen Adresse erreicht, im eingefügten Text ändern oder {c}PROXY_UPSTREAM{/c} setzen (zum Beispiel {example}); dann verwenden diese Snippets den Wert.',
     'setup.headerMode':
         'Dieses {product} bezieht seine Richtlinie aus Anfrage-Headern, daher braucht der Proxy im selben Block {c}location = /__auth{/c} auch seine Zeilen {c}proxy_set_header x-nipw-...{/c}. Sie enthalten die Schlüssel und werden deshalb hier nie angezeigt.',
     'setup.npm.intro':

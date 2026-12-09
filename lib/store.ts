@@ -212,6 +212,11 @@ export class Store {
     // what the admin chose for the admin pages, and which of it is not written yet
     readonly #preferences: Preferences = {};
     readonly #dirtyPreferences = new Set<PreferenceName>();
+    // Whether the theme and language cookies of the time before the database
+    // remembered them have been taken over (the meta row "preferences_adopted"),
+    // and whether that is still to be written.
+    #adopted = false;
+    #dirtyAdopted = false;
     #lastWriteAt = 0;
     #lastFlushAt: number;
     #lastPruneAt: number;
@@ -231,6 +236,7 @@ export class Store {
             for (const row of this.#all('SELECT name, value FROM admin_preferences')) {
                 readPreference(this.#preferences, row['name'], row['value']);
             }
+            this.#adopted = this.#all("SELECT value FROM meta WHERE name = 'preferences_adopted'").length > 0;
         }
         if (options.activity) {
             options.activity.onChange = (event) => {
@@ -267,7 +273,41 @@ export class Store {
             this.#preferences[name] = value;
             this.#dirtyPreferences.add(name);
         }
+        // a theme or a language chosen here is the admin's word: no cookie of before is wanted after it
+        if (name !== 'live') this.#endAdoption();
         return true;
+    }
+
+    // Whether the cookies of before have had their one chance (see adoptPreferences).
+    // True without STATE_FILE too, where there is nothing to adopt into.
+    get preferencesAdopted(): boolean {
+        return this.#file === undefined || this.#adopted;
+    }
+
+    // Takes over the theme and the language that a browser still holds in the
+    // cookies of a version that kept them nowhere else: each one only where
+    // nothing is chosen yet. This happens once in the life of a database, and
+    // is recorded in it; afterwards the database alone says what is chosen, so
+    // that a choice (also "Automatic") is the same in every browser and an old
+    // cookie cannot bring a language back. Returns false when it did nothing.
+    adoptPreferences(found: Pick<Preferences, 'theme' | 'language'>): boolean {
+        if (this.#file === undefined || this.#adopted) return false;
+        if (found.theme !== undefined && this.#preferences.theme === undefined) {
+            this.#preferences.theme = found.theme;
+            this.#dirtyPreferences.add('theme');
+        }
+        if (found.language !== undefined && this.#preferences.language === undefined) {
+            this.#preferences.language = found.language;
+            this.#dirtyPreferences.add('language');
+        }
+        this.#endAdoption();
+        return true;
+    }
+
+    #endAdoption(): void {
+        if (this.#adopted) return;
+        this.#adopted = true;
+        this.#dirtyAdopted = true;
     }
 
     // Forgets the chosen language, as if it had never been chosen: its row is deleted
@@ -278,6 +318,7 @@ export class Store {
             delete this.#preferences.language;
             this.#dirtyPreferences.add('language');
         }
+        this.#endAdoption();
         return true;
     }
 
@@ -736,9 +777,14 @@ export class Store {
                 events.length +
                 counters.length +
                 preferences.length >
-            0
+                0 ||
+            this.#dirtyAdopted
         ) {
+            const adopted = this.#dirtyAdopted;
             transaction(this.#db, () => {
+                if (adopted) {
+                    this.#run("INSERT OR IGNORE INTO meta (name, value) VALUES ('preferences_adopted', ?)", nowMs);
+                }
                 for (const invite of changedInvites) {
                     this.#run(
                         `INSERT INTO invites (id, token_hash, site, label, created_at, redeem_by, access_ms, idle_ms,
@@ -860,6 +906,7 @@ export class Store {
                 // chosen again while this was being written: that one is still to write
                 if (preferenceText(this.#preferences, name) === value) this.#dirtyPreferences.delete(name);
             }
+            if (adopted) this.#dirtyAdopted = false;
             if (everything) this.#pending.clear();
             this.#lastWriteAt = nowMs;
             if (this.#file !== undefined) makePrivate(this.#file);
@@ -913,6 +960,23 @@ export class Store {
     }
 
     // ---- for the admin Status page ----
+
+    // The database file and the permission bits of its files together, or
+    // undefined when they cannot be read. It is what the security checklist
+    // looks at, and costs no query: every admin page asks for it.
+    permissions(): { file: string | undefined; mode: number | undefined } {
+        const file = this.#file;
+        if (file === undefined) return { file, mode: undefined };
+        try {
+            let mode = 0;
+            for (const each of filesOf(file)) {
+                if (fs.existsSync(each)) mode |= fs.statSync(each).mode & 0o777;
+            }
+            return { file, mode };
+        } catch {
+            return { file, mode: undefined };
+        }
+    }
 
     status(): StoreStatus {
         const file = this.#file;

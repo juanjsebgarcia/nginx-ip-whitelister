@@ -685,13 +685,15 @@ button:hover,
     background: var(--surface-2);
 }
 
-button.primary {
+button.primary,
+.button.primary {
     background: var(--accent);
     color: var(--on-accent);
     border-color: var(--accent);
 }
 
-button.primary:hover {
+button.primary:hover,
+.button.primary:hover {
     filter: brightness(0.94);
     background: var(--accent);
 }
@@ -713,7 +715,8 @@ button.danger:hover {
    header at its right end, whatever line the icons are on, so it is inside
    the window on a phone too. */
 
-.menu > summary {
+.menu > summary,
+.lock {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -732,12 +735,47 @@ button.danger:hover {
 }
 
 .menu > summary:hover,
+.lock:hover,
 .menu[open] > summary {
     background: var(--surface-2);
 }
 
-:root[data-theme='contrast'] .menu > summary {
+:root[data-theme='contrast'] .menu > summary,
+:root[data-theme='contrast'] .lock {
     border-width: 2px;
+}
+
+/* the padlock: the security checklist at a glance (padlock in lib/admin_html.ts).
+   Quiet when nothing needs attention; the colours of a warning, an open
+   shackle and a number when something does. It does not move or flash. */
+.lock {
+    position: relative;
+    box-sizing: border-box;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+:root .picks .lock.warn {
+    color: var(--warn-text);
+    background: var(--warn-bg);
+    border-color: var(--warn-text);
+}
+
+.lock-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    color: var(--warn-bg);
+    background: var(--warn-text);
 }
 
 .icon {
@@ -1186,6 +1224,13 @@ figcaption {
     white-space: nowrap;
 }
 
+/* up under down, where a table has no width for the two side by side */
+.updown.stacked {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 1px;
+}
+
 .dir-key {
     color: var(--muted);
     font-weight: normal;
@@ -1294,6 +1339,29 @@ th {
     white-space: nowrap;
 }
 
+/* A table whose rows are all one height: a row with one line in each cell is
+   as tall as a row with two. A cell that may hold two lines is marked "two"
+   and keeps them in a "stack", one under the other. */
+table.even td {
+    height: 64px;
+}
+
+.stack {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.stack .line {
+    display: block;
+}
+
+.stack .sub {
+    color: var(--muted);
+    font-size: 13px;
+}
+
 td.actions form {
     margin: 0;
 }
@@ -1306,6 +1374,111 @@ td.actions {
 td button {
     min-height: 34px;
     padding: 4px 12px;
+}
+
+/* ---- a site's part of a page, folded under its title ----
+   (fold in lib/admin_html.ts) A <details>: the title is its summary, with a
+   small arrow before it and, at the far end, what is worth knowing while it
+   is closed. */
+
+.fold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.fold > summary::before {
+    content: '';
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 7px solid var(--muted);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+}
+
+.fold[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.fold > summary:hover .fold-title {
+    text-decoration: underline;
+}
+
+.fold-title {
+    flex: 1 1 8em;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fold-state {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.fold-body {
+    margin-top: 14px;
+}
+
+details[id],
+section[id] {
+    scroll-margin-top: 140px;
+}
+
+/* a word and its number: "Pending 2" */
+.tally {
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    white-space: nowrap;
+}
+
+.tally strong {
+    color: var(--text);
+}
+
+/* ---- a dialog: a small form over the page ----
+   Only the script opens one (static/admin.js); without scripts the button
+   beside it is a link to a page with the same form. */
+
+dialog.modal {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 20px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 40px rgb(0 0 0 / 35%);
+}
+
+:root[data-theme='contrast'] dialog.modal {
+    border-width: 2px;
+}
+
+dialog.modal::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+.modal h2 {
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
 }
 
 /* ---- forms ---- */
@@ -1329,6 +1502,42 @@ td button {
 .invite-form input,
 .invite-form select {
     color: var(--text);
+}
+
+/* in a dialog and on its own page the form is a column, each field the full width */
+.modal .invite-form,
+.invite-page .invite-form {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 0;
+}
+
+.modal .invite-form :is(input, select),
+.invite-page .invite-form :is(input, select) {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.invite-page {
+    max-width: 440px;
+}
+
+.invite-form .invite-hint {
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.invite-new {
+    margin-bottom: 12px;
+}
+
+.card-head .invite-new {
+    margin: 0;
 }
 
 .linkbox {
@@ -1582,8 +1791,7 @@ p.ok {
 
 .status-sites {
     display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 8px;
     margin-bottom: 12px;
 }
 
@@ -1595,8 +1803,12 @@ p.ok {
 }
 
 .status-site h3 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 17px;
+}
+
+.status-site .fold-body {
+    margin-top: 10px;
 }
 
 .site-url {
@@ -1607,16 +1819,58 @@ p.ok {
     overflow-wrap: anywhere;
 }
 
-/* the Setup page: the way to each site's section */
-.jump {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin: 0 0 14px;
+/* the Setup page: a warning that is a sentence and a short list */
+.callout {
+    overflow-wrap: anywhere;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
 }
 
-.jump span {
-    color: var(--muted);
+.callout.warn {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+}
+
+.callout p {
+    margin: 0 0 6px;
+    font-weight: 600;
+}
+
+.callout ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.callout li + li {
+    margin-top: 4px;
+}
+
+/* whether the one global step is seen to work */
+.state-line {
+    margin: 0 0 12px;
+}
+
+.state-line p {
+    margin: 0;
+}
+
+.state-line.pending {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 14px;
+}
+
+.steps {
+    margin: 0 0 12px;
+    padding-left: 22px;
+}
+
+.steps li + li {
+    margin-top: 6px;
 }
 
 .setup-pointer p {
@@ -2179,6 +2433,38 @@ p.ok {
         justify-content: flex-end;
     }
 
+    /* stacked, each row of a card is its own line; the ones that may hold two
+       lines are always two lines tall, so that the cards match */
+    table.even td {
+        height: auto;
+    }
+
+    table.even td.two {
+        min-height: 60px;
+        align-items: center;
+    }
+
+    table.cards .stack,
+    table.cards .updown.stacked {
+        align-items: flex-end;
+    }
+
+    /* the second line stays one line, so that every card is as tall as the
+       next; the label beside it wraps instead */
+    table.even td.two .line.detail {
+        white-space: nowrap;
+    }
+
+    /* a key's expiry: the badge, the date and the time, each on its own line */
+    table.even td.three {
+        min-height: 86px;
+        align-items: center;
+    }
+
+    table.cards td.three .line .detail {
+        display: block;
+    }
+
     td button,
     .invite-form button {
         min-height: 44px;
@@ -2274,7 +2560,8 @@ p.ok {
 }
 
 :root[data-theme='rain'] .tip,
-:root[data-theme='rain'] button.primary {
+:root[data-theme='rain'] button.primary,
+:root[data-theme='rain'] .button.primary {
     text-shadow: none;
 }
 
@@ -2432,7 +2719,8 @@ p.ok {
 }
 
 /* the icons are two more grey buttons of the time; their lists are plain windows */
-:root[data-theme='router'] .menu > summary {
+:root[data-theme='router'] .menu > summary,
+:root[data-theme='router'] .lock {
     width: 30px;
     height: 28px;
     background: #d9d9d9;
@@ -2515,7 +2803,8 @@ p.ok {
     border-style: inset;
 }
 
-:root[data-theme='router'] button.primary {
+:root[data-theme='router'] button.primary,
+:root[data-theme='router'] .button.primary {
     font-weight: 700;
 }
 
@@ -2637,7 +2926,8 @@ p.ok {
 }
 
 /* the icons are two keys set into the dark bar; their lists are grey like the slab */
-:root[data-theme='console'] .menu > summary {
+:root[data-theme='console'] .menu > summary,
+:root[data-theme='console'] .lock {
     background: linear-gradient(to bottom, #ececea, #cdcdcb);
     border-color: #6f706d;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
@@ -2726,7 +3016,8 @@ p.ok {
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
 }
 
-:root[data-theme='console'] button.primary {
+:root[data-theme='console'] button.primary,
+:root[data-theme='console'] .button.primary {
     background: var(--accent);
     color: var(--on-accent);
     border-color: #1f4f88;
@@ -2735,7 +3026,8 @@ p.ok {
         0 1px 1px rgb(0 0 0 / 20%);
 }
 
-:root[data-theme='console'] button.primary:hover {
+:root[data-theme='console'] button.primary:hover,
+:root[data-theme='console'] .button.primary:hover {
     background: #2861a3;
     filter: none;
 }
@@ -2894,6 +3186,7 @@ p.ok {
 
 /* the menus: white frames on black, and the choice in use as a solid block */
 :root[data-theme='teletext'] .menu > summary,
+:root[data-theme='teletext'] .lock,
 :root[data-theme='teletext'] .menu-panel {
     border: 2px solid #ffffff;
     box-shadow: none;
@@ -2928,6 +3221,7 @@ p.ok {
 
 :root[data-theme='teletext'] .sv-warning,
 :root[data-theme='teletext'] .st-ended,
+:root[data-theme='teletext'] .callout.warn,
 :root[data-theme='teletext'] p.warn {
     background: #ffff00;
     color: #000000;
@@ -2957,7 +3251,8 @@ p.ok {
         padding: 9px 12px;
     }
 
-    :root[data-theme='router'] .menu > summary {
+    :root[data-theme='router'] .menu > summary,
+    :root[data-theme='router'] .lock {
         width: 40px;
         height: 40px;
     }

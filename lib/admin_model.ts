@@ -497,7 +497,9 @@ const putSiteValues = (
     for (const key of site.keys) {
         const id = (field: string) => liveId.key(site.name, key.index, field);
         set(id('active'), String(key.activeIps));
-        set(id('last'), key.lastUsed === undefined ? i.t('site.notSinceStart') : i.stamp(key.lastUsed, nowMs));
+        // the date, and under it the time
+        set(id('last'), key.lastUsed === undefined ? i.t('site.notSinceStart') : i.date(key.lastUsed));
+        set(id('last-time'), key.lastUsed === undefined ? '' : i.minute(key.lastUsed));
         set(id('requests'), i.number(key.requests));
         set(id('data'), trafficOn ? i.bytes(key.bytes) : '-');
         if (uploadOn) set(id('data-up'), i.bytes(key.up));

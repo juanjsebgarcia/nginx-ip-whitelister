@@ -47,13 +47,19 @@ export const enGB = {
     'language.current': 'Language: {name}',
     'language.current.auto': 'Language: Automatic ({name})',
     'language.auto': 'Automatic',
+    // the padlock of the header: never "secure", only what the checklist found
+    'lock.attention': {
+        one: 'Security checklist: {count} item needs attention',
+        other: 'Security checklist: {count} items need attention',
+    },
+    'lock.ok': 'Security checklist: no known problems',
     'toolbar.label': 'Refresh',
     'toolbar.updated': 'Updated {time}',
     'toolbar.refresh': 'Refresh',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'No new data',
-    'toolbar.new': 'New data',
-    'toolbar.newClick': 'New data: click to refresh',
+    'toolbar.noNew': 'Nothing new since this page loaded',
+    'toolbar.new': 'New activity: this page has just been updated',
+    'toolbar.newClick': 'New activity since this page loaded: click to refresh',
 
     // ---- words used in many places ----
     'common.unknown': 'unknown',
@@ -87,6 +93,7 @@ export const enGB = {
     'col.status': 'Status',
     'col.created': 'Created',
     'col.lastProxyRequest': 'Last request from the proxy',
+    'col.lastTraffic': 'Last traffic message from the proxy',
     // the two directions of data: to the visitors, and from them
     'data.down': 'down',
     'data.up': 'up',
@@ -299,9 +306,8 @@ export const enGB = {
     'keys.expired': 'Expired',
     'keys.expiresSoon': 'Expires soon',
     'keys.valid': 'Valid',
-    // after the three badges above; {when} is a date and time, {time} a length of time
+    // after the badges above; {when} is a date (the time of day goes on a line under it)
     'keys.since': 'since {when}',
-    'keys.inTime': 'in {time} ({when})',
     'keys.until': 'until {when}',
 
     // ---- invites ----
@@ -313,6 +319,8 @@ export const enGB = {
     'invites.linkWorksFor': 'Link works for',
     'invites.accessLasts': 'Access lasts',
     'invites.create': 'Create invite',
+    // the title of the form that makes one, and what the button is called for a screen reader
+    'invites.new.title': 'Create an invite for site "{site}"',
     'invites.hint': 'After you create an invite, its link and a QR code are shown once.',
     'invites.hintPublicUrl': 'Set {c}publicUrl{/c} for this site in the config file to get a full link and QR code.',
     'invites.hours': { one: '{count} hour', other: '{count} hours' },
@@ -372,18 +380,32 @@ export const enGB = {
         'The text to paste into the proxy and the "Check setup" button for this site are on the {a}Setup page{/a}.',
     'setup.intro':
         'For each site: the text to paste into the reverse proxy, and a "Check setup" button that proves whether the proxy is wired correctly. The snippets hold no key, code or password: only the site\'s name, {product}\'s address, ports and timeouts.',
-    'setup.jump.label': 'Sites on this page',
-    'setup.jump': 'Jump to:',
-    'setup.once.title': 'Once, for all sites',
+    'setup.once.title': 'Mandatory global traffic setup',
+    'setup.global.off':
+        'Traffic accounting is off ({c}TRAFFIC_SYSLOG_PORT{/c} is not set), so the proxy needs no global setup: only the text of each site below.',
+    'setup.global.lead':
+        'Traffic accounting needs one line for the whole of Nginx Proxy Manager, not per proxy host. Without it the proxy hosts below are refused, because the format name is unknown.',
+    'setup.global.step.file':
+        'Put this line in the file {file} (inside the {c}/data{/c} volume; create the file if it is not there):',
+    'setup.global.step.restart': 'Restart Nginx Proxy Manager.',
+    'setup.global.working': 'Traffic messages are arriving. Accepted since {product} started: {accepted}.',
+    'setup.global.notSeen': 'Not seen yet',
+    'setup.global.notSeenDetail':
+        'No traffic message has arrived since {product} started. Check that the line below is in place and Nginx Proxy Manager was restarted, that each proxy host has its text from this page, and that the proxy can reach {address} over UDP. Then open a site through the proxy.',
+    'setup.global.ignored':
+        'Messages that arrived but were ignored: {ignored}. Their sender is not allowed, or they are not log lines of nginx; see {a}Traffic accounting on the Status page{/a}.',
     // {file} is the path of a file
-    'setup.once.body':
-        'Traffic accounting needs this line once for the whole of Nginx Proxy Manager, not per proxy host. Put it in the file {file} (inside the {c}/data{/c} volume; create the file if it is not there), then restart Nginx Proxy Manager. Without it the proxy hosts below are refused, because the format name is unknown.',
     'setup.once.nginx':
         'Plain nginx needs the same line in its {c}http{/c} block; each site\'s "Plain nginx" text below includes it.',
     'setup.never': 'Never',
     'setup.sinceStart': 'since {product} started',
     'setup.lookedRight': 'Looked right',
     'setup.lookedWrong': 'Looked wrong',
+    'setup.state.proxyOk': 'Proxy asks',
+    'setup.state.proxyNever': 'Proxy has not asked',
+    'setup.state.proxyWrong': 'Proxy request looks wrong',
+    'setup.state.traffic': 'Traffic arrives',
+    'setup.state.noTraffic': 'No traffic yet',
     'setup.check': 'Check setup',
     'setup.checkAgain': 'Check again',
     // what the two buttons above are called for a screen reader
@@ -415,9 +437,14 @@ export const enGB = {
     'setup.paste': 'What to paste into the proxy',
     // {address} is a host and port
     'setup.upstreamExplicit': "{product}'s address in these snippets, {address}, comes from {c}PROXY_UPSTREAM{/c}.",
+    'setup.upstream.lead':
+        'These snippets reach {product} at {address}. {product} cannot know how your proxy reaches it, so check this:',
+    'setup.upstream.host':
+        "{host} is the name of {product}'s container on the Docker network it shares with the proxy ({hostname} in the example compose file).",
+    'setup.upstream.port': '{port} is {c}PORT{/c}.',
+    'setup.upstream.change':
+        'If the proxy reaches it by another name or address, change it in the text you paste, or set {c}PROXY_UPSTREAM{/c} (for example {example}) and these snippets will use it.',
     // {address}, {host}, {hostname} and {example} are shown as code; {port} is a port number
-    'setup.upstreamDefault':
-        "These snippets say {address}: {host} is the name of {product}'s container on the Docker network it shares with the proxy ({hostname} in the example compose file) and {port} is {c}PORT{/c}. {product} cannot know how your proxy reaches it. If that is by another name or address, change it in the text you paste, or set {c}PROXY_UPSTREAM{/c} (for example {example}) and these snippets will use it.",
     'setup.headerMode':
         'This {product} takes its policy from request headers, so the proxy also needs its {c}proxy_set_header x-nipw-...{/c} lines inside the same {c}location = /__auth{/c} block. They hold your keys, so they are never shown here.',
     // "Advanced" and "Custom Nginx Configuration" are what Nginx Proxy Manager calls them: keep them in English

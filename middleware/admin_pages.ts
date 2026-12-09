@@ -1,3 +1,4 @@
+import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
 import type { ActivityEvent } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
@@ -12,6 +13,7 @@ import {
     liveChoice,
     sendPage,
     sparkline,
+    targetSite,
     themeOf,
     chosenLocale,
     who,
@@ -32,7 +34,7 @@ import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
 import type { I18n } from '../lib/i18n.ts';
-import { hiddenFields, invitesPage, siteInvitesSection } from './admin_invites.ts';
+import { hiddenFields, inviteSites, invitesHref, invitesPage, siteInvitesSection } from './admin_invites.ts';
 import { lastRequest, setupPointer } from './admin_setup.ts';
 
 // The read-only admin pages. Each handler takes a snapshot of the live state
@@ -68,6 +70,7 @@ const send = (
         csrfToken: frame.ctx.csrfToken,
         theme: themeOf(frame.req, frame.ctx),
         automaticLanguage: chosenLocale(frame.req, frame.ctx) === undefined,
+        attention: attentionOf(frame.ctx),
         i: frame.i,
         status,
         ...head,
@@ -97,8 +100,10 @@ const dataHeading = (i: I18n, snapshot: Snapshot): Safe =>
 
 // One amount of data that the live refresh keeps up to date, or the pair
 // (down, then up) when uploads are counted. `down` and `up` are live ids.
-const liveData = (i: I18n, snapshot: Snapshot, down: string, up: string): Safe =>
-    snapshot.uploadOn ? downUp(i, live(snapshot.values, down), live(snapshot.values, up)) : live(snapshot.values, down);
+const liveData = (i: I18n, snapshot: Snapshot, down: string, up: string, stacked = false): Safe =>
+    snapshot.uploadOn
+        ? downUp(i, live(snapshot.values, down), live(snapshot.values, up), stacked)
+        : live(snapshot.values, down);
 
 const charts = (i: I18n, snapshot: Snapshot, site: SiteView): Safe => {
     const { t } = i;
@@ -216,7 +221,7 @@ export const sitesPage =
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('sites.empty')}</p>`
-                    : h`<div class="table-wrap"><table class="cards">
+                    : h`<div class="table-wrap"><table class="sites even cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${column}</th>`)}</tr></thead>
 <tbody>${snapshot.sites.map(
                           (site) => h`<tr>
@@ -224,8 +229,8 @@ export const sitesPage =
 <td data-label="${columns[1]}">${live(values, liveId.site(site.name, 'visitors'))}</td>
 <td data-label="${columns[2]}">${site.policy ? site.keys.length : t('common.unknown')}</td>
 <td data-label="${columns[3]}">${snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : '-'}</td>
-<td data-label="${columns[4]}">${latestLogin(i, site, snapshot.now)}</td>
-<td data-label="${columns[5]}">${lastRequest(ctx, i, site.name, snapshot.now)}</td>
+<td class="two" data-label="${columns[4]}"><span class="stack">${latestLogin(i, site, snapshot.now)}</span></td>
+<td class="two" data-label="${columns[5]}"><span class="stack">${lastRequest(ctx, i, site.name, snapshot.now, true)}</span></td>
 </tr>`,
                       )}</tbody></table></div>`
             }`,
@@ -563,17 +568,26 @@ ${timeline(
 
 // ---- keys ----
 
+// When a key expires, on two lines: how it stands and the date, and under
+// them the time of day (and, for a key about to expire, how long is left).
 const keyExpiry = (i: I18n, key: KeyView, nowMs: number): Safe => {
     const { t } = i;
     if (key.expiresAt === undefined) return h`<span class="badge st-never">${t('keys.neverExpires')}</span>`;
-    const when = i.dateMinute(key.expiresAt);
+    const when = i.date(key.expiresAt);
+    const time = i.minute(key.expiresAt);
+    const lines = (badge: Safe, date: string, under: string): Safe =>
+        h`<span class="stack"><span class="line">${badge} <span class="detail">${date}</span></span><span class="line sub"><time datetime="${isoTime(key.expiresAt ?? 0)}">${under}</time></span></span>`;
     switch (key.status) {
         case 'expired':
-            return h`<span class="badge sv-alert">${t('keys.expired')}</span> <span class="detail">${t('keys.since', { when })}</span>`;
+            return lines(h`<span class="badge sv-alert">${t('keys.expired')}</span>`, t('keys.since', { when }), time);
         case 'soon':
-            return h`<span class="badge sv-warning">${t('keys.expiresSoon')}</span> <span class="detail">${t('keys.inTime', { time: i.interval(key.expiresAt - nowMs), when })}</span>`;
+            return lines(
+                h`<span class="badge sv-warning">${t('keys.expiresSoon')}</span>`,
+                t('keys.until', { when }),
+                `${time} · ${t('map.left', { time: i.interval(key.expiresAt - nowMs, 2) })}`,
+            );
         default:
-            return h`<span class="badge st-ok">${t('keys.valid')}</span> <span class="detail">${t('keys.until', { when })}</span>`;
+            return lines(h`<span class="badge st-ok">${t('keys.valid')}</span>`, t('keys.until', { when }), time);
     }
 };
 
@@ -582,13 +596,12 @@ const keyRow = (i: I18n, snapshot: Snapshot, key: KeyView): Safe => {
     const { values } = snapshot;
     const id = (field: string) => liveId.key(key.site, key.index, field);
     return h`<tr class="key-${key.status}" id="${keyAnchor(key.site, key.index)}">
-<td data-label="${t('col.key')}">${who(key.name, key.colour, key.hint === undefined ? undefined : i.who(key.hint))}</td>
-<td data-label="${t('col.colour')}">${key.colour}</td>
-<td data-label="${t('col.expiry')}">${keyExpiry(i, key, snapshot.now)}</td>
-<td data-label="${t('col.lastUsed')}">${live(values, id('last'))}</td>
+<td data-label="${t('col.key')}">${who(key.name, key.colour, key.hint === undefined ? undefined : i.who(key.hint), undefined, `${t('col.colour')}: ${key.colour}`)}</td>
+<td class="two three" data-label="${t('col.expiry')}">${keyExpiry(i, key, snapshot.now)}</td>
+<td class="two" data-label="${t('col.lastUsed')}"><span class="stack"><span class="line">${live(values, id('last'))}</span><span class="line sub">${live(values, id('last-time'))}</span></span></td>
 <td data-label="${t('col.activeIps')}">${live(values, id('active'))}</td>
 <td data-label="${t('col.requests')}">${live(values, id('requests'))}</td>
-${snapshot.trafficOn ? h`<td data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'))}</td>` : ''}
+${snapshot.trafficOn ? h`<td${snapshot.uploadOn ? h` class="two"` : ''} data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'), true)}</td>` : ''}
 </tr>`;
 };
 
@@ -600,7 +613,10 @@ export const keysPage =
         const { snapshot, i } = frame;
         const { t } = i;
         const withKeys = snapshot.sites.filter((site) => site.keys.length > 0);
-        const columns = ['key', 'colour', 'expiry', 'lastUsed', 'activeIps', 'requests'] as const;
+        // The colour of a key is the chip beside its label. Requests are counted
+        // by /verify and are always shown; the data column needs traffic
+        // accounting, and its second line (up) needs upload counting.
+        const columns = ['key', 'expiry', 'lastUsed', 'activeIps', 'requests'] as const;
         send(
             frame,
             'keys',
@@ -614,7 +630,7 @@ ${
               (
                   site,
               ) => h`<section class="card" aria-labelledby="keys-${site.name}"><h2 id="keys-${site.name}">${i.h('common.siteNamed', { name: h`<a href="${siteHref(site.name)}">${site.name}</a>` })}</h2>
-<div class="table-wrap"><table class="keys cards">
+<div class="table-wrap"><table class="keys even cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${t(`col.${column}`)}</th>`)}${snapshot.trafficOn ? dataHeading(i, snapshot) : ''}</tr></thead>
 <tbody>${site.keys.map((key) => keyRow(i, snapshot, key))}</tbody></table></div></section>`,
           )
@@ -649,5 +665,10 @@ export const invitesRoute =
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'INVITES');
         const frame = frameOf(ctx, req, res);
-        send(frame, 'invites', frame.i.t('nav.invites'), '/admin/invites', invitesPage(ctx, frame.i));
+        // "?site=name" opens that site's section; the page keeps that address
+        const target = targetSite(
+            res.locals.url,
+            inviteSites(ctx).map((site) => site.name),
+        );
+        send(frame, 'invites', frame.i.t('nav.invites'), invitesHref(target), invitesPage(ctx, frame.i, target));
     };
