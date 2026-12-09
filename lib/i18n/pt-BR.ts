@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Brazilian Portuguese (pt-BR).
 //
 // Glossary:
-//   site      -> site
+//   service   -> serviço
 //   visitor   -> visitante
 //   key       -> chave
 //   invite    -> convite
@@ -35,7 +35,7 @@ export const ptBR: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Principal',
     'nav.overview': 'Resumo',
-    'nav.sites': 'Sites',
+    'nav.sites': 'Serviços',
     'nav.keys': 'Chaves',
     'nav.invites': 'Convites',
     'nav.setup': 'Configuração',
@@ -78,9 +78,9 @@ export const ptBR: Messages = {
     'common.off': 'desativado',
     'common.idleTimeout': 'Limite de ociosidade',
     'common.copy': 'Copiar',
-    'common.siteNamed': 'Site {name}',
-    'common.siteQuoted': 'Site “{name}”',
-    'col.site': 'Site',
+    'common.siteNamed': 'Serviço {name}',
+    'common.siteQuoted': 'Serviço “{name}”',
+    'col.site': 'Serviço',
     'col.visitor': 'Visitante',
     'col.keys': 'Chaves',
     'col.key': 'Chave',
@@ -138,10 +138,11 @@ export const ptBR: Messages = {
     'chart.received': '{amount} recebidos dos visitantes',
 
     // ---- overview ----
-    'overview.empty': 'Nenhum site foi usado ainda. Os sites aparecem aqui assim que um visitante chega a um deles.',
+    'overview.empty':
+        'Nenhum serviço foi usado ainda. Os serviços aparecem aqui assim que um visitante chega a um deles.',
     'overview.lead': '{visitors} em {sites}.',
     'overview.lead.visitors': plural('{count} visitante liberado', '{count} visitantes liberados'),
-    'overview.lead.sites': plural('{count} site', '{count} sites'),
+    'overview.lead.sites': plural('{count} serviço', '{count} serviços'),
     'stat.visitorsNow': 'Visitantes agora',
     'stat.dataToday': 'Dados hoje',
     'stat.requestsToday': 'Requisições hoje',
@@ -153,7 +154,7 @@ export const ptBR: Messages = {
     // ---- the network map ----
     'map.title': 'Mapa da rede',
     'map.empty':
-        'Ninguém está liberado no momento. Quando alguém faz login, aparece desenhado aqui com uma linha para cada site que pode acessar.',
+        'Ninguém está liberado no momento. Quando alguém faz login, aparece desenhado aqui com uma linha para cada serviço que pode acessar.',
     'map.head.through': 'liberados pelo {product} · {total} agora',
     'map.head.via': 'via {product}',
     'map.noVisitors': 'sem visitantes',
@@ -169,7 +170,7 @@ export const ptBR: Messages = {
     'map.group.idle': plural('{count} ocioso', '{count} ociosos'),
     'map.group.more': plural('mais {count}', 'mais {count}'),
     'map.group.show': 'mostrar',
-    'map.group.seeSites': 'ver Sites',
+    'map.group.seeSites': 'ver Serviços',
     'map.group.idleVisitors': plural('{count} visitante ocioso', '{count} visitantes ociosos'),
     'map.group.moreVisitors': plural('mais {count} visitante', 'mais {count} visitantes'),
     'map.group.idleTitle': plural(
@@ -177,13 +178,13 @@ export const ptBR: Messages = {
         '{count} visitantes ociosos: mostrar no mapa',
     ),
     'map.group.moreTitle': plural(
-        'mais {count} visitante, listado nas páginas dos sites',
-        'mais {count} visitantes, listados nas páginas dos sites',
+        'mais {count} visitante, listado nas páginas dos serviços',
+        'mais {count} visitantes, listados nas páginas dos serviços',
     ),
     'map.group.notDrawn': 'Não desenhados',
     'map.group.selectHint': 'Selecione para mostrá-los no mapa.',
-    'map.group.fullHint': 'O mapa está cheio; eles estão listados nas páginas dos respectivos sites.',
-    'map.siteTitle': 'Site {name}, {line}',
+    'map.group.fullHint': 'O mapa está cheio; eles estão listados nas páginas dos respectivos serviços.',
+    'map.siteTitle': 'Serviço {name}, {line}',
     'map.visitorTitle': '{label}, {ip}, com acesso liberado a {sites}, {line}',
     'map.card.lately': 'Recentemente',
     'map.card.down': 'Download',
@@ -192,29 +193,29 @@ export const ptBR: Messages = {
     'map.card.toVisitors': 'Para os visitantes',
     'map.card.fromVisitors': 'Dos visitantes',
     'map.card.quiet': 'Parado',
-    'map.card.nobody': 'Ninguém está liberado neste site no momento.',
+    'map.card.nobody': 'Ninguém está liberado neste serviço no momento.',
     'map.card.andMore': plural('e mais {count}', 'e mais {count}'),
     'device.tv': 'televisão',
     'device.phone': 'celular',
     'device.tablet': 'tablet',
     'device.computer': 'computador',
     'device.app': 'aplicativo',
-    'map.legend': 'Cada linha é um visitante liberado em um site.',
+    'map.legend': 'Cada linha é um visitante liberado em um serviço.',
     'map.legend.traffic':
         'Uma linha mais larga está levando mais dados, os pontos se movem no sentido em que vai a maior parte deles e uma linha tracejada está ociosa.',
     'map.legend.fold': '{a}Recolher os visitantes ociosos{/a}.',
     'map.legend.hiddenSites': plural(
-        'Mais {count} site não coube no mapa; todos estão na página Sites.',
-        'Mais {count} sites não couberam no mapa; todos estão na página Sites.',
+        'Mais {count} serviço não coube no mapa; todos estão na página Serviços.',
+        'Mais {count} serviços não couberam no mapa; todos estão na página Serviços.',
     ),
-    'map.words.title': 'Sites e os visitantes liberados em cada um',
+    'map.words.title': 'Serviços e os visitantes liberados em cada um',
     'map.words.visitor': '{who}, {ip}, restam {left}, visto por último {seen}',
 
-    // ---- sites ----
-    'sites.empty': 'Nenhum site foi usado ainda.',
+    // ---- serviços ----
+    'sites.empty': 'Nenhum serviço foi usado ainda.',
     'crumbs.label': 'Trilha de navegação',
     'site.rulesPerRequest':
-        'A política deste site vem com cada requisição, por isso as regras dele não são mostradas aqui.',
+        'A política deste serviço vem com cada requisição, por isso as regras dele não são mostradas aqui.',
     'site.rules': 'Cada acesso dura no máximo {fixed} e termina depois de {idle} sem requisições; {keys}.',
     'site.rules.keys': plural('{count} chave', '{count} chaves'),
     'site.activity24h': 'Atividade, últimas 24 horas',
@@ -226,7 +227,7 @@ export const ptBR: Messages = {
     'site.kickIp': 'Expulsar {ip}',
     'site.kickEveryone': 'Expulsar todos',
     'site.confirmKick': 'Expulsar {ip}? Será preciso fazer login de novo.',
-    'site.confirmKickAll': 'Limpar este site inteiro? Todos terão que fazer login de novo.',
+    'site.confirmKickAll': 'Limpar este serviço inteiro? Todos terão que fazer login de novo.',
     'site.keyExpired': 'chave expirada',
     'site.keyEndsIn': 'a chave expira em {time}',
     'site.notSinceStart': 'não desde o início',
@@ -238,10 +239,10 @@ export const ptBR: Messages = {
     'bykey.empty': 'Nada foi contado ainda.',
     'bykey.unattributed': '(sem atribuição)',
     'notFound.title': 'Não encontrado',
-    'notFound.site': 'Esse site não existe.',
+    'notFound.site': 'Esse serviço não existe.',
     'notFound.visitor': 'Esse endereço não está mais na lista: foi expulso ou o acesso dele terminou.',
-    'notFound.backSites': 'Voltar aos sites',
-    'notFound.backSite': 'Voltar ao site',
+    'notFound.backSites': 'Voltar aos serviços',
+    'notFound.backSite': 'Voltar ao serviço',
 
     // ---- one visitor ----
     'visitor.title': 'Visitante {ip}',
@@ -295,7 +296,7 @@ export const ptBR: Messages = {
     'keys.note':
         'As chaves são mostradas pelo rótulo, nunca por inteiro. Os totais contam desde que o {product} foi iniciado. Uma chave sem rótulo aparece como “chave #N”, com o primeiro e o último caractere.',
     'keys.empty':
-        'Nenhuma chave conhecida. Elas são listadas quando a política vem de um arquivo de configuração (CONFIG_FILE) e um site tem chaves.',
+        'Nenhuma chave conhecida. Elas são listadas quando a política vem de um arquivo de configuração (CONFIG_FILE) e um serviço tem chaves.',
     'keys.neverExpires': 'Nunca expira',
     'keys.expired': 'Expirada',
     'keys.expiresSoon': 'Expira em breve',
@@ -308,18 +309,18 @@ export const ptBR: Messages = {
         'Os convites não estão disponíveis: eles precisam da política em um arquivo de configuração (CONFIG_FILE).',
     'invites.memoryOnly':
         'Os convites ficam apenas na memória e serão perdidos quando o {product} for reiniciado. Defina STATE_FILE para mantê-los.',
-    'invites.noKeys': 'Este site não tem chaves, então libera todo mundo e não precisa de convites.',
+    'invites.noKeys': 'Este serviço não tem chaves, então libera todo mundo e não precisa de convites.',
     'invites.placeholder': 'Para quem é?',
     'invites.linkWorksFor': 'O link funciona por',
     'invites.accessLasts': 'O acesso dura',
     'invites.create': 'Criar convite',
-    'invites.new.title': 'Criar um convite para o site “{site}”',
+    'invites.new.title': 'Criar um convite para o serviço “{site}”',
     'invites.hint': 'Depois de criar um convite, o link e um QR code são mostrados uma única vez.',
     'invites.hintPublicUrl':
-        'Defina {c}publicUrl{/c} para este site no arquivo de configuração para ter um link completo e um QR code.',
+        'Defina {c}publicUrl{/c} para este serviço no arquivo de configuração para ter um link completo e um QR code.',
     'invites.hours': plural('{count} hora', '{count} horas'),
     'invites.days': plural('{count} dia', '{count} dias'),
-    'invites.idleDefault': 'padrão do site',
+    'invites.idleDefault': 'padrão do serviço',
     'invites.idleNone': 'nenhum (só a duração do acesso o encerra)',
     'invites.none': 'Nenhum convite.',
     'invites.badge.pending': 'Pendente',
@@ -343,18 +344,18 @@ export const ptBR: Messages = {
         'Os convites precisam da política em um arquivo de configuração (CONFIG_FILE) e não estão disponíveis aqui.',
     'invites.error.body': 'O corpo da requisição está ausente ou é grande demais.',
     'invites.error.token': 'Requisição de convite com token ausente ou errado.',
-    'invites.error.noKeys': 'Só é possível criar convites para um site que tenha chaves.',
+    'invites.error.noKeys': 'Só é possível criar convites para um serviço que tenha chaves.',
     'invites.error.labelRequired': 'O rótulo é obrigatório.',
     'invites.error.labelLong': 'O rótulo tem mais de {max} caracteres.',
     'invites.error.labelControl': 'O rótulo contém um caractere de controle ou invisível.',
     'invites.error.times': 'Escolha um dos tempos oferecidos.',
     'invites.error.limit':
-        'O site “{site}” já tem {max} convites em vigor (pendentes ou em uso), que é o limite. Revogue um antes.',
+        'O serviço “{site}” já tem {max} convites em vigor (pendentes ou em uso), que é o limite. Revogue um antes.',
     'invites.error.noSuch': 'Esse convite não existe.',
     'invites.error.notLive': 'Esse convite não está mais em vigor, então não há nada para revogar.',
     'invites.created.title': 'Convite criado',
     'invites.created.body':
-        'Para “{label}” no site “{site}”. O link pode ser aberto pela primeira vez até {until}. Depois de aberto, funciona só a partir daquela rede, por {duration}.',
+        'Para “{label}” no serviço “{site}”. O link pode ser aberto pela primeira vez até {until}. Depois de aberto, funciona só a partir daquela rede, por {duration}.',
     'invites.created.once':
         '{b}Este link é mostrado uma única vez.{/b} O {product} não guarda o token, então não tem como mostrá-lo de novo.',
     'invites.created.qrLabel': 'QR code do link do convite',
@@ -363,17 +364,17 @@ export const ptBR: Messages = {
     'invites.created.qrRefused':
         'Nenhum QR code é mostrado: o link é maior que os {max} bytes que o {product} consegue colocar em um. Copie o link.',
     'invites.created.noPublicUrl':
-        'Este site não tem a configuração {c}publicUrl{/c}, então só o final do link é mostrado, sem QR code: junte-o ao endereço do site, por exemplo {c}https://your.domain{/c} seguido do texto acima.',
+        'Este serviço não tem a configuração {c}publicUrl{/c}, então só o final do link é mostrado, sem QR code: junte-o ao endereço do serviço, por exemplo {c}https://your.domain{/c} seguido do texto acima.',
 
-    // ---- the Setup page, and what a site's page says of it ----
+    // ---- the Setup page, and what a serviço's page says of it ----
     'setup.title': 'Configuração do proxy',
     'setup.pointer':
-        'O texto para colar no proxy e o botão “Verificar configuração” deste site estão na {a}página Configuração{/a}.',
+        'O texto para colar no proxy e o botão “Verificar configuração” deste serviço estão na {a}página Configuração{/a}.',
     'setup.intro':
-        'Para cada site: o texto para colar no proxy reverso e um botão “Verificar configuração” que comprova se o proxy está ligado corretamente. Os trechos não contêm chave, código nem senha: só o nome do site, o endereço do {product}, portas e tempos limite.',
+        'Para cada serviço: o texto para colar no proxy reverso e um botão “Verificar configuração” que comprova se o proxy está ligado corretamente. Os trechos não contêm chave, código nem senha: só o nome do serviço, o endereço do {product}, portas e tempos limite.',
     'setup.once.title': 'Configuração global obrigatória de tráfego',
     'setup.global.off':
-        'A contabilização de tráfego está desligada ({c}TRAFFIC_SYSLOG_PORT{/c} não está definido), então o proxy não precisa de nenhuma configuração global: apenas do texto de cada site abaixo.',
+        'A contabilização de tráfego está desligada ({c}TRAFFIC_SYSLOG_PORT{/c} não está definido), então o proxy não precisa de nenhuma configuração global: apenas do texto de cada serviço abaixo.',
     'setup.global.lead':
         'A contabilização de tráfego precisa de uma linha para todo o Nginx Proxy Manager, e não por proxy host. Sem ela, os proxy hosts abaixo são recusados, porque o nome do formato é desconhecido.',
     'setup.global.step.file':
@@ -382,11 +383,11 @@ export const ptBR: Messages = {
     'setup.global.working': 'Mensagens de tráfego estão chegando. Aceitas desde que o {product} iniciou: {accepted}.',
     'setup.global.notSeen': 'Ainda não visto',
     'setup.global.notSeenDetail':
-        'Nenhuma mensagem de tráfego chegou desde que o {product} iniciou. Verifique se a linha abaixo está no lugar e se o Nginx Proxy Manager foi reiniciado, se cada proxy host tem o seu texto desta página e se o proxy consegue alcançar {address} por UDP. Depois abra um site através do proxy.',
+        'Nenhuma mensagem de tráfego chegou desde que o {product} iniciou. Verifique se a linha abaixo está no lugar e se o Nginx Proxy Manager foi reiniciado, se cada proxy host tem o seu texto desta página e se o proxy consegue alcançar {address} por UDP. Depois abra um serviço através do proxy.',
     'setup.global.ignored':
         'Mensagens que chegaram mas foram ignoradas: {ignored}. O remetente não é permitido, ou não são linhas de log do nginx; veja {a}Contabilização de tráfego na página Status{/a}.',
     'setup.once.nginx':
-        'O nginx puro precisa da mesma linha no bloco {c}http{/c}; o texto “nginx puro” de cada site, mais abaixo, já a inclui.',
+        'O nginx puro precisa da mesma linha no bloco {c}http{/c}; o texto “nginx puro” de cada serviço, mais abaixo, já a inclui.',
     'setup.never': 'Nunca',
     'setup.sinceStart': 'desde que o {product} foi iniciado',
     'setup.lookedRight': 'Parecia certo',
@@ -398,15 +399,15 @@ export const ptBR: Messages = {
     'setup.state.noTraffic': 'Ainda sem tráfego',
     'setup.check': 'Verificar configuração',
     'setup.checkAgain': 'Verificar novamente',
-    'setup.checkFor': 'Verificar a configuração do site {site}',
-    'setup.checkAgainFor': 'Verificar novamente o site {site}',
+    'setup.checkFor': 'Verificar a configuração do serviço {site}',
+    'setup.checkAgainFor': 'Verificar novamente o serviço {site}',
     'setup.checkNote':
-        'Comprova que o proxy reverso consulta o {product} sobre este site e envia o que o {product} precisa. Cria um link que funciona uma vez, por {minutes} minutos; abri-lo não libera ninguém.',
+        'Comprova que o proxy reverso consulta o {product} sobre este serviço e envia o que o {product} precisa. Cria um link que funciona uma vez, por {minutes} minutos; abri-lo não libera ninguém.',
     'setup.started': 'Verificação iniciada às {time}.',
     'setup.open':
         'Abra este link {b}em um celular usando dados móveis, com o Wi-Fi desligado{/b}, para que a requisição venha de fora da sua rede doméstica:',
     'setup.noPublicUrl':
-        'Este site não tem a configuração {c}publicUrl{/c}, então só o final do link é mostrado: coloque o endereço do site na frente dele, por exemplo {c}https://your.domain{/c} seguido do texto acima.',
+        'Este serviço não tem a configuração {c}publicUrl{/c}, então só o final do link é mostrado: coloque o endereço do serviço na frente dele, por exemplo {c}https://your.domain{/c} seguido do texto acima.',
     'setup.expect':
         'O celular provavelmente vai mostrar uma página de erro ("403 Forbidden"). Isso é esperado: o link não libera ninguém, só deixa o {product} ver o que o proxy envia. Ele é registrado uma vez, funciona até as {time} e fica apenas na memória. Depois, pressione Atualizar no alto desta página (ou ative “Ao vivo”).',
     'setup.badge.pass': 'OK',
@@ -415,7 +416,7 @@ export const ptBR: Messages = {
     'setup.badge.info': 'Nota',
     'setup.badge.wait': 'Aguardando',
     'setup.verdict.pass':
-        'Todas as verificações passaram: o proxy envia ao {product} o que ele precisa para este site.',
+        'Todas as verificações passaram: o proxy envia ao {product} o que ele precisa para este serviço.',
     'setup.verdict.warn': plural(
         'O proxy alcança o {product}, com {count} aviso: veja abaixo.',
         'O proxy alcança o {product}, com {count} avisos: veja abaixo.',
@@ -457,28 +458,28 @@ export const ptBR: Messages = {
     'probe.waiting.detail': 'Nada chegou ainda. O link funciona até as {time}.',
     'probe.expired.title': 'Nenhuma requisição com o link chegou ao {product}',
     'probe.expired.detail':
-        'O link não foi aberto a tempo, ou o proxy nunca consultou o {product} sobre ele. Confira se o trecho está salvo no proxy host que atende este site, se esse proxy host está ativado e se o endereço depois de proxy_pass é um pelo qual o proxy consegue alcançar o {product} (quando não é, o log de erros do proxy diz "host not found" ou "connect() failed"). Depois, rode a verificação de novo.',
+        'O link não foi aberto a tempo, ou o proxy nunca consultou o {product} sobre ele. Confira se o trecho está salvo no proxy host que atende este serviço, se esse proxy host está ativado e se o endereço depois de proxy_pass é um pelo qual o proxy consegue alcançar o {product} (quando não é, o log de erros do proxy diz "host not found" ou "connect() failed"). Depois, rode a verificação de novo.',
     'probe.uri.ok.title': 'X-Original-URI chegou',
     'probe.uri.ok.detail': 'O {product} viu o endereço que o visitante pediu, que é onde ele procura uma chave.',
     'probe.uri.missing.title': 'Sem X-Original-URI',
-    'probe.uri.missing.detail': 'Uma requisição para este site chegou ao {product} às {time} sem X-Original-URI.',
+    'probe.uri.missing.detail': 'Uma requisição para este serviço chegou ao {product} às {time} sem X-Original-URI.',
     'probe.uri.fix':
         'Adicione "proxy_set_header X-Original-URI $request_uri;" dentro do bloco "location = /__auth". Sem isso, o {product} não consegue ver o endereço que o visitante pediu, então não vê nem este link nem chave alguma.',
-    'probe.other.title': 'O proxy consulta, sim, o {product} sobre este site',
+    'probe.other.title': 'O proxy consulta, sim, o {product} sobre este serviço',
     'probe.other.detail': plural(
-        '{count} requisição para este site chegou ao {product} desde o início da verificação, mas sem o link. Se o link foi aberto, X-Original-URI não está trazendo o endereço completo: precisa ser $request_uri (e não $uri, que deixa de fora tudo o que vem depois do "?").',
-        '{count} requisições para este site chegaram ao {product} desde o início da verificação, nenhuma com o link. Se o link foi aberto, X-Original-URI não está trazendo o endereço completo: precisa ser $request_uri (e não $uri, que deixa de fora tudo o que vem depois do "?").',
+        '{count} requisição para este serviço chegou ao {product} desde o início da verificação, mas sem o link. Se o link foi aberto, X-Original-URI não está trazendo o endereço completo: precisa ser $request_uri (e não $uri, que deixa de fora tudo o que vem depois do "?").',
+        '{count} requisições para este serviço chegaram ao {product} desde o início da verificação, nenhuma com o link. Se o link foi aberto, X-Original-URI não está trazendo o endereço completo: precisa ser $request_uri (e não $uri, que deixa de fora tudo o que vem depois do "?").',
     ),
-    'probe.site.ok.title': 'O proxy consultou sobre este site',
-    'probe.site.other.title': 'O proxy consultou sobre outro site',
+    'probe.site.ok.title': 'O proxy consultou sobre este serviço',
+    'probe.site.other.title': 'O proxy consultou sobre outro serviço',
     'probe.site.other.impossible':
-        'A requisição chegou ao {product} como {asked}, que não é um nome de site possível (só letras e dígitos), mas este é o site {site}.',
+        'A requisição chegou ao {product} como {asked}, que não é um nome de serviço possível (só letras e dígitos), mas este é o serviço {site}.',
     'probe.site.other.known':
-        'A requisição chegou ao {product} como {asked}, que é o site {other}, mas este é o site {site}.',
+        'A requisição chegou ao {product} como {asked}, que é o serviço {other}, mas este é o serviço {site}.',
     'probe.site.other.unknown':
-        'A requisição chegou ao {product} como {asked}, que não é um site que o {product} conheça, mas este é o site {site}.',
+        'A requisição chegou ao {product} como {asked}, que não é um serviço que o {product} conheça, mas este é o serviço {site}.',
     'probe.site.other.fix':
-        'Mude o final da linha proxy_pass para {fix}. Do jeito que está, este proxy host compartilha as chaves e a lista de permissões do outro site, ou é recusado.',
+        'Mude o final da linha proxy_pass para {fix}. Do jeito que está, este proxy host compartilha as chaves e a lista de permissões do outro serviço, ou é recusado.',
     'probe.forwarded.missing.title': 'Sem X-Forwarded-For',
     'probe.forwarded.missing.detail':
         'O proxy não disse quem é o visitante, então o {product} recusa todas as requisições. Adicione "proxy_set_header X-Forwarded-For $remote_addr;" dentro do bloco "location = /__auth".',
@@ -517,7 +518,7 @@ export const ptBR: Messages = {
     ),
     'probe.answer.title': 'O {product} respondeu {status}',
     'probe.answer.allowed':
-        'O endereço já estava liberado (ou o site o libera sem chave), então o celular viu o site. A verificação em si não libera ninguém.',
+        'O endereço já estava liberado (ou o serviço o libera sem chave), então o celular viu o serviço. A verificação em si não libera ninguém.',
     'probe.answer.refused':
         'O celular viu uma página de erro, o que está certo: a verificação não libera ninguém, e um visitante sem chave é recusado.',
     'problem.noForwarded': 'sem X-Forwarded-For',
@@ -546,7 +547,7 @@ export const ptBR: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS está ativado: os próprios visitantes podem enviar cabeçalhos x-nipw-*, a não ser que o proxy limpe todos eles. Mude para CONFIG_FILE ou HEADER_SECRET.',
     'status.policy.perRequest':
-        'A política de cada site vem com cada requisição, por isso os sites e as regras deles não podem ser listados aqui.',
+        'A política de cada serviço vem com cada requisição, por isso os serviços e as regras deles não podem ser listados aqui.',
     'status.policy.secretsNote':
         'As chaves e os segredos de códigos de uso único nunca são mostrados, nem aqui nem em nenhum outro lugar.',
     'status.site.totp': 'Códigos de uso único',

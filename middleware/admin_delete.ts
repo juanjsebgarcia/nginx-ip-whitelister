@@ -45,12 +45,12 @@ export const adminDelete =
             const names = [...whitelistStore.keys()].filter((store) => siteOf(store) === site);
             if (names.length === 0) {
                 res.statusCode = 400;
-                logger.warn(`No such site: ${site}.`);
+                logger.warn(`No such service: ${site}.`);
                 res.end('NO SUCH WHITELIST');
                 return;
             }
             for (const store of names) whitelistStore.set(store, new Map());
-            logger.info(`Site "${site}" was reset.`);
+            logger.info(`Service "${site}" was reset.`);
             ctx.activity.add({ kind: 'kick_all', site });
         } else {
             const whitelist = whitelistStore.get(name);

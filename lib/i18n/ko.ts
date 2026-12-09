@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Korean (ko).
 //
 // Glossary:
-//   site      -> 사이트
+//   service   -> 서비스
 //   visitor   -> 방문자
 //   key       -> 키
 //   invite    -> 초대
@@ -39,7 +39,7 @@ export const ko: Messages = {
     // ---- the frame of every page ----
     'nav.label': '주 메뉴',
     'nav.overview': '개요',
-    'nav.sites': '사이트',
+    'nav.sites': '서비스',
     'nav.keys': '키',
     'nav.invites': '초대',
     'nav.setup': '설정',
@@ -78,9 +78,9 @@ export const ko: Messages = {
     'common.off': '꺼짐',
     'common.idleTimeout': '유휴 제한 시간',
     'common.copy': '복사',
-    'common.siteNamed': '사이트 {name}',
-    'common.siteQuoted': '사이트 "{name}"',
-    'col.site': '사이트',
+    'common.siteNamed': '서비스 {name}',
+    'common.siteQuoted': '서비스 "{name}"',
+    'col.site': '서비스',
     'col.visitor': '방문자',
     'col.keys': '키',
     'col.key': '키',
@@ -138,10 +138,10 @@ export const ko: Messages = {
     'chart.received': '방문자에게서 받음 {amount}',
 
     // ---- overview ----
-    'overview.empty': '아직 사용된 사이트가 없습니다. 방문자가 사이트에 접속하면 여기에 표시됩니다.',
+    'overview.empty': '아직 사용된 서비스가 없습니다. 방문자가 서비스에 접속하면 여기에 표시됩니다.',
     'overview.lead': '{sites}에 {visitors} 허용되어 있습니다.',
     'overview.lead.visitors': { other: '방문자 {count}명이' },
-    'overview.lead.sites': { other: '사이트 {count}곳' },
+    'overview.lead.sites': { other: '서비스 {count}곳' },
     'stat.visitorsNow': '현재 방문자',
     'stat.dataToday': '오늘 데이터',
     'stat.requestsToday': '오늘 요청',
@@ -153,7 +153,7 @@ export const ko: Messages = {
     // ---- the network map ----
     'map.title': '네트워크 지도',
     'map.empty':
-        '지금은 허용된 방문자가 없습니다. 누군가 로그인하면 접근할 수 있는 각 사이트와 선으로 이어져 여기에 그려집니다.',
+        '지금은 허용된 방문자가 없습니다. 누군가 로그인하면 접근할 수 있는 각 서비스와 선으로 이어져 여기에 그려집니다.',
     'map.head.through': '{product} 경유 허용 · 현재 {total}',
     'map.head.via': '{product} 경유',
     'map.noVisitors': '방문자 없음',
@@ -169,16 +169,16 @@ export const ko: Messages = {
     'map.group.idle': { other: '유휴 {count}명' },
     'map.group.more': { other: '외 {count}명' },
     'map.group.show': '표시',
-    'map.group.seeSites': '사이트 보기',
+    'map.group.seeSites': '서비스 보기',
     'map.group.idleVisitors': { other: '유휴 방문자 {count}명' },
     'map.group.moreVisitors': { other: '그 외 방문자 {count}명' },
     'map.group.idleTitle': { other: '유휴 방문자 {count}명: 지도에 표시' },
-    'map.group.moreTitle': { other: '그 외 방문자 {count}명, 각 사이트 페이지에 나열됨' },
+    'map.group.moreTitle': { other: '그 외 방문자 {count}명, 각 서비스 페이지에 나열됨' },
     'map.group.notDrawn': '지도에 없음',
     'map.group.selectHint': '선택하면 지도에 표시합니다.',
-    'map.group.fullHint': '지도가 가득 찼습니다. 해당 사이트 페이지에 나열되어 있습니다.',
-    'map.siteTitle': '사이트 {name}, {line}',
-    'map.visitorTitle': '{label}, {ip}, 허용된 사이트: {sites}, {line}',
+    'map.group.fullHint': '지도가 가득 찼습니다. 해당 서비스 페이지에 나열되어 있습니다.',
+    'map.siteTitle': '서비스 {name}, {line}',
+    'map.visitorTitle': '{label}, {ip}, 허용된 서비스: {sites}, {line}',
     'map.card.lately': '최근',
     'map.card.down': '다운로드',
     'map.card.up': '업로드',
@@ -186,27 +186,27 @@ export const ko: Messages = {
     'map.card.toVisitors': '방문자에게',
     'map.card.fromVisitors': '방문자로부터',
     'map.card.quiet': '조용함',
-    'map.card.nobody': '지금 이 사이트에 허용된 방문자가 없습니다.',
+    'map.card.nobody': '지금 이 서비스에 허용된 방문자가 없습니다.',
     'map.card.andMore': { other: '외 {count}명' },
     'device.tv': 'TV',
     'device.phone': '휴대폰',
     'device.tablet': '태블릿',
     'device.computer': '컴퓨터',
     'device.app': '앱',
-    'map.legend': '선 하나는 한 사이트에 허용된 방문자 한 명입니다.',
+    'map.legend': '선 하나는 한 서비스에 허용된 방문자 한 명입니다.',
     'map.legend.traffic':
         '선이 굵을수록 데이터가 많이 흐르고, 점은 데이터가 주로 흐르는 방향으로 움직이며, 점선은 유휴 상태입니다.',
     'map.legend.fold': '{a}유휴 방문자 접기{/a}.',
     'map.legend.hiddenSites': {
-        other: '사이트 {count}곳이 더 있지만 지도에 들어가지 못했습니다. 모두 사이트 페이지에 있습니다.',
+        other: '서비스 {count}곳이 더 있지만 지도에 들어가지 못했습니다. 모두 서비스 페이지에 있습니다.',
     },
-    'map.words.title': '사이트와 각 사이트에 허용된 방문자',
+    'map.words.title': '서비스와 각 서비스에 허용된 방문자',
     'map.words.visitor': '{who}, {ip}, {left} 남음, 마지막 접속 {seen}',
 
     // ---- sites ----
-    'sites.empty': '아직 사용된 사이트가 없습니다.',
+    'sites.empty': '아직 사용된 서비스가 없습니다.',
     'crumbs.label': '이동 경로',
-    'site.rulesPerRequest': '이 사이트의 정책은 요청마다 함께 전달되므로 규칙이 여기에 표시되지 않습니다.',
+    'site.rulesPerRequest': '이 서비스의 정책은 요청마다 함께 전달되므로 규칙이 여기에 표시되지 않습니다.',
     'site.rules': '허용은 최대 {fixed} 동안 유지되며, {idle} 동안 요청이 없으면 종료됩니다. {keys}.',
     'site.rules.keys': { other: '키 {count}개' },
     'site.activity24h': '활동, 최근 24시간',
@@ -218,7 +218,7 @@ export const ko: Messages = {
     'site.kickIp': '{ip} 강제 퇴장',
     'site.kickEveryone': '모두 강제 퇴장',
     'site.confirmKick': '{ip} 주소를 강제 퇴장시킬까요? 다시 로그인해야 합니다.',
-    'site.confirmKickAll': '이 사이트 전체를 비울까요? 모두 다시 로그인해야 합니다.',
+    'site.confirmKickAll': '이 서비스 전체를 비울까요? 모두 다시 로그인해야 합니다.',
     'site.keyExpired': '키 만료됨',
     'site.keyEndsIn': '키 만료까지 {time}',
     'site.notSinceStart': '시작 이후 없음',
@@ -230,10 +230,10 @@ export const ko: Messages = {
     'bykey.empty': '아직 집계된 것이 없습니다.',
     'bykey.unattributed': '(키 미상)',
     'notFound.title': '찾을 수 없음',
-    'notFound.site': '그런 사이트가 없습니다.',
+    'notFound.site': '그런 서비스가 없습니다.',
     'notFound.visitor': '그 주소는 더 이상 목록에 없습니다. 강제 퇴장되었거나 접근이 종료되었습니다.',
-    'notFound.backSites': '사이트 목록으로',
-    'notFound.backSite': '사이트로 돌아가기',
+    'notFound.backSites': '서비스 목록으로',
+    'notFound.backSite': '서비스로 돌아가기',
 
     // ---- one visitor ----
     'visitor.title': '방문자 {ip}',
@@ -284,7 +284,7 @@ export const ko: Messages = {
     // ---- keys ----
     'keys.note':
         '키는 레이블로만 표시되며 전체가 표시되는 일은 없습니다. 합계는 {product} 시작 이후의 집계입니다. 레이블이 없는 키는 첫 글자와 마지막 글자와 함께 "키 #N"으로 표시됩니다.',
-    'keys.empty': '알려진 키가 없습니다. 정책을 설정 파일(CONFIG_FILE)에서 가져오고 사이트에 키가 있을 때 나열됩니다.',
+    'keys.empty': '알려진 키가 없습니다. 정책을 설정 파일(CONFIG_FILE)에서 가져오고 서비스에 키가 있을 때 나열됩니다.',
     'keys.neverExpires': '만료 없음',
     'keys.expired': '만료됨',
     'keys.expiresSoon': '곧 만료',
@@ -296,18 +296,18 @@ export const ko: Messages = {
     'invites.unavailable': '초대를 사용할 수 없습니다. 정책이 설정 파일(CONFIG_FILE)에 있어야 합니다.',
     'invites.memoryOnly':
         '초대는 메모리에만 보관되며 {product} 재시작 시 사라집니다. 유지하려면 STATE_FILE을 설정하세요.',
-    'invites.noKeys': '이 사이트에는 키가 없어 누구나 허용되므로 초대가 필요 없습니다.',
+    'invites.noKeys': '이 서비스에는 키가 없어 누구나 허용되므로 초대가 필요 없습니다.',
     'invites.placeholder': '누구를 위한 초대인가요?',
     'invites.linkWorksFor': '링크 유효 기간',
     'invites.accessLasts': '접근 유지 기간',
     'invites.create': '초대 만들기',
-    'invites.new.title': '사이트 "{site}"의 초대 만들기',
+    'invites.new.title': '서비스 "{site}"의 초대 만들기',
     'invites.hint': '초대를 만들면 링크와 QR 코드가 한 번만 표시됩니다.',
     'invites.hintPublicUrl':
-        '전체 링크와 QR 코드를 받으려면 설정 파일에서 이 사이트의 {c}publicUrl{/c} 값을 설정하세요.',
+        '전체 링크와 QR 코드를 받으려면 설정 파일에서 이 서비스의 {c}publicUrl{/c} 값을 설정하세요.',
     'invites.hours': { other: '{count}시간' },
     'invites.days': { other: '{count}일' },
-    'invites.idleDefault': '사이트 기본값',
+    'invites.idleDefault': '서비스 기본값',
     'invites.idleNone': '없음(접근 유지 기간으로만 종료됨)',
     'invites.none': '초대가 없습니다.',
     'invites.badge.pending': '대기 중',
@@ -329,18 +329,18 @@ export const ko: Messages = {
     'invites.error.unavailable': '초대는 정책이 설정 파일(CONFIG_FILE)에 있어야 하며 여기서는 사용할 수 없습니다.',
     'invites.error.body': '요청 본문이 없거나 너무 큽니다.',
     'invites.error.token': '초대 요청의 토큰이 없거나 잘못되었습니다.',
-    'invites.error.noKeys': '초대는 키가 있는 사이트에만 만들 수 있습니다.',
+    'invites.error.noKeys': '초대는 키가 있는 서비스에만 만들 수 있습니다.',
     'invites.error.labelRequired': '레이블은 필수입니다.',
     'invites.error.labelLong': '레이블이 {max}자를 넘습니다.',
     'invites.error.labelControl': '레이블에 제어 문자 또는 보이지 않는 문자가 있습니다.',
     'invites.error.times': '제시된 시간 중 하나를 선택하세요.',
     'invites.error.limit':
-        '사이트 "{site}"에는 유효한 초대(대기 중 또는 사용 중)가 이미 한도인 {max}개 있습니다. 먼저 하나를 폐기하세요.',
+        '서비스 "{site}"에는 유효한 초대(대기 중 또는 사용 중)가 이미 한도인 {max}개 있습니다. 먼저 하나를 폐기하세요.',
     'invites.error.noSuch': '그런 초대가 없습니다.',
     'invites.error.notLive': '그 초대는 더 이상 유효하지 않아 폐기할 것이 없습니다.',
     'invites.created.title': '초대 생성됨',
     'invites.created.body':
-        '사이트 "{site}"의 "{label}"용입니다. 링크는 {until}까지 처음 열 수 있습니다. 한 번 열면 그 네트워크에서만 {duration} 동안 작동합니다.',
+        '서비스 "{site}"의 "{label}"용입니다. 링크는 {until}까지 처음 열 수 있습니다. 한 번 열면 그 네트워크에서만 {duration} 동안 작동합니다.',
     'invites.created.once':
         '{b}이 링크는 한 번만 표시됩니다.{/b} {product}에는 토큰이 저장되지 않으므로 다시 표시할 수 없습니다.',
     'invites.created.qrLabel': '초대 링크의 QR 코드',
@@ -349,16 +349,16 @@ export const ko: Messages = {
     'invites.created.qrRefused':
         'QR 코드가 표시되지 않습니다. 링크가 {product}에서 QR 코드 하나에 담을 수 있는 {max}바이트보다 깁니다. 대신 링크를 복사하세요.',
     'invites.created.noPublicUrl':
-        '이 사이트에는 {c}publicUrl{/c} 설정이 없어 QR 코드 없이 링크의 끝부분만 표시됩니다. 사이트 주소 뒤에 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
+        '이 서비스에는 {c}publicUrl{/c} 설정이 없어 QR 코드 없이 링크의 끝부분만 표시됩니다. 서비스 주소 뒤에 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': '프록시 설정',
-    'setup.pointer': '이 사이트의 프록시에 붙여 넣을 텍스트와 "설정 확인" 버튼은 {a}설정 페이지{/a}에 있습니다.',
+    'setup.pointer': '이 서비스의 프록시에 붙여 넣을 텍스트와 "설정 확인" 버튼은 {a}설정 페이지{/a}에 있습니다.',
     'setup.intro':
-        '사이트마다 리버스 프록시에 붙여 넣을 텍스트와, 프록시가 올바르게 연결되었는지 확인하는 "설정 확인" 버튼이 있습니다. 스니펫에는 키, 코드, 비밀번호가 들어 있지 않습니다. 사이트 이름, {product}의 주소, 포트, 제한 시간만 들어 있습니다.',
+        '서비스마다 리버스 프록시에 붙여 넣을 텍스트와, 프록시가 올바르게 연결되었는지 확인하는 "설정 확인" 버튼이 있습니다. 스니펫에는 키, 코드, 비밀번호가 들어 있지 않습니다. 서비스 이름, {product}의 주소, 포트, 제한 시간만 들어 있습니다.',
     'setup.once.title': '필수 전역 트래픽 설정',
     'setup.global.off':
-        '트래픽 집계가 꺼져 있습니다({c}TRAFFIC_SYSLOG_PORT{/c}가 설정되지 않음). 따라서 프록시에 전역 설정은 필요 없고, 아래 각 사이트의 텍스트만 있으면 됩니다.',
+        '트래픽 집계가 꺼져 있습니다({c}TRAFFIC_SYSLOG_PORT{/c}가 설정되지 않음). 따라서 프록시에 전역 설정은 필요 없고, 아래 각 서비스의 텍스트만 있으면 됩니다.',
     'setup.global.lead':
         '트래픽 집계에는 프록시 호스트마다가 아니라 Nginx Proxy Manager 전체에 한 줄이 필요합니다. 이 줄이 없으면 형식 이름을 알 수 없어 아래의 프록시 호스트가 거부됩니다.',
     'setup.global.step.file': '이 줄을 {file} 파일에 넣으세요({c}/data{/c} 볼륨 안에 있으며, 없으면 만드세요):',
@@ -366,11 +366,11 @@ export const ko: Messages = {
     'setup.global.working': '트래픽 메시지가 도착하고 있습니다. {product} 시작 이후 수락된 수: {accepted}',
     'setup.global.notSeen': '아직 확인되지 않음',
     'setup.global.notSeenDetail':
-        '{product} 시작 이후 도착한 트래픽 메시지가 없습니다. 아래 줄이 들어가 있고 Nginx Proxy Manager를 재시작했는지, 각 프록시 호스트에 이 페이지의 텍스트가 들어 있는지, 프록시에서 UDP로 {address}에 닿을 수 있는지 확인하세요. 그런 다음 프록시를 통해 사이트를 여세요.',
+        '{product} 시작 이후 도착한 트래픽 메시지가 없습니다. 아래 줄이 들어가 있고 Nginx Proxy Manager를 재시작했는지, 각 프록시 호스트에 이 페이지의 텍스트가 들어 있는지, 프록시에서 UDP로 {address}에 닿을 수 있는지 확인하세요. 그런 다음 프록시를 통해 서비스를 여세요.',
     'setup.global.ignored':
         '도착했지만 무시된 메시지: {ignored}. 보낸 쪽이 허용되지 않았거나 nginx의 로그 줄이 아닙니다. {a}상태 페이지의 트래픽 집계{/a}를 참고하세요.',
     'setup.once.nginx':
-        '일반 nginx는 같은 줄이 {c}http{/c} 블록에 필요합니다. 아래 각 사이트의 "일반 nginx" 텍스트에 포함되어 있습니다.',
+        '일반 nginx는 같은 줄이 {c}http{/c} 블록에 필요합니다. 아래 각 서비스의 "일반 nginx" 텍스트에 포함되어 있습니다.',
     'setup.never': '없음',
     'setup.sinceStart': '{product} 시작 이후',
     'setup.lookedRight': '정상',
@@ -382,15 +382,15 @@ export const ko: Messages = {
     'setup.state.noTraffic': '아직 트래픽 없음',
     'setup.check': '설정 확인',
     'setup.checkAgain': '다시 확인',
-    'setup.checkFor': '사이트 {site} 설정 확인',
-    'setup.checkAgainFor': '사이트 {site} 다시 확인',
+    'setup.checkFor': '서비스 {site} 설정 확인',
+    'setup.checkAgainFor': '서비스 {site} 다시 확인',
     'setup.checkNote':
-        '리버스 프록시가 이 사이트에 대해 {product}에 물어보고 필요한 정보를 보내는지 확인합니다. {minutes}분 동안 한 번만 작동하는 링크를 만듭니다. 이 링크를 열어도 아무도 허용되지 않습니다.',
+        '리버스 프록시가 이 서비스에 대해 {product}에 물어보고 필요한 정보를 보내는지 확인합니다. {minutes}분 동안 한 번만 작동하는 링크를 만듭니다. 이 링크를 열어도 아무도 허용되지 않습니다.',
     'setup.started': '{time}에 확인을 시작했습니다.',
     'setup.open':
         '이 링크를 {b}Wi-Fi를 끄고 모바일 데이터를 쓰는 휴대폰{/b}에서 여세요. 요청이 집 네트워크 밖에서 오도록 하기 위해서입니다:',
     'setup.noPublicUrl':
-        '이 사이트에는 {c}publicUrl{/c} 설정이 없어 링크의 끝부분만 표시됩니다. 그 앞에 사이트 주소를 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
+        '이 서비스에는 {c}publicUrl{/c} 설정이 없어 링크의 끝부분만 표시됩니다. 그 앞에 서비스 주소를 붙이세요. 예: {c}https://your.domain{/c} 뒤에 위의 텍스트.',
     'setup.expect':
         '휴대폰에는 대개 오류 페이지("403 Forbidden")가 표시됩니다. 정상입니다. 이 링크는 아무도 허용하지 않으며, 프록시가 보내는 내용을 {product}에서 확인하는 용도일 뿐입니다. 한 번만 기록되고 {time}까지 작동하며 메모리에만 보관됩니다. 그런 다음 이 페이지 위쪽의 "새로 고침"을 누르세요(또는 "실시간"을 켜세요).',
     'setup.badge.pass': '정상',
@@ -398,7 +398,7 @@ export const ko: Messages = {
     'setup.badge.fail': '문제',
     'setup.badge.info': '참고',
     'setup.badge.wait': '기다리는 중',
-    'setup.verdict.pass': '모든 확인을 통과했습니다. 프록시가 이 사이트에 필요한 정보를 {product}에 보내고 있습니다.',
+    'setup.verdict.pass': '모든 확인을 통과했습니다. 프록시가 이 서비스에 필요한 정보를 {product}에 보내고 있습니다.',
     'setup.verdict.warn': {
         other: '프록시가 {product}에 도달하지만 경고가 {count}건 있습니다. 아래를 보세요.',
     },
@@ -438,27 +438,27 @@ export const ko: Messages = {
     'probe.waiting.detail': '아직 아무것도 도착하지 않았습니다. 링크는 {time}까지 작동합니다.',
     'probe.expired.title': '링크가 포함된 요청이 {product}에 도달하지 않았습니다',
     'probe.expired.detail':
-        '링크가 제시간에 열리지 않았거나 프록시가 {product}에 물어보지 않았습니다. 스니펫이 이 사이트를 제공하는 프록시 호스트에 저장되어 있는지, 그 호스트가 켜져 있는지, proxy_pass 뒤의 주소로 프록시가 {product}에 도달할 수 있는지 확인하세요(도달할 수 없으면 프록시의 오류 로그에 "host not found" 또는 "connect() failed"가 남습니다). 그런 다음 확인을 다시 실행하세요.',
+        '링크가 제시간에 열리지 않았거나 프록시가 {product}에 물어보지 않았습니다. 스니펫이 이 서비스를 제공하는 프록시 호스트에 저장되어 있는지, 그 호스트가 켜져 있는지, proxy_pass 뒤의 주소로 프록시가 {product}에 도달할 수 있는지 확인하세요(도달할 수 없으면 프록시의 오류 로그에 "host not found" 또는 "connect() failed"가 남습니다). 그런 다음 확인을 다시 실행하세요.',
     'probe.uri.ok.title': 'X-Original-URI 도착함',
     'probe.uri.ok.detail': '방문자가 요청한 주소가 {product}에 전달되었습니다. 키는 그 주소에서 찾습니다.',
     'probe.uri.missing.title': 'X-Original-URI 없음',
-    'probe.uri.missing.detail': '이 사이트에 대한 요청이 {time}에 X-Original-URI 없이 {product}에 도달했습니다.',
+    'probe.uri.missing.detail': '이 서비스에 대한 요청이 {time}에 X-Original-URI 없이 {product}에 도달했습니다.',
     'probe.uri.fix':
         '"location = /__auth" 블록 안에 "proxy_set_header X-Original-URI $request_uri;"를 추가하세요. 이 줄이 없으면 방문자가 요청한 주소가 {product}에 전달되지 않아 이 링크도 키도 볼 수 없습니다.',
-    'probe.other.title': '프록시가 이 사이트에 대해 {product}에 물어보고 있습니다',
+    'probe.other.title': '프록시가 이 서비스에 대해 {product}에 물어보고 있습니다',
     'probe.other.detail': {
-        other: '확인을 시작한 뒤 이 사이트에 대한 요청 {count}건이 {product}에 도달했지만 링크가 포함된 것은 없습니다. 링크를 열었다면 X-Original-URI가 전체 주소를 전달하지 않는 것입니다. $request_uri여야 합니다($uri는 "?" 뒤를 모두 빼 버립니다).',
+        other: '확인을 시작한 뒤 이 서비스에 대한 요청 {count}건이 {product}에 도달했지만 링크가 포함된 것은 없습니다. 링크를 열었다면 X-Original-URI가 전체 주소를 전달하지 않는 것입니다. $request_uri여야 합니다($uri는 "?" 뒤를 모두 빼 버립니다).',
     },
-    'probe.site.ok.title': '프록시가 이 사이트에 대해 물어보았습니다',
-    'probe.site.other.title': '프록시가 다른 사이트에 대해 물어보았습니다',
+    'probe.site.ok.title': '프록시가 이 서비스에 대해 물어보았습니다',
+    'probe.site.other.title': '프록시가 다른 서비스에 대해 물어보았습니다',
     'probe.site.other.impossible':
-        '요청이 {product}에 {asked} 형태로 도달했습니다. 사이트 이름이 될 수 없는 값이지만(영문자와 숫자만 가능) 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. 서비스 이름이 될 수 없는 값이지만(영문자와 숫자만 가능) 여기는 {site} 서비스입니다.',
     'probe.site.other.known':
-        '요청이 {product}에 {asked} 형태로 도달했습니다. 이것은 {other} 사이트이지만 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. 이것은 {other} 서비스이지만 여기는 {site} 서비스입니다.',
     'probe.site.other.unknown':
-        '요청이 {product}에 {asked} 형태로 도달했습니다. {product}에 등록되지 않은 사이트이지만 여기는 {site} 사이트입니다.',
+        '요청이 {product}에 {asked} 형태로 도달했습니다. {product}에 등록되지 않은 서비스이지만 여기는 {site} 서비스입니다.',
     'probe.site.other.fix':
-        'proxy_pass 줄의 끝을 다음과 같이 바꾸세요: {fix}. 지금 상태로는 이 프록시 호스트가 다른 사이트의 키와 화이트리스트를 함께 쓰거나 거부됩니다.',
+        'proxy_pass 줄의 끝을 다음과 같이 바꾸세요: {fix}. 지금 상태로는 이 프록시 호스트가 다른 서비스의 키와 화이트리스트를 함께 쓰거나 거부됩니다.',
     'probe.forwarded.missing.title': 'X-Forwarded-For 없음',
     'probe.forwarded.missing.detail':
         '프록시가 방문자가 누구인지 알려 주지 않아 {product}에서 모든 요청이 거부됩니다. "location = /__auth" 블록 안에 "proxy_set_header X-Forwarded-For $remote_addr;"를 추가하세요.',
@@ -492,7 +492,7 @@ export const ko: Messages = {
     },
     'probe.answer.title': '{product}의 응답: {status}',
     'probe.answer.allowed':
-        '주소가 이미 허용되어 있었으므로(또는 사이트가 키 없이 허용하므로) 휴대폰에 사이트가 표시되었습니다. 확인 자체는 아무도 허용하지 않습니다.',
+        '주소가 이미 허용되어 있었으므로(또는 서비스가 키 없이 허용하므로) 휴대폰에 서비스가 표시되었습니다. 확인 자체는 아무도 허용하지 않습니다.',
     'probe.answer.refused':
         '휴대폰에 오류 페이지가 표시되었으며, 이것이 정상입니다. 확인은 아무도 허용하지 않으며 키가 없는 방문자는 거부됩니다.',
     'problem.noForwarded': 'X-Forwarded-For 없음',
@@ -520,7 +520,7 @@ export const ko: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS가 켜져 있습니다. 프록시가 모두 지우지 않으면 방문자가 x-nipw-* 헤더를 직접 보낼 수 있습니다. CONFIG_FILE 또는 HEADER_SECRET으로 옮기세요.',
     'status.policy.perRequest':
-        '각 사이트의 정책은 요청마다 함께 전달되므로 사이트와 규칙을 여기에 나열할 수 없습니다.',
+        '각 서비스의 정책은 요청마다 함께 전달되므로 서비스와 규칙을 여기에 나열할 수 없습니다.',
     'status.policy.secretsNote': '키와 일회용 코드 시크릿은 여기를 포함해 어디에도 표시되지 않습니다.',
     'status.site.totp': '일회용 코드',
     'status.site.countries': '국가',

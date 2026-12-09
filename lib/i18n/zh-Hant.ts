@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Traditional Chinese (zh-Hant), Taiwan usage.
 //
 // Glossary:
-//   site      -> 網站
+//   service   -> 服務
 //   visitor   -> 訪客
 //   key       -> 金鑰
 //   invite    -> 邀請
@@ -31,7 +31,7 @@ export const zhHant: Messages = {
     // ---- the frame of every page ----
     'nav.label': '主導覽',
     'nav.overview': '總覽',
-    'nav.sites': '網站',
+    'nav.sites': '服務',
     'nav.keys': '金鑰',
     'nav.invites': '邀請',
     'nav.setup': '設定',
@@ -70,9 +70,9 @@ export const zhHant: Messages = {
     'common.off': '關',
     'common.idleTimeout': '閒置逾時',
     'common.copy': '複製',
-    'common.siteNamed': '網站 {name}',
-    'common.siteQuoted': '網站「{name}」',
-    'col.site': '網站',
+    'common.siteNamed': '服務 {name}',
+    'common.siteQuoted': '服務「{name}」',
+    'col.site': '服務',
     'col.visitor': '訪客',
     'col.keys': '金鑰',
     'col.key': '金鑰',
@@ -130,10 +130,10 @@ export const zhHant: Messages = {
     'chart.received': '從訪客接收 {amount}',
 
     // ---- overview ----
-    'overview.empty': '尚未有網站被使用過。一旦有訪客連上某個網站，它就會出現在這裡。',
+    'overview.empty': '尚未有服務被使用過。一旦有訪客連上某個服務，它就會出現在這裡。',
     'overview.lead': '目前已放行 {visitors}，分布在 {sites}。',
     'overview.lead.visitors': { other: '{count} 位訪客' },
-    'overview.lead.sites': { other: '{count} 個網站' },
+    'overview.lead.sites': { other: '{count} 個服務' },
     'stat.visitorsNow': '目前訪客',
     'stat.dataToday': '今日資料',
     'stat.requestsToday': '今日請求',
@@ -144,7 +144,7 @@ export const zhHant: Messages = {
 
     // ---- the network map ----
     'map.title': '網路地圖',
-    'map.empty': '目前沒有人被放行。有人登入後會畫在這裡，並以線條連到可存取的每個網站。',
+    'map.empty': '目前沒有人被放行。有人登入後會畫在這裡，並以線條連到可存取的每個服務。',
     'map.head.through': '經 {product} 放行 · 目前 {total} 位',
     'map.head.via': '經由 {product}',
     'map.noVisitors': '無訪客',
@@ -160,15 +160,15 @@ export const zhHant: Messages = {
     'map.group.idle': { other: '{count} 位閒置' },
     'map.group.more': { other: '另有 {count} 位' },
     'map.group.show': '顯示',
-    'map.group.seeSites': '見「網站」頁',
+    'map.group.seeSites': '見「服務」頁',
     'map.group.idleVisitors': { other: '{count} 位閒置訪客' },
     'map.group.moreVisitors': { other: '另有 {count} 位訪客' },
     'map.group.idleTitle': { other: '{count} 位閒置訪客：在地圖上顯示' },
-    'map.group.moreTitle': { other: '另有 {count} 位訪客，列在各網站的頁面上' },
+    'map.group.moreTitle': { other: '另有 {count} 位訪客，列在各服務的頁面上' },
     'map.group.notDrawn': '未畫出',
     'map.group.selectHint': '選取即可在地圖上顯示。',
-    'map.group.fullHint': '地圖已滿；他們列在各自網站的頁面上。',
-    'map.siteTitle': '網站 {name}，{line}',
+    'map.group.fullHint': '地圖已滿；他們列在各自服務的頁面上。',
+    'map.siteTitle': '服務 {name}，{line}',
     'map.visitorTitle': '{label}，{ip}，已放行至 {sites}，{line}',
     'map.card.lately': '近期',
     'map.card.down': '下行',
@@ -177,24 +177,24 @@ export const zhHant: Messages = {
     'map.card.toVisitors': '傳給訪客',
     'map.card.fromVisitors': '來自訪客',
     'map.card.quiet': '暫無活動',
-    'map.card.nobody': '目前沒有人被放行到此網站。',
+    'map.card.nobody': '目前沒有人被放行到此服務。',
     'map.card.andMore': { other: '以及另外 {count} 位' },
     'device.tv': '電視',
     'device.phone': '手機',
     'device.tablet': '平板',
     'device.computer': '電腦',
     'device.app': '應用程式',
-    'map.legend': '每條線代表一位訪客被放行到一個網站。',
+    'map.legend': '每條線代表一位訪客被放行到一個服務。',
     'map.legend.traffic': '線越粗，資料量越大；圓點朝資料的主要方向移動；虛線表示閒置。',
     'map.legend.fold': '{a}收合閒置訪客{/a}。',
-    'map.legend.hiddenSites': { other: '還有 {count} 個網站在地圖上放不下；全部網站見「網站」頁。' },
-    'map.words.title': '網站及各網站放行的訪客',
+    'map.legend.hiddenSites': { other: '還有 {count} 個服務在地圖上放不下；全部服務見「服務」頁。' },
+    'map.words.title': '服務及各服務放行的訪客',
     'map.words.visitor': '{who}，{ip}，剩餘 {left}，最近活動：{seen}',
 
     // ---- sites ----
-    'sites.empty': '尚未有網站被使用過。',
+    'sites.empty': '尚未有服務被使用過。',
     'crumbs.label': '導覽路徑',
-    'site.rulesPerRequest': '此網站的原則隨每個請求傳入，因此這裡不顯示其規則。',
+    'site.rulesPerRequest': '此服務的原則隨每個請求傳入，因此這裡不顯示其規則。',
     'site.rules': '每次放行最長 {fixed}，連續 {idle} 沒有請求即結束；{keys}。',
     'site.rules.keys': { other: '共 {count} 個金鑰' },
     'site.activity24h': '過去 24 小時的活動',
@@ -206,7 +206,7 @@ export const zhHant: Messages = {
     'site.kickIp': '踢出 {ip}',
     'site.kickEveryone': '全部踢出',
     'site.confirmKick': '踢出 {ip}？對方必須重新登入。',
-    'site.confirmKickAll': '清空整個網站？所有人都必須重新登入。',
+    'site.confirmKickAll': '清空整個服務？所有人都必須重新登入。',
     'site.keyExpired': '金鑰已過期',
     'site.keyEndsIn': '金鑰將在 {time}後過期',
     'site.notSinceStart': '啟動以來沒有',
@@ -218,10 +218,10 @@ export const zhHant: Messages = {
     'bykey.empty': '尚無統計。',
     'bykey.unattributed': '（未歸屬）',
     'notFound.title': '找不到',
-    'notFound.site': '沒有這個網站。',
+    'notFound.site': '沒有這個服務。',
     'notFound.visitor': '該位址已不在名單上：已被踢出，或存取已結束。',
-    'notFound.backSites': '返回網站清單',
-    'notFound.backSite': '返回網站',
+    'notFound.backSites': '返回服務清單',
+    'notFound.backSite': '返回服務',
 
     // ---- one visitor ----
     'visitor.title': '訪客 {ip}',
@@ -272,7 +272,7 @@ export const zhHant: Messages = {
     // ---- keys ----
     'keys.note':
         '金鑰只依標籤顯示，絕不完整顯示。總數自 {product} 啟動起計。沒有標籤的金鑰顯示為「金鑰 #N」，並附上首尾字元。',
-    'keys.empty': '沒有已知的金鑰。只有原則來自設定檔（CONFIG_FILE）且網站設有金鑰時，才會列出金鑰。',
+    'keys.empty': '沒有已知的金鑰。只有原則來自設定檔（CONFIG_FILE）且服務設有金鑰時，才會列出金鑰。',
     'keys.neverExpires': '永不過期',
     'keys.expired': '已過期',
     'keys.expiresSoon': '即將過期',
@@ -283,17 +283,17 @@ export const zhHant: Messages = {
     // ---- invites ----
     'invites.unavailable': '無法使用邀請：需要原則來自設定檔（CONFIG_FILE）。',
     'invites.memoryOnly': '邀請只保存在記憶體中，{product} 重新啟動後會遺失。設定 STATE_FILE 即可保留。',
-    'invites.noKeys': '此網站沒有金鑰，對所有人放行，因此用不到邀請。',
+    'invites.noKeys': '此服務沒有金鑰，對所有人放行，因此用不到邀請。',
     'invites.placeholder': '給誰用？',
     'invites.linkWorksFor': '連結有效期',
     'invites.accessLasts': '存取時間長度',
     'invites.create': '建立邀請',
-    'invites.new.title': '為網站「{site}」建立邀請',
+    'invites.new.title': '為服務「{site}」建立邀請',
     'invites.hint': '建立邀請後，其連結和 QR 碼只顯示一次。',
-    'invites.hintPublicUrl': '在設定檔中為此網站設定 {c}publicUrl{/c}，即可取得完整連結和 QR 碼。',
+    'invites.hintPublicUrl': '在設定檔中為此服務設定 {c}publicUrl{/c}，即可取得完整連結和 QR 碼。',
     'invites.hours': { other: '{count} 小時' },
     'invites.days': { other: '{count} 天' },
-    'invites.idleDefault': '網站預設',
+    'invites.idleDefault': '服務預設',
     'invites.idleNone': '無（僅依存取時間長度結束）',
     'invites.none': '沒有邀請。',
     'invites.badge.pending': '待使用',
@@ -315,32 +315,32 @@ export const zhHant: Messages = {
     'invites.error.unavailable': '邀請需要原則來自設定檔（CONFIG_FILE），在此無法使用。',
     'invites.error.body': '請求本文遺失或過大。',
     'invites.error.token': '邀請請求缺少權杖或權杖錯誤。',
-    'invites.error.noKeys': '只能為設有金鑰的網站建立邀請。',
+    'invites.error.noKeys': '只能為設有金鑰的服務建立邀請。',
     'invites.error.labelRequired': '必須填寫標籤。',
     'invites.error.labelLong': '標籤超過了 {max} 個字元。',
     'invites.error.labelControl': '標籤含有控制字元或不可見字元。',
     'invites.error.times': '請從提供的時間中選擇一個。',
-    'invites.error.limit': '網站「{site}」已有 {max} 個有效邀請（待使用或使用中），已達上限。請先撤銷一個。',
+    'invites.error.limit': '服務「{site}」已有 {max} 個有效邀請（待使用或使用中），已達上限。請先撤銷一個。',
     'invites.error.noSuch': '沒有這個邀請。',
     'invites.error.notLive': '該邀請已不再有效，無須撤銷。',
     'invites.created.title': '邀請已建立',
     'invites.created.body':
-        '用於網站「{site}」上的「{label}」。連結須在 {until} 之前首次開啟。首次開啟後，只能從當時的網路使用，時間長度 {duration}。',
+        '用於服務「{site}」上的「{label}」。連結須在 {until} 之前首次開啟。首次開啟後，只能從當時的網路使用，時間長度 {duration}。',
     'invites.created.once': '{b}此連結只顯示這一次。{/b}{product} 不保存權杖，因此無法再次顯示。',
     'invites.created.qrLabel': '邀請連結的 QR 碼',
     'invites.created.qrCaption': '用客人的裝置掃描，即可在該裝置上開啟連結。第一個開啟連結的網路取得存取權。',
     'invites.created.qrRefused': '未顯示 QR 碼：連結長度超過了 {product} 能放入 QR 碼的 {max} 位元組。請改為複製連結。',
     'invites.created.noPublicUrl':
-        '此網站沒有設定 {c}publicUrl{/c}，因此只顯示連結的結尾部分，也沒有 QR 碼：請把它接在網站位址之後，例如 {c}https://your.domain{/c} 後面加上上方的文字。',
+        '此服務沒有設定 {c}publicUrl{/c}，因此只顯示連結的結尾部分，也沒有 QR 碼：請把它接在服務位址之後，例如 {c}https://your.domain{/c} 後面加上上方的文字。',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': '代理伺服器設定',
-    'setup.pointer': '此網站要貼到代理伺服器的文字和「檢查設定」按鈕在{a}設定頁{/a}上。',
+    'setup.pointer': '此服務要貼到代理伺服器的文字和「檢查設定」按鈕在{a}設定頁{/a}上。',
     'setup.intro':
-        '每個網站都有：要貼到反向代理的文字，以及用來驗證代理伺服器是否正確接上的「檢查設定」按鈕。設定片段中不含金鑰、驗證碼或密碼：只有網站名稱、{product} 的位址、連接埠和逾時時間。',
+        '每個服務都有：要貼到反向代理的文字，以及用來驗證代理伺服器是否正確接上的「檢查設定」按鈕。設定片段中不含金鑰、驗證碼或密碼：只有服務名稱、{product} 的位址、連接埠和逾時時間。',
     'setup.once.title': '必要的全域流量設定',
     'setup.global.off':
-        '流量統計已關閉（未設定 {c}TRAFFIC_SYSLOG_PORT{/c}），因此代理伺服器不需要全域設定，只需要下面各網站的文字。',
+        '流量統計已關閉（未設定 {c}TRAFFIC_SYSLOG_PORT{/c}），因此代理伺服器不需要全域設定，只需要下面各服務的文字。',
     'setup.global.lead':
         '流量統計需要一行設定，整個 Nginx Proxy Manager 只加一次，而不是每個代理主機各加一次。少了它，下面的代理主機會被拒絕，因為格式名稱未知。',
     'setup.global.step.file': '把這一行寫入檔案 {file}（位於 {c}/data{/c} 磁碟區內；檔案不存在就新建）：',
@@ -348,10 +348,10 @@ export const zhHant: Messages = {
     'setup.global.working': '流量訊息正在送達。自 {product} 啟動以來已接受：{accepted}。',
     'setup.global.notSeen': '尚未看到',
     'setup.global.notSeenDetail':
-        '自 {product} 啟動以來，還沒有流量訊息送達。請確認下面這一行已寫入且 Nginx Proxy Manager 已重新啟動、每個代理主機都有本頁提供的文字，而且代理伺服器能透過 UDP 連到 {address}。然後透過代理伺服器開啟一個網站。',
+        '自 {product} 啟動以來，還沒有流量訊息送達。請確認下面這一行已寫入且 Nginx Proxy Manager 已重新啟動、每個代理主機都有本頁提供的文字，而且代理伺服器能透過 UDP 連到 {address}。然後透過代理伺服器開啟一個服務。',
     'setup.global.ignored':
         '已送達但被忽略的訊息：{ignored}。寄件端不在允許之列，或者不是 nginx 的記錄行；請參閱{a}狀態頁面的流量統計{/a}。',
-    'setup.once.nginx': '原生 nginx 需要在 {c}http{/c} 區塊中加入同一行；下面各網站的「原生 nginx」文字已包含它。',
+    'setup.once.nginx': '原生 nginx 需要在 {c}http{/c} 區塊中加入同一行；下面各服務的「原生 nginx」文字已包含它。',
     'setup.never': '從未',
     'setup.sinceStart': '自 {product} 啟動以來',
     'setup.lookedRight': '看起來正常',
@@ -363,14 +363,14 @@ export const zhHant: Messages = {
     'setup.state.noTraffic': '尚無流量',
     'setup.check': '檢查設定',
     'setup.checkAgain': '再次檢查',
-    'setup.checkFor': '檢查網站 {site} 的設定',
-    'setup.checkAgainFor': '再次檢查網站 {site}',
+    'setup.checkFor': '檢查服務 {site} 的設定',
+    'setup.checkAgainFor': '再次檢查服務 {site}',
     'setup.checkNote':
-        '驗證反向代理是否就此網站詢問 {product}，並傳送 {product} 所需的資訊。檢查會產生一個只能使用一次、{minutes} 分鐘內有效的連結；開啟它不會放行任何人。',
+        '驗證反向代理是否就此服務詢問 {product}，並傳送 {product} 所需的資訊。檢查會產生一個只能使用一次、{minutes} 分鐘內有效的連結；開啟它不會放行任何人。',
     'setup.started': '檢查開始於 {time}。',
     'setup.open': '請{b}在關閉 Wi-Fi、使用行動數據的手機上{/b}開啟此連結，讓請求來自家用網路之外：',
     'setup.noPublicUrl':
-        '此網站沒有設定 {c}publicUrl{/c}，因此只顯示連結的結尾部分：請把網站位址放在它前面，例如 {c}https://your.domain{/c} 後面加上上方的文字。',
+        '此服務沒有設定 {c}publicUrl{/c}，因此只顯示連結的結尾部分：請把服務位址放在它前面，例如 {c}https://your.domain{/c} 後面加上上方的文字。',
     'setup.expect':
         '手機很可能會顯示錯誤頁面（"403 Forbidden"）。這是正常的：該連結不會放行任何人，只是讓 {product} 看到代理伺服器傳來的內容。它只記錄一次，有效至 {time}，且只保存在記憶體中。之後請按本頁頂端的「重新整理」（或開啟「即時」）。',
     'setup.badge.pass': '通過',
@@ -378,7 +378,7 @@ export const zhHant: Messages = {
     'setup.badge.fail': '問題',
     'setup.badge.info': '提示',
     'setup.badge.wait': '等待中',
-    'setup.verdict.pass': '所有檢查均通過：代理伺服器向 {product} 傳送了此網站所需的資訊。',
+    'setup.verdict.pass': '所有檢查均通過：代理伺服器向 {product} 傳送了此服務所需的資訊。',
     'setup.verdict.warn': { other: '代理伺服器可以連到 {product}，但有 {count} 則警告：見下文。' },
     'setup.verdict.fail': { other: '發現 {count} 個問題。' },
     'setup.verdict.alsoWarn': { other: '另有 {count} 則警告。' },
@@ -414,25 +414,25 @@ export const zhHant: Messages = {
     'probe.waiting.detail': '尚未收到任何請求。連結有效至 {time}。',
     'probe.expired.title': '沒有帶此連結的請求到達 {product}',
     'probe.expired.detail':
-        '連結沒有及時開啟，或者代理伺服器根本沒有就它詢問 {product}。請檢查：設定片段已儲存在為此網站提供服務的代理主機上，該主機已啟用，而且 proxy_pass 後面的位址是代理伺服器能連到 {product} 的位址（連不上時，代理伺服器的錯誤記錄會出現 "host not found" 或 "connect() failed"）。然後重新檢查。',
+        '連結沒有及時開啟，或者代理伺服器根本沒有就它詢問 {product}。請檢查：設定片段已儲存在負責此服務的代理主機上，該主機已啟用，而且 proxy_pass 後面的位址是代理伺服器能連到 {product} 的位址（連不上時，代理伺服器的錯誤記錄會出現 "host not found" 或 "connect() failed"）。然後重新檢查。',
     'probe.uri.ok.title': 'X-Original-URI 已收到',
     'probe.uri.ok.detail': '{product} 看到了訪客請求的位址，它正是在這裡尋找金鑰。',
     'probe.uri.missing.title': '缺少 X-Original-URI',
-    'probe.uri.missing.detail': '{time} 有一個針對此網站的請求到達 {product}，但不帶 X-Original-URI。',
+    'probe.uri.missing.detail': '{time} 有一個針對此服務的請求到達 {product}，但不帶 X-Original-URI。',
     'probe.uri.fix':
         '請在 "location = /__auth" 區塊中加入 "proxy_set_header X-Original-URI $request_uri;"。少了它，{product} 看不到訪客請求的位址，也就看不到此連結和任何金鑰。',
-    'probe.other.title': '代理伺服器確實就此網站詢問了 {product}',
+    'probe.other.title': '代理伺服器確實就此服務詢問了 {product}',
     'probe.other.detail': {
-        other: '檢查開始以來，已有 {count} 個針對此網站的請求到達 {product}，但都不帶此連結。如果連結已被開啟，表示 X-Original-URI 沒有帶上完整位址：必須使用 $request_uri（而不是 $uri，後者會丟掉 "?" 之後的全部內容）。',
+        other: '檢查開始以來，已有 {count} 個針對此服務的請求到達 {product}，但都不帶此連結。如果連結已被開啟，表示 X-Original-URI 沒有帶上完整位址：必須使用 $request_uri（而不是 $uri，後者會丟掉 "?" 之後的全部內容）。',
     },
-    'probe.site.ok.title': '代理伺服器詢問的是此網站',
-    'probe.site.other.title': '代理伺服器詢問的是另一個網站',
+    'probe.site.ok.title': '代理伺服器詢問的是此服務',
+    'probe.site.other.title': '代理伺服器詢問的是另一個服務',
     'probe.site.other.impossible':
-        '請求以 {asked} 到達 {product}，這不是合法的網站名稱（只能含字母和數字），而此處是網站 {site}。',
-    'probe.site.other.known': '請求以 {asked} 到達 {product}，對應的是網站 {other}，而此處是網站 {site}。',
-    'probe.site.other.unknown': '請求以 {asked} 到達 {product}，{product} 不認得這個網站，而此處是網站 {site}。',
+        '請求以 {asked} 到達 {product}，這不是合法的服務名稱（只能含字母和數字），而此處是服務 {site}。',
+    'probe.site.other.known': '請求以 {asked} 到達 {product}，對應的是服務 {other}，而此處是服務 {site}。',
+    'probe.site.other.unknown': '請求以 {asked} 到達 {product}，{product} 不認得這個服務，而此處是服務 {site}。',
     'probe.site.other.fix':
-        '請將 proxy_pass 一行的結尾改為 {fix}。照現在這樣，此代理主機會共用另一個網站的金鑰和白名單，或者被拒絕。',
+        '請將 proxy_pass 一行的結尾改為 {fix}。照現在這樣，此代理主機會共用另一個服務的金鑰和白名單，或者被拒絕。',
     'probe.forwarded.missing.title': '缺少 X-Forwarded-For',
     'probe.forwarded.missing.detail':
         '代理伺服器沒有說明訪客是誰，因此 {product} 拒絕所有請求。請在 "location = /__auth" 區塊中加入 "proxy_set_header X-Forwarded-For $remote_addr;"。',
@@ -466,7 +466,7 @@ export const zhHant: Messages = {
     },
     'probe.answer.title': '{product} 的回應：{status}',
     'probe.answer.allowed':
-        '該位址先前已被放行（或網站不需金鑰即可放行），所以手機看到了網站。檢查本身不會放行任何人。',
+        '該位址先前已被放行（或服務不需金鑰即可放行），所以手機看到了服務。檢查本身不會放行任何人。',
     'probe.answer.refused': '手機看到了錯誤頁面，這是對的：檢查不會放行任何人，沒有金鑰的訪客會被拒絕。',
     'problem.noForwarded': '缺少 X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For 是代理伺服器自己的位址',
@@ -492,7 +492,7 @@ export const zhHant: Messages = {
     'status.policy.legacy': '一般的 {c}x-nipw-*{/c} 請求標頭（LEGACY_HEADERS）',
     'status.policy.legacyWarning':
         'LEGACY_HEADERS 已開啟：除非代理伺服器清除每一個 x-nipw-* 標頭，否則訪客可以自行傳送。請改用 CONFIG_FILE 或 HEADER_SECRET。',
-    'status.policy.perRequest': '每個網站的原則隨每個請求傳入，因此這裡無法列出網站及其規則。',
+    'status.policy.perRequest': '每個服務的原則隨每個請求傳入，因此這裡無法列出服務及其規則。',
     'status.policy.secretsNote': '金鑰和一次性驗證碼的機密絕不顯示，無論在這裡還是別處。',
     'status.site.totp': '一次性驗證碼',
     'status.site.countries': '國家',

@@ -13,9 +13,9 @@ import type { LayoutRow, MapGeometry, MapGroup, MapModel, MapSite, MapVariant, M
 // script (static/admin.js) adds the highlight, the card and the glide when the
 // Live view brings a new one. lib/network_map.ts decides what goes where.
 
-export const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
+export const siteHref = (name: string): string => `/admin/services/${encodeURIComponent(name)}`;
 export const visitorHref = (site: string, ip: string): string =>
-    `/admin/visitor?site=${encodeURIComponent(site)}&ip=${encodeURIComponent(ip)}`;
+    `/admin/visitor?service=${encodeURIComponent(site)}&ip=${encodeURIComponent(ip)}`;
 // the Overview with the idle visitors drawn one by one
 export const MAP_EXPANDED_HREF = '/admin/?map=all';
 
@@ -147,7 +147,7 @@ const groupNode = (i: I18n, group: MapGroup, y: number, g: MapGeometry): Safe =>
     const { t } = i;
     const idle = group.kind === 'idle';
     const name = t(idle ? 'map.group.idleTitle' : 'map.group.moreTitle', { count: group.members.length });
-    return h`<a class="nm-node vis dim idle group" href="${idle ? MAP_EXPANDED_HREF : '/admin/sites'}"${idle ? h` data-map-nav` : ''} data-key="${keyOfVisitor(GROUP_ID)}" data-x="${g.nodeX}" data-y="${y}" transform="translate(${g.nodeX},${y})"><title>${name}</title>${nodeFrame(g)}<g><circle class="body" r="${g.radius}"/><text class="gcount" aria-hidden="true" text-anchor="middle" y="4">${group.members.length}</text></g>${nodeText(g, groupName(i, group), t(idle ? 'map.group.show' : 'map.group.seeSites'))}</a>`;
+    return h`<a class="nm-node vis dim idle group" href="${idle ? MAP_EXPANDED_HREF : '/admin/services'}"${idle ? h` data-map-nav` : ''} data-key="${keyOfVisitor(GROUP_ID)}" data-x="${g.nodeX}" data-y="${y}" transform="translate(${g.nodeX},${y})"><title>${name}</title>${nodeFrame(g)}<g><circle class="body" r="${g.radius}"/><text class="gcount" aria-hidden="true" text-anchor="middle" y="4">${group.members.length}</text></g>${nodeText(g, groupName(i, group), t(idle ? 'map.group.show' : 'map.group.seeSites'))}</a>`;
 };
 
 // Every line is the same curve: level where it leaves the site and where it

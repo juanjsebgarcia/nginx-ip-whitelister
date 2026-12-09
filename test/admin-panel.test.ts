@@ -43,10 +43,10 @@ const defaultSites = (): Record<string, unknown> => ({
 
 const PAGES = [
     '/admin/',
-    '/admin/sites',
-    '/admin/sites/default',
-    '/admin/sites/films',
-    '/admin/sites/open',
+    '/admin/services',
+    '/admin/services/default',
+    '/admin/services/films',
+    '/admin/services/open',
     '/admin/keys',
     '/admin/invites',
     '/admin/setup',
@@ -122,7 +122,7 @@ test('every page renders for an empty instance', async (t) => {
     }
     assert.match((await get(R, '/admin/keys').expect(200)).text, /No keys are known/);
     assert.match((await get(R, '/admin/activity').expect(200)).text, /Nothing has happened/);
-    await get(R, '/admin/sites/nope').expect(404);
+    await get(R, '/admin/services/nope').expect(404);
     const empty = await startApp(t, { policy: policy() });
     for (const path of PAGES) assertStrict(await get(empty, path).expect(200), path);
 });
@@ -137,15 +137,15 @@ for (const mode of ['off', 'on', 'on with upload'] as const) {
         counter?.record({ site: 'default', ip: '9.9.9.9', bytes: 10 });
         const pages = [
             ...PAGES,
-            `/admin/visitor?site=default&ip=${IPV4_ONE}`,
-            '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A7',
+            `/admin/visitor?service=default&ip=${IPV4_ONE}`,
+            '/admin/visitor?service=default&ip=2001%3Adb8%3A%3A7',
         ];
         for (const path of pages) {
             const page = await get(R, path).expect(200);
             assertStrict(page, path);
             for (const key of ALL_KEYS) assert.ok(!page.text.includes(key), `${path} shows a key`);
         }
-        const site = (await get(R, '/admin/sites/default').expect(200)).text;
+        const site = (await get(R, '/admin/services/default').expect(200)).text;
         assert.ok(site.includes('&lt;img src=x onerror=alert(1)&gt;'), 'the label is shown, escaped');
         assert.ok(site.includes('Mum') && site.includes('c-pink'), 'the configured colour');
         assert.ok(site.includes(IPV4_ONE) && site.includes('2001:db8::7'));
@@ -195,10 +195,10 @@ test('the activity feed lists logins, failures, invites, kicks and admin failure
     assert.ok(!page.includes(NASTY));
     for (const key of ALL_KEYS) assert.ok(!page.includes(key));
     // the visitor page carries the events of its address
-    const visitor = (await get(R, `/admin/visitor?site=default&ip=${IPV4_ONE}`).expect(200)).text;
+    const visitor = (await get(R, `/admin/visitor?service=default&ip=${IPV4_ONE}`).expect(200)).text;
     assert.ok(visitor.includes('logged in on default'));
     // a kicked visitor is gone, and its page says so
-    await get(R, `/admin/visitor?site=default&ip=${IPV4_TWO}`).expect(404);
+    await get(R, `/admin/visitor?service=default&ip=${IPV4_TWO}`).expect(404);
 });
 
 test('every action is a POST that needs the token', async (t) => {
@@ -224,14 +224,14 @@ test('every action is a POST that needs the token', async (t) => {
     }
     await visit(R, '/verify', IPV4_ONE, '/').expect(200);
     // the token of the page is in the forms' bodies, never in a link
-    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    const site = (await get(R, '/admin/services/default').expect(200)).text;
     assert.ok(!site.includes(`token=${token}`) && !/href="[^"]*token/.test(site));
     assert.ok(site.includes('method="post" action="/admin/delete"'));
     // kick everyone on a site, from its page
     await R.admin
         .post('/admin/delete')
         .set('authorization', ADMIN_AUTH)
-        .form({ token, site: 'default', ip: 'all', next: '/admin/sites/default' })
+        .form({ token, site: 'default', ip: 'all', next: '/admin/services/default' })
         .expect(303);
     await visit(R, '/verify', IPV4_ONE, '/').expect(403);
 });
@@ -248,14 +248,14 @@ test('every page has the same head: its one h1 and, where the page can follow th
             .post(path)
             .set('authorization', ADMIN_AUTH)
             .form({ token, ...fields });
-    const withToolbar = [...PAGES, `/admin/visitor?site=default&ip=${IPV4_ONE}`];
+    const withToolbar = [...PAGES, `/admin/visitor?service=default&ip=${IPV4_ONE}`];
     const pages: [string, string, boolean][] = [];
     for (const path of withToolbar) pages.push([path, (await get(R, path).expect(200)).text, true]);
     pages.push(['/admin/status', (await get(R, '/admin/status').expect(200)).text, false]);
-    pages.push(['a site that is not there', (await get(R, '/admin/sites/nope').expect(404)).text, false]);
+    pages.push(['a site that is not there', (await get(R, '/admin/services/nope').expect(404)).text, false]);
     pages.push([
         'a visitor that is not there',
-        (await get(R, '/admin/visitor?site=default&ip=9.9.9.9').expect(404)).text,
+        (await get(R, '/admin/visitor?service=default&ip=9.9.9.9').expect(404)).text,
         false,
     ]);
     pages.push(['reset, asking', (await post('/admin/status/reset-traffic', {}).expect(200)).text, false]);
@@ -308,9 +308,9 @@ test('every page has the same head: its one h1 and, where the page can follow th
     }
     const text = (path: string) => headOf(pages.find(([name]) => name === path)?.[1] ?? '');
     assert.ok(text('/admin/').includes('<span class="h1-text">Overview</span>'));
-    assert.ok(text('/admin/sites/default').includes('<span class="h1-text">Site "default"</span>'));
-    assert.ok(text('/admin/sites/default').includes('<a class="button" href="/admin/sites/default">Refresh</a>'));
-    assert.ok(text(`/admin/visitor?site=default&ip=${IPV4_ONE}`).includes(`<span class="mono">${IPV4_ONE}</span>`));
+    assert.ok(text('/admin/services/default').includes('<span class="h1-text">Service "default"</span>'));
+    assert.ok(text('/admin/services/default').includes('<a class="button" href="/admin/services/default">Refresh</a>'));
+    assert.ok(text(`/admin/visitor?service=default&ip=${IPV4_ONE}`).includes(`<span class="mono">${IPV4_ONE}</span>`));
     assert.ok(text('reset, asking').includes('Reset traffic data?'));
 
     // the script leaves the head where it is when the Live view brings a new page, and does not
@@ -328,7 +328,7 @@ test('every page has the same head: its one h1 and, where the page can follow th
 
 test('a visitor is linked to the key or the invite that let it in, by an anchor that says nothing of either', async (t) => {
     const { R } = await busyApp(t);
-    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    const site = (await get(R, '/admin/services/default').expect(200)).text;
     const keys = (await get(R, '/admin/keys').expect(200)).text;
     const whoOf = (html: string, ip: string): string =>
         new RegExp(`<tr data-ip="${ip}">[^]*?<td data-label="Who">([^]*?)</td>`).exec(html)?.[1] ?? '';
@@ -344,7 +344,7 @@ test('a visitor is linked to the key or the invite that let it in, by an anchor 
     assert.match(keys, /<tr class="key-none" id="key-default-2">\s*<td data-label="Key">[^]*?key #2/);
     assert.equal(count(keys, ' id="key-films-0"'), 1);
     // an invite: its row among the site's invites, on the site's page
-    const invited = /<a href="\/admin\/sites\/default#invite-([0-9a-f]{16})">Guest [^<]*\(invite\)<\/a>/.exec(
+    const invited = /<a href="\/admin\/services\/default#invite-([0-9a-f]{16})">Guest [^<]*\(invite\)<\/a>/.exec(
         whoOf(site, '192.0.2.77'),
     );
     assert.ok(invited, whoOf(site, '192.0.2.77'));
@@ -352,12 +352,12 @@ test('a visitor is linked to the key or the invite that let it in, by an anchor 
     // Kick is as it was
     assert.equal(count(site, 'class="danger kick"'), 5);
     // the visitor's own page names the key or the invite with the same link
-    const visitor = (await get(R, `/admin/visitor?site=default&ip=${IPV4_ONE}`).expect(200)).text;
+    const visitor = (await get(R, `/admin/visitor?service=default&ip=${IPV4_ONE}`).expect(200)).text;
     assert.ok(visitor.includes('<a href="/admin/keys#key-default-0">Mum</a>'));
-    const plain = (await get(R, '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A7').expect(200)).text;
+    const plain = (await get(R, '/admin/visitor?service=default&ip=2001%3Adb8%3A%3A7').expect(200)).text;
     assert.match(plain, /<a href="\/admin\/keys#key-default-2">/);
-    const guest = (await get(R, '/admin/visitor?site=default&ip=192.0.2.77').expect(200)).text;
-    assert.ok(guest.includes(`<a href="/admin/sites/default#invite-${invited[1] ?? ''}">`));
+    const guest = (await get(R, '/admin/visitor?service=default&ip=192.0.2.77').expect(200)).text;
+    assert.ok(guest.includes(`<a href="/admin/services/default#invite-${invited[1] ?? ''}">`));
     for (const page of [site, keys, visitor, plain, guest]) {
         for (const key of ALL_KEYS) assert.ok(!page.includes(key));
         for (const href of page.matchAll(/href="([^"]*)"/g)) assert.ok(!/key-[a-z]+-\D/.test(href[1] ?? ''), href[1]);
@@ -366,7 +366,7 @@ test('a visitor is linked to the key or the invite that let it in, by an anchor 
     // in the header modes no key is listed anywhere, so there is nothing to link to
     const headers = await startApp(t);
     await login(headers, IPV4_ONE).expect(200);
-    const unlisted = (await get(headers, '/admin/sites/default').expect(200)).text;
+    const unlisted = (await get(headers, '/admin/services/default').expect(200)).text;
     assert.ok(whoOf(unlisted, IPV4_ONE).includes('class="who-name"') && !whoOf(unlisted, IPV4_ONE).includes('<a '));
 });
 
@@ -601,7 +601,7 @@ test('every page renders in every theme, strict, with the place for decoration e
             .expect(200);
     for (const { value } of THEMES) {
         const text = EN.t(`theme.${value}`);
-        const pages = [...PAGES, '/admin/status', `/admin/visitor?site=default&ip=${IPV4_ONE}`];
+        const pages = [...PAGES, '/admin/status', `/admin/visitor?service=default&ip=${IPV4_ONE}`];
         for (const path of pages) {
             const page = await get(R, path).set('cookie', `admin_theme=${value}`).expect(200);
             assertStrict(page, `${value} ${path}`);
@@ -620,7 +620,7 @@ test('every page renders in every theme, strict, with the place for decoration e
         const once = await created(value);
         assertStrict(once, `${value} show-once`);
         assert.ok(once.text.includes('id="invite-link"') && once.text.includes('deco-head'));
-        for (const path of ['/admin/sites/nope', '/admin/visitor?site=default&ip=203.0.113.200']) {
+        for (const path of ['/admin/services/nope', '/admin/visitor?service=default&ip=203.0.113.200']) {
             const missing = await get(R, path).set('cookie', `admin_theme=${value}`).expect(404);
             assertStrict(missing, `${value} ${path}`);
             assert.equal(missing.text.includes(`data-theme="${value}"`), value !== 'auto');
@@ -721,7 +721,7 @@ test('ADMIN_THEME sets the default theme and is checked at start-up', async (t) 
 test('key colours: a name from the palette, checked at start-up, and distinct defaults', () => {
     const parse = (colour: unknown) =>
         parseConfig(
-            JSON.stringify({ sites: { a: { keys: [{ label: 'x', key: 'k'.repeat(20), colour }] } } }),
+            JSON.stringify({ services: { a: { keys: [{ label: 'x', key: 'k'.repeat(20), colour }] } } }),
             parseInterval,
             parseRange,
         ).sites.get('a')?.accessKeys[0]?.colour;
@@ -850,13 +850,65 @@ test('in the header modes the default whitelist is the default site, and address
     const R = await startApp(t);
     await login(R, '2001:DB8::1').expect(200);
     await visit(R, '/verify', '::ffff:192.0.2.5', `/?${KEY_LIST_ONE[1]}`).set('x-nipw-key', KEY_LIST_ONE).expect(200);
-    for (const path of ['/admin/', '/admin/sites', '/admin/sites/default', '/admin/keys', '/admin/activity']) {
+    for (const path of ['/admin/', '/admin/services', '/admin/services/default', '/admin/keys', '/admin/activity']) {
         assertStrict(await get(R, path).expect(200), path);
     }
-    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    const site = (await get(R, '/admin/services/default').expect(200)).text;
     assert.ok(site.includes('2001:db8::1') && site.includes('192.0.2.5'));
     assert.ok(!site.includes('::ffff'));
-    assertStrict(await get(R, '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A1').expect(200), 'visitor');
-    await get(R, '/admin/visitor?site=default&ip=%3Cscript%3E').expect(404);
-    assert.ok(!(await get(R, '/admin/visitor?site=%3Cb%3E&ip=1').expect(404)).text.includes('<b>'));
+    assertStrict(await get(R, '/admin/visitor?service=default&ip=2001%3Adb8%3A%3A1').expect(200), 'visitor');
+    await get(R, '/admin/visitor?service=default&ip=%3Cscript%3E').expect(404);
+    assert.ok(!(await get(R, '/admin/visitor?service=%3Cb%3E&ip=1').expect(404)).text.includes('<b>'));
+});
+
+test('the pages of the services were under /admin/sites: the old addresses redirect for good, and "?site=" is still read', async (t) => {
+    const { R } = await busyApp(t);
+    const moved: [string, string][] = [
+        ['/admin/sites', '/admin/services'],
+        ['/admin/sites/', '/admin/services/'],
+        ['/admin/sites/default', '/admin/services/default'],
+        ['/admin/sites/default/', '/admin/services/default/'],
+        ['/admin/sites/nope', '/admin/services/nope'],
+        ['/admin/sites?live=1', '/admin/services?live=1'],
+        ['/admin/sites/default?site=films&x=a%26b', '/admin/services/default?service=films&x=a%26b'],
+    ];
+    for (const [from, to] of moved) {
+        const reply = await get(R, from).expect(301);
+        assert.equal(reply.headers.location, to, from);
+        assert.equal(reply.text, '', from);
+    }
+    // the redirect is behind the password, like the pages themselves
+    await R.admin.get('/admin/sites').expect(401);
+    // nothing else under the old name is served, and the new pages are not redirected
+    await get(R, '/admin/sites/default/more').expect(404);
+    await get(R, '/admin/sitesX').expect(404);
+    await get(R, '/admin/services').expect(200);
+    await get(R, '/admin/services/default').expect(200);
+
+    // no page links to an old address or writes "?site=" into one
+    for (const path of [...PAGES, '/admin/status', `/admin/visitor?service=default&ip=${IPV4_ONE}`]) {
+        const { text } = await get(R, path).expect(200);
+        assert.ok(!text.includes('/admin/sites'), `${path} links to /admin/sites`);
+        assert.ok(!/[?&](?:amp;)?site=/.test(text), `${path} writes "?site="`);
+    }
+
+    // "?service=" and the older "?site=" name the same service; "service" wins when both are there
+    const visitor = (query: string) => get(R, `/admin/visitor?${query}&ip=${IPV4_ONE}`);
+    const byService = (await visitor('service=default').expect(200)).text;
+    assert.equal(
+        (await visitor('site=default').expect(200)).text.replace(/nonce-?[\w="-]+/g, ''),
+        byService.replace(/nonce-?[\w="-]+/g, ''),
+    );
+    await visitor('service=default&site=nope').expect(200);
+    await visitor('service=nope&site=default').expect(404);
+    for (const page of ['/admin/setup', '/admin/status', '/admin/invites']) {
+        const opened = (name: string, text: string) =>
+            new RegExp(`<details class="fold[^"]*" id="[\\w-]*-${name}"[^>]* open>`).test(text);
+        const closed = (await get(R, page).expect(200)).text;
+        const asService = (await get(R, `${page}?service=films`).expect(200)).text;
+        const asSite = (await get(R, `${page}?site=films`).expect(200)).text;
+        assert.ok(!opened('films', closed), `${page}: films is open unasked`);
+        assert.ok(opened('films', asService), `${page}?service=films`);
+        assert.ok(opened('films', asSite), `${page}?site=films`);
+    }
 });

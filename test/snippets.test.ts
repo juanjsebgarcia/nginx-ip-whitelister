@@ -101,7 +101,7 @@ test('the README and the docs show exactly what the generator makes for their ex
 test('the nginx of the end-to-end tests is configured with the generated text', () => {
     const conf = fs.readFileSync('e2e/nginx.conf', 'utf8');
     const sites = Object.keys(
-        (JSON.parse(fs.readFileSync('e2e/pinhole.e2e.json', 'utf8')) as { sites: Record<string, unknown> }).sites,
+        (JSON.parse(fs.readFileSync('e2e/pinhole.e2e.json', 'utf8')) as { services: Record<string, unknown> }).services,
     );
     // two blocks are wrong on purpose
     const documented = sites.filter((site) => site !== 'xffsite' && site !== 'nourisite');
@@ -122,13 +122,13 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     assert.equal(plain.explicit, false);
     assert.match(
         plain.npmAdvanced,
-        /# "films" selects the site; replace nginx-pinhole:8080 with Nginx Pinhole's address\n/,
+        /# "films" selects the service; replace nginx-pinhole:8080 with Nginx Pinhole's address\n/,
     );
     assert.match(plain.npmAdvanced, /\n {2}proxy_pass http:\/\/nginx-pinhole:8080\/verify\?films;\n\}$/);
     assert.match(plain.npmAdvanced, /proxy_connect_timeout 5s;\n {2}proxy_read_timeout 10s;/);
     assert.equal(plain.npmHttpTop, null);
     assert.ok(!plain.npmAdvanced.includes('pinhole_site') && !plain.nginx.includes('log_format'));
-    assert.equal(plain.nginx, `# in the server block of this site\n${plain.npmAdvanced}`);
+    assert.equal(plain.nginx, `# in the server block of this service\n${plain.npmAdvanced}`);
     assert.match(plain.caddy, /^forward_auth http:\/\/nginx-pinhole:8080 \{\n {2}uri \/verify\?films\n/);
 
     const facts: ProxyFacts = { upstream: 'https://auth.example.net:8443', port: 3000, trafficPort: 5514 };
@@ -136,7 +136,7 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     assert.equal(full.explicit, true);
     assert.match(
         full.npmAdvanced,
-        /# "films" selects the site\n {2}proxy_pass https:\/\/auth\.example\.net:8443\/verify\?films;/,
+        /# "films" selects the service\n {2}proxy_pass https:\/\/auth\.example\.net:8443\/verify\?films;/,
     );
     assert.ok(!full.npmAdvanced.includes('replace'));
     assert.ok(
@@ -147,7 +147,7 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     assert.equal(full.npmHttpTop, NGINX_LOG_FORMAT);
     assert.equal(
         full.nginx,
-        `# in the http block, once for all sites\n${NGINX_LOG_FORMAT}\n\n# in the server block of this site\n${full.npmAdvanced}`,
+        `# in the http block, once for all services\n${NGINX_LOG_FORMAT}\n\n# in the server block of this service\n${full.npmAdvanced}`,
     );
     assert.match(full.caddy, /^forward_auth https:\/\/auth\.example\.net:8443 \{/);
     assert.match(
@@ -291,8 +291,8 @@ test('the Setup page shows the generated snippets and the checker for every site
     }
     // a site's own page points here instead of repeating it all
     for (const site of ['default', 'films']) {
-        const own = await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200);
-        assert.ok(own.text.includes(`<a href="/admin/setup?site=${site}#setup-${site}">Setup page</a>`));
+        const own = await R.admin.get(`/admin/services/${site}`).set('authorization', ADMIN_AUTH).expect(200);
+        assert.ok(own.text.includes(`<a href="/admin/setup?service=${site}#setup-${site}">Setup page</a>`));
         assert.deepEqual(snippetsOn(own.text), {});
         assert.ok(!own.text.includes('action="/admin/setup-check"'));
     }
@@ -352,13 +352,13 @@ test('the Setup page folds each site away, and shows whether the proxy asks and 
     assert.equal(before.split('<details class="fold card setup"').length - 1, sites.length);
     assert.ok(!before.includes('class="jump"'));
     for (const site of sites) {
-        assert.match(summary(before, site), new RegExp(`<h2 class="fold-title">Site ${site}`));
+        assert.match(summary(before, site), new RegExp(`<h2 class="fold-title">Service ${site}`));
         assert.match(summary(before, site), /data-state="proxy-never">Proxy has not asked</);
         assert.match(summary(before, site), /data-state="traffic-none">No traffic yet</);
     }
     assert.match(
         before,
-        /<div class="state-line pending" role="status" data-global="waiting"><p><span class="badge st-pending">Not seen yet<\/span> No traffic message has arrived since Nginx Pinhole started\. Check that the line below is in place and Nginx Proxy Manager was restarted, that each proxy host has its text from this page, and that the proxy can reach <code>nginx-pinhole:5514<\/code> over UDP\. Then open a site through the proxy\.<\/p><\/div>/,
+        /<div class="state-line pending" role="status" data-global="waiting"><p><span class="badge st-pending">Not seen yet<\/span> No traffic message has arrived since Nginx Pinhole started\. Check that the line below is in place and Nginx Proxy Manager was restarted, that each proxy host has its text from this page, and that the proxy can reach <code>nginx-pinhole:5514<\/code> over UDP\. Then open a service through the proxy\.<\/p><\/div>/,
     );
     assert.ok(!before.includes('data-global-ignored'));
     assert.match(
@@ -366,11 +366,11 @@ test('the Setup page folds each site away, and shows whether the proxy asks and 
         /<dt>Last traffic message from the proxy<\/dt><dd data-last-traffic><span class="badge st-pending">Never<\/span>/,
     );
 
-    // "?site=" opens that one, and the page keeps that address for its menus
-    const targeted = await get('/admin/setup?site=films');
+    // "?service=" opens that one, and the page keeps that address for its menus
+    const targeted = await get('/admin/setup?service=films');
     assert.deepEqual(opened(targeted), ['films']);
-    assert.ok(targeted.includes('name="next" value="/admin/setup?site=films"'));
-    assert.deepEqual(opened(await get('/admin/setup?site=%3Cb%3E')), []);
+    assert.ok(targeted.includes('name="next" value="/admin/setup?service=films"'));
+    assert.deepEqual(opened(await get('/admin/setup?service=%3Cb%3E')), []);
 
     // the proxy asks about one site, and its log lines arrive: one accepted, one not
     await visit(R, '/verify?films', '1.2.3.4', '/');

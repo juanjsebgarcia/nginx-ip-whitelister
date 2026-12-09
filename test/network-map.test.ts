@@ -348,16 +348,16 @@ test('the map: a node for every site and address, a line for every site an addre
         const stage = stageOf(page, variant);
         // the sites, in the order of the config file, each a link to its page
         assert.deepEqual(
-            [...stage.matchAll(/class="nm-node site[^"]*" href="\/admin\/sites\/(\w+)" data-key="s:(\w+)"/g)].map(
+            [...stage.matchAll(/class="nm-node site[^"]*" href="\/admin\/services\/(\w+)" data-key="s:(\w+)"/g)].map(
                 (m) => m[1],
             ),
             sites,
         );
-        assert.match(stage, /class="nm-node site dim quiet" href="\/admin\/sites\/books"/);
+        assert.match(stage, /class="nm-node site dim quiet" href="\/admin\/services\/books"/);
         // the visitors, each a link to its page, with the address as the key that names the node
         const keys = [...stage.matchAll(/class="nm-node vis[^"]*" href="([^"]+)" data-key="v:([^"]+)"/g)];
         assert.deepEqual(keys.map((m) => m[2]).sort(), crowd.map((person) => person.ip).sort());
-        assert.ok(keys.some((m) => m[1] === '/admin/visitor?site=films&amp;ip=2001%3Adb8%3A%3A7'));
+        assert.ok(keys.some((m) => m[1] === '/admin/visitor?service=films&amp;ip=2001%3Adb8%3A%3A7'));
         // one line per address and site, between the two keys, and hidden from screen readers
         assert.match(stage, /<svg class="nm-links"[^>]* aria-hidden="true" focusable="false">/);
         assert.equal(count(stage, /<g class="nm-link /g), 5);
@@ -372,10 +372,10 @@ test('the map: a node for every site and address, a line for every site an addre
         // without traffic accounting: plain lines, no dots, no figures
         assert.ok(!stage.includes('class="dots"') && !/[kM]B\/s/.test(stage));
         // a node is named by its title; the drawn words are a short copy, hidden from screen readers
-        assert.match(stage, /<title>Site films, 2 visitors<\/title>/);
+        assert.match(stage, /<title>Service films, 2 visitors<\/title>/);
         assert.match(stage, /<title>Mum, 203\.0\.113\.24, let in to films and photos, seen just now<\/title>/);
         assert.ok(!/<text(?![^>]*aria-hidden="true")/.test(stage));
-        assert.ok(!stage.includes('aria-label="') || /role="group" aria-label="(Sites|Visitors)"/.test(stage));
+        assert.ok(!stage.includes('aria-label="') || /role="group" aria-label="(Services|Visitors)"/.test(stage));
         // long labels are cut on the map and whole in the title
         assert.match(stage, /<title>A label that is far too long to be drawn in full on any map, 198/);
         assert.match(stage, />A label th[^<]*…<\/text>/);
@@ -393,13 +393,13 @@ test('the map: a node for every site and address, a line for every site an addre
     assert.match(page, /<dt>Seen from<\/dt><dd>television, phone<\/dd>/);
     assert.match(
         page,
-        /<div class="nm-card" data-card="s:books" hidden>[^]*?Nobody is let in to this site right now\./,
+        /<div class="nm-card" data-card="s:books" hidden>[^]*?Nobody is let in to this service right now\./,
     );
     assert.equal(count(page, /<div class="nm-card" /g), sites.length + crowd.length);
     assert.ok(!/Lately|Down<\/th>|Data<\/th>/.test(page));
     // the list for people who do not see the drawing
     const words = page.slice(
-        page.indexOf('<div class="visually-hidden"><h3>Sites and the visitors let in to each</h3>'),
+        page.indexOf('<div class="visually-hidden"><h3>Services and the visitors let in to each</h3>'),
     );
     assert.match(
         words,
@@ -512,7 +512,10 @@ test('the map folds idle visitors away above ten, and "?map=all" draws them one 
     assert.match(eleven, /<div class="nm-card" data-card="g:group" hidden>[^]*?6 idle visitors[^]*?Person 0/);
     assert.ok(!eleven.includes('Fold the idle visitors away'));
     // the list in words still names everyone
-    assert.equal(count(eleven.slice(eleven.indexOf('Sites and the visitors let in to each')), /<li>Person \d+, /g), 14);
+    assert.equal(
+        count(eleven.slice(eleven.indexOf('Services and the visitors let in to each')), /<li>Person \d+, /g),
+        14,
+    );
 
     // unfolded, at its own address, which the page keeps for the theme form and the Live view
     const all = withoutAssets(await W.overview('/admin/?map=all'));
@@ -547,12 +550,12 @@ test('the map stays bounded: at most thirty nodes and thirty sites, however many
         const stage = stageOf(page, variant);
         assert.equal(count(stage, /class="nm-node site/g), MAX_MAP_SITES);
         assert.equal(count(stage, /class="nm-node vis/g), MAX_MAP_NODES);
-        assert.match(stage, /class="nm-node vis dim idle group" href="\/admin\/sites" data-key="g:group"/);
+        assert.match(stage, /class="nm-node vis dim idle group" href="\/admin\/services" data-key="g:group"/);
         assert.match(stage, />9 more<\/text>/);
         // the ones seen longest ago are the ones that give way
         assert.ok(!stage.includes('data-key="v:203.0.113.1"') && stage.includes('data-key="v:203.0.113.38"'));
     }
-    assert.match(page, /3 more sites did not fit on the map; all are on the Sites page\./);
+    assert.match(page, /3 more services did not fit on the map; all are on the Services page\./);
     assert.ok(page.length < 400_000, `page of ${page.length} bytes`);
 });
 

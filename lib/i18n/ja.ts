@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Japanese (ja).
 //
 // Glossary:
-//   site      -> サイト
+//   service   -> サービス
 //   visitor   -> 訪問者
 //   key       -> キー
 //   invite    -> 招待
@@ -33,7 +33,7 @@ export const ja: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'メイン',
     'nav.overview': '概要',
-    'nav.sites': 'サイト',
+    'nav.sites': 'サービス',
     'nav.keys': 'キー',
     'nav.invites': '招待',
     'nav.setup': 'セットアップ',
@@ -72,9 +72,9 @@ export const ja: Messages = {
     'common.off': 'オフ',
     'common.idleTimeout': 'アイドルタイムアウト',
     'common.copy': 'コピー',
-    'common.siteNamed': 'サイト {name}',
-    'common.siteQuoted': 'サイト「{name}」',
-    'col.site': 'サイト',
+    'common.siteNamed': 'サービス {name}',
+    'common.siteQuoted': 'サービス「{name}」',
+    'col.site': 'サービス',
     'col.visitor': '訪問者',
     'col.keys': 'キー',
     'col.key': 'キー',
@@ -132,10 +132,10 @@ export const ja: Messages = {
     'chart.received': '訪問者からの受信 {amount}',
 
     // ---- overview ----
-    'overview.empty': 'まだ使われたサイトはありません。訪問者がアクセスすると、ここにサイトが表示されます。',
+    'overview.empty': 'まだ使われたサービスはありません。訪問者がアクセスすると、ここにサービスが表示されます。',
     'overview.lead': '{sites}で{visitors}を許可しています。',
     'overview.lead.visitors': { other: '{count}人の訪問者' },
-    'overview.lead.sites': { other: '{count}サイト' },
+    'overview.lead.sites': { other: '{count}サービス' },
     'stat.visitorsNow': '現在の訪問者',
     'stat.dataToday': '今日のデータ',
     'stat.requestsToday': '今日のリクエスト',
@@ -147,7 +147,7 @@ export const ja: Messages = {
     // ---- the network map ----
     'map.title': 'ネットワークマップ',
     'map.empty':
-        '現在、許可されている訪問者はいません。誰かがログインすると、アクセスできる各サイトへの線とともにここに描かれます。',
+        '現在、許可されている訪問者はいません。誰かがログインすると、アクセスできる各サービスへの線とともにここに描かれます。',
     'map.head.through': '{product} 経由で許可 · 現在 {total}',
     'map.head.via': '{product} 経由',
     'map.noVisitors': '訪問者なし',
@@ -163,15 +163,15 @@ export const ja: Messages = {
     'map.group.idle': { other: 'アイドル{count}人' },
     'map.group.more': { other: '他{count}人' },
     'map.group.show': '表示する',
-    'map.group.seeSites': '「サイト」を見る',
+    'map.group.seeSites': '「サービス」を見る',
     'map.group.idleVisitors': { other: 'アイドルの訪問者{count}人' },
     'map.group.moreVisitors': { other: '他の訪問者{count}人' },
     'map.group.idleTitle': { other: 'アイドルの訪問者{count}人: マップに表示する' },
-    'map.group.moreTitle': { other: '他の訪問者{count}人（各サイトのページに一覧があります）' },
+    'map.group.moreTitle': { other: '他の訪問者{count}人（各サービスのページに一覧があります）' },
     'map.group.notDrawn': 'マップに未表示',
     'map.group.selectHint': '選択するとマップに表示します。',
-    'map.group.fullHint': 'マップがいっぱいです。それぞれのサイトのページに一覧があります。',
-    'map.siteTitle': 'サイト {name}、{line}',
+    'map.group.fullHint': 'マップがいっぱいです。それぞれのサービスのページに一覧があります。',
+    'map.siteTitle': 'サービス {name}、{line}',
     'map.visitorTitle': '{label}、{ip}、許可先: {sites}、{line}',
     'map.card.lately': '最近',
     'map.card.down': '下り',
@@ -180,27 +180,27 @@ export const ja: Messages = {
     'map.card.toVisitors': '訪問者へ',
     'map.card.fromVisitors': '訪問者から',
     'map.card.quiet': '通信なし',
-    'map.card.nobody': '現在、このサイトで許可されている訪問者はいません。',
+    'map.card.nobody': '現在、このサービスで許可されている訪問者はいません。',
     'map.card.andMore': { other: 'ほか{count}人' },
     'device.tv': 'テレビ',
     'device.phone': 'スマートフォン',
     'device.tablet': 'タブレット',
     'device.computer': 'パソコン',
     'device.app': 'アプリ',
-    'map.legend': '1本の線は、1つのサイトに許可された1人の訪問者を表します。',
+    'map.legend': '1本の線は、1つのサービスに許可された1人の訪問者を表します。',
     'map.legend.traffic':
         '線が太いほどデータ量が多く、点はデータが主に流れる方向へ動きます。破線はアイドルを表します。',
     'map.legend.fold': '{a}アイドルの訪問者を折りたたむ{/a}。',
     'map.legend.hiddenSites': {
-        other: 'ほかの{count}サイトはマップに収まりませんでした。すべて「サイト」ページにあります。',
+        other: 'ほかの{count}サービスはマップに収まりませんでした。すべて「サービス」ページにあります。',
     },
-    'map.words.title': 'サイトと、それぞれに許可されている訪問者',
+    'map.words.title': 'サービスと、それぞれに許可されている訪問者',
     'map.words.visitor': '{who}、{ip}、残り{left}、最終アクセス {seen}',
 
     // ---- sites ----
-    'sites.empty': 'まだ使われたサイトはありません。',
+    'sites.empty': 'まだ使われたサービスはありません。',
     'crumbs.label': 'パンくずリスト',
-    'site.rulesPerRequest': 'このサイトのポリシーはリクエストごとに渡されるため、ルールはここに表示されません。',
+    'site.rulesPerRequest': 'このサービスのポリシーはリクエストごとに渡されるため、ルールはここに表示されません。',
     'site.rules': '許可は最長{fixed}で、リクエストのない状態が{idle}続くと終了します。{keys}。',
     'site.rules.keys': { other: 'キー{count}個' },
     'site.activity24h': 'アクティビティ（過去24時間）',
@@ -212,7 +212,7 @@ export const ja: Messages = {
     'site.kickIp': '{ip} をキック',
     'site.kickEveryone': '全員をキック',
     'site.confirmKick': '{ip} をキックしますか？再度ログインが必要になります。',
-    'site.confirmKickAll': 'このサイトの全員をキックしますか？全員、再度ログインが必要になります。',
+    'site.confirmKickAll': 'このサービスの全員をキックしますか？全員、再度ログインが必要になります。',
     'site.keyExpired': 'キー期限切れ',
     'site.keyEndsIn': 'キーの期限まで{time}',
     'site.notSinceStart': '起動後なし',
@@ -224,10 +224,10 @@ export const ja: Messages = {
     'bykey.empty': 'まだ集計がありません。',
     'bykey.unattributed': '（キー不明）',
     'notFound.title': '見つかりません',
-    'notFound.site': 'そのサイトはありません。',
+    'notFound.site': 'そのサービスはありません。',
     'notFound.visitor': 'そのアドレスはもう一覧にありません。キックされたか、アクセスが終了しました。',
-    'notFound.backSites': 'サイト一覧に戻る',
-    'notFound.backSite': 'サイトに戻る',
+    'notFound.backSites': 'サービス一覧に戻る',
+    'notFound.backSite': 'サービスに戻る',
 
     // ---- one visitor ----
     'visitor.title': '訪問者 {ip}',
@@ -280,7 +280,7 @@ export const ja: Messages = {
     'keys.note':
         'キーはラベルで表示され、全体が表示されることはありません。合計は {product} の起動以降の集計です。ラベルのないキーは「キー #N」として、最初と最後の文字とともに表示されます。',
     'keys.empty':
-        '既知のキーはありません。ポリシーが設定ファイル（CONFIG_FILE）から読み込まれ、サイトにキーがある場合に一覧表示されます。',
+        '既知のキーはありません。ポリシーが設定ファイル（CONFIG_FILE）から読み込まれ、サービスにキーがある場合に一覧表示されます。',
     'keys.neverExpires': '無期限',
     'keys.expired': '期限切れ',
     'keys.expiresSoon': 'まもなく期限切れ',
@@ -292,18 +292,18 @@ export const ja: Messages = {
     'invites.unavailable': '招待は利用できません。ポリシーを設定ファイル（CONFIG_FILE）に置く必要があります。',
     'invites.memoryOnly':
         '招待はメモリ上にのみ保持され、{product} を再起動すると失われます。保持するには STATE_FILE を設定してください。',
-    'invites.noKeys': 'このサイトにはキーがなく、誰でも許可されるため、招待は必要ありません。',
+    'invites.noKeys': 'このサービスにはキーがなく、誰でも許可されるため、招待は必要ありません。',
     'invites.placeholder': '誰のための招待ですか？',
     'invites.linkWorksFor': 'リンクの有効期間',
     'invites.accessLasts': 'アクセスの期間',
     'invites.create': '招待を作成',
-    'invites.new.title': 'サイト「{site}」の招待を作成',
+    'invites.new.title': 'サービス「{site}」の招待を作成',
     'invites.hint': '招待を作成すると、リンクと QR コードが一度だけ表示されます。',
     'invites.hintPublicUrl':
-        '完全なリンクと QR コードを表示するには、設定ファイルでこのサイトの {c}publicUrl{/c} を設定してください。',
+        '完全なリンクと QR コードを表示するには、設定ファイルでこのサービスの {c}publicUrl{/c} を設定してください。',
     'invites.hours': { other: '{count}時間' },
     'invites.days': { other: '{count}日間' },
-    'invites.idleDefault': 'サイトの既定値',
+    'invites.idleDefault': 'サービスの既定値',
     'invites.idleNone': 'なし（アクセスの期間でのみ終了）',
     'invites.none': '招待はありません。',
     'invites.badge.pending': '利用待ち',
@@ -326,18 +326,18 @@ export const ja: Messages = {
         '招待にはポリシーを設定ファイル（CONFIG_FILE）に置く必要があり、ここでは利用できません。',
     'invites.error.body': 'リクエスト本文がないか、大きすぎます。',
     'invites.error.token': '招待リクエストのトークンがないか、正しくありません。',
-    'invites.error.noKeys': '招待は、キーのあるサイトにのみ作成できます。',
+    'invites.error.noKeys': '招待は、キーのあるサービスにのみ作成できます。',
     'invites.error.labelRequired': 'ラベルは必須です。',
     'invites.error.labelLong': 'ラベルが{max}文字を超えています。',
     'invites.error.labelControl': 'ラベルに制御文字または不可視文字が含まれています。',
     'invites.error.times': '提示された時間から選んでください。',
     'invites.error.limit':
-        'サイト「{site}」には、有効な招待（利用待ちまたは使用中）がすでに上限の{max}件あります。先に1件取り消してください。',
+        'サービス「{site}」には、有効な招待（利用待ちまたは使用中）がすでに上限の{max}件あります。先に1件取り消してください。',
     'invites.error.noSuch': 'その招待はありません。',
     'invites.error.notLive': 'その招待はすでに有効ではないため、取り消すものがありません。',
     'invites.created.title': '招待を作成しました',
     'invites.created.body':
-        'サイト「{site}」の「{label}」用です。このリンクを最初に開けるのは {until} までです。一度開くと、そのネットワークからのみ{duration}使えます。',
+        'サービス「{site}」の「{label}」用です。このリンクを最初に開けるのは {until} までです。一度開くと、そのネットワークからのみ{duration}使えます。',
     'invites.created.once':
         '{b}このリンクは一度しか表示されません。{/b}{product} はトークンを保存しないため、再表示できません。',
     'invites.created.qrLabel': '招待リンクの QR コード',
@@ -346,17 +346,17 @@ export const ja: Messages = {
     'invites.created.qrRefused':
         'QR コードは表示されません。リンクが、{product} が QR コードに収められる{max}バイトを超えています。代わりにリンクをコピーしてください。',
     'invites.created.noPublicUrl':
-        'このサイトには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示され、QR コードはありません。サイトのアドレスの後ろに付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
+        'このサービスには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示され、QR コードはありません。サービスのアドレスの後ろに付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'プロキシのセットアップ',
     'setup.pointer':
-        'このサイトのプロキシに貼り付けるテキストと「セットアップを確認」ボタンは、{a}セットアップページ{/a}にあります。',
+        'このサービスのプロキシに貼り付けるテキストと「セットアップを確認」ボタンは、{a}セットアップページ{/a}にあります。',
     'setup.intro':
-        'サイトごとに、リバースプロキシに貼り付けるテキストと、プロキシが正しく接続されているかを確かめる「セットアップを確認」ボタンがあります。スニペットにキー、コード、パスワードは含まれません。含まれるのはサイト名、{product} のアドレス、ポート、タイムアウトだけです。',
+        'サービスごとに、リバースプロキシに貼り付けるテキストと、プロキシが正しく接続されているかを確かめる「セットアップを確認」ボタンがあります。スニペットにキー、コード、パスワードは含まれません。含まれるのはサービス名、{product} のアドレス、ポート、タイムアウトだけです。',
     'setup.once.title': '必須: トラフィック集計の全体設定',
     'setup.global.off':
-        'トラフィック集計はオフです（{c}TRAFFIC_SYSLOG_PORT{/c} が未設定）。そのためプロキシ全体の設定は不要で、以下の各サイトのテキストだけで足ります。',
+        'トラフィック集計はオフです（{c}TRAFFIC_SYSLOG_PORT{/c} が未設定）。そのためプロキシ全体の設定は不要で、以下の各サービスのテキストだけで足ります。',
     'setup.global.lead':
         'トラフィック集計には、プロキシホストごとではなく、Nginx Proxy Manager 全体で一度だけ 1 行が必要です。この行がないと、フォーマット名が不明なため、以下のプロキシホストは拒否されます。',
     'setup.global.step.file':
@@ -365,11 +365,11 @@ export const ja: Messages = {
     'setup.global.working': 'トラフィックのメッセージが届いています。{product} の起動以降に受理した数: {accepted}',
     'setup.global.notSeen': '未確認',
     'setup.global.notSeenDetail':
-        '{product} の起動以降、トラフィックのメッセージは届いていません。下の行が記述されていて Nginx Proxy Manager を再起動済みであること、各プロキシホストにこのページのテキストが入っていること、プロキシから {address} へ UDP で到達できることを確認してください。そのうえで、プロキシ経由でサイトを開いてください。',
+        '{product} の起動以降、トラフィックのメッセージは届いていません。下の行が記述されていて Nginx Proxy Manager を再起動済みであること、各プロキシホストにこのページのテキストが入っていること、プロキシから {address} へ UDP で到達できることを確認してください。そのうえで、プロキシ経由でサービスを開いてください。',
     'setup.global.ignored':
         '届いたものの無視されたメッセージ: {ignored}。送信元が許可されていないか、nginx のログ行ではありません。{a}ステータスページのトラフィック集計{/a}をご覧ください。',
     'setup.once.nginx':
-        'nginx 単体では、同じ行を {c}http{/c} ブロックに記述します。以下の各サイトの「nginx 単体」のテキストには含まれています。',
+        'nginx 単体では、同じ行を {c}http{/c} ブロックに記述します。以下の各サービスの「nginx 単体」のテキストには含まれています。',
     'setup.never': 'まだなし',
     'setup.sinceStart': '{product} の起動以降',
     'setup.lookedRight': '正常',
@@ -381,15 +381,15 @@ export const ja: Messages = {
     'setup.state.noTraffic': 'トラフィック未受信',
     'setup.check': 'セットアップを確認',
     'setup.checkAgain': '再確認',
-    'setup.checkFor': 'サイト {site} のセットアップを確認',
-    'setup.checkAgainFor': 'サイト {site} を再確認',
+    'setup.checkFor': 'サービス {site} のセットアップを確認',
+    'setup.checkAgainFor': 'サービス {site} を再確認',
     'setup.checkNote':
-        'リバースプロキシがこのサイトについて {product} に問い合わせ、{product} が必要とする情報を送っていることを確かめます。一度だけ使える、{minutes}分間有効なリンクを作成します。開いても誰も許可されません。',
+        'リバースプロキシがこのサービスについて {product} に問い合わせ、{product} が必要とする情報を送っていることを確かめます。一度だけ使える、{minutes}分間有効なリンクを作成します。開いても誰も許可されません。',
     'setup.started': '確認を {time} に開始しました。',
     'setup.open':
         'このリンクを{b}Wi-Fi をオフにしてモバイルデータ通信を使っているスマートフォン{/b}で開いてください。リクエストが自宅のネットワークの外から届くようにするためです:',
     'setup.noPublicUrl':
-        'このサイトには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示されています。その前にサイトのアドレスを付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
+        'このサービスには {c}publicUrl{/c} の設定がないため、リンクの末尾だけが表示されています。その前にサービスのアドレスを付けてください。例: {c}https://your.domain{/c} の後に上のテキスト。',
     'setup.expect':
         'スマートフォンには、おそらくエラーページ（"403 Forbidden"）が表示されます。これは想定どおりです。このリンクは誰も許可せず、プロキシが送る内容を {product} が確認するためだけのものです。記録は一度だけで、{time} まで有効、メモリ上にのみ保持されます。その後、このページ上部の「更新」を押してください（または「ライブ」をオンにしてください）。',
     'setup.badge.pass': 'OK',
@@ -397,7 +397,7 @@ export const ja: Messages = {
     'setup.badge.fail': '問題',
     'setup.badge.info': '参考',
     'setup.badge.wait': '待機中',
-    'setup.verdict.pass': 'すべての確認に合格しました。プロキシはこのサイトに必要な情報を {product} に送っています。',
+    'setup.verdict.pass': 'すべての確認に合格しました。プロキシはこのサービスに必要な情報を {product} に送っています。',
     'setup.verdict.warn': {
         other: 'プロキシは {product} に到達していますが、警告が{count}件あります。以下を参照してください。',
     },
@@ -439,27 +439,27 @@ export const ja: Messages = {
     'probe.waiting.detail': 'まだ何も届いていません。リンクは {time} まで有効です。',
     'probe.expired.title': 'リンク付きのリクエストは {product} に届きませんでした',
     'probe.expired.detail':
-        'リンクが時間内に開かれなかったか、プロキシが {product} に問い合わせませんでした。スニペットがこのサイトを配信するプロキシホストに保存されていること、そのホストが有効になっていること、proxy_pass の後のアドレスでプロキシが {product} に到達できること（到達できない場合、プロキシのエラーログに "host not found" または "connect() failed" と記録されます）を確認してください。その後、もう一度確認を実行してください。',
+        'リンクが時間内に開かれなかったか、プロキシが {product} に問い合わせませんでした。スニペットがこのサービスを配信するプロキシホストに保存されていること、そのホストが有効になっていること、proxy_pass の後のアドレスでプロキシが {product} に到達できること（到達できない場合、プロキシのエラーログに "host not found" または "connect() failed" と記録されます）を確認してください。その後、もう一度確認を実行してください。',
     'probe.uri.ok.title': 'X-Original-URI が届きました',
     'probe.uri.ok.detail': '{product} は訪問者が要求したアドレスを確認できました。キーはそこから探します。',
     'probe.uri.missing.title': 'X-Original-URI がありません',
-    'probe.uri.missing.detail': 'このサイトへのリクエストが {time} に X-Original-URI なしで {product} に届きました。',
+    'probe.uri.missing.detail': 'このサービスへのリクエストが {time} に X-Original-URI なしで {product} に届きました。',
     'probe.uri.fix':
         '"location = /__auth" ブロック内に "proxy_set_header X-Original-URI $request_uri;" を追加してください。これがないと、{product} は訪問者が要求したアドレスを確認できず、このリンクもキーも見えません。',
-    'probe.other.title': 'プロキシはこのサイトについて {product} に問い合わせています',
+    'probe.other.title': 'プロキシはこのサービスについて {product} に問い合わせています',
     'probe.other.detail': {
-        other: '確認の開始以降、このサイトへのリクエストが{count}件 {product} に届きましたが、リンク付きのものはありません。リンクを開いた場合は、X-Original-URI がアドレス全体を伝えていません。$request_uri にする必要があります（$uri では "?" 以降がすべて抜け落ちます）。',
+        other: '確認の開始以降、このサービスへのリクエストが{count}件 {product} に届きましたが、リンク付きのものはありません。リンクを開いた場合は、X-Original-URI がアドレス全体を伝えていません。$request_uri にする必要があります（$uri では "?" 以降がすべて抜け落ちます）。',
     },
-    'probe.site.ok.title': 'プロキシはこのサイトについて問い合わせました',
-    'probe.site.other.title': 'プロキシは別のサイトについて問い合わせました',
+    'probe.site.ok.title': 'プロキシはこのサービスについて問い合わせました',
+    'probe.site.other.title': 'プロキシは別のサービスについて問い合わせました',
     'probe.site.other.impossible':
-        'リクエストは {asked} として {product} に届きました。これはサイト名としてあり得ません（使えるのは英数字のみ）が、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これはサービス名としてあり得ません（使えるのは英数字のみ）が、ここは {site} サービスです。',
     'probe.site.other.known':
-        'リクエストは {asked} として {product} に届きました。これは {other} サイトですが、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これは {other} サービスですが、ここは {site} サービスです。',
     'probe.site.other.unknown':
-        'リクエストは {asked} として {product} に届きました。これは {product} が知らないサイトですが、ここは {site} サイトです。',
+        'リクエストは {asked} として {product} に届きました。これは {product} が知らないサービスですが、ここは {site} サービスです。',
     'probe.site.other.fix':
-        'proxy_pass 行の末尾を {fix} に変更してください。このままでは、このプロキシホストは別のサイトのキーとホワイトリストを共有するか、拒否されます。',
+        'proxy_pass 行の末尾を {fix} に変更してください。このままでは、このプロキシホストは別のサービスのキーとホワイトリストを共有するか、拒否されます。',
     'probe.forwarded.missing.title': 'X-Forwarded-For がありません',
     'probe.forwarded.missing.detail':
         'プロキシが訪問者が誰かを伝えなかったため、{product} はすべてのリクエストを拒否します。"location = /__auth" ブロック内に "proxy_set_header X-Forwarded-For $remote_addr;" を追加してください。',
@@ -494,7 +494,7 @@ export const ja: Messages = {
     },
     'probe.answer.title': '{product} の応答: {status}',
     'probe.answer.allowed':
-        'このアドレスはすでに許可されていた（またはサイトがキーなしで許可している）ため、スマートフォンにはサイトが表示されました。確認そのものは誰も許可しません。',
+        'このアドレスはすでに許可されていた（またはサービスがキーなしで許可している）ため、スマートフォンにはサービスが表示されました。確認そのものは誰も許可しません。',
     'probe.answer.refused':
         'スマートフォンにはエラーページが表示されました。これで正常です。確認は誰も許可せず、キーのない訪問者は拒否されます。',
     'problem.noForwarded': 'X-Forwarded-For なし',
@@ -523,7 +523,7 @@ export const ja: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS がオンです。プロキシがすべて消去しない限り、訪問者が自分で x-nipw-* ヘッダーを送れます。CONFIG_FILE または HEADER_SECRET に移行してください。',
     'status.policy.perRequest':
-        '各サイトのポリシーはリクエストごとに渡されるため、サイトとそのルールをここに一覧表示できません。',
+        '各サービスのポリシーはリクエストごとに渡されるため、サービスとそのルールをここに一覧表示できません。',
     'status.policy.secretsNote': 'キーとワンタイムコードのシークレットは、ここを含めどこにも表示されません。',
     'status.site.totp': 'ワンタイムコード',
     'status.site.countries': '国',

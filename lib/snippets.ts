@@ -66,7 +66,7 @@ export const upstreamOf = (facts: ProxyFacts): string =>
     facts.upstream ?? `http://${DEFAULT_UPSTREAM_HOST}:${facts.port}`;
 
 const checked = (site: string): string => {
-    if (!SITE_NAME.test(site)) throw new Error('a site name may only contain letters and digits');
+    if (!SITE_NAME.test(site)) throw new Error('a service name may only contain letters and digits');
     return site;
 };
 
@@ -94,7 +94,7 @@ location = /__auth {
   proxy_connect_timeout 5s;
   proxy_read_timeout 10s;
 
-  # "${checked(site)}" selects the site${explicit ? '' : `; replace ${host} with Nginx Pinhole's address`}
+  # "${checked(site)}" selects the service${explicit ? '' : `; replace ${host} with Nginx Pinhole's address`}
   proxy_pass ${upstream}${verifyPath};
 }`;
 };
@@ -151,8 +151,8 @@ export const snippetsFor = (site: string, facts: ProxyFacts, plainDefault = fals
         npmAdvanced: perServer,
         npmHttpTop: traffic === null ? null : NGINX_LOG_FORMAT,
         nginx:
-            (traffic === null ? '' : `# in the http block, once for all sites\n${NGINX_LOG_FORMAT}\n\n`) +
-            `# in the server block of this site\n${perServer}`,
+            (traffic === null ? '' : `# in the http block, once for all services\n${NGINX_LOG_FORMAT}\n\n`) +
+            `# in the server block of this service\n${perServer}`,
         caddy: caddySnippet(site, upstream, verifyPath),
     };
 };

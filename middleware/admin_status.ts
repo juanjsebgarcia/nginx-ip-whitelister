@@ -90,7 +90,7 @@ const siteCard = (i: I18n, site: SiteStatus, open: boolean): Safe => {
         title: h`${t('common.siteNamed', { name: site.name })}${site.publicUrl === undefined ? '' : h` <span class="site-url">${site.publicUrl}</span>`}`,
         state: h`<span class="tally">${t('status.keys.count', { count: site.keys })}</span>`,
         body: h`<dl class="detail-list lines">
-${item(t('col.site'), h`<a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a>`)}
+${item(t('col.site'), h`<a href="/admin/services/${encodeURIComponent(site.name)}">${site.name}</a>`)}
 ${item(t('col.keys'), keysLine(i, site))}
 ${item(t('status.site.totp'), site.totp ? t('common.on') : t('common.off'))}
 ${item(t('status.site.countries'), countriesLine(i, site))}
@@ -239,7 +239,7 @@ export const statusPage =
         const { t } = i;
         const view = buildStatus(ctx, i);
         const nowMs = ctx.now();
-        // "?site=name" opens that site's rules; the page keeps that address
+        // "?service=name" opens that site's rules; the page keeps that address
         const target = targetSite(
             res.locals.url,
             (view.sites ?? []).map((site) => site.name),
@@ -247,7 +247,7 @@ export const statusPage =
         sendPage(res, {
             title: t('nav.status'),
             section: 'status',
-            here: target === undefined ? STATUS_ROUTE : `${STATUS_ROUTE}?site=${encodeURIComponent(target)}`,
+            here: target === undefined ? STATUS_ROUTE : `${STATUS_ROUTE}?service=${encodeURIComponent(target)}`,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,

@@ -12,6 +12,7 @@ import {
     live,
     liveChoice,
     sendPage,
+    serviceParam,
     sparkline,
     targetSite,
     themeOf,
@@ -217,7 +218,7 @@ export const sitesPage =
             frame,
             'sites',
             t('nav.sites'),
-            '/admin/sites',
+            '/admin/services',
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('sites.empty')}</p>`
@@ -348,13 +349,13 @@ export const sitePage =
         const { t } = i;
         let name: string;
         try {
-            name = decodeURIComponent(/^\/admin\/sites\/([^/]+)\/?$/.exec(res.locals.url.pathname)?.[1] ?? '');
+            name = decodeURIComponent(/^\/admin\/services\/([^/]+)\/?$/.exec(res.locals.url.pathname)?.[1] ?? '');
         } catch {
             name = '';
         }
         const site = siteByName(snapshot, name);
         if (!site) {
-            notFound(frame, 'sites', t('notFound.site'), '/admin/sites', t('notFound.backSites'));
+            notFound(frame, 'sites', t('notFound.site'), '/admin/services', t('notFound.backSites'));
             return;
         }
         const here = siteHref(site.name);
@@ -406,10 +407,10 @@ ${setupPointer(ctx, i, site.name, snapshot.now)}`,
             true,
             {
                 heading: i.h('common.siteQuoted', { name: site.name }),
-                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <span>${site.name}</span></nav>`,
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/services">${t('nav.sites')}</a> / <span>${site.name}</span></nav>`,
             },
         );
-        res.locals.logger.info('Viewed a site.');
+        res.locals.logger.info('Viewed a service.');
     };
 
 // ---- one visitor ----
@@ -480,7 +481,7 @@ export const visitorPage =
         const frame = frameOf(ctx, req, res);
         const { snapshot, i } = frame;
         const { t, h: th } = i;
-        const siteName = res.locals.url.searchParams.get('site') ?? '';
+        const siteName = serviceParam(res.locals.url) ?? '';
         const ip = res.locals.url.searchParams.get('ip') ?? '';
         const site = siteByName(snapshot, siteName);
         const visitor = site?.visitors.find((v) => v.ip === ip);
@@ -489,7 +490,7 @@ export const visitorPage =
                 frame,
                 'sites',
                 t('notFound.visitor'),
-                site ? siteHref(site.name) : '/admin/sites',
+                site ? siteHref(site.name) : '/admin/services',
                 t('notFound.backSite'),
             );
             return;
@@ -560,7 +561,7 @@ ${timeline(
             true,
             {
                 heading: th('visitor.title', { ip: h`<span class="mono">${ip}</span>` }),
-                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>`,
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/services">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>`,
             },
         );
         res.locals.logger.info('Viewed a visitor.');
@@ -665,7 +666,7 @@ export const invitesRoute =
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'INVITES');
         const frame = frameOf(ctx, req, res);
-        // "?site=name" opens that site's section; the page keeps that address
+        // "?service=name" opens that site's section; the page keeps that address
         const target = targetSite(
             res.locals.url,
             inviteSites(ctx).map((site) => site.name),

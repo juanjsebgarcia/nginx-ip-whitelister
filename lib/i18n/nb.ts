@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Norwegian Bokmål (nb).
 //
 // Glossary:
-//   site      -> nettsted
+//   service   -> tjeneste
 //   visitor   -> besøkende
 //   key       -> nøkkel
 //   invite    -> invitasjon
@@ -34,7 +34,7 @@ export const nb: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Hovedmeny',
     'nav.overview': 'Oversikt',
-    'nav.sites': 'Nettsteder',
+    'nav.sites': 'Tjenester',
     'nav.keys': 'Nøkler',
     'nav.invites': 'Invitasjoner',
     'nav.setup': 'Oppsett',
@@ -76,9 +76,9 @@ export const nb: Messages = {
     'common.off': 'av',
     'common.idleTimeout': 'Inaktivitetsgrense',
     'common.copy': 'Kopier',
-    'common.siteNamed': 'Nettstedet {name}',
-    'common.siteQuoted': 'Nettstedet «{name}»',
-    'col.site': 'Nettsted',
+    'common.siteNamed': 'Tjenesten {name}',
+    'common.siteQuoted': 'Tjenesten «{name}»',
+    'col.site': 'Tjeneste',
     'col.visitor': 'Besøkende',
     'col.keys': 'Nøkler',
     'col.key': 'Nøkkel',
@@ -136,10 +136,10 @@ export const nb: Messages = {
     'chart.received': '{amount} mottatt fra besøkende',
 
     // ---- overview ----
-    'overview.empty': 'Ingen nettsteder er brukt ennå. Nettsteder vises her så snart en besøkende når et av dem.',
+    'overview.empty': 'Ingen tjenester er brukt ennå. Tjenester vises her så snart en besøkende når et av dem.',
     'overview.lead': '{visitors} sluppet inn på {sites}.',
     'overview.lead.visitors': { one: '{count} besøkende er', other: '{count} besøkende er' },
-    'overview.lead.sites': { one: '{count} nettsted', other: '{count} nettsteder' },
+    'overview.lead.sites': { one: '{count} tjeneste', other: '{count} tjenester' },
     'stat.visitorsNow': 'Besøkende nå',
     'stat.dataToday': 'Data i dag',
     'stat.requestsToday': 'Forespørsler i dag',
@@ -151,7 +151,7 @@ export const nb: Messages = {
     // ---- the network map ----
     'map.title': 'Nettverkskart',
     'map.empty':
-        'Ingen er sluppet inn akkurat nå. Når noen logger inn, tegnes de her med en linje til hvert nettsted de kan nå.',
+        'Ingen er sluppet inn akkurat nå. Når noen logger inn, tegnes de her med en linje til hver tjeneste de kan nå.',
     'map.head.through': 'sluppet inn gjennom {product} · {total} nå',
     'map.head.via': 'via {product}',
     'map.noVisitors': 'ingen besøkende',
@@ -167,7 +167,7 @@ export const nb: Messages = {
     'map.group.idle': { one: '{count} inaktiv', other: '{count} inaktive' },
     'map.group.more': { one: '{count} til', other: '{count} til' },
     'map.group.show': 'vis dem',
-    'map.group.seeSites': 'se Nettsteder',
+    'map.group.seeSites': 'se Tjenester',
     'map.group.idleVisitors': { one: '{count} inaktiv besøkende', other: '{count} inaktive besøkende' },
     'map.group.moreVisitors': { one: '{count} besøkende til', other: '{count} besøkende til' },
     'map.group.idleTitle': {
@@ -175,13 +175,13 @@ export const nb: Messages = {
         other: '{count} inaktive besøkende: vis dem på kartet',
     },
     'map.group.moreTitle': {
-        one: '{count} besøkende til, oppført på sidene til nettstedene',
-        other: '{count} besøkende til, oppført på sidene til nettstedene',
+        one: '{count} besøkende til, oppført på sidene til tjenestene',
+        other: '{count} besøkende til, oppført på sidene til tjenestene',
     },
     'map.group.notDrawn': 'Ikke tegnet',
     'map.group.selectHint': 'Velg den for å vise dem på kartet.',
-    'map.group.fullHint': 'Kartet er fullt; de er oppført på sidene til nettstedene sine.',
-    'map.siteTitle': 'Nettstedet {name}, {line}',
+    'map.group.fullHint': 'Kartet er fullt; de er oppført på sidene til tjenestene sine.',
+    'map.siteTitle': 'Tjenesten {name}, {line}',
     'map.visitorTitle': '{label}, {ip}, sluppet inn på {sites}, {line}',
     'map.card.lately': 'I det siste',
     'map.card.down': 'Ned',
@@ -190,28 +190,28 @@ export const nb: Messages = {
     'map.card.toVisitors': 'Til besøkende',
     'map.card.fromVisitors': 'Fra besøkende',
     'map.card.quiet': 'Stille',
-    'map.card.nobody': 'Ingen er sluppet inn på dette nettstedet akkurat nå.',
+    'map.card.nobody': 'Ingen er sluppet inn på denne tjenesten akkurat nå.',
     'map.card.andMore': { one: 'og {count} til', other: 'og {count} til' },
     'device.tv': 'TV',
     'device.phone': 'telefon',
     'device.tablet': 'nettbrett',
     'device.computer': 'datamaskin',
     'device.app': 'app',
-    'map.legend': 'Hver linje er én besøkende som er sluppet inn på ett nettsted.',
+    'map.legend': 'Hver linje er én besøkende som er sluppet inn på én tjeneste.',
     'map.legend.traffic':
         'En bredere linje bærer mer data, prikkene beveger seg den veien det meste går, og en stiplet linje er inaktiv.',
     'map.legend.fold': '{a}Slå sammen de inaktive besøkende{/a}.',
     'map.legend.hiddenSites': {
-        one: '{count} nettsted til fikk ikke plass på kartet; alle står på siden Nettsteder.',
-        other: '{count} nettsteder til fikk ikke plass på kartet; alle står på siden Nettsteder.',
+        one: '{count} tjeneste til fikk ikke plass på kartet; alle står på siden Tjenester.',
+        other: '{count} tjenester til fikk ikke plass på kartet; alle står på siden Tjenester.',
     },
-    'map.words.title': 'Nettsteder og de besøkende som er sluppet inn på hvert av dem',
+    'map.words.title': 'Tjenester og de besøkende som er sluppet inn på hvert av dem',
     'map.words.visitor': '{who}, {ip}, {left} igjen, sist sett {seen}',
 
     // ---- sites ----
-    'sites.empty': 'Ingen nettsteder er brukt ennå.',
+    'sites.empty': 'Ingen tjenester er brukt ennå.',
     'crumbs.label': 'Brødsmulesti',
-    'site.rulesPerRequest': 'Regelsettet for dette nettstedet følger med hver forespørsel, så reglene vises ikke her.',
+    'site.rulesPerRequest': 'Regelsettet for denne tjenesten følger med hver forespørsel, så reglene vises ikke her.',
     'site.rules': 'Tilgang varer i høyst {fixed} og avsluttes etter {idle} uten forespørsler; {keys}.',
     'site.rules.keys': { one: '{count} nøkkel', other: '{count} nøkler' },
     'site.activity24h': 'Aktivitet, siste 24 timer',
@@ -223,7 +223,7 @@ export const nb: Messages = {
     'site.kickIp': 'Kast ut {ip}',
     'site.kickEveryone': 'Kast ut alle',
     'site.confirmKick': 'Kaste ut {ip}? Adressen må logge inn på nytt.',
-    'site.confirmKickAll': 'Tømme hele nettstedet? Alle må logge inn på nytt.',
+    'site.confirmKickAll': 'Tømme hele tjenesten? Alle må logge inn på nytt.',
     'site.keyExpired': 'nøkkelen er utløpt',
     'site.keyEndsIn': 'nøkkelen utløper om {time}',
     'site.notSinceStart': 'ikke siden oppstart',
@@ -235,10 +235,10 @@ export const nb: Messages = {
     'bykey.empty': 'Ingenting er talt ennå.',
     'bykey.unattributed': '(ikke tilordnet)',
     'notFound.title': 'Ikke funnet',
-    'notFound.site': 'Det finnes ikke noe slikt nettsted.',
+    'notFound.site': 'Det finnes ikke noen slik tjeneste.',
     'notFound.visitor': 'Den adressen står ikke lenger på listen: den ble kastet ut, eller tilgangen tok slutt.',
-    'notFound.backSites': 'Tilbake til nettstedene',
-    'notFound.backSite': 'Tilbake til nettstedet',
+    'notFound.backSites': 'Tilbake til tjenestene',
+    'notFound.backSite': 'Tilbake til tjenesten',
 
     // ---- one visitor ----
     'visitor.title': 'Besøkende {ip}',
@@ -292,7 +292,7 @@ export const nb: Messages = {
     'keys.note':
         'Nøkler vises med etikett, aldri i sin helhet. Totalene teller fra {product} startet. En nøkkel uten etikett vises som «nøkkel #N» med de første og siste tegnene.',
     'keys.empty':
-        'Ingen nøkler er kjent. De vises når regelsettet kommer fra en konfigurasjonsfil (CONFIG_FILE) og et nettsted har nøkler.',
+        'Ingen nøkler er kjent. De vises når regelsettet kommer fra en konfigurasjonsfil (CONFIG_FILE) og en tjeneste har nøkler.',
     'keys.neverExpires': 'Utløper aldri',
     'keys.expired': 'Utløpt',
     'keys.expiresSoon': 'Utløper snart',
@@ -305,18 +305,18 @@ export const nb: Messages = {
         'Invitasjoner er ikke tilgjengelige: de krever at regelsettet ligger i en konfigurasjonsfil (CONFIG_FILE).',
     'invites.memoryOnly':
         'Invitasjoner ligger bare i minnet og går tapt når {product} startes på nytt. Angi STATE_FILE for å beholde dem.',
-    'invites.noKeys': 'Dette nettstedet har ingen nøkler, så det slipper inn alle og har ikke bruk for invitasjoner.',
+    'invites.noKeys': 'Denne tjenesten har ingen nøkler, så det slipper inn alle og har ikke bruk for invitasjoner.',
     'invites.placeholder': 'Hvem er den til?',
     'invites.linkWorksFor': 'Lenken virker i',
     'invites.accessLasts': 'Tilgangen varer i',
     'invites.create': 'Opprett invitasjon',
-    'invites.new.title': 'Opprett en invitasjon til nettstedet «{site}»',
+    'invites.new.title': 'Opprett en invitasjon til tjenesten «{site}»',
     'invites.hint': 'Når du har opprettet en invitasjon, vises lenken og en QR-kode én gang.',
     'invites.hintPublicUrl':
-        'Angi {c}publicUrl{/c} for dette nettstedet i konfigurasjonsfilen for å få en fullstendig lenke og QR-kode.',
+        'Angi {c}publicUrl{/c} for denne tjenesten i konfigurasjonsfilen for å få en fullstendig lenke og QR-kode.',
     'invites.hours': { one: '{count} time', other: '{count} timer' },
     'invites.days': { one: '{count} dag', other: '{count} dager' },
-    'invites.idleDefault': 'nettstedets standard',
+    'invites.idleDefault': 'tjenestens standard',
     'invites.idleNone': 'ingen (bare tilgangens varighet avslutter den)',
     'invites.none': 'Ingen invitasjoner.',
     'invites.badge.pending': 'Venter',
@@ -340,18 +340,18 @@ export const nb: Messages = {
         'Invitasjoner krever at regelsettet ligger i en konfigurasjonsfil (CONFIG_FILE), og er ikke tilgjengelige her.',
     'invites.error.body': 'Innholdet i forespørselen mangler eller er for stort.',
     'invites.error.token': 'Invitasjonsforespørsel med manglende eller feil token.',
-    'invites.error.noKeys': 'Invitasjoner kan bare lages for et nettsted som har nøkler.',
+    'invites.error.noKeys': 'Invitasjoner kan bare lages for en tjeneste som har nøkler.',
     'invites.error.labelRequired': 'Etiketten er påkrevd.',
     'invites.error.labelLong': 'Etiketten er lengre enn {max} tegn.',
     'invites.error.labelControl': 'Etiketten inneholder et kontrolltegn eller et usynlig tegn.',
     'invites.error.times': 'Velg en av de tilbudte tidene.',
     'invites.error.limit':
-        'Nettstedet «{site}» har allerede {max} aktive invitasjoner (ventende eller i bruk), som er grensen. Tilbakekall en først.',
+        'Tjenesten «{site}» har allerede {max} aktive invitasjoner (ventende eller i bruk), som er grensen. Tilbakekall en først.',
     'invites.error.noSuch': 'Ingen slik invitasjon.',
     'invites.error.notLive': 'Den invitasjonen er ikke lenger aktiv, så det er ingenting å tilbakekalle.',
     'invites.created.title': 'Invitasjon opprettet',
     'invites.created.body':
-        'Til «{label}» på nettstedet «{site}». Lenken kan åpnes første gang frem til {until}. Når den er åpnet, virker den bare fra det nettverket, i {duration}.',
+        'Til «{label}» på tjenesten «{site}». Lenken kan åpnes første gang frem til {until}. Når den er åpnet, virker den bare fra det nettverket, i {duration}.',
     'invites.created.once':
         '{b}Denne lenken vises bare én gang.{/b} {product} lagrer ikke tokenet og kan derfor ikke vise den igjen.',
     'invites.created.qrLabel': 'QR-kode for invitasjonslenken',
@@ -360,17 +360,17 @@ export const nb: Messages = {
     'invites.created.qrRefused':
         'Ingen QR-kode vises: lenken er lengre enn de {max} bytene {product} får plass til i en slik kode. Kopier lenken i stedet.',
     'invites.created.noPublicUrl':
-        'Dette nettstedet har ingen {c}publicUrl{/c}-innstilling, så bare slutten av lenken vises, uten QR-kode: sett den etter adressen til nettstedet, for eksempel {c}https://your.domain{/c} etterfulgt av teksten over.',
+        'Denne tjenesten har ingen {c}publicUrl{/c}-innstilling, så bare slutten av lenken vises, uten QR-kode: sett den etter adressen til tjenesten, for eksempel {c}https://your.domain{/c} etterfulgt av teksten over.',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'Proxyoppsett',
     'setup.pointer':
-        'Teksten som skal limes inn i proxyen, og knappen «Sjekk oppsett» for dette nettstedet finner du på {a}siden Oppsett{/a}.',
+        'Teksten som skal limes inn i proxyen, og knappen «Sjekk oppsett» for denne tjenesten finner du på {a}siden Oppsett{/a}.',
     'setup.intro':
-        'For hvert nettsted: teksten som skal limes inn i den omvendte proxyen, og en «Sjekk oppsett»-knapp som viser om proxyen er riktig koblet. Kodesnuttene inneholder ingen nøkkel, kode eller passord: bare navnet på nettstedet, adressen til {product}, porter og tidsgrenser.',
+        'For hver tjeneste: teksten som skal limes inn i den omvendte proxyen, og en «Sjekk oppsett»-knapp som viser om proxyen er riktig koblet. Kodesnuttene inneholder ingen nøkkel, kode eller passord: bare navnet på tjenesten, adressen til {product}, porter og tidsgrenser.',
     'setup.once.title': 'Obligatorisk globalt trafikkoppsett',
     'setup.global.off':
-        'Trafikkmåling er av ({c}TRAFFIC_SYSLOG_PORT{/c} er ikke angitt), så proxyen trenger ikke noe globalt oppsett: bare teksten for hvert nettsted nedenfor.',
+        'Trafikkmåling er av ({c}TRAFFIC_SYSLOG_PORT{/c} er ikke angitt), så proxyen trenger ikke noe globalt oppsett: bare teksten for hver tjeneste nedenfor.',
     'setup.global.lead':
         'Trafikkmåling trenger én linje for hele Nginx Proxy Manager, ikke per proxyvert. Uten den blir proxyvertene nedenfor avvist, fordi formatnavnet er ukjent.',
     'setup.global.step.file':
@@ -379,11 +379,11 @@ export const nb: Messages = {
     'setup.global.working': 'Trafikkmeldinger kommer fram. Godtatt siden {product} startet: {accepted}.',
     'setup.global.notSeen': 'Ikke sett ennå',
     'setup.global.notSeenDetail':
-        'Ingen trafikkmelding har kommet siden {product} startet. Sjekk at linjen nedenfor er på plass og at Nginx Proxy Manager er startet på nytt, at hver proxyvert har teksten sin fra denne siden, og at proxyen når {address} over UDP. Åpne deretter et nettsted gjennom proxyen.',
+        'Ingen trafikkmelding har kommet siden {product} startet. Sjekk at linjen nedenfor er på plass og at Nginx Proxy Manager er startet på nytt, at hver proxyvert har teksten sin fra denne siden, og at proxyen når {address} over UDP. Åpne deretter en tjeneste gjennom proxyen.',
     'setup.global.ignored':
         'Meldinger som kom fram, men ble ignorert: {ignored}. Avsenderen er ikke tillatt, eller de er ikke logglinjer fra nginx; se {a}Trafikkmåling på siden Status{/a}.',
     'setup.once.nginx':
-        'Ren nginx trenger den samme linjen i {c}http{/c}-blokken; teksten «Ren nginx» for hvert nettsted nedenfor inneholder den.',
+        'Ren nginx trenger den samme linjen i {c}http{/c}-blokken; teksten «Ren nginx» for hver tjeneste nedenfor inneholder den.',
     'setup.never': 'Aldri',
     'setup.sinceStart': 'siden {product} startet',
     'setup.lookedRight': 'Så riktig ut',
@@ -395,15 +395,15 @@ export const nb: Messages = {
     'setup.state.noTraffic': 'Ingen trafikk ennå',
     'setup.check': 'Sjekk oppsett',
     'setup.checkAgain': 'Sjekk på nytt',
-    'setup.checkFor': 'Sjekk oppsettet for nettstedet {site}',
-    'setup.checkAgainFor': 'Sjekk på nytt for nettstedet {site}',
+    'setup.checkFor': 'Sjekk oppsettet for tjenesten {site}',
+    'setup.checkAgainFor': 'Sjekk på nytt for tjenesten {site}',
     'setup.checkNote':
-        'Viser at den omvendte proxyen spør {product} om dette nettstedet og sender det {product} trenger. Det lages en lenke som virker én gang, i {minutes} minutter; å åpne den slipper ingen inn.',
+        'Viser at den omvendte proxyen spør {product} om denne tjenesten og sender det {product} trenger. Det lages en lenke som virker én gang, i {minutes} minutter; å åpne den slipper ingen inn.',
     'setup.started': 'Sjekken startet {time}.',
     'setup.open':
         'Åpne denne lenken {b}på en telefon som bruker mobildata, med Wi-Fi av{/b}, slik at forespørselen kommer utenfra hjemmenettverket:',
     'setup.noPublicUrl':
-        'Dette nettstedet har ingen {c}publicUrl{/c}-innstilling, så bare slutten av lenken vises: sett adressen til nettstedet foran, for eksempel {c}https://your.domain{/c} etterfulgt av teksten over.',
+        'Denne tjenesten har ingen {c}publicUrl{/c}-innstilling, så bare slutten av lenken vises: sett adressen til tjenesten foran, for eksempel {c}https://your.domain{/c} etterfulgt av teksten over.',
     'setup.expect':
         'Telefonen viser mest sannsynlig en feilside ("403 Forbidden"). Det er som forventet: lenken slipper ingen inn, den lar bare {product} se hva proxyen sender. Den registreres én gang, virker til {time} og ligger bare i minnet. Trykk deretter Oppdater øverst på denne siden (eller slå på Direkte).',
     'setup.badge.pass': 'OK',
@@ -411,7 +411,7 @@ export const nb: Messages = {
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Merk',
     'setup.badge.wait': 'Venter',
-    'setup.verdict.pass': 'Alle sjekker bestått: proxyen sender {product} det som trengs for dette nettstedet.',
+    'setup.verdict.pass': 'Alle sjekker bestått: proxyen sender {product} det som trengs for denne tjenesten.',
     'setup.verdict.warn': {
         one: 'Proxyen når {product}, med {count} advarsel: se nedenfor.',
         other: 'Proxyen når {product}, med {count} advarsler: se nedenfor.',
@@ -454,28 +454,28 @@ export const nb: Messages = {
     'probe.waiting.detail': 'Ingenting har kommet ennå. Lenken virker til {time}.',
     'probe.expired.title': 'Ingen forespørsel med lenken nådde {product}',
     'probe.expired.detail':
-        'Lenken ble ikke åpnet i tide, eller proxyen spurte aldri {product} om den. Kontroller at kodesnutten er lagret på proxyverten som betjener dette nettstedet, at verten er slått på, og at adressen etter proxy_pass er en der proxyen kan nå {product} (feilloggen sier "host not found" eller "connect() failed" når den ikke kan det). Kjør deretter sjekken på nytt.',
+        'Lenken ble ikke åpnet i tide, eller proxyen spurte aldri {product} om den. Kontroller at kodesnutten er lagret på proxyverten som betjener denne tjenesten, at verten er slått på, og at adressen etter proxy_pass er en der proxyen kan nå {product} (feilloggen sier "host not found" eller "connect() failed" når den ikke kan det). Kjør deretter sjekken på nytt.',
     'probe.uri.ok.title': 'X-Original-URI kom frem',
     'probe.uri.ok.detail': '{product} så adressen den besøkende ba om, og det er der den leter etter en nøkkel.',
     'probe.uri.missing.title': 'Ingen X-Original-URI',
-    'probe.uri.missing.detail': 'En forespørsel for dette nettstedet nådde {product} {time} uten X-Original-URI.',
+    'probe.uri.missing.detail': 'En forespørsel for denne tjenesten nådde {product} {time} uten X-Original-URI.',
     'probe.uri.fix':
         'Legg til "proxy_set_header X-Original-URI $request_uri;" i blokken "location = /__auth". Uten den kan ikke {product} se adressen den besøkende ba om, og ser derfor verken denne lenken eller noen nøkkel.',
-    'probe.other.title': 'Proxyen spør {product} om dette nettstedet',
+    'probe.other.title': 'Proxyen spør {product} om denne tjenesten',
     'probe.other.detail': {
-        one: '{count} forespørsel for dette nettstedet har nådd {product} siden sjekken startet, ingen med lenken. Hvis lenken er åpnet, inneholder ikke X-Original-URI hele adressen: verdien må være $request_uri (ikke $uri, som utelater alt etter "?").',
-        other: '{count} forespørsler for dette nettstedet har nådd {product} siden sjekken startet, ingen med lenken. Hvis lenken er åpnet, inneholder ikke X-Original-URI hele adressen: verdien må være $request_uri (ikke $uri, som utelater alt etter "?").',
+        one: '{count} forespørsel for denne tjenesten har nådd {product} siden sjekken startet, ingen med lenken. Hvis lenken er åpnet, inneholder ikke X-Original-URI hele adressen: verdien må være $request_uri (ikke $uri, som utelater alt etter "?").',
+        other: '{count} forespørsler for denne tjenesten har nådd {product} siden sjekken startet, ingen med lenken. Hvis lenken er åpnet, inneholder ikke X-Original-URI hele adressen: verdien må være $request_uri (ikke $uri, som utelater alt etter "?").',
     },
-    'probe.site.ok.title': 'Proxyen spurte om dette nettstedet',
-    'probe.site.other.title': 'Proxyen spurte om et annet nettsted',
+    'probe.site.ok.title': 'Proxyen spurte om denne tjenesten',
+    'probe.site.other.title': 'Proxyen spurte om en annen tjeneste',
     'probe.site.other.impossible':
-        'Forespørselen nådde {product} som {asked}, som ikke er et mulig nettstedsnavn (bare bokstaver og sifre), men dette er nettstedet {site}.',
+        'Forespørselen nådde {product} som {asked}, som ikke er et mulig tjenestenavn (bare bokstaver og sifre), men dette er tjenesten {site}.',
     'probe.site.other.known':
-        'Forespørselen nådde {product} som {asked}, som er nettstedet {other}, men dette er nettstedet {site}.',
+        'Forespørselen nådde {product} som {asked}, som er tjenesten {other}, men dette er tjenesten {site}.',
     'probe.site.other.unknown':
-        'Forespørselen nådde {product} som {asked}, som ikke er et nettsted {product} kjenner, men dette er nettstedet {site}.',
+        'Forespørselen nådde {product} som {asked}, som ikke er en tjeneste {product} kjenner, men dette er tjenesten {site}.',
     'probe.site.other.fix':
-        'Endre slutten av proxy_pass-linjen til {fix}. Slik det er nå, deler denne proxyverten nøkler og hviteliste med det andre nettstedet, eller blir avvist.',
+        'Endre slutten av proxy_pass-linjen til {fix}. Slik det er nå, deler denne proxyverten nøkler og hviteliste med den andre tjenesten, eller blir avvist.',
     'probe.forwarded.missing.title': 'Ingen X-Forwarded-For',
     'probe.forwarded.missing.detail':
         'Proxyen sa ikke hvem den besøkende er, så {product} avviser alle forespørsler. Legg til "proxy_set_header X-Forwarded-For $remote_addr;" i blokken "location = /__auth".',
@@ -514,7 +514,7 @@ export const nb: Messages = {
     },
     'probe.answer.title': '{product} svarte {status}',
     'probe.answer.allowed':
-        'Adressen var allerede sluppet inn (eller nettstedet slipper den inn uten nøkkel), så telefonen så nettstedet. Sjekken i seg selv slipper ingen inn.',
+        'Adressen var allerede sluppet inn (eller tjenesten slipper den inn uten nøkkel), så telefonen så tjenesten. Sjekken i seg selv slipper ingen inn.',
     'probe.answer.refused':
         'Telefonen så en feilside, og det er riktig: sjekken slipper ingen inn, og en besøkende uten nøkkel avvises.',
     'problem.noForwarded': 'ingen X-Forwarded-For',
@@ -543,7 +543,7 @@ export const nb: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS er på: besøkende kan selv sende x-nipw-*-headere med mindre proxyen fjerner hver eneste av dem. Bytt til CONFIG_FILE eller HEADER_SECRET.',
     'status.policy.perRequest':
-        'Regelsettet for hvert nettsted følger med hver forespørsel, så nettstedene og reglene deres kan ikke vises her.',
+        'Regelsettet for hver tjeneste følger med hver forespørsel, så tjenestene og reglene deres kan ikke vises her.',
     'status.policy.secretsNote': 'Nøkler og hemmeligheter for engangskoder vises aldri, verken her eller andre steder.',
     'status.site.totp': 'Engangskoder',
     'status.site.countries': 'Land',

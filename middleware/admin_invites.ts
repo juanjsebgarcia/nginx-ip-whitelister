@@ -1,6 +1,15 @@
 import { attentionOf } from '../lib/status.ts';
 import type { IncomingMessage } from 'node:http';
-import { chosenLocale, fold, foldOpen, languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
+import {
+    chosenLocale,
+    fold,
+    foldOpen,
+    languageOf,
+    sendPage,
+    safeNext,
+    serviceParam,
+    themeOf,
+} from '../lib/admin_html.ts';
 import { inviteAnchor } from '../lib/admin_map.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
@@ -92,8 +101,8 @@ const statusText = (i: I18n, invite: Invite, status: ReturnType<typeof inviteSta
 export const NEW_ROUTE = '/admin/invites/new';
 // The Invites page with one site's section open.
 export const invitesHref = (site?: string): string =>
-    site === undefined ? '/admin/invites' : `/admin/invites?site=${encodeURIComponent(site)}`;
-const newHref = (site: string): string => `${NEW_ROUTE}?site=${encodeURIComponent(site)}`;
+    site === undefined ? '/admin/invites' : `/admin/invites?service=${encodeURIComponent(site)}`;
+const newHref = (site: string): string => `${NEW_ROUTE}?service=${encodeURIComponent(site)}`;
 // Site names hold only letters and digits, so they are safe in an id.
 const dialogId = (site: string): string => `new-invite-${site}`;
 
@@ -164,7 +173,7 @@ const liveCounts = (ctx: AdminContext, { t }: I18n, invites: readonly Invite[]):
 };
 
 // The Invites page: a section for every site, closed until it is asked for.
-// `target` is the site whose section the address names ("?site=").
+// `target` is the site whose section the address names ("?service=").
 export const invitesPage = (ctx: AdminContext, i: I18n, target?: string): Safe => {
     if (!ctx.invites) return persistenceNote(ctx, i);
     ctx.invites.purge();
@@ -191,7 +200,7 @@ ${sites.map(({ name, withKeys }) => {
 // The invites of one site, for its page.
 export const siteInvitesSection = (ctx: AdminContext, i: I18n, name: string): Safe => {
     const known = inviteSites(ctx).find((site) => site.name === name);
-    const here = `/admin/sites/${encodeURIComponent(name)}`;
+    const here = `/admin/services/${encodeURIComponent(name)}`;
     const usable = ctx.invites !== undefined && known !== undefined;
     return h`<section class="card invites" aria-labelledby="invites-title"><div class="card-head"><h2 id="invites-title">${i.t('nav.invites')}</h2>${usable && known.withKeys ? h`<div class="invite-new">${createInvite(ctx, i, name, here)}</div>` : ''}</div>${persistenceNote(ctx, i)}${
         !usable
@@ -366,7 +375,7 @@ export const inviteNewPage =
             refuse(call, 403, (say) => say.t('invites.error.unavailable'));
             return;
         }
-        const site = res.locals.url.searchParams.get('site') ?? '';
+        const site = serviceParam(res.locals.url) ?? '';
         if (!inviteSites(ctx).find((known) => known.name === site)?.withKeys) {
             refuse(call, 400, (say) => say.t('invites.error.noKeys'));
             return;

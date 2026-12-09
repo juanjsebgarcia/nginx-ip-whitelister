@@ -93,7 +93,7 @@ export type Section = 'overview' | 'sites' | 'keys' | 'invites' | 'setup' | 'act
 // The text of each is the message "nav.<section>".
 const NAV: readonly { section: Section; href: string }[] = [
     { section: 'overview', href: '/admin/' },
-    { section: 'sites', href: '/admin/sites' },
+    { section: 'sites', href: '/admin/services' },
     { section: 'keys', href: '/admin/keys' },
     { section: 'invites', href: '/admin/invites' },
     { section: 'setup', href: '/admin/setup' },
@@ -382,10 +382,24 @@ export const fold = (options: {
     return h`<details class="fold ${kind}" id="${id}"${site === undefined ? '' : h` data-site="${site}"`}${open ? raw(' open') : ''}><summary>${heading}${state === undefined ? '' : h`<span class="fold-state">${state}</span>`}</summary><div class="fold-body">${body}</div></details>`;
 };
 
-// Which site a page was asked to show open: "?site=name", when that is one of
-// `names`. A page with one site has it open anyway.
+// The service an address of the admin pages names: "?service=name". "?site="
+// is the older spelling, which bookmarks and open tabs still carry.
+export const serviceParam = (url: URL): string | null =>
+    url.searchParams.get('service') ?? url.searchParams.get('site');
+
+// The same address under /admin/services, for one under the older /admin/sites:
+// the path after it and the query are kept, with "site=" spelt "service=".
+export const servicesAddress = (url: URL): string => {
+    const query = new URLSearchParams();
+    for (const [name, value] of url.searchParams) query.append(name === 'site' ? 'service' : name, value);
+    const search = query.toString();
+    return `/admin/services${url.pathname.slice('/admin/sites'.length)}${search === '' ? '' : `?${search}`}`;
+};
+
+// Which service a page was asked to show open: "?service=name", when that is
+// one of `names`. A page with one service has it open anyway.
 export const targetSite = (url: URL, names: readonly string[]): string | undefined => {
-    const asked = url.searchParams.get('site');
+    const asked = serviceParam(url);
     return asked !== null && names.includes(asked) ? asked : undefined;
 };
 export const foldOpen = (name: string, names: readonly string[], target: string | undefined): boolean =>

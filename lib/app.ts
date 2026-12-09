@@ -31,7 +31,7 @@ import {
 } from '../middleware/admin_status.ts';
 import { adminLanguage, adminLive, adminTheme, adoptCookies } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
-import { loadResources } from './admin_html.ts';
+import { loadResources, servicesAddress } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
 import type { AdminContext } from './admin_model.ts';
 import { DEFAULT_LOCALE } from './i18n.ts';
@@ -342,8 +342,14 @@ export const createApp = (
             res.end();
         });
         admin.use(/^\/admin\/$/, overviewPage(ctx));
-        admin.use(/^\/admin\/sites\/?$/, sitesPage(ctx));
-        admin.use(/^\/admin\/sites\/[^/]+\/?$/, sitePage(ctx));
+        // the pages of the services were under /admin/sites: bookmarks keep working
+        admin.use(/^\/admin\/sites(?:\/[^/]+)?\/?$/, (_req, res) => {
+            res.statusCode = 301;
+            res.setHeader('Location', servicesAddress(res.locals.url));
+            res.end();
+        });
+        admin.use(/^\/admin\/services\/?$/, sitesPage(ctx));
+        admin.use(/^\/admin\/services\/[^/]+\/?$/, sitePage(ctx));
         admin.use(/^\/admin\/visitor\/?$/, visitorPage(ctx));
         admin.use(/^\/admin\/keys\/?$/, keysPage(ctx));
         admin.use(/^\/admin\/activity\/?$/, activityPage(ctx));

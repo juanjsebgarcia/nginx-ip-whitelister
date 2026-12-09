@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Swedish (sv).
 //
 // Glossary:
-//   site      -> webbplats
+//   service   -> tjänst
 //   visitor   -> besökare
 //   key       -> nyckel
 //   invite    -> inbjudan
@@ -31,7 +31,7 @@ export const sv: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Huvudmeny',
     'nav.overview': 'Översikt',
-    'nav.sites': 'Webbplatser',
+    'nav.sites': 'Tjänster',
     'nav.keys': 'Nycklar',
     'nav.invites': 'Inbjudningar',
     'nav.setup': 'Konfiguration',
@@ -73,9 +73,9 @@ export const sv: Messages = {
     'common.off': 'av',
     'common.idleTimeout': 'Tidsgräns för inaktivitet',
     'common.copy': 'Kopiera',
-    'common.siteNamed': 'Webbplatsen {name}',
-    'common.siteQuoted': 'Webbplatsen ”{name}”',
-    'col.site': 'Webbplats',
+    'common.siteNamed': 'Tjänsten {name}',
+    'common.siteQuoted': 'Tjänsten ”{name}”',
+    'col.site': 'Tjänst',
     'col.visitor': 'Besökare',
     'col.keys': 'Nycklar',
     'col.key': 'Nyckel',
@@ -133,10 +133,10 @@ export const sv: Messages = {
     'chart.received': '{amount} mottaget från besökare',
 
     // ---- overview ----
-    'overview.empty': 'Ingen webbplats har använts ännu. Webbplatser visas här så snart en besökare når en av dem.',
+    'overview.empty': 'Ingen tjänst har använts ännu. Tjänster visas här så snart en besökare når en av dem.',
     'overview.lead': '{visitors} på {sites}.',
     'overview.lead.visitors': { one: '{count} besökare är insläppt', other: '{count} besökare är insläppta' },
-    'overview.lead.sites': { one: '{count} webbplats', other: '{count} webbplatser' },
+    'overview.lead.sites': { one: '{count} tjänst', other: '{count} tjänster' },
     'stat.visitorsNow': 'Besökare nu',
     'stat.dataToday': 'Data i dag',
     'stat.requestsToday': 'Anrop i dag',
@@ -148,7 +148,7 @@ export const sv: Messages = {
     // ---- the network map ----
     'map.title': 'Nätverkskarta',
     'map.empty':
-        'Ingen är insläppt just nu. När någon loggar in ritas den ut här med en linje till varje webbplats den kan nå.',
+        'Ingen är insläppt just nu. När någon loggar in ritas den ut här med en linje till varje tjänst den kan nå.',
     'map.head.through': 'insläppta via {product} · {total} nu',
     'map.head.via': 'via {product}',
     'map.noVisitors': 'inga besökare',
@@ -164,7 +164,7 @@ export const sv: Messages = {
     'map.group.idle': { one: '{count} inaktiv', other: '{count} inaktiva' },
     'map.group.more': { one: '{count} till', other: '{count} till' },
     'map.group.show': 'visa dem',
-    'map.group.seeSites': 'se Webbplatser',
+    'map.group.seeSites': 'se Tjänster',
     'map.group.idleVisitors': { one: '{count} inaktiv besökare', other: '{count} inaktiva besökare' },
     'map.group.moreVisitors': { one: '{count} besökare till', other: '{count} besökare till' },
     'map.group.idleTitle': {
@@ -172,13 +172,13 @@ export const sv: Messages = {
         other: '{count} inaktiva besökare: visa dem på kartan',
     },
     'map.group.moreTitle': {
-        one: '{count} besökare till, listad på webbplatsernas sidor',
-        other: '{count} besökare till, listade på webbplatsernas sidor',
+        one: '{count} besökare till, listad på tjänsternas sidor',
+        other: '{count} besökare till, listade på tjänsternas sidor',
     },
     'map.group.notDrawn': 'Inte utritade',
     'map.group.selectHint': 'Välj den för att visa dem på kartan.',
-    'map.group.fullHint': 'Kartan är full; de listas på sina webbplatsers sidor.',
-    'map.siteTitle': 'Webbplatsen {name}, {line}',
+    'map.group.fullHint': 'Kartan är full; de listas på sina tjänsters sidor.',
+    'map.siteTitle': 'Tjänsten {name}, {line}',
     'map.visitorTitle': '{label}, {ip}, insläppt på {sites}, {line}',
     'map.card.lately': 'Nyligen',
     'map.card.down': 'Ned',
@@ -187,28 +187,28 @@ export const sv: Messages = {
     'map.card.toVisitors': 'Till besökare',
     'map.card.fromVisitors': 'Från besökare',
     'map.card.quiet': 'Lugnt',
-    'map.card.nobody': 'Ingen är insläppt på den här webbplatsen just nu.',
+    'map.card.nobody': 'Ingen är insläppt på den här tjänsten just nu.',
     'map.card.andMore': { one: 'och {count} till', other: 'och {count} till' },
     'device.tv': 'tv',
     'device.phone': 'telefon',
     'device.tablet': 'surfplatta',
     'device.computer': 'dator',
     'device.app': 'app',
-    'map.legend': 'Varje linje är en besökare som är insläppt på en webbplats.',
+    'map.legend': 'Varje linje är en besökare som är insläppt på en tjänst.',
     'map.legend.traffic':
         'En bredare linje bär mer data, prickarna rör sig åt det håll dit det mesta går, och en streckad linje är inaktiv.',
     'map.legend.fold': '{a}Fäll undan de inaktiva besökarna{/a}.',
     'map.legend.hiddenSites': {
-        one: '{count} webbplats till fick inte plats på kartan; alla finns på sidan Webbplatser.',
-        other: '{count} webbplatser till fick inte plats på kartan; alla finns på sidan Webbplatser.',
+        one: '{count} tjänst till fick inte plats på kartan; alla finns på sidan Tjänster.',
+        other: '{count} tjänster till fick inte plats på kartan; alla finns på sidan Tjänster.',
     },
-    'map.words.title': 'Webbplatser och de besökare som är insläppta på var och en',
+    'map.words.title': 'Tjänster och de besökare som är insläppta på var och en',
     'map.words.visitor': '{who}, {ip}, {left} kvar, sågs senast {seen}',
 
     // ---- sites ----
-    'sites.empty': 'Ingen webbplats har använts ännu.',
+    'sites.empty': 'Ingen tjänst har använts ännu.',
     'crumbs.label': 'Brödsmulor',
-    'site.rulesPerRequest': 'Den här webbplatsens policy följer med varje anrop, så dess regler visas inte här.',
+    'site.rulesPerRequest': 'Den här tjänstens policy följer med varje anrop, så dess regler visas inte här.',
     'site.rules': 'Åtkomsten gäller i högst {fixed} och upphör efter {idle} utan anrop; {keys}.',
     'site.rules.keys': { one: '{count} nyckel', other: '{count} nycklar' },
     'site.activity24h': 'Aktivitet, senaste 24 timmarna',
@@ -220,7 +220,7 @@ export const sv: Messages = {
     'site.kickIp': 'Kasta ut {ip}',
     'site.kickEveryone': 'Kasta ut alla',
     'site.confirmKick': 'Kasta ut {ip}? Adressen måste logga in igen.',
-    'site.confirmKickAll': 'Tömma hela webbplatsen? Alla måste logga in igen.',
+    'site.confirmKickAll': 'Tömma hela tjänsten? Alla måste logga in igen.',
     'site.keyExpired': 'nyckeln har gått ut',
     'site.keyEndsIn': 'nyckeln går ut om {time}',
     'site.notSinceStart': 'inte sedan start',
@@ -232,10 +232,10 @@ export const sv: Messages = {
     'bykey.empty': 'Inget har räknats ännu.',
     'bykey.unattributed': '(ej tillskrivet)',
     'notFound.title': 'Hittades inte',
-    'notFound.site': 'Det finns ingen sådan webbplats.',
+    'notFound.site': 'Det finns ingen sådan tjänst.',
     'notFound.visitor': 'Adressen finns inte längre på listan: den kastades ut, eller så upphörde dess åtkomst.',
-    'notFound.backSites': 'Tillbaka till webbplatserna',
-    'notFound.backSite': 'Tillbaka till webbplatsen',
+    'notFound.backSites': 'Tillbaka till tjänsterna',
+    'notFound.backSite': 'Tillbaka till tjänsten',
 
     // ---- one visitor ----
     'visitor.title': 'Besökare {ip}',
@@ -289,7 +289,7 @@ export const sv: Messages = {
     'keys.note':
         'Nycklar visas med etikett, aldrig i sin helhet. Summorna räknas från att {product} startade. En nyckel utan etikett visas som ”nyckel #N” med sina första och sista tecken.',
     'keys.empty':
-        'Inga nycklar är kända. De listas när policyn kommer från en konfigurationsfil (CONFIG_FILE) och en webbplats har nycklar.',
+        'Inga nycklar är kända. De listas när policyn kommer från en konfigurationsfil (CONFIG_FILE) och en tjänst har nycklar.',
     'keys.neverExpires': 'Går aldrig ut',
     'keys.expired': 'Utgången',
     'keys.expiresSoon': 'Går snart ut',
@@ -303,18 +303,18 @@ export const sv: Messages = {
     'invites.memoryOnly':
         'Inbjudningar sparas bara i minnet och går förlorade när {product} startas om. Ange STATE_FILE för att behålla dem.',
     'invites.noKeys':
-        'Den här webbplatsen har inga nycklar, så den släpper in alla och har ingen användning för inbjudningar.',
+        'Den här tjänsten har inga nycklar, så den släpper in alla och har ingen användning för inbjudningar.',
     'invites.placeholder': 'Vem är den till?',
     'invites.linkWorksFor': 'Länken fungerar i',
     'invites.accessLasts': 'Åtkomsten varar i',
     'invites.create': 'Skapa inbjudan',
-    'invites.new.title': 'Skapa en inbjudan till webbplatsen ”{site}”',
+    'invites.new.title': 'Skapa en inbjudan till tjänsten ”{site}”',
     'invites.hint': 'När du har skapat en inbjudan visas dess länk och en QR-kod en enda gång.',
     'invites.hintPublicUrl':
-        'Ange {c}publicUrl{/c} för den här webbplatsen i konfigurationsfilen för att få en fullständig länk och QR-kod.',
+        'Ange {c}publicUrl{/c} för den här tjänsten i konfigurationsfilen för att få en fullständig länk och QR-kod.',
     'invites.hours': { one: '{count} timme', other: '{count} timmar' },
     'invites.days': { one: '{count} dag', other: '{count} dagar' },
-    'invites.idleDefault': 'webbplatsens standard',
+    'invites.idleDefault': 'tjänstens standard',
     'invites.idleNone': 'ingen (bara åtkomsttiden avslutar den)',
     'invites.none': 'Inga inbjudningar.',
     'invites.badge.pending': 'Väntar',
@@ -338,18 +338,18 @@ export const sv: Messages = {
         'Inbjudningar kräver att policyn finns i en konfigurationsfil (CONFIG_FILE) och är inte tillgängliga här.',
     'invites.error.body': 'Anropets innehåll saknas eller är för stort.',
     'invites.error.token': 'Inbjudningsanrop där token saknas eller är fel.',
-    'invites.error.noKeys': 'Inbjudningar kan bara skapas för en webbplats som har nycklar.',
+    'invites.error.noKeys': 'Inbjudningar kan bara skapas för en tjänst som har nycklar.',
     'invites.error.labelRequired': 'Etiketten måste anges.',
     'invites.error.labelLong': 'Etiketten är längre än {max} tecken.',
     'invites.error.labelControl': 'Etiketten innehåller ett styrtecken eller ett osynligt tecken.',
     'invites.error.times': 'Välj en av de erbjudna tiderna.',
     'invites.error.limit':
-        'Webbplatsen ”{site}” har redan {max} gällande inbjudningar (som väntar eller används), vilket är gränsen. Återkalla en först.',
+        'Tjänsten ”{site}” har redan {max} gällande inbjudningar (som väntar eller används), vilket är gränsen. Återkalla en först.',
     'invites.error.noSuch': 'Det finns ingen sådan inbjudan.',
     'invites.error.notLive': 'Den inbjudan gäller inte längre, så det finns inget att återkalla.',
     'invites.created.title': 'Inbjudan skapad',
     'invites.created.body':
-        'För ”{label}” på webbplatsen ”{site}”. Länken kan öppnas första gången fram till {until}. När den har öppnats fungerar den bara från det nätverket, i {duration}.',
+        'För ”{label}” på tjänsten ”{site}”. Länken kan öppnas första gången fram till {until}. När den har öppnats fungerar den bara från det nätverket, i {duration}.',
     'invites.created.once':
         '{b}Länken visas bara en gång.{/b} {product} sparar inte token och kan därför inte visa den igen.',
     'invites.created.qrLabel': 'QR-kod för inbjudningslänken',
@@ -358,17 +358,17 @@ export const sv: Messages = {
     'invites.created.qrRefused':
         'Ingen QR-kod visas: länken är längre än de {max} byte som {product} kan lägga i en sådan. Kopiera länken i stället.',
     'invites.created.noPublicUrl':
-        'Den här webbplatsen har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas, utan QR-kod: lägg det efter webbplatsens adress, till exempel {c}https://your.domain{/c} följt av texten ovan.',
+        'Den här tjänsten har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas, utan QR-kod: lägg det efter tjänstens adress, till exempel {c}https://your.domain{/c} följt av texten ovan.',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'Proxykonfiguration',
     'setup.pointer':
-        'Texten att klistra in i proxyn och knappen ”Kontrollera proxyn” för den här webbplatsen finns på {a}sidan Konfiguration{/a}.',
+        'Texten att klistra in i proxyn och knappen ”Kontrollera proxyn” för den här tjänsten finns på {a}sidan Konfiguration{/a}.',
     'setup.intro':
-        'För varje webbplats: texten att klistra in i den omvända proxyn och knappen ”Kontrollera proxyn”, som visar om proxyn är rätt kopplad. Kodavsnitten innehåller ingen nyckel, kod eller lösenord: bara webbplatsens namn, adressen till {product}, portar och tidsgränser.',
+        'För varje tjänst: texten att klistra in i den omvända proxyn och knappen ”Kontrollera proxyn”, som visar om proxyn är rätt kopplad. Kodavsnitten innehåller ingen nyckel, kod eller lösenord: bara tjänstens namn, adressen till {product}, portar och tidsgränser.',
     'setup.once.title': 'Obligatorisk global trafikinställning',
     'setup.global.off':
-        'Trafikräkningen är av ({c}TRAFFIC_SYSLOG_PORT{/c} är inte angiven), så proxyn behöver ingen global inställning: bara texten för varje webbplats nedan.',
+        'Trafikräkningen är av ({c}TRAFFIC_SYSLOG_PORT{/c} är inte angiven), så proxyn behöver ingen global inställning: bara texten för varje tjänst nedan.',
     'setup.global.lead':
         'Trafikräkningen behöver en rad för hela Nginx Proxy Manager, inte per proxyvärd. Utan den avvisas proxyvärdarna nedan, eftersom formatnamnet är okänt.',
     'setup.global.step.file':
@@ -377,11 +377,11 @@ export const sv: Messages = {
     'setup.global.working': 'Trafikmeddelanden kommer fram. Godkända sedan {product} startade: {accepted}.',
     'setup.global.notSeen': 'Inte sett ännu',
     'setup.global.notSeenDetail':
-        'Inget trafikmeddelande har kommit sedan {product} startade. Kontrollera att raden nedan är på plats och att Nginx Proxy Manager har startats om, att varje proxyvärd har sin text från den här sidan och att proxyn når {address} via UDP. Öppna sedan en webbplats genom proxyn.',
+        'Inget trafikmeddelande har kommit sedan {product} startade. Kontrollera att raden nedan är på plats och att Nginx Proxy Manager har startats om, att varje proxyvärd har sin text från den här sidan och att proxyn når {address} via UDP. Öppna sedan en tjänst genom proxyn.',
     'setup.global.ignored':
         'Meddelanden som kom fram men ignorerades: {ignored}. Avsändaren är inte tillåten, eller så är de inte loggrader från nginx; se {a}Trafikräkning på sidan Status{/a}.',
     'setup.once.nginx':
-        'Vanlig nginx behöver samma rad i sitt {c}http{/c}-block; texten under ”Vanlig nginx” för varje webbplats nedan innehåller den.',
+        'Vanlig nginx behöver samma rad i sitt {c}http{/c}-block; texten under ”Vanlig nginx” för varje tjänst nedan innehåller den.',
     'setup.never': 'Aldrig',
     'setup.sinceStart': 'sedan {product} startade',
     'setup.lookedRight': 'Såg rätt ut',
@@ -393,15 +393,15 @@ export const sv: Messages = {
     'setup.state.noTraffic': 'Ingen trafik ännu',
     'setup.check': 'Kontrollera proxyn',
     'setup.checkAgain': 'Kontrollera igen',
-    'setup.checkFor': 'Kontrollera proxyn för webbplatsen {site}',
-    'setup.checkAgainFor': 'Kontrollera igen för webbplatsen {site}',
+    'setup.checkFor': 'Kontrollera proxyn för tjänsten {site}',
+    'setup.checkAgainFor': 'Kontrollera igen för tjänsten {site}',
     'setup.checkNote':
-        'Visar att den omvända proxyn frågar {product} om den här webbplatsen och skickar det som {product} behöver. En länk skapas som fungerar en gång, i {minutes} minuter; att öppna den släpper inte in någon.',
+        'Visar att den omvända proxyn frågar {product} om den här tjänsten och skickar det som {product} behöver. En länk skapas som fungerar en gång, i {minutes} minuter; att öppna den släpper inte in någon.',
     'setup.started': 'Kontrollen startade {time}.',
     'setup.open':
         'Öppna länken {b}på en telefon som använder mobildata, med Wi-Fi avstängt{/b}, så att anropet kommer utifrån ditt hemnätverk:',
     'setup.noPublicUrl':
-        'Den här webbplatsen har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas: sätt webbplatsens adress framför det, till exempel {c}https://your.domain{/c} följt av texten ovan.',
+        'Den här tjänsten har ingen inställning för {c}publicUrl{/c}, så bara slutet av länken visas: sätt tjänstens adress framför det, till exempel {c}https://your.domain{/c} följt av texten ovan.',
     'setup.expect':
         'Telefonen visar troligen en felsida ("403 Forbidden"). Det är väntat: länken släpper inte in någon, den låter bara {product} se vad proxyn skickar. Den registreras en gång, fungerar till {time} och sparas bara i minnet. Tryck sedan på Uppdatera överst på den här sidan (eller slå på Live).',
     'setup.badge.pass': 'OK',
@@ -409,7 +409,7 @@ export const sv: Messages = {
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Notering',
     'setup.badge.wait': 'Väntar',
-    'setup.verdict.pass': 'Alla kontroller godkända: proxyn skickar det som {product} behöver för den här webbplatsen.',
+    'setup.verdict.pass': 'Alla kontroller godkända: proxyn skickar det som {product} behöver för den här tjänsten.',
     'setup.verdict.warn': {
         one: 'Proxyn når {product}, med {count} varning: se nedan.',
         other: 'Proxyn når {product}, med {count} varningar: se nedan.',
@@ -453,28 +453,28 @@ export const sv: Messages = {
     'probe.waiting.detail': 'Inget har kommit in ännu. Länken fungerar till {time}.',
     'probe.expired.title': 'Inget anrop med länken nådde {product}',
     'probe.expired.detail':
-        'Länken öppnades inte i tid, eller så frågade proxyn aldrig {product} om den. Kontrollera att kodavsnittet är sparat på den proxyvärd som betjänar den här webbplatsen, att värden är påslagen och att adressen efter proxy_pass är en där proxyn kan nå {product} (i annat fall står det "host not found" eller "connect() failed" i proxyns fellogg). Kör sedan kontrollen igen.',
+        'Länken öppnades inte i tid, eller så frågade proxyn aldrig {product} om den. Kontrollera att kodavsnittet är sparat på den proxyvärd som betjänar den här tjänsten, att värden är påslagen och att adressen efter proxy_pass är en där proxyn kan nå {product} (i annat fall står det "host not found" eller "connect() failed" i proxyns fellogg). Kör sedan kontrollen igen.',
     'probe.uri.ok.title': 'X-Original-URI kom fram',
     'probe.uri.ok.detail': '{product} såg adressen som besökaren bad om, och det är där den letar efter en nyckel.',
     'probe.uri.missing.title': 'Ingen X-Original-URI',
-    'probe.uri.missing.detail': 'Ett anrop för den här webbplatsen nådde {product} {time} utan X-Original-URI.',
+    'probe.uri.missing.detail': 'Ett anrop för den här tjänsten nådde {product} {time} utan X-Original-URI.',
     'probe.uri.fix':
         'Lägg till "proxy_set_header X-Original-URI $request_uri;" i blocket "location = /__auth". Utan den kan {product} inte se adressen som besökaren bad om, och ser därför varken den här länken eller någon nyckel.',
-    'probe.other.title': 'Proxyn frågar {product} om den här webbplatsen',
+    'probe.other.title': 'Proxyn frågar {product} om den här tjänsten',
     'probe.other.detail': {
-        one: '{count} anrop för den här webbplatsen har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
-        other: '{count} anrop för den här webbplatsen har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
+        one: '{count} anrop för den här tjänsten har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
+        other: '{count} anrop för den här tjänsten har nått {product} sedan kontrollen startade, inget med länken. Om länken har öppnats innehåller X-Original-URI inte hela adressen: värdet måste vara $request_uri (inte $uri, som utelämnar allt efter "?").',
     },
-    'probe.site.ok.title': 'Proxyn frågade om den här webbplatsen',
-    'probe.site.other.title': 'Proxyn frågade om en annan webbplats',
+    'probe.site.ok.title': 'Proxyn frågade om den här tjänsten',
+    'probe.site.other.title': 'Proxyn frågade om en annan tjänst',
     'probe.site.other.impossible':
-        'Anropet nådde {product} som {asked}, vilket inte är ett möjligt webbplatsnamn (bara bokstäver och siffror), men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket inte är ett möjligt tjänstnamn (bara bokstäver och siffror), men det här är tjänsten {site}.',
     'probe.site.other.known':
-        'Anropet nådde {product} som {asked}, vilket är webbplatsen {other}, men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket är tjänsten {other}, men det här är tjänsten {site}.',
     'probe.site.other.unknown':
-        'Anropet nådde {product} som {asked}, vilket inte är en webbplats som {product} känner till, men det här är webbplatsen {site}.',
+        'Anropet nådde {product} som {asked}, vilket inte är en tjänst som {product} känner till, men det här är tjänsten {site}.',
     'probe.site.other.fix':
-        'Ändra slutet av proxy_pass-raden till {fix}. Som det är nu delar den här proxyvärden den andra webbplatsens nycklar och vitlista, eller nekas.',
+        'Ändra slutet av proxy_pass-raden till {fix}. Som det är nu delar den här proxyvärden den andra tjänstens nycklar och vitlista, eller nekas.',
     'probe.forwarded.missing.title': 'Ingen X-Forwarded-For',
     'probe.forwarded.missing.detail':
         'Proxyn angav inte vem besökaren är, så {product} nekar varje anrop. Lägg till "proxy_set_header X-Forwarded-For $remote_addr;" i blocket "location = /__auth".',
@@ -513,7 +513,7 @@ export const sv: Messages = {
     },
     'probe.answer.title': '{product} svarade {status}',
     'probe.answer.allowed':
-        'Adressen var redan insläppt (eller så släpper webbplatsen in den utan nyckel), så telefonen såg webbplatsen. Själva kontrollen släpper inte in någon.',
+        'Adressen var redan insläppt (eller så släpper tjänsten in den utan nyckel), så telefonen såg tjänsten. Själva kontrollen släpper inte in någon.',
     'probe.answer.refused':
         'Telefonen såg en felsida, vilket är rätt: kontrollen släpper inte in någon, och en besökare utan nyckel nekas.',
     'problem.noForwarded': 'ingen X-Forwarded-For',
@@ -541,7 +541,7 @@ export const sv: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS är på: besökare kan själva skicka x-nipw-*-huvuden om inte proxyn rensar bort vart och ett av dem. Gå över till CONFIG_FILE eller HEADER_SECRET.',
     'status.policy.perRequest':
-        'Varje webbplats policy följer med varje anrop, så webbplatserna och deras regler kan inte listas här.',
+        'Varje tjänsts policy följer med varje anrop, så tjänsterna och deras regler kan inte listas här.',
     'status.policy.secretsNote':
         'Nycklar och hemligheter för engångskoder visas aldrig, varken här eller någon annanstans.',
     'status.site.totp': 'Engångskoder',
