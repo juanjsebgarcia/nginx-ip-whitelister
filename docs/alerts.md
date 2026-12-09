@@ -107,7 +107,7 @@ In Pinhole:
 
 ```yaml
     environment:
-      - ALERT_WEBHOOK_URL=http://192.168.1.20:8123/api/webhook/pinhole-3f9c1b7a5d2e4860a1c9e7b3d5f20418
+      - ALERT_WEBHOOK_URL=http://homeassistant.local:8123/api/webhook/pinhole-3f9c1b7a5d2e4860a1c9e7b3d5f20418
 ```
 
 | Part | What to know |
@@ -115,13 +115,13 @@ In Pinhole:
 | `webhook_id` | Home Assistant answers at `/api/webhook/<webhook_id>`. There is no other authentication, so the id is the secret: make it long and random. |
 | `local_only: true` | The default. Home Assistant then accepts the request only from your local network. Pinhole calls it from your own server, so leave it on and give Pinhole a local address for Home Assistant. |
 | A silent failure | Home Assistant answers `200 OK` even when it ignores a request that did not count as local. Pinhole's test then says "delivered" although nothing happened. If so, check that the URL is the local one, not Home Assistant's public address. |
-| `http://` | Pinhole accepts plain `http://` only for private or loopback IP addresses and for host names without a dot. `http://192.168.1.20:8123` and `http://homeassistant:8123` are accepted; `http://homeassistant.local:8123` is refused. |
+| `http://` | Pinhole accepts plain `http://` for a name ending in `.local`, so `http://homeassistant.local:8123` works. A private IP address works too, such as `http://192.168.1.20:8123`. See [Rules for the URLs](#rules-for-the-urls). |
 | `trigger.json` | The parsed document. `event` is always there. Other fields depend on the event, hence the defaults in the template. |
 | `notify.notify` | Replace with the notify action of your phone, such as the one the Home Assistant companion app creates. |
 
 ## Rules for the URLs
 
-- They must start with `https://`. `http://` is accepted only for loopback and private addresses and for names without dots, such as a Docker service name.
+- They must start with `https://`. `http://` is accepted only where the traffic stays on your own network: loopback and private addresses, names without dots (such as a Docker service name), and names ending in `.local`, `.lan`, `.home.arpa` or `.internal` (for example `http://homeassistant.local:8123/...`). Pinhole goes by the name and does not look it up, so make sure such a name really points inside your network: over `http://`, alerts and the visitor addresses in them travel unencrypted.
 - A malformed URL stops Pinhole from starting.
 - The URLs are secrets. An ntfy topic name is the password of an open topic. Pinhole logs only their host.
 

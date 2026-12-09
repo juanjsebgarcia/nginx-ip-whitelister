@@ -188,7 +188,7 @@ What the tables above leave out: the rules each value must meet. Breaking one st
 | `ADMIN_THEME` | One of the nine names. Capitals do not matter. |
 | `ADMIN_LANGUAGE` | One of the [20 language tags](admin-panel.md#languages). `no` is accepted for `nb`. |
 | `PROXY_UPSTREAM` | `http` or `https`, a host name or IP address, an optional port, and nothing after it: no path, query or user name. |
-| `ALERT_NTFY_URL`, `ALERT_WEBHOOK_URL` | `https://`. Plain `http://` only for private or loopback IP addresses and host names without a dot. No user name or password in the URL. See [Alerts](alerts.md#rules-for-the-urls). |
+| `ALERT_NTFY_URL`, `ALERT_WEBHOOK_URL` | `https://`. Plain `http://` only for private or loopback IP addresses, host names without a dot, and names ending in `.local`, `.lan`, `.home.arpa` or `.internal`. No user name or password in the URL. See [Alerts](alerts.md#rules-for-the-urls). |
 | `ALERT_NTFY_TOKEN` | Needs `ALERT_NTFY_URL`. Printable characters without spaces. |
 | `TRAFFIC_SYSLOG_PORT` | 1 to 65535. Pinhole must be able to bind it. |
 | `TRAFFIC_SYSLOG_HOST`, `TRAFFIC_SYSLOG_ALLOW`, `TRAFFIC_UPLOAD` | Each needs `TRAFFIC_SYSLOG_PORT`. `TRAFFIC_UPLOAD` is `true` or `false` only. |

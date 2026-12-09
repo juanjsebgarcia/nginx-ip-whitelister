@@ -81,7 +81,7 @@ The security checklist covers:
 - The admin panel listens on a loopback or private address. Inside a container it usually listens on every interface, and Pinhole cannot see how the port is published, so this line stays on Check. It is fine as long as the port is not published to the internet.
 - The policy does not come from `LEGACY_HEADERS`.
 - The state database has permissions `0600`.
-- Every alert destination uses HTTPS.
+- Every alert destination uses HTTPS. Any plain `http://` destination, local names included, shows Check as a reminder that those alerts are unencrypted.
 - The lockout numbers (fixed: 10 wrong guesses in 10 minutes).
 
 <!-- screenshot: Status page with the security checklist -->
