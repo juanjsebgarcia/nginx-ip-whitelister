@@ -63,6 +63,26 @@ gh workflow run release.yml -R juanjsebgarcia/nginx-pinhole
 
 It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. The image's SBOMs are then attached to the release. It refuses to run if that version is already tagged or released. `latest` is not touched by a release.
 
+### Pre-releases
+
+A version of the form `X.Y.Z-rc.N` (also `-beta.N` and `-alpha.N`) is released the same way, as a pre-release:
+
+```
+npm version 2.0.0-rc.1 --no-git-tag-version
+```
+
+Merge that change, then run the workflow.
+
+| | Release `2.0.0` | Pre-release `2.0.0-rc.1` |
+|---|---|---|
+| Git tag | `v2.0.0` | `v2.0.0-rc.1` |
+| Image tags | `2.0.0`, `2.0`, `2` | `2.0.0-rc.1` only |
+| GitHub release | Marked as the latest | Marked as a pre-release, never as the latest |
+| Release notes cover | Everything since the previous release, pre-releases included | Everything since the previous tag of either kind |
+| SBOMs and attestations | Yes | Yes |
+
+For the next one bump to `2.0.0-rc.2`, and to `2.0.0` for the release itself. Any other form of version is refused, such as `2.0.0-rc1` or `2.0.0-rc.1+build`.
+
 ## Unraid template files
 
 | File | What it is |

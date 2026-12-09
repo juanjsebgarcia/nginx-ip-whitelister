@@ -1,7 +1,14 @@
 name: Release
 
 # Cuts whatever version master's package.json says: tags it, writes release
-# notes from the merged PRs and publishes the X.Y.Z, X.Y and X image tags.
+# notes from the merged PRs and publishes the image.
+#
+#   X.Y.Z       a release: image tags X.Y.Z, X.Y and X, marked as the latest
+#               release, notes since the previous X.Y.Z release
+#   X.Y.Z-rc.N  a pre-release (also -beta.N and -alpha.N): only the image tag
+#               X.Y.Z-rc.N, marked as a pre-release and never as the latest,
+#               notes since the previous tag of either kind
+#
 # Bump the version in an ordinary PR first. Started by hand from the Actions tab.
 
 on:
@@ -35,8 +42,17 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
-          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
-            echo "::error::package.json version '$version' is not plain X.Y.Z"
+          # Strict on purpose: no leading zeros, no build metadata, and only
+          # the three pre-release names, each with one number.
+          number='(0|[1-9][0-9]*)'
+          final="$number\.$number\.$number"
+          pre="$final-(alpha|beta|rc)\.$number"
+          if [[ "$version" =~ ^$final$ ]]; then
+            prerelease=false
+          elif [[ "$version" =~ ^$pre$ ]]; then
+            prerelease=true
+          else
+            echo "::error::package.json version '$version' is neither X.Y.Z nor X.Y.Z-rc.N (or -beta.N, -alpha.N)"
             exit 1
           fi
           tag="v$version"
@@ -52,8 +68,32 @@ jobs:
             echo "::error::A GitHub release for $tag already exists. Bump the version in package.json first."
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Releasing $tag from $(git rev-parse HEAD)"
+
+          # Where the release notes start. Left to itself GitHub starts them
+          # at the tag before this one, so the notes of 2.0.0 would only hold
+          # what changed since 2.0.0-rc.3. A release starts at the previous
+          # release instead; a pre-release at the previous tag of either
+          # kind. versionsort.suffix makes 2.0.0-rc.1 sort below 2.0.0.
+          notes_start=""
+          notes_first=""
+          while IFS= read -r earlier; do
+            if [[ "$earlier" =~ ^v$final$ ]]; then
+              : "${notes_start:=$earlier}"
+            elif [[ "$earlier" =~ ^v$pre$ ]]; then
+              if [ "$prerelease" = "true" ]; then : "${notes_start:=$earlier}"; fi
+              # ends up as the lowest pre-release tag, see the release step
+              notes_first="$earlier"
+            fi
+          done < <(git -c versionsort.suffix=- tag --list 'v*' --merged HEAD --sort=-v:refname)
+          if [ -n "$notes_start" ]; then notes_first=""; fi
+
+          {
+            echo "tag=$tag"
+            echo "prerelease=$prerelease"
+            echo "notes-start=$notes_start"
+            echo "notes-first=$notes_first"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $(git rev-parse HEAD) (pre-release: $prerelease, notes since: ${notes_start:-the beginning})"
 
       - uses: actions/setup-node@v4
         with:
@@ -65,13 +105,49 @@ jobs:
       - name: Tag and create the release
         env:
           TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          NOTES_START: ${{ steps.version.outputs.notes-start }}
+          NOTES_FIRST: ${{ steps.version.outputs.notes-first }}
         run: |
           set -euo pipefail
+          options=(--verify-tag --title "$TAG")
+          if [ "$PRERELEASE" = "true" ]; then
+            options+=(--prerelease --latest=false)
+          else
+            options+=(--latest)
+          fi
+
+          if [ -n "$NOTES_START" ]; then
+            options+=(--generate-notes --notes-start-tag "$NOTES_START")
+          elif [ -n "$NOTES_FIRST" ]; then
+            # A release with only pre-releases before it. GitHub takes a tag
+            # as the start of the notes and nothing else, and there is no tag
+            # to start from, so the notes are put together from two lists:
+            # everything up to the first pre-release, then everything since.
+            # Written before the tag is pushed, so that a failure here leaves
+            # nothing behind.
+            changes() {
+              gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "$@" --jq .body \
+                | awk '/^## /{ skip = /New Contributors/ } !skip && /^\* /'
+            }
+            {
+              echo "## What's Changed"
+              changes -f tag_name="$NOTES_FIRST"
+              changes -f tag_name="$TAG" -f target_commitish="$(git rev-parse HEAD)" -f previous_tag_name="$NOTES_FIRST"
+              echo
+              echo "**Full Changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commits/$TAG"
+            } > "$RUNNER_TEMP/notes.md"
+            options+=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            # the first tag of all: GitHub lists every merged pull request
+            options+=(--generate-notes)
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "$TAG" HEAD
           git push origin "refs/tags/$TAG"
-          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --latest
+          gh release create "$TAG" "${options[@]}"
 
   # A tag pushed with the workflow's own token does not start docker.yml, so
   # the image job is called directly. The caller's permissions cap the called
