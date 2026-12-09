@@ -378,7 +378,11 @@ const adminCurl = (...args: string[]) =>
 // The section of one site on the Setup page.
 const sitePage = async (site: string) => {
     const page = (await adminCurl('http://nginx-pinhole:3001/admin/setup')).stdout;
-    return new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page)?.[0] ?? '';
+    return (
+        new RegExp(`<details class="fold card setup" id="setup-${site}"[^]*?</details></div></details>`).exec(
+            page,
+        )?.[0] ?? ''
+    );
 };
 
 // Presses "Check setup" for a site on the Setup page and returns the end of the link it shows.
@@ -396,7 +400,7 @@ const startCheck = async (site: string): Promise<{ link: string; token: string }
         `site=${site}`,
         'http://nginx-pinhole:3001/admin/setup-check',
     );
-    assert.match(started.stdout, new RegExp(`^303 .*/admin/setup#setup-${site}$`));
+    assert.match(started.stdout, new RegExp(`^303 .*/admin/setup\\?site=${site}#setup-${site}$`));
     const link = new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(site))?.[1] ?? '';
     const token = /^\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
