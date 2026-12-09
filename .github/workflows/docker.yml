@@ -95,7 +95,12 @@ jobs:
             echo "image=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
             echo "sbom=${GITHUB_REPOSITORY#*/}-$version"
             echo "release=$release"
+            echo "dir=$RUNNER_TEMP/sbom"
           } >> "$GITHUB_OUTPUT"
+          # sbom-action writes its output file without making the folder for
+          # it. The folder is outside the checkout, so that the SBOMs are not
+          # part of the image's build context.
+          mkdir -p "$RUNNER_TEMP/sbom"
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -234,7 +239,8 @@ jobs:
 
       # A pull request has nothing published to describe, so its SBOMs are of
       # the smoke-test image. The scan job below reads the SPDX one; making
-      # both proves both formats before anything is published.
+      # both, and writing the SPDX one to a file as the published path does,
+      # tries those steps before anything is published.
       - name: SBOM of the smoke-test image (SPDX)
         if: github.event_name == 'pull_request'
         uses: anchore/sbom-action@v0
@@ -242,6 +248,7 @@ jobs:
           image: pinhole-smoke:pr
           format: spdx-json
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-amd64.spdx.json
           upload-release-assets: false
       - name: SBOM of the smoke-test image (CycloneDX)
         if: github.event_name == 'pull_request'
@@ -317,7 +324,7 @@ jobs:
           registry-password: ${{ secrets.GITHUB_TOKEN }}
           format: spdx-json
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.spdx.json
-          output-file: sbom/${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-amd64.spdx.json
           upload-release-assets: false
       - name: SBOM of the amd64 image (CycloneDX)
         if: github.event_name != 'pull_request'
@@ -342,7 +349,7 @@ jobs:
           registry-password: ${{ secrets.GITHUB_TOKEN }}
           format: spdx-json
           artifact-name: ${{ steps.names.outputs.sbom }}-arm64.spdx.json
-          output-file: sbom/${{ steps.names.outputs.sbom }}-arm64.spdx.json
+          output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-arm64.spdx.json
           upload-release-assets: false
       - name: SBOM of the arm64 image (CycloneDX)
         if: github.event_name != 'pull_request'
@@ -375,7 +382,7 @@ jobs:
         with:
           subject-name: ${{ steps.names.outputs.image }}
           subject-digest: ${{ steps.platforms.outputs.amd64 }}
-          sbom-path: sbom/${{ steps.names.outputs.sbom }}-amd64.spdx.json
+          sbom-path: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-amd64.spdx.json
           push-to-registry: true
           create-storage-record: false
       - name: Attest the arm64 SBOM
@@ -384,7 +391,7 @@ jobs:
         with:
           subject-name: ${{ steps.names.outputs.image }}
           subject-digest: ${{ steps.platforms.outputs.arm64 }}
-          sbom-path: sbom/${{ steps.names.outputs.sbom }}-arm64.spdx.json
+          sbom-path: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-arm64.spdx.json
           push-to-registry: true
           create-storage-record: false
 
