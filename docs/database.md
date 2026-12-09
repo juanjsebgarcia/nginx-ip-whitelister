@@ -34,7 +34,7 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 
 ## Behaviour
 
-**On start.** The database is opened, or created if missing. Expired entries are ignored. With `CONFIG_FILE`, entries of sites or keys that are no longer in the file, or of expired keys, are dropped with a notice. Labels and key expiry are looked up afresh from the config file.
+**On start.** The database is opened, or created if missing. Expired entries are ignored. With `CONFIG_FILE`, entries of services or keys that are no longer in the file, or of expired keys, are dropped with a notice. Labels and key expiry are looked up afresh from the config file.
 
 **When it is written.** A login, logout, kick, expiry, invite or activity event, or a change of the admin's theme, language or Live switch, is written within a second. What moves with every request (last-seen times and traffic counters) is written once every 60 seconds. After a crash at most the last minute of traffic is missing. On `SIGTERM` or `SIGINT` Pinhole writes what is waiting and closes the database cleanly.
 
@@ -58,13 +58,13 @@ Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, 
 |---|---|---|
 | `schema_version` | migration applied | `version`, `applied_at` |
 | `meta` | setting of the database | `name` (`salt`, `created_at`), `value` |
-| `whitelist_entries` | address admitted to a site | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (empty for an invite), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices`, `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
-| `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the site's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
-| `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, site, key and visitor | `bucket` (its start), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
+| `whitelist_entries` | address admitted to a service | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (empty for an invite), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices`, `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
+| `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the service's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
+| `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, service, key and visitor | `bucket` (its start), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
 | `activity` | event of the activity feed | `id`, `at`, `kind`, `severity`, `site`, `ip`, `label`, `country`, `count` |
 | `admin_preferences` | choice the admin made for the admin panel | `name` (`theme`, `language` or `live`), `value` (a theme name, a language tag, or `on` / `off`), `updated_at` |
 
-In the traffic tables, `key_label` is the key's label, or the invite's with " (invite)" after it. `key_label` and `ip` are both empty for requests from addresses that were not admitted, which are counted per site only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`. Both byte columns stay 0 without [traffic accounting](traffic.md).
+In the traffic tables, `key_label` is the key's label, or the invite's with " (invite)" after it. `key_label` and `ip` are both empty for requests from addresses that were not admitted, which are counted per service only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`. Both byte columns stay 0 without [traffic accounting](traffic.md).
 
 `admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The `meta` row `preferences_adopted` records that the theme and language cookies of an earlier version have been taken over, which happens once (or that a theme or language was chosen before any such cookie was seen); from then on cookies are not read. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else.
 
@@ -81,7 +81,7 @@ The three traffic tables hold the same traffic at three resolutions. These numbe
 
 ### Size
 
-A simulated year of 5 sites, 20 keys and 50 visitors, each using two sites for four hours a day, made a database of 7.6 MB. After the first 90 days only the daily table grows, by roughly 2 MB a year in that example.
+A simulated year of 5 services, 20 keys and 50 visitors, each using two services for four hours a day, made a database of 7.6 MB. After the first 90 days only the daily table grows, by roughly 2 MB a year in that example.
 
 ## Example queries
 
@@ -107,7 +107,7 @@ SELECT ip, key_label, SUM(bytes_down + bytes_up) AS bytes, SUM(requests) AS requ
  LIMIT 10;
 ```
 
-The busiest hours of one site in the last week:
+The busiest hours of one service in the last week:
 
 ```sql
 SELECT strftime('%Y-%m-%d %H:00', bucket / 1000, 'unixepoch', 'localtime') AS hour, SUM(bytes_down) AS bytes_down

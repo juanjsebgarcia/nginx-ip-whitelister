@@ -147,7 +147,7 @@ test('status: the page renders for a minimal instance and is the last item of th
     const nav = [...page.matchAll(/<a\s+href="(\/admin\/[a-z]*)"[^>]*>\s*([A-Za-z]+)\s*<\/a\s*>\s*<\/li>/g)];
     assert.deepEqual(
         nav.map((item) => item[2]),
-        ['Overview', 'Sites', 'Keys', 'Invites', 'Setup', 'Activity', 'Status'],
+        ['Overview', 'Services', 'Keys', 'Invites', 'Setup', 'Activity', 'Status'],
     );
     assert.equal(nav.find((item) => item[2] === 'Setup')?.[1], '/admin/setup');
     assert.equal(nav.at(-1)?.[2], 'Status');
@@ -160,7 +160,7 @@ test('status: the page renders for a minimal instance and is the last item of th
     assert.ok(!page.includes('Send test alert<'), 'a test button without a destination');
     assert.match(page, /Off: whitelists and invites are kept in memory only/);
     assert.match(page, /Off \(TRAFFIC_SYSLOG_PORT is not set\)/);
-    assert.match(page, /The policy of each site comes with every request/);
+    assert.match(page, /The policy of each service comes with every request/);
     assert.match(page, new RegExp(`<dt>Node\\.js</dt><dd>${process.version.replaceAll('.', '\\.')}</dd>`));
     assert.match(page, /<dt>Version<\/dt><dd>\d+\.\d+\.\d+<\/dd>/);
     assert.match(
@@ -241,7 +241,7 @@ test('status: a busy instance shows its version, policy, features and checklist'
         new RegExp(
             `<details class="fold status-site" id="policy-${name}" data-site="${name}">[^]*?</dl></div></details>`,
         ).exec(policy)?.[0] ?? '';
-    const asked = (await R.admin.get('/admin/status?site=films').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const asked = (await R.admin.get('/admin/status?service=films').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.deepEqual(
         [...asked.matchAll(/<details class="fold status-site" id="policy-(\w+)" data-site="\w+" open>/g)].map(
             (match) => match[1],
@@ -253,12 +253,12 @@ test('status: a busy instance shows its version, policy, features and checklist'
     const main = card('default');
     assert.ok(
         main.includes(
-            '<summary><h3 class="fold-title">Site default <span class="site-url">https://media.example.com</span></h3><span class="fold-state"><span class="tally">5 keys</span></span></summary>',
+            '<summary><h3 class="fold-title">Service default <span class="site-url">https://media.example.com</span></h3><span class="fold-state"><span class="tally">5 keys</span></span></summary>',
         ),
         main.slice(0, 400),
     );
-    assert.equal(fact(main, 'Site'), 'default');
-    assert.ok(main.includes('<dd><a href="/admin/sites/default">default</a></dd>'));
+    assert.equal(fact(main, 'Service'), 'default');
+    assert.ok(main.includes('<dd><a href="/admin/services/default">default</a></dd>'));
     assert.equal(fact(main, 'Keys'), '5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days; 1 expired');
     assert.equal(fact(main, 'One-time codes'), 'on');
     assert.equal(fact(main, 'Countries'), 'allowed: GB, IE; denied: KP');
@@ -269,7 +269,7 @@ test('status: a busy instance shows its version, policy, features and checklist'
     const films = card('films');
     assert.match(
         films,
-        /<h3 class="fold-title">Site films<\/h3><span class="fold-state"><span class="tally">1 key<\/span>/,
+        /<h3 class="fold-title">Service films<\/h3><span class="fold-state"><span class="tally">1 key<\/span>/,
     );
     assert.equal(fact(films, 'Keys'), '1 key: 1 unlabelled');
     assert.equal(fact(films, 'One-time codes'), 'off');
@@ -540,7 +540,7 @@ test('status: the checklist warns about an open admin port, legacy headers, loos
     assert.ok(page.includes('<section class="card" id="security" aria-labelledby="checks-title">'));
     for (const where of [
         '/admin/',
-        '/admin/sites',
+        '/admin/services',
         '/admin/keys',
         '/admin/invites',
         '/admin/setup',

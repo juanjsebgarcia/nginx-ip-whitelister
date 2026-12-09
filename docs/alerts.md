@@ -62,7 +62,7 @@ A login from a network or country the key has not been used from arrives with hi
 
 ## More private: a protected topic or your own ntfy server
 
-On the public server the topic name is the only protection, and the server's operator can see your notifications: visitor IP addresses, countries, site names and key labels. Two ways to tighten that:
+On the public server the topic name is the only protection, and the server's operator can see your notifications: visitor IP addresses, countries, service names and key labels. Two ways to tighten that:
 
 - **A protected topic.** With an ntfy account, or on your own server with access control, a topic can require a login to read or write.
 - **Your own ntfy server.** ntfy is open source and can be [self-hosted](https://docs.ntfy.sh/install/). Nothing then leaves your network except the push itself.
@@ -187,8 +187,8 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
 | `suppressed` | `suppressed` (the number held back), `windowSeconds` |
 | `test` | `message`. Sent only by the **Send test alert** button. |
 
-`site` is `default` for the default site.
+`site` is `default` for the default service.
 
 ## Privacy
 
-Alerts contain visitor IP addresses, countries, site names and key labels, so they go to whoever runs the receiving service. They never contain an access key, an invite token, the wrong keys or codes that visitors typed, or any password.
+Alerts contain visitor IP addresses, countries, service names and key labels, so they go to whoever runs the receiving service. They never contain an access key, an invite token, the wrong keys or codes that visitors typed, or any password.

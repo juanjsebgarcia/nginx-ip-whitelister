@@ -83,7 +83,7 @@ test('a restart keeps whitelisted IPs, their label and key isolation', async (t)
     await visit(second, '/verify?other', IPV4_TWO, '/').expect(200);
     await visit(second, '/verify', IPV4_TWO, '/').expect(403);
     await visit(second, '/verify', IPV4_TWO, `/?${MUM_KEY}`).expect(403);
-    const page = (await second.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const page = (await second.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.ok(page.includes('Mum'), 'the label came back from the policy');
 });
 
@@ -560,4 +560,33 @@ test('a database written by a newer version of Nginx Pinhole makes the process e
     assert.equal(crit.length, 1);
     assert.ok(crit[0]?.includes('newer version of Nginx Pinhole'));
     assert.ok(fs.readFileSync(stateFile).equals(before), 'the database was changed');
+});
+
+test('a config file with both "services" and "sites" makes the process exit 1 with one crit line', async (t) => {
+    const dir = tempDir(t);
+    const configFile = path.join(dir, 'pinhole.json');
+    fs.writeFileSync(configFile, JSON.stringify({ services: CONFIG, sites: CONFIG }));
+    const proc = startProcess({ CONFIG_FILE: configFile, PORT: String(await freePort()) });
+    t.after(() => proc.child.kill('SIGKILL'));
+    assert.equal((await proc.exited).code, 1);
+    const crit = proc
+        .output()
+        .split('\n')
+        .filter((line) => line.includes('"level":"crit"'));
+    assert.equal(crit.length, 1);
+    assert.ok(crit[0]?.includes('both \\"services\\" and \\"sites\\"'), crit[0]);
+});
+
+test('a config file under "services" starts the process, as one under "sites" does', async (t) => {
+    for (const name of ['services', 'sites']) {
+        const dir = tempDir(t);
+        const configFile = path.join(dir, 'pinhole.json');
+        fs.writeFileSync(configFile, JSON.stringify({ [name]: CONFIG }));
+        const port = await freePort();
+        const proc = startProcess({ CONFIG_FILE: configFile, PORT: String(port) });
+        t.after(() => proc.child.kill('SIGKILL'));
+        await waitUntilUp(port);
+        proc.child.kill('SIGTERM');
+        assert.equal((await proc.exited).code, 0, proc.output());
+    }
 });

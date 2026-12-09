@@ -1,8 +1,8 @@
 # Admin panel
 
-The admin panel shows who is admitted on each site, how much they use it, which keys exist and what has happened lately. It lets you kick an address, manage invites and check the proxy setup. It works on a phone as well as a laptop.
+The admin panel shows who is admitted on each service, how much they use it, which keys exist and what has happened lately. It lets you kick an address, manage invites and check the proxy setup. It works on a phone as well as a laptop.
 
-<!-- screenshot: overview with network map and site cards -->
+<!-- screenshot: overview with network map and service cards -->
 
 ## Turning it on
 
@@ -22,15 +22,15 @@ The password is sent with HTTP Basic authentication, which is only as private as
 
 | Page | Path | What it shows |
 |---|---|---|
-| Overview | `/admin/` | A network map, then a card per site. |
-| Sites | `/admin/sites` | Each site's visitors, with **Kick** and **Kick everyone**. |
+| Overview | `/admin/` | A network map, then a card per service. |
+| Services | `/admin/services` | Each service's visitors, with **Kick** and **Kick everyone**. |
 | Keys | `/admin/keys` | Every key of the config file, by label. |
-| Invites | `/admin/invites` | The [invites](invites.md) of every site, and **Create invite**. |
+| Invites | `/admin/invites` | The [invites](invites.md) of every service, and **Create invite**. |
 | Setup | `/admin/setup` | The [proxy snippets](proxy-setup.md#the-setup-page) and **Check setup**. |
 | Activity | `/admin/activity` | The latest security events, newest first. |
 | Status | `/admin/status` | How this instance is set up and whether its parts work. |
 
-The Invites, Setup and Status pages show each site as a section that folds away under its name. A section is open when it is the only one or when the address names it (`?site=name`); the closed ones show the little that matters: pending and in-use invites, whether the proxy asks and traffic arrives, the number of keys.
+The Invites, Setup and Status pages show each service as a section that folds away under its name. A section is open when it is the only one or when the address names it (`?service=name`); the closed ones show the little that matters: pending and in-use invites, whether the proxy asks and traffic arrives, the number of keys.
 
 ### The padlock
 
@@ -41,26 +41,26 @@ Every page has a padlock in the header, beside the theme and language buttons. I
 
 ### Overview
 
-The network map has the sites on the left and the visitors admitted right now on the right, with a line for each site a visitor can reach.
+The network map has the services on the left and the visitors admitted right now on the right, with a line for each service a visitor can reach.
 
 - A solid ring is a visitor seen in the last five minutes. A dashed ring is an idle one. A "!" marks access that ends within five minutes.
 - With [traffic accounting](traffic.md), a line is wider the more data it has carried lately, and dots drift along it in the direction most data is going.
-- Point at, focus or tap a node for its details. Each node links to the site's or visitor's page.
+- Point at, focus or tap a node for its details. Each node links to the service's or visitor's page.
 - The picture on a visitor (television, phone, tablet, computer, app) is a guess from the `User-Agent` headers the proxy passes on. Pinhole keeps only which kinds an address has shown, never the header.
-- Above ten visitors the idle ones fold into one "N idle" node. The map draws at most 30 sites and 30 visitors.
+- Above ten visitors the idle ones fold into one "N idle" node. The map draws at most 30 services and 30 visitors.
 - Screen readers get the same information as a list. Without scripts the map is a still picture with working links.
 
-Each site card shows the visitors now, the data or requests today, pending invites, the latest login, and a chart of the last 24 hours.
+Each service card shows the visitors now, the data or requests today, pending invites, the latest login, and a chart of the last 24 hours.
 
-### Sites and visitors
+### Services and visitors
 
-A site's page lists its visitors with address, country, who (the key's label), sign-in time, fixed and idle time left, when last seen, and with traffic accounting, requests and data. Below that: a bar per key, the site's invites, and when the proxy last asked about the site.
+A service's page lists its visitors with address (a long IPv6 address is shortened to its network and its last group; the whole address is its title, and the small button after it copies it), country, who (the key's label), sign-in time, fixed and idle time left, when last seen, and with traffic accounting, requests and data. Below that: a bar per key, the service's invites, and when the proxy last asked about the service.
 
-In the visitors table, the name under "Who" links to that key's row on the Keys page, or to the invite's row among the site's invites.
+In the visitors table, the name under "Who" links to that key's row on the Keys page, or to the invite's row among the service's invites.
 
 An address links to its visitor page: how it was let in, its country, when its access ends, and the latest events about it.
 
-<!-- screenshot: a site page with visitors and the By key bars -->
+<!-- screenshot: a service page with visitors and the By key bars -->
 
 ### Keys
 
@@ -80,7 +80,7 @@ Read-only, apart from the **Send test alert** and **Reset traffic data** buttons
 |---|---|
 | Version | Pinhole's version, the git commit of the image, the Node.js version, start time, and the month of the GeoIP database. |
 | Security checklist | Each line is OK, Check (with what to do) or Note. |
-| Policy | Where it comes from and, with a config file, a plain-words summary per site. |
+| Policy | Where it comes from and, with a config file, a plain-words summary per service. |
 | State file | Path or "in memory", schema version, last write, size, row counts, oldest traffic data, and the remembered theme, language and Live switch. |
 | Alerts | Per destination: on or off, host, how the latest delivery and test went. |
 | Traffic accounting | On or off, listening address, upload counting, packets accepted and ignored. |
@@ -118,7 +118,7 @@ With `STATE_FILE` the database is the only place the theme and the language are 
 |---|---|
 | Digital rain (`rain`) | Green monospace on black, with faint glyphs falling behind the content. |
 | Hackerman (`hackerman`) | Purple, magenta and cyan, a grid running to the horizon. With Live on, a new login is announced with "I'm in.". |
-| Router, 2004 (`router`) | Pale blue and grey, tabs, small type, bevelled buttons, and a lamp per site. |
+| Router, 2004 (`router`) | The set-up page of a home router of the time, drawn from scratch: a purple band, black tabs, the page in three columns (section names on black, content, help on purple), small type, grey bevelled controls and windows, and a lamp per service. |
 | Console grey (`console`) | The grey plastic of a mid-1990s games console. |
 | Teletext (`teletext`) | Primary colours on black, a double-height title, a page number and a clock. |
 

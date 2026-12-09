@@ -7,26 +7,26 @@ The reverse proxy asks Pinhole about every request. It must send two headers of 
 | `X-Forwarded-For` | The visitor's IP address, exactly one | Requests without one valid address are refused. |
 | `X-Original-URI` | The URL the visitor asked for | This is where Pinhole looks for the key. |
 
-The proxy picks the site with the name after `/verify?`. Plain `/verify` means the site called `default`.
+The proxy picks the service with the name after `/verify?`. Plain `/verify` means the service called `default`.
 
 ## The Setup page
 
-With the [admin panel](admin-panel.md) on, **Setup** (`/admin/setup`) is the quickest way to get this right. For every site it shows:
+With the [admin panel](admin-panel.md) on, **Setup** (`/admin/setup`) is the quickest way to get this right. For every service it shows:
 
 - **Nginx Proxy Manager:** what to paste into the proxy host's **Advanced** tab.
 - **Plain nginx:** the same lines, with comments saying which block each part belongs in.
 - **Caddy:** the block below, marked untested.
-- A **Check setup** button, and when the proxy last asked about the site.
+- A **Check setup** button, and when the proxy last asked about the service.
 
-Each site is a section that folds away under its name. Closed, it says whether the proxy has asked about the site and, with [traffic accounting](traffic.md), whether its traffic messages arrive.
+Each service is a section that folds away under its name. Closed, it says whether the proxy has asked about the service and, with [traffic accounting](traffic.md), whether its traffic messages arrive.
 
 With traffic accounting on, the page starts with **Mandatory global traffic setup**: the one line Nginx Proxy Manager needs for all proxy hosts. It shows OK once Pinhole has accepted traffic messages, and "Not seen yet" with what to check until then.
 
-<!-- screenshot: Setup page for one site, snippets and a passed check -->
+<!-- screenshot: Setup page for one service, snippets and a passed check -->
 
 Each snippet has a copy button, and can be selected and copied without scripts. With [traffic accounting](traffic.md) on, the snippets include the traffic lines with the right port.
 
-The snippets hold only site names, Pinhole's address, ports and timeouts. They never hold a key, a TOTP secret, a token or the admin password.
+The snippets hold only service names, Pinhole's address, ports and timeouts. They never hold a key, a TOTP secret, a token or the admin password.
 
 ### The address in the snippets
 
@@ -41,7 +41,7 @@ It changes the snippets only, not how Pinhole listens.
 
 ## Nginx Proxy Manager
 
-Edit the proxy host, open the **Advanced** tab, and paste the snippet from the Setup page. For a site called `jellyfin`:
+Edit the proxy host, open the **Advanced** tab, and paste the snippet from the Setup page. For a service called `jellyfin`:
 
 ```nginx
 auth_request /__auth;
@@ -56,12 +56,12 @@ location = /__auth {
   proxy_connect_timeout 5s;
   proxy_read_timeout 10s;
 
-  # "jellyfin" selects the site; replace nginx-pinhole:3000 with Nginx Pinhole's address
+  # "jellyfin" selects the service; replace nginx-pinhole:3000 with Nginx Pinhole's address
   proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
 }
 ```
 
-Give each proxy host its own site. Two hosts that share a site share one list of admitted addresses.
+Give each proxy host its own service. Two hosts that share a service share one list of admitted addresses.
 
 The Advanced tab's text is placed inside the proxy host's `server` block, which is where these lines belong.
 
@@ -71,7 +71,7 @@ For those who write their own configuration, or want to know what they pasted.
 
 | Line | What it does | Without it, or if changed |
 |---|---|---|
-| `auth_request /__auth;` | Before serving any request of this `server`, nginx makes an internal sub-request to `/__auth`. A 2xx answer lets the request through; 401 or 403 refuses it. | Nothing is protected. The site is open to everyone. |
+| `auth_request /__auth;` | Before serving any request of this `server`, nginx makes an internal sub-request to `/__auth`. A 2xx answer lets the request through; 401 or 403 refuses it. | Nothing is protected. The service is open to everyone. |
 | `location = /__auth {` | Defines the location the sub-request goes to. The name is arbitrary, but must match the line above and must not be a path the protected service uses. | nginx refuses the configuration, or the check goes to the service itself. |
 | `internal;` | Only nginx itself can use this location. A visitor asking for `/__auth` gets a 404. | Visitors can call the check directly and see its answers. |
 | `proxy_pass_request_body off;` | Sends the check without the visitor's request body. Pinhole judges by address and URL only. | Every upload is sent to Pinhole as well as to the service. |
@@ -80,13 +80,13 @@ For those who write their own configuration, or want to know what they pasted.
 | `proxy_set_header X-Forwarded-For $remote_addr;` | Passes on the address of the connection: the visitor's public IP. This is the address Pinhole admits or refuses. See [Use `$remote_addr`](#use-remote_addr). | Missing: every request is refused. With `$proxy_add_x_forwarded_for`: visitors who send the header themselves are refused. |
 | `proxy_connect_timeout 5s;` | Gives up connecting to Pinhole after 5 seconds. | nginx waits its default of 60 seconds before refusing when Pinhole is down. |
 | `proxy_read_timeout 10s;` | Gives up waiting for Pinhole's answer after 10 seconds. | The same, when Pinhole is up but stuck. |
-| `proxy_pass http://nginx-pinhole:3000/verify?jellyfin;` | Sends the check to Pinhole. `nginx-pinhole:3000` is Pinhole's address as the proxy sees it, and `PORT`. `/verify` is the endpoint. The word after `?` is the **site name**: it selects the entry of that name under `"sites"` in the policy file, with its keys, timeouts and its own list of admitted addresses. | A wrong address: everything is refused. A site name that is not in the policy file: everything is refused. No `?name`: the site called `default` is used. |
+| `proxy_pass http://nginx-pinhole:3000/verify?jellyfin;` | Sends the check to Pinhole. `nginx-pinhole:3000` is Pinhole's address as the proxy sees it, and `PORT`. `/verify` is the endpoint. The word after `?` is the **service name**: it selects the entry of that name under `"services"` in the policy file, with its keys, timeouts and its own list of admitted addresses. | A wrong address: everything is refused. A service name that is not in the policy file: everything is refused. No `?name`: the service called `default` is used. |
 
 Points that follow from this:
 
 - **Fail closed.** If Pinhole cannot be reached, or answers anything but 200, nginx refuses the request. Nothing is ever let through by accident.
-- **Where it goes.** All of it belongs in the `server` block of the protected site. `auth_request` can also go in a single `location` to protect only part of a site.
-- **One site name per proxy host.** The site name is case-sensitive and must match the policy file exactly.
+- **Where it goes.** All of it belongs in the `server` block of the protected service. `auth_request` can also go in a single `location` to protect only part of a service.
+- **One service name per proxy host.** The service name is case-sensitive and must match the policy file exactly.
 - **The address.** On a shared Docker network use the container name. Otherwise use the IP address and published port of the machine Pinhole runs on, and never one reachable from the internet.
 
 ## Plain nginx
@@ -97,7 +97,7 @@ Nginx needs the [`auth_request` module](https://nginx.org/en/docs/http/ngx_http_
 nginx -V
 ```
 
-Put the same snippet in the `server` block of the protected site.
+Put the same snippet in the `server` block of the protected service.
 
 ### Use `$remote_addr`
 
@@ -107,7 +107,7 @@ If nginx itself sits behind another proxy or a CDN, configure [`real_ip`](https:
 
 ## Caddy
 
-Adapted from the original project's example and **not yet tested** against Pinhole. It goes inside the site block of the protected site, before `reverse_proxy`.
+Adapted from the original project's example and **not yet tested** against Pinhole. It goes inside the site block of the protected service, before `reverse_proxy`.
 
 ```
 forward_auth http://nginx-pinhole:3000 {
@@ -127,7 +127,7 @@ forward_auth http://nginx-pinhole:3000 {
 | Line | What it does |
 |---|---|
 | `forward_auth http://nginx-pinhole:3000 {` | Asks Pinhole before handling each request. A 2xx answer lets it through; anything else is sent back to the visitor. |
-| `uri /verify?jellyfin` | The endpoint, and after the `?` the site name from the policy file. |
+| `uri /verify?jellyfin` | The endpoint, and after the `?` the service name from the policy file. |
 | `method GET` | Pinhole only answers GET, whatever the visitor's own request was. |
 | `header_up X-Forwarded-For {http.request.remote.host}` | The visitor's IP address, exactly one. It replaces anything the visitor sent. |
 | `header_up X-Original-URI {http.request.uri}` | The URL the visitor asked for, where Pinhole finds the key. |
@@ -140,7 +140,7 @@ If Caddy sits behind another proxy, `{http.request.remote.host}` is that proxy's
 
 **Check setup** proves whether the proxy is wired correctly.
 
-1. Press **Check setup** for the site. The page shows a link, `<publicUrl>/?pinhole-probe=<token>`. Without a [`publicUrl`](configuration.md#site-settings) it shows `/?pinhole-probe=<token>` to put after the site's public `https://` address.
+1. Press **Check setup** for the service. The page shows a link, `<publicUrl>/?pinhole-probe=<token>`. Without a [`publicUrl`](configuration.md#service-settings) it shows `/?pinhole-probe=<token>` to put after the service's public `https://` address.
 2. Open the link on a phone using mobile data, with Wi-Fi off, so the request comes from outside your network. The phone will most likely show "403 Forbidden". That is expected: **the link lets nobody in**.
 3. Press **Refresh** on the Setup page, or switch **Live** on.
 
@@ -150,7 +150,7 @@ The page shows a checklist, and for everything that is wrong, what to change:
 |---|---|
 | The request reached Pinhole | Nothing arrived within 10 minutes: the snippet is not on that proxy host, or the address after `proxy_pass` is wrong. |
 | `X-Original-URI` arrived | "No X-Original-URI: add `proxy_set_header X-Original-URI $request_uri;`". |
-| The proxy asked for this site | "Request reached Nginx Pinhole as /verify?default but this is the jellyfin site". |
+| The proxy asked for this service | "Request reached Nginx Pinhole as /verify?default but this is the jellyfin service". |
 | `X-Forwarded-For` was one valid address | Missing, not an IP address, or a list: "use `$remote_addr`, not `$proxy_add_x_forwarded_for`". |
 | The address was a visitor's, and public | "X-Forwarded-For was 172.18.0.5, which is your proxy's own address". A private address is a warning: the link was opened from the home network, or something in front of the proxy hides visitors' addresses. |
 | `x-nipw-*` headers | With a config file none should arrive. If some did, the proxy passes a visitor's headers through: harmless with a config file, dangerous with `LEGACY_HEADERS`. |
@@ -159,11 +159,11 @@ It also shows the browser family that opened the link and the answer Pinhole gav
 
 One thing the check cannot see: a phone sends no `X-Forwarded-For` of its own, and then `$proxy_add_x_forwarded_for` gives the same single address as `$remote_addr`. A pass does not prove which of the two the proxy uses. Compare the proxy host with the snippet.
 
-The Setup page and the Sites page also say when the proxy **last asked** about each site in ordinary traffic. A site the proxy has never asked about ("Never") stands out.
+The Setup page and the Services page also say when the proxy **last asked** about each service in ordinary traffic. A service the proxy has never asked about ("Never") stands out.
 
 ### How the check is kept safe
 
-- A check can only be started from the admin panel. The token is 32 random bytes, works once, for 10 minutes. One can be waiting per site, at most 20 in all.
+- A check can only be started from the admin panel. The token is 32 random bytes, works once, for 10 minutes. One can be waiting per service, at most 20 in all.
 - The request carrying the link is judged as a visit without a key. A stranger gets the usual 403. It is not counted as a wrong key.
 - An unknown or expired token is a wrong key like any other, counted and [limited](how-it-works.md#guessing-is-limited) as such.
 - The token and the results live in memory only. They are never written to logs, the database, alerts or the activity feed.

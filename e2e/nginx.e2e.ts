@@ -15,9 +15,9 @@ import { createTOTP } from '../lib/totp.ts';
 import { PUBLISHED_PORT, compose, containerOf, inVisitor, run } from './stack.ts';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'pinhole.e2e.json'), 'utf8')) as {
-    sites: Record<string, { keys: (string | { label?: string; key: string })[]; totp?: string[] }>;
+    services: Record<string, { keys: (string | { label?: string; key: string })[]; totp?: string[] }>;
 };
-const allKeys = Object.values(config.sites).flatMap((site) =>
+const allKeys = Object.values(config.services).flatMap((site) =>
     site.keys.map((key) => (typeof key === 'string' ? key : key.key)),
 );
 const ADMIN_PASSWORD = 'e2e-admin-password-not-a-secret';
@@ -262,7 +262,7 @@ test('an entry on the short site expires after its sliding timeout', async () =>
 
 test('TOTP: the key alone is refused, key and code let in, later requests need no code', async () => {
     const [visitor, other] = [freshIp(), freshIp()];
-    const secret = config.sites['totpsite']?.totp?.[0];
+    const secret = config.services['totpsite']?.totp?.[0];
     assert.ok(secret);
     const key = 'totpsite-key-0000000000000001';
     refused(await login(visitor, 'totpsite', key));
@@ -400,7 +400,7 @@ const startCheck = async (site: string): Promise<{ link: string; token: string }
         `site=${site}`,
         'http://nginx-pinhole:3001/admin/setup-check',
     );
-    assert.match(started.stdout, new RegExp(`^303 .*/admin/setup\\?site=${site}#setup-${site}$`));
+    assert.match(started.stdout, new RegExp(`^303 .*/admin/setup\\?service=${site}#setup-${site}$`));
     const link = new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(site))?.[1] ?? '';
     const token = /^\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no probe link on the page: ${link}`);
@@ -571,7 +571,7 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             '10',
             '-u',
             `admin:${ADMIN_PASSWORD}`,
-            'http://nginx-pinhole:3001/admin/sites/jellyfin',
+            'http://nginx-pinhole:3001/admin/services/jellyfin',
         ]);
     let visitorBytes = 0;
     let keyBytes = 0;
@@ -586,7 +586,9 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data">([\\d.]+) (B|kB|MB|GB)<`,
         ).exec(html);
         visitorBytes = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
-        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue">([\d.]+) (B|kB|MB|GB)</.exec(html);
+        const key = /class="who-name" title="Traffic">Traffic<\/span>[^]*?class="barvalue">([\d.]+) (B|kB|MB|GB)</.exec(
+            html,
+        );
         keyBytes = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
     }
     // at least the bodies of the three fetches (the display rounds to 0.1 of a unit)
@@ -611,7 +613,10 @@ test('traffic accounting: bytes sent to and by a visitor show up for the visitor
             `data-live="v\\|jellyfin\\|${visitor.replaceAll('.', '\\.')}\\|data-up">([\\d.]+) (B|kB|MB|GB)<`,
         ).exec(html);
         visitorUp = mine?.[1] && mine[2] ? toBytes(mine[1], mine[2]) : 0;
-        const key = /class="who-name">Traffic<\/span>[^]*?class="barvalue up">([\d.]+) (B|kB|MB|GB)</.exec(html);
+        const key =
+            /class="who-name" title="Traffic">Traffic<\/span>[^]*?class="barvalue up">([\d.]+) (B|kB|MB|GB)</.exec(
+                html,
+            );
         keyUp = key?.[1] && key[2] ? toBytes(key[1], key[2]) : 0;
     }
     // at least the posted body; the request lines and headers of this visitor's
@@ -674,7 +679,7 @@ test('a restart of Nginx Pinhole keeps the visitors who were let in, and lets no
 
 test('admin: unreachable through nginx; the pages need the password and list the logged-in visitors', async () => {
     // nginx does not publish or forward the admin port
-    for (const urlPath of ['/admin', '/admin/', '/admin/sites/jellyfin']) {
+    for (const urlPath of ['/admin', '/admin/', '/admin/services/jellyfin']) {
         const seen = await keyless(freshIp(), 'jellyfin', { path: urlPath });
         refused(seen);
         assert.ok(!seen.body.includes('Visitors'), 'admin page content came through nginx');
@@ -693,19 +698,19 @@ test('admin: unreachable through nginx; the pages need the password and list the
             ...auth,
             `http://nginx-pinhole:3001${path}`,
         ]);
-    const noPassword = await page('/admin/sites/jellyfin');
+    const noPassword = await page('/admin/services/jellyfin');
     assert.ok(noPassword.stdout.endsWith('\n401'), noPassword.stdout);
     assert.ok(!noPassword.stdout.includes(SUBNET));
-    const wrongPassword = await page('/admin/sites/jellyfin', '-u', 'admin:wrong-password-here');
+    const wrongPassword = await page('/admin/services/jellyfin', '-u', 'admin:wrong-password-here');
     assert.ok(wrongPassword.stdout.endsWith('\n401'), wrongPassword.stdout);
 
-    const sites = Object.keys(config.sites);
+    const sites = Object.keys(config.services);
     let everything = '';
     for (const site of sites) {
-        const withPassword = await page(`/admin/sites/${site}`, '-u', `admin:${ADMIN_PASSWORD}`);
+        const withPassword = await page(`/admin/services/${site}`, '-u', `admin:${ADMIN_PASSWORD}`);
         assert.ok(withPassword.stdout.endsWith('\n200'), withPassword.stdout);
         everything += withPassword.stdout;
-        if (site === 'jellyfin') assert.ok(withPassword.stdout.includes('Site "jellyfin"'));
+        if (site === 'jellyfin') assert.ok(withPassword.stdout.includes('Service "jellyfin"'));
     }
     assert.ok(loggedIn.size > 0);
     for (const ip of loggedIn) assert.ok(everything.includes(`>${ip}<`), `${ip} is not on the admin pages`);
@@ -776,9 +781,9 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
 test('admin: every page loads with the password, with the strict CSP, and shows no key', async () => {
     const paths = [
         '/admin/',
-        '/admin/sites',
-        '/admin/sites/jellyfin',
-        '/admin/sites/default',
+        '/admin/services',
+        '/admin/services/jellyfin',
+        '/admin/services/default',
         '/admin/keys',
         '/admin/invites',
         '/admin/activity',

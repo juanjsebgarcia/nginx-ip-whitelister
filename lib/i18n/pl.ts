@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Polish (pl).
 //
 // Glossary:
-//   site      -> witryna
+//   service   -> usługa
 //   visitor   -> odwiedzający
 //   guest     -> gość
 //   key       -> klucz
@@ -36,7 +36,7 @@ export const pl: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Menu główne',
     'nav.overview': 'Przegląd',
-    'nav.sites': 'Witryny',
+    'nav.sites': 'Usługi',
     'nav.keys': 'Klucze',
     'nav.invites': 'Zaproszenia',
     'nav.setup': 'Konfiguracja',
@@ -80,9 +80,9 @@ export const pl: Messages = {
     'common.off': 'wył.',
     'common.idleTimeout': 'Limit bezczynności',
     'common.copy': 'Kopiuj',
-    'common.siteNamed': 'Witryna {name}',
-    'common.siteQuoted': 'Witryna „{name}”',
-    'col.site': 'Witryna',
+    'common.siteNamed': 'Usługa {name}',
+    'common.siteQuoted': 'Usługa „{name}”',
+    'col.site': 'Usługa',
     'col.visitor': 'Odwiedzający',
     'col.keys': 'Klucze',
     'col.key': 'Klucz',
@@ -141,7 +141,7 @@ export const pl: Messages = {
 
     // ---- overview ----
     'overview.empty':
-        'Żadna witryna nie była jeszcze używana. Witryny pojawią się tutaj, gdy tylko do którejś trafi odwiedzający.',
+        'Żadna usługa nie była jeszcze używana. Usługi pojawią się tutaj, gdy tylko do którejś trafi odwiedzający.',
     'overview.lead': '{visitors} do {sites}.',
     'overview.lead.visitors': plural(
         '{count} odwiedzający jest wpuszczony',
@@ -150,7 +150,7 @@ export const pl: Messages = {
         '{count} odwiedzającego jest wpuszczone',
     ),
     // after "do": the genitive
-    'overview.lead.sites': plural('{count} witryny', '{count} witryn', '{count} witryn', '{count} witryny'),
+    'overview.lead.sites': plural('{count} usługi', '{count} usług', '{count} usług', '{count} usługi'),
     'stat.visitorsNow': 'Odwiedzający teraz',
     'stat.dataToday': 'Dane dzisiaj',
     'stat.requestsToday': 'Żądania dzisiaj',
@@ -162,7 +162,7 @@ export const pl: Messages = {
     // ---- the network map ----
     'map.title': 'Mapa sieci',
     'map.empty':
-        'Nikt nie jest teraz wpuszczony. Gdy ktoś się zaloguje, pojawi się tutaj z linią do każdej witryny, do której ma dostęp.',
+        'Nikt nie jest teraz wpuszczony. Gdy ktoś się zaloguje, pojawi się tutaj z linią do każdej usługi, do której ma dostęp.',
     'map.head.through': 'wpuszczeni przez {product} · teraz: {total}',
     'map.head.via': 'przez {product}',
     'map.noVisitors': 'brak odwiedzających',
@@ -183,7 +183,7 @@ export const pl: Messages = {
     'map.group.idle': plural('{count} bezczynny', '{count} bezczynnych', '{count} bezczynnych', '{count} bezczynnego'),
     'map.group.more': plural('jeszcze {count}', 'jeszcze {count}', 'jeszcze {count}', 'jeszcze {count}'),
     'map.group.show': 'pokaż',
-    'map.group.seeSites': 'zobacz Witryny',
+    'map.group.seeSites': 'zobacz Usługi',
     'map.group.idleVisitors': plural(
         '{count} bezczynny odwiedzający',
         '{count} bezczynnych odwiedzających',
@@ -203,15 +203,15 @@ export const pl: Messages = {
         '{count} bezczynnego odwiedzającego: pokaż ich na mapie',
     ),
     'map.group.moreTitle': plural(
-        'Jeszcze {count} odwiedzający, wymieniony na stronach witryn',
-        'Jeszcze {count} odwiedzających, wymienionych na stronach witryn',
-        'Jeszcze {count} odwiedzających, wymienionych na stronach witryn',
-        'Jeszcze {count} odwiedzającego, wymienionych na stronach witryn',
+        'Jeszcze {count} odwiedzający, wymieniony na stronach usług',
+        'Jeszcze {count} odwiedzających, wymienionych na stronach usług',
+        'Jeszcze {count} odwiedzających, wymienionych na stronach usług',
+        'Jeszcze {count} odwiedzającego, wymienionych na stronach usług',
     ),
     'map.group.notDrawn': 'Poza mapą',
     'map.group.selectHint': 'Wybierz, aby pokazać ich na mapie.',
-    'map.group.fullHint': 'Mapa jest pełna; są wymienieni na stronach swoich witryn.',
-    'map.siteTitle': 'Witryna {name}, {line}',
+    'map.group.fullHint': 'Mapa jest pełna; są wymienieni na stronach swoich usług.',
+    'map.siteTitle': 'Usługa {name}, {line}',
     'map.visitorTitle': '{label}, {ip}, dostęp do: {sites}, {line}',
     'map.card.lately': 'Ostatnio',
     'map.card.down': 'Wysłane',
@@ -220,30 +220,30 @@ export const pl: Messages = {
     'map.card.toVisitors': 'Do odwiedzających',
     'map.card.fromVisitors': 'Od odwiedzających',
     'map.card.quiet': 'Cisza',
-    'map.card.nobody': 'Nikt nie jest teraz wpuszczony do tej witryny.',
+    'map.card.nobody': 'Nikt nie jest teraz wpuszczony do tej usługi.',
     'map.card.andMore': plural('i jeszcze {count}', 'i jeszcze {count}', 'i jeszcze {count}', 'i jeszcze {count}'),
     'device.tv': 'telewizor',
     'device.phone': 'telefon',
     'device.tablet': 'tablet',
     'device.computer': 'komputer',
     'device.app': 'aplikacja',
-    'map.legend': 'Każda linia to jeden odwiedzający wpuszczony do jednej witryny.',
+    'map.legend': 'Każda linia to jeden odwiedzający wpuszczony do jednej usługi.',
     'map.legend.traffic':
         'Szersza linia przenosi więcej danych, kropki płyną w stronę, w którą idzie większość z nich, a linia przerywana oznacza bezczynność.',
     'map.legend.fold': '{a}Zwiń bezczynnych odwiedzających{/a}.',
     'map.legend.hiddenSites': plural(
-        'Jeszcze {count} witryna nie zmieściła się na mapie; wszystkie są na stronie Witryny.',
-        'Jeszcze {count} witryny nie zmieściły się na mapie; wszystkie są na stronie Witryny.',
-        'Jeszcze {count} witryn nie zmieściło się na mapie; wszystkie są na stronie Witryny.',
-        'Jeszcze {count} witryny nie zmieściło się na mapie; wszystkie są na stronie Witryny.',
+        'Jeszcze {count} usługa nie zmieściła się na mapie; wszystkie są na stronie Usługi.',
+        'Jeszcze {count} usługi nie zmieściły się na mapie; wszystkie są na stronie Usługi.',
+        'Jeszcze {count} usług nie zmieściło się na mapie; wszystkie są na stronie Usługi.',
+        'Jeszcze {count} usługi nie zmieściło się na mapie; wszystkie są na stronie Usługi.',
     ),
-    'map.words.title': 'Witryny i odwiedzający wpuszczeni do każdej z nich',
+    'map.words.title': 'Usługi i odwiedzający wpuszczeni do każdej z nich',
     'map.words.visitor': '{who}, {ip}, pozostało: {left}, ostatnie żądanie: {seen}',
 
     // ---- sites ----
-    'sites.empty': 'Żadna witryna nie była jeszcze używana.',
+    'sites.empty': 'Żadna usługa nie była jeszcze używana.',
     'crumbs.label': 'Ścieżka nawigacji',
-    'site.rulesPerRequest': 'Zasady tej witryny przychodzą z każdym żądaniem, dlatego jej reguły nie są tu pokazane.',
+    'site.rulesPerRequest': 'Zasady tej usługi przychodzą z każdym żądaniem, dlatego jej reguły nie są tu pokazane.',
     'site.rules': 'Dostęp trwa najwyżej {fixed} i kończy się po {idle} bez żądania; {keys}.',
     'site.rules.keys': plural('{count} klucz', '{count} klucze', '{count} kluczy', '{count} klucza'),
     'site.activity24h': 'Aktywność, ostatnie 24 godziny',
@@ -255,7 +255,7 @@ export const pl: Messages = {
     'site.kickIp': 'Wyrzuć {ip}',
     'site.kickEveryone': 'Wyrzuć wszystkich',
     'site.confirmKick': 'Wyrzucić {ip}? Trzeba będzie zalogować się ponownie.',
-    'site.confirmKickAll': 'Wyczyścić całą witrynę? Wszyscy będą musieli zalogować się ponownie.',
+    'site.confirmKickAll': 'Wyczyścić całą usługę? Wszyscy będą musieli zalogować się ponownie.',
     'site.keyExpired': 'klucz wygasł',
     'site.keyEndsIn': 'klucz wygasa za {time}',
     'site.notSinceStart': 'nieużywany od uruchomienia',
@@ -267,10 +267,10 @@ export const pl: Messages = {
     'bykey.empty': 'Nic jeszcze nie zliczono.',
     'bykey.unattributed': '(bez klucza)',
     'notFound.title': 'Nie znaleziono',
-    'notFound.site': 'Nie ma takiej witryny.',
+    'notFound.site': 'Nie ma takiej usługi.',
     'notFound.visitor': 'Tego adresu nie ma już na liście: został wyrzucony albo jego dostęp się skończył.',
-    'notFound.backSites': 'Wróć do witryn',
-    'notFound.backSite': 'Wróć do witryny',
+    'notFound.backSites': 'Wróć do usług',
+    'notFound.backSite': 'Wróć do usługi',
 
     // ---- one visitor ----
     'visitor.title': 'Odwiedzający {ip}',
@@ -303,20 +303,21 @@ export const pl: Messages = {
     'severity.notice': 'Uwaga',
     'severity.warning': 'Ostrzeżenie',
     'severity.alert': 'Alarm',
-    'event.login': '{b}{label}{/b}: logowanie w witrynie {site} z adresu {ip}',
+    'event.login': '{b}{label}{/b}: logowanie w usłudze {site} z adresu {ip}',
     'event.aKey': 'Klucz',
-    'event.logout': '{label}: wylogowanie z witryny {site}',
+    'event.logout': '{label}: wylogowanie z usługi {site}',
     'event.aVisitor': 'Odwiedzający',
-    'event.kick': '{ip}: wyrzucenie z witryny {site} z panelu administratora',
+    'event.kick': '{ip}: wyrzucenie z usługi {site} z panelu administratora',
     'event.anAddress': 'Adres',
-    'event.kickAll': 'Wszyscy zostali wyrzuceni z witryny {site} z panelu administratora',
-    'event.inviteCreated': 'Zaproszenie {b}{label}{/b} utworzono w witrynie {site}',
-    'event.inviteRedeemed': 'Zaproszenie {b}{label}{/b} otwarto w witrynie {site} z adresu {ip}',
-    'event.inviteReuse': 'Zaproszenie {b}{label}{/b} w witrynie {site} otwarto z innej sieci, {ip}, i odrzucono',
-    'event.inviteRevoked': 'Zaproszenie {b}{label}{/b} w witrynie {site} unieważniono',
-    'event.failedAttempt': 'Błędny klucz lub kod w witrynie {site} z adresu {ip}',
+    'event.kickAll': 'Wszyscy zostali wyrzuceni z usługi {site} z panelu administratora',
+    'event.inviteCreated': 'Zaproszenie {b}{label}{/b} utworzono w usłudze {site}',
+    'event.inviteRedeemed': 'Zaproszenie {b}{label}{/b} otwarto w usłudze {site} z adresu {ip}',
+    'event.inviteReuse': 'Zaproszenie {b}{label}{/b} w usłudze {site} otwarto z innej sieci, {ip}, i odrzucono',
+    'event.inviteRevoked': 'Zaproszenie {b}{label}{/b} w usłudze {site} unieważniono',
+    'event.inviteRelinked': 'Wydano nowy link dla zaproszenia {b}{label}{/b} w usłudze {site}',
+    'event.failedAttempt': 'Błędny klucz lub kod w usłudze {site} z adresu {ip}',
     'event.adminLoginFailed': 'Błędne hasło administratora z adresu {ip}',
-    'event.lockout': '{ip}: zbyt wiele błędnych prób w witrynie {site}, logowanie zablokowane na pewien czas',
+    'event.lockout': '{ip}: zbyt wiele błędnych prób w usłudze {site}, logowanie zablokowane na pewien czas',
     'event.adminLockout': 'Logowanie administratora zablokowane dla {ip}: zbyt wiele błędnych haseł',
     'event.testAlertOk': 'Alert testowy wysłany do {host}: OK',
     'event.testAlertFailed': 'Alert testowy wysłany do {host}: niepowodzenie',
@@ -326,7 +327,7 @@ export const pl: Messages = {
     'keys.note':
         'Klucze są pokazywane według etykiety, nigdy w całości. Sumy są liczone od uruchomienia {product}. Klucz bez etykiety jest pokazywany jako „klucz #N” z pierwszym i ostatnim znakiem.',
     'keys.empty':
-        'Nie są znane żadne klucze. Są wymieniane, gdy zasady pochodzą z pliku konfiguracyjnego (CONFIG_FILE), a witryna ma klucze.',
+        'Nie są znane żadne klucze. Są wymieniane, gdy zasady pochodzą z pliku konfiguracyjnego (CONFIG_FILE), a usługa ma klucze.',
     'keys.neverExpires': 'Nie wygasa',
     'keys.expired': 'Wygasł',
     'keys.expiresSoon': 'Wkrótce wygaśnie',
@@ -338,18 +339,38 @@ export const pl: Messages = {
     'invites.unavailable': 'Zaproszenia są niedostępne: wymagają zasad w pliku konfiguracyjnym (CONFIG_FILE).',
     'invites.memoryOnly':
         'Zaproszenia są trzymane tylko w pamięci i przepadną po ponownym uruchomieniu {product}. Ustaw STATE_FILE, aby je zachować.',
-    'invites.noKeys': 'Ta witryna nie ma kluczy, więc wpuszcza każdego i zaproszenia nie są jej potrzebne.',
+    'invites.noKeys': 'Ta usługa nie ma kluczy, więc wpuszcza każdego i zaproszenia nie są jej potrzebne.',
     'invites.placeholder': 'Dla kogo?',
     'invites.linkWorksFor': 'Ważność linku',
     'invites.accessLasts': 'Czas dostępu',
     'invites.create': 'Utwórz zaproszenie',
-    'invites.new.title': 'Utwórz zaproszenie do witryny „{site}”',
+    'invites.new.title': 'Utwórz zaproszenie do usługi „{site}”',
     'invites.hint': 'Po utworzeniu zaproszenia jego link i kod QR są pokazywane jeden raz.',
     'invites.hintPublicUrl':
-        'Ustaw {c}publicUrl{/c} dla tej witryny w pliku konfiguracyjnym, aby otrzymać pełny link i kod QR.',
+        'Ustaw {c}publicUrl{/c} dla tej usługi w pliku konfiguracyjnym, aby otrzymać pełny link i kod QR.',
     'invites.hours': plural('{count} godzina', '{count} godziny', '{count} godzin', '{count} godziny'),
     'invites.days': plural('{count} dzień', '{count} dni', '{count} dni', '{count} dnia'),
-    'invites.idleDefault': 'domyślny dla witryny',
+    'invites.newLink': 'Nowy link',
+    'invites.newLink.title': 'Nowy link dla zaproszenia „{label}”',
+    'invites.newLink.warning': 'Nowy link zastępuje dotychczasowy: udostępniony już link i kod QR przestaną działać.',
+    'invites.newLink.facts':
+        'Dla „{label}” w usłudze „{site}”. Nowy link można otworzyć po raz pierwszy do {until}, tak jak poprzedni. Czas dostępu: {duration}; limit bezczynności: {idle}.',
+    'invites.newLink.confirm': 'Utwórz nowy link',
+    'invites.relinked.title': 'Utworzono nowy link',
+    'invites.error.notPending':
+        'Nowy link można utworzyć tylko dla zaproszenia, które wciąż oczekuje: nieotwartego, niewygasłego i nieunieważnionego.',
+    'invites.minutes': { one: '{count} minuta', few: '{count} minuty', many: '{count} minut', other: '{count} minuty' },
+    'invites.custom': 'Własny…',
+    'invites.customHint': 'używane, gdy wybrano „Własny”',
+    'invites.customAmount': '{field}: własny czas',
+    'invites.customUnit': '{field}: jednostka',
+    'invites.unit.minutes': 'minuty',
+    'invites.unit.hours': 'godziny',
+    'invites.unit.days': 'dni',
+    'invites.error.customWhole': '{field}: podaj własny czas jako liczbę całkowitą, bez części dziesiętnej.',
+    'invites.error.customRange': '{field}: własny czas musi mieścić się w zakresie od {min} do {max}.',
+    'invites.error.idleLonger': 'Limit bezczynności ({idle}) nie może być dłuższy niż czas dostępu ({access}).',
+    'invites.idleDefault': 'domyślny dla usługi',
     'invites.idleNone': 'brak (dostęp kończy tylko czas dostępu)',
     'invites.none': 'Brak zaproszeń.',
     'invites.badge.pending': 'Oczekuje',
@@ -373,18 +394,18 @@ export const pl: Messages = {
         'Zaproszenia wymagają zasad w pliku konfiguracyjnym (CONFIG_FILE) i są tu niedostępne.',
     'invites.error.body': 'Brak treści żądania albo jest ona za duża.',
     'invites.error.token': 'Żądanie zaproszenia bez tokenu lub z błędnym tokenem.',
-    'invites.error.noKeys': 'Zaproszenia można tworzyć tylko dla witryny, która ma klucze.',
+    'invites.error.noKeys': 'Zaproszenia można tworzyć tylko dla usługi, która ma klucze.',
     'invites.error.labelRequired': 'Etykieta jest wymagana.',
     'invites.error.labelLong': 'Etykieta jest dłuższa niż {max} znaki.',
     'invites.error.labelControl': 'Etykieta zawiera znak sterujący lub niewidoczny.',
     'invites.error.times': 'Wybierz jeden z proponowanych czasów.',
     'invites.error.limit':
-        'Witryna „{site}” ma już {max} ważnych zaproszeń (oczekujących lub w użyciu), a taki jest limit. Najpierw unieważnij jedno z nich.',
+        'Usługa „{site}” ma już {max} ważnych zaproszeń (oczekujących lub w użyciu), a taki jest limit. Najpierw unieważnij jedno z nich.',
     'invites.error.noSuch': 'Nie ma takiego zaproszenia.',
     'invites.error.notLive': 'To zaproszenie nie jest już ważne, więc nie ma czego unieważniać.',
     'invites.created.title': 'Utworzono zaproszenie',
     'invites.created.body':
-        'Dla „{label}” w witrynie „{site}”. Link można otworzyć po raz pierwszy do {until}. Po otwarciu działa tylko z tamtej sieci; czas dostępu: {duration}.',
+        'Dla „{label}” w usłudze „{site}”. Link można otworzyć po raz pierwszy do {until}. Po otwarciu działa tylko z tamtej sieci; czas dostępu: {duration}.',
     'invites.created.once':
         '{b}Ten link jest pokazywany tylko raz.{/b} {product} nie przechowuje tokenu, więc nie może pokazać go ponownie.',
     'invites.created.qrLabel': 'Kod QR linku z zaproszenia',
@@ -393,17 +414,17 @@ export const pl: Messages = {
     'invites.created.qrRefused':
         'Kod QR nie jest pokazany: link jest za długi, aby {product} zmieścił go w kodzie (limit w bajtach: {max}). Skopiuj link.',
     'invites.created.noPublicUrl':
-        'Ta witryna nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku, bez kodu QR: dopisz ją do adresu witryny, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
+        'Ta usługa nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku, bez kodu QR: dopisz ją do adresu usługi, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'Konfiguracja proxy',
     'setup.pointer':
-        'Tekst do wklejenia w proxy i przycisk „Sprawdź konfigurację” dla tej witryny są na {a}stronie Konfiguracja{/a}.',
+        'Tekst do wklejenia w proxy i przycisk „Sprawdź konfigurację” dla tej usługi są na {a}stronie Konfiguracja{/a}.',
     'setup.intro':
-        'Dla każdej witryny: tekst do wklejenia w odwrotne proxy oraz przycisk „Sprawdź konfigurację”, który pokazuje, czy proxy jest podłączone poprawnie. Fragmenty nie zawierają żadnego klucza, kodu ani hasła: tylko nazwę witryny, adres {product}, porty i limity czasu.',
+        'Dla każdej usługi: tekst do wklejenia w odwrotne proxy oraz przycisk „Sprawdź konfigurację”, który pokazuje, czy proxy jest podłączone poprawnie. Fragmenty nie zawierają żadnego klucza, kodu ani hasła: tylko nazwę usługi, adres {product}, porty i limity czasu.',
     'setup.once.title': 'Obowiązkowa globalna konfiguracja ruchu',
     'setup.global.off':
-        'Zliczanie ruchu jest wyłączone (nie ustawiono {c}TRAFFIC_SYSLOG_PORT{/c}), więc proxy nie potrzebuje żadnej globalnej konfiguracji: wystarczy tekst każdej witryny poniżej.',
+        'Zliczanie ruchu jest wyłączone (nie ustawiono {c}TRAFFIC_SYSLOG_PORT{/c}), więc proxy nie potrzebuje żadnej globalnej konfiguracji: wystarczy tekst każdej usługi poniżej.',
     'setup.global.lead':
         'Zliczanie ruchu wymaga jednego wiersza dla całego Nginx Proxy Manager, a nie dla każdego hosta proxy. Bez niego hosty proxy poniżej są odrzucane, bo nazwa formatu jest nieznana.',
     'setup.global.step.file':
@@ -412,11 +433,11 @@ export const pl: Messages = {
     'setup.global.working': 'Komunikaty o ruchu docierają. Przyjęte od uruchomienia {product}: {accepted}.',
     'setup.global.notSeen': 'Jeszcze nie widziano',
     'setup.global.notSeenDetail':
-        'Od uruchomienia {product} nie dotarł żaden komunikat o ruchu. Sprawdź, czy wiersz poniżej jest na miejscu i czy Nginx Proxy Manager został uruchomiony ponownie, czy każdy host proxy ma swój tekst z tej strony i czy proxy może dotrzeć do {address} przez UDP. Potem otwórz witrynę przez proxy.',
+        'Od uruchomienia {product} nie dotarł żaden komunikat o ruchu. Sprawdź, czy wiersz poniżej jest na miejscu i czy Nginx Proxy Manager został uruchomiony ponownie, czy każdy host proxy ma swój tekst z tej strony i czy proxy może dotrzeć do {address} przez UDP. Potem otwórz usługę przez proxy.',
     'setup.global.ignored':
         'Komunikaty, które dotarły, ale zostały pominięte: {ignored}. Ich nadawca nie jest dozwolony albo nie są to wiersze dziennika nginx; zobacz {a}Zliczanie ruchu na stronie Status{/a}.',
     'setup.once.nginx':
-        'Zwykły nginx wymaga tego samego wiersza w bloku {c}http{/c}; tekst „Zwykły nginx” każdej witryny poniżej już go zawiera.',
+        'Zwykły nginx wymaga tego samego wiersza w bloku {c}http{/c}; tekst „Zwykły nginx” każdej usługi poniżej już go zawiera.',
     'setup.never': 'Nigdy',
     'setup.sinceStart': 'od uruchomienia {product}',
     'setup.lookedRight': 'Poprawne',
@@ -428,15 +449,15 @@ export const pl: Messages = {
     'setup.state.noTraffic': 'Jeszcze brak ruchu',
     'setup.check': 'Sprawdź konfigurację',
     'setup.checkAgain': 'Sprawdź ponownie',
-    'setup.checkFor': 'Sprawdź konfigurację witryny {site}',
-    'setup.checkAgainFor': 'Sprawdź ponownie konfigurację witryny {site}',
+    'setup.checkFor': 'Sprawdź konfigurację usługi {site}',
+    'setup.checkAgainFor': 'Sprawdź ponownie konfigurację usługi {site}',
     'setup.checkNote':
-        'Pokazuje, że odwrotne proxy pyta {product} o tę witrynę i przesyła to, czego {product} potrzebuje. Tworzy link, który działa raz, przez {minutes} minut; jego otwarcie nikogo nie wpuszcza.',
+        'Pokazuje, że odwrotne proxy pyta {product} o tę usługę i przesyła to, czego {product} potrzebuje. Tworzy link, który działa raz, przez {minutes} minut; jego otwarcie nikogo nie wpuszcza.',
     'setup.started': 'Sprawdzanie rozpoczęto o {time}.',
     'setup.open':
         'Otwórz ten link {b}na telefonie korzystającym z danych komórkowych, z wyłączonym Wi-Fi{/b}, aby żądanie przyszło spoza sieci domowej:',
     'setup.noPublicUrl':
-        'Ta witryna nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku: wstaw przed nią adres witryny, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
+        'Ta usługa nie ma ustawienia {c}publicUrl{/c}, więc pokazana jest tylko końcówka linku: wstaw przed nią adres usługi, na przykład {c}https://your.domain{/c}, a po nim tekst powyżej.',
     'setup.expect':
         'Telefon najpewniej pokaże stronę błędu ("403 Forbidden"). Tak ma być: link nikogo nie wpuszcza, pozwala tylko {product} zobaczyć, co przesyła proxy. Jest rejestrowany raz, działa do {time} i jest trzymany tylko w pamięci. Potem naciśnij „Odśwież” u góry tej strony (albo włącz „Na żywo”).',
     'setup.badge.pass': 'OK',
@@ -444,7 +465,7 @@ export const pl: Messages = {
     'setup.badge.fail': 'Problem',
     'setup.badge.info': 'Informacja',
     'setup.badge.wait': 'Oczekiwanie',
-    'setup.verdict.pass': 'Wszystkie testy zaliczone: proxy przesyła {product} to, czego potrzeba dla tej witryny.',
+    'setup.verdict.pass': 'Wszystkie testy zaliczone: proxy przesyła {product} to, czego potrzeba dla tej usługi.',
     'setup.verdict.warn': plural(
         'Proxy dociera do {product}, ale jest {count} ostrzeżenie: patrz niżej.',
         'Proxy dociera do {product}, ale są {count} ostrzeżenia: patrz niżej.',
@@ -497,30 +518,30 @@ export const pl: Messages = {
     'probe.waiting.detail': 'Nic jeszcze nie dotarło. Link działa do {time}.',
     'probe.expired.title': 'Żadne żądanie z linkiem nie dotarło do {product}',
     'probe.expired.detail':
-        'Link nie został otwarty na czas albo proxy nie zapytało o niego {product}. Sprawdź, czy fragment jest zapisany na hoście proxy, który obsługuje tę witrynę, czy host jest włączony i czy pod adresem po proxy_pass proxy może połączyć się z {product} (gdy nie może, w jego dzienniku błędów jest "host not found" albo "connect() failed"). Potem uruchom sprawdzanie ponownie.',
+        'Link nie został otwarty na czas albo proxy nie zapytało o niego {product}. Sprawdź, czy fragment jest zapisany na hoście proxy, który obsługuje tę usługę, czy host jest włączony i czy pod adresem po proxy_pass proxy może połączyć się z {product} (gdy nie może, w jego dzienniku błędów jest "host not found" albo "connect() failed"). Potem uruchom sprawdzanie ponownie.',
     'probe.uri.ok.title': 'X-Original-URI dotarł',
     'probe.uri.ok.detail': '{product} zobaczył adres, o który prosił odwiedzający; to tam szuka klucza.',
     'probe.uri.missing.title': 'Brak X-Original-URI',
-    'probe.uri.missing.detail': 'Żądanie dotyczące tej witryny dotarło do {product} o {time} bez X-Original-URI.',
+    'probe.uri.missing.detail': 'Żądanie dotyczące tej usługi dotarło do {product} o {time} bez X-Original-URI.',
     'probe.uri.fix':
         'Dodaj "proxy_set_header X-Original-URI $request_uri;" w bloku "location = /__auth". Bez tego {product} nie widzi adresu, o który prosił odwiedzający, więc nie widzi ani tego linku, ani żadnego klucza.',
-    'probe.other.title': 'Proxy rzeczywiście pyta {product} o tę witrynę',
+    'probe.other.title': 'Proxy rzeczywiście pyta {product} o tę usługę',
     'probe.other.detail': plural(
-        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądanie dotyczące tej witryny, ale bez linku. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {product} dotarły {count} żądania dotyczące tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądań dotyczących tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
-        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądania dotyczącego tej witryny, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądanie dotyczące tej usługi, ale bez linku. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarły {count} żądania dotyczące tej usługi, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądań dotyczących tej usługi, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
+        'Od rozpoczęcia sprawdzania do {product} dotarło {count} żądania dotyczącego tej usługi, ale żadne z linkiem. Jeśli link został otwarty, X-Original-URI nie przenosi całego adresu: musi to być $request_uri (a nie $uri, które pomija wszystko po "?").',
     ),
-    'probe.site.ok.title': 'Proxy zapytało o tę witrynę',
-    'probe.site.other.title': 'Proxy zapytało o inną witrynę',
+    'probe.site.ok.title': 'Proxy zapytało o tę usługę',
+    'probe.site.other.title': 'Proxy zapytało o inną usługę',
     'probe.site.other.impossible':
-        'Żądanie dotarło do {product} jako {asked}, co nie jest dopuszczalną nazwą witryny (tylko litery i cyfry), a to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, co nie jest dopuszczalną nazwą usługi (tylko litery i cyfry), a to jest usługa {site}.',
     'probe.site.other.known':
-        'Żądanie dotarło do {product} jako {asked}, czyli dla witryny {other}, a to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, czyli dla usługi {other}, a to jest usługa {site}.',
     'probe.site.other.unknown':
-        'Żądanie dotarło do {product} jako {asked}, a takiej witryny {product} nie zna; to jest witryna {site}.',
+        'Żądanie dotarło do {product} jako {asked}, a takiej usługi {product} nie zna; to jest usługa {site}.',
     'probe.site.other.fix':
-        'Zmień koniec wiersza proxy_pass na {fix}. W obecnym stanie ten host proxy korzysta z kluczy i białej listy innej witryny albo jest odrzucany.',
+        'Zmień koniec wiersza proxy_pass na {fix}. W obecnym stanie ten host proxy korzysta z kluczy i białej listy innej usługi albo jest odrzucany.',
     'probe.forwarded.missing.title': 'Brak X-Forwarded-For',
     'probe.forwarded.missing.detail':
         'Proxy nie podało, kim jest odwiedzający, więc {product} odrzuca każde żądanie. Dodaj "proxy_set_header X-Forwarded-For $remote_addr;" w bloku "location = /__auth".',
@@ -565,7 +586,7 @@ export const pl: Messages = {
     ),
     'probe.answer.title': '{product} odpowiedział: {status}',
     'probe.answer.allowed':
-        'Adres był już wpuszczony (albo witryna wpuszcza go bez klucza), więc telefon zobaczył witrynę. Samo sprawdzanie nikogo nie wpuszcza.',
+        'Adres był już wpuszczony (albo usługa wpuszcza go bez klucza), więc telefon zobaczył usługę. Samo sprawdzanie nikogo nie wpuszcza.',
     'probe.answer.refused':
         'Telefon zobaczył stronę błędu i tak ma być: sprawdzanie nikogo nie wpuszcza, a odwiedzający bez klucza jest odrzucany.',
     'problem.noForwarded': 'brak X-Forwarded-For',
@@ -593,7 +614,7 @@ export const pl: Messages = {
     'status.policy.legacyWarning':
         'Ustawienie LEGACY_HEADERS jest włączone: odwiedzający mogą sami wysyłać nagłówki x-nipw-*, chyba że proxy usuwa każdy z nich. Przejdź na CONFIG_FILE lub HEADER_SECRET.',
     'status.policy.perRequest':
-        'Zasady każdej witryny przychodzą z każdym żądaniem, więc witryn i ich reguł nie da się tu wymienić.',
+        'Zasady każdej usługi przychodzą z każdym żądaniem, więc usług i ich reguł nie da się tu wymienić.',
     'status.policy.secretsNote':
         'Klucze i sekrety kodów jednorazowych nigdy nie są pokazywane, ani tu, ani nigdzie indziej.',
     'status.site.totp': 'Kody jednorazowe',

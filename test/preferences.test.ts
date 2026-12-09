@@ -23,7 +23,7 @@ const KEY = 'mums-secret-key-0123456789';
 const policy = () =>
     filePolicyProvider(
         parseConfig(
-            JSON.stringify({ sites: { default: { keys: [{ label: 'Mum', key: KEY }], fixedTimeout: '7d' } } }),
+            JSON.stringify({ services: { default: { keys: [{ label: 'Mum', key: KEY }], fixedTimeout: '7d' } } }),
             parseInterval,
             parseRange,
         ).sites,
@@ -141,7 +141,7 @@ test('with STATE_FILE the theme, the language and Live are kept in the database,
     // Live: a POST from the script, with the token, answered without a page
     const live = await post(R, '/admin/live', { token, live: 'on' }).expect(204);
     assert.equal(live.text, '');
-    const on = switchOf((await get(R, '/admin/sites/default').expect(200)).text);
+    const on = switchOf((await get(R, '/admin/services/default').expect(200)).text);
     assert.ok(on.includes('data-live-stored="on"') && on.endsWith(' checked>'), on);
     const status = stateSection((await get(R, '/admin/status').expect(200)).text);
     assert.ok(status.includes('<span data-preference="theme">Theme: Dark</span>'), status);

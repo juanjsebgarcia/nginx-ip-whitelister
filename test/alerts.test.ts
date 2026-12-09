@@ -33,7 +33,7 @@ const policy = (extra: Record<string, unknown> = {}) =>
     filePolicyProvider(
         parseConfig(
             JSON.stringify({
-                sites: {
+                services: {
                     default: {
                         keys: [{ label: 'Mum', key: MUM_KEY }, { label: "Dave's TV", key: DAVE_KEY }, PLAIN_KEY],
                         keyIsolation: false,
@@ -166,7 +166,7 @@ test('alert settings: malformed values are refused without repeating the URL or 
 });
 
 test('alert settings: readSettings refuses to start on a bad URL and passes good ones on', () => {
-    const read = () => JSON.stringify({ sites: { default: { keys: [PLAIN_KEY] } } });
+    const read = () => JSON.stringify({ services: { default: { keys: [PLAIN_KEY] } } });
     const settings = (env: Record<string, string>) =>
         readSettings({ CONFIG_FILE: '/x', ...env }, read, parseInterval, parseRange);
     assert.equal(settings({}).alerts, null);
@@ -600,7 +600,7 @@ test('app: a login with an expiring key reports its expiry', async (t) => {
     const expires = new Date(r.clock.ms + 60 * 60 * 1000).toISOString();
     const keys = [{ label: 'Mum', key: MUM_KEY, expires }, PLAIN_KEY];
     const provider = filePolicyProvider(
-        parseConfig(JSON.stringify({ sites: { default: { keys } } }), parseInterval, parseRange).sites,
+        parseConfig(JSON.stringify({ services: { default: { keys } } }), parseInterval, parseRange).sites,
     );
     const R = await startApp(t, { policy: provider, alerts: r.alerter, now: () => r.clock.ms });
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);

@@ -136,7 +136,7 @@ test('the lockout is logged once per window, at warn, without the key', async (t
 
 test('with a config file, /verify and /verify?default share the counter', async (t) => {
     const policy = filePolicyProvider(
-        parseConfig(JSON.stringify({ sites: { default: { keys: [GOOD] } } }), parseInterval, parseRange).sites,
+        parseConfig(JSON.stringify({ services: { default: { keys: [GOOD] } } }), parseInterval, parseRange).sites,
     );
     const R = await startApp(t, { policy });
     const go = (path: string, uri: string) => R.get(path).set('x-forwarded-for', IPV4_ONE).set('x-original-uri', uri);

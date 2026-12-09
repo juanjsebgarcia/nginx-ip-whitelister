@@ -162,7 +162,7 @@ const withoutRandom = (html: string, token: string): string =>
 test('no admin page says the old name, in any language', async (t) => {
     const policy = filePolicyProvider(
         parseConfig(
-            JSON.stringify({ sites: { default: { keys: [{ label: 'Mum', key: 'rename-key-0000000000000001' }] } } }),
+            JSON.stringify({ services: { default: { keys: [{ label: 'Mum', key: 'rename-key-0000000000000001' }] } } }),
             parseInterval,
             parseRange,
         ).sites,
@@ -177,7 +177,7 @@ test('no admin page says the old name, in any language', async (t) => {
     await visit(R, '/verify', '5.6.7.8', '/?wrong').expect(403);
     const pages = [
         '/admin/',
-        '/admin/sites/default',
+        '/admin/services/default',
         '/admin/keys',
         '/admin/invites',
         '/admin/activity',

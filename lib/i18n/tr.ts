@@ -3,7 +3,7 @@ import type { Messages } from './en-GB.ts';
 // Turkish (tr).
 //
 // Glossary:
-//   site      -> site
+//   service   -> servis
 //   visitor   -> ziyaretçi
 //   key       -> anahtar
 //   invite    -> davet
@@ -33,7 +33,7 @@ export const tr: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Ana menü',
     'nav.overview': 'Özet',
-    'nav.sites': 'Siteler',
+    'nav.sites': 'Servisler',
     'nav.keys': 'Anahtarlar',
     'nav.invites': 'Davetler',
     'nav.setup': 'Kurulum',
@@ -75,9 +75,9 @@ export const tr: Messages = {
     'common.off': 'kapalı',
     'common.idleTimeout': 'Boşta kalma süresi',
     'common.copy': 'Kopyala',
-    'common.siteNamed': 'Site: {name}',
-    'common.siteQuoted': 'Site “{name}”',
-    'col.site': 'Site',
+    'common.siteNamed': 'Servis: {name}',
+    'common.siteQuoted': 'Servis “{name}”',
+    'col.site': 'Servis',
     'col.visitor': 'Ziyaretçi',
     'col.keys': 'Anahtarlar',
     'col.key': 'Anahtar',
@@ -135,10 +135,11 @@ export const tr: Messages = {
     'chart.received': '{amount} ziyaretçilerden alındı',
 
     // ---- overview ----
-    'overview.empty': 'Henüz hiçbir site kullanılmadı. Bir ziyaretçi bir siteye ulaşır ulaşmaz site burada görünür.',
+    'overview.empty':
+        'Henüz hiçbir servis kullanılmadı. Bir ziyaretçi bir servise ulaşır ulaşmaz servis burada görünür.',
     'overview.lead': '{sites} genelinde {visitors} içeride.',
     'overview.lead.visitors': plural('{count} ziyaretçi'),
-    'overview.lead.sites': plural('{count} site'),
+    'overview.lead.sites': plural('{count} servis'),
     'stat.visitorsNow': 'Şu anki ziyaretçiler',
     'stat.dataToday': 'Bugünkü veri',
     'stat.requestsToday': 'Bugünkü istekler',
@@ -150,7 +151,7 @@ export const tr: Messages = {
     // ---- the network map ----
     'map.title': 'Ağ haritası',
     'map.empty':
-        'Şu anda içeride kimse yok. Biri giriş yaptığında, ulaşabildiği her siteye uzanan bir çizgiyle burada gösterilir.',
+        'Şu anda içeride kimse yok. Biri giriş yaptığında, ulaşabildiği her servise uzanan bir çizgiyle burada gösterilir.',
     'map.head.through': '{product} üzerinden içeri alınanlar · şu anda {total}',
     'map.head.via': '{product} üzerinden',
     'map.noVisitors': 'ziyaretçi yok',
@@ -166,16 +167,16 @@ export const tr: Messages = {
     'map.group.idle': plural('{count} boşta'),
     'map.group.more': plural('{count} tane daha'),
     'map.group.show': 'göster',
-    'map.group.seeSites': 'Siteler sayfasına bakın',
+    'map.group.seeSites': 'Servisler sayfasına bakın',
     'map.group.idleVisitors': plural('{count} boşta ziyaretçi'),
     'map.group.moreVisitors': plural('{count} ziyaretçi daha'),
     'map.group.idleTitle': plural('{count} boşta ziyaretçi: haritada göster'),
-    'map.group.moreTitle': plural('{count} ziyaretçi daha; site sayfalarında listelenir'),
+    'map.group.moreTitle': plural('{count} ziyaretçi daha; servis sayfalarında listelenir'),
     'map.group.notDrawn': 'Çizilmedi',
     'map.group.selectHint': 'Haritada göstermek için bunu seçin.',
-    'map.group.fullHint': 'Harita dolu; bu ziyaretçiler kendi sitelerinin sayfalarında listelenir.',
-    'map.siteTitle': 'Site: {name}, {line}',
-    'map.visitorTitle': '{label}, {ip}, içeri alındığı siteler: {sites}, {line}',
+    'map.group.fullHint': 'Harita dolu; bu ziyaretçiler kendi servislerinin sayfalarında listelenir.',
+    'map.siteTitle': 'Servis: {name}, {line}',
+    'map.visitorTitle': '{label}, {ip}, içeri alındığı servisler: {sites}, {line}',
     'map.card.lately': 'Son dönem',
     'map.card.down': 'İndirme',
     'map.card.up': 'Yükleme',
@@ -183,25 +184,25 @@ export const tr: Messages = {
     'map.card.toVisitors': 'Ziyaretçilere',
     'map.card.fromVisitors': 'Ziyaretçilerden',
     'map.card.quiet': 'Sakin',
-    'map.card.nobody': 'Şu anda bu sitede içeride kimse yok.',
+    'map.card.nobody': 'Şu anda bu serviste içeride kimse yok.',
     'map.card.andMore': plural('ve {count} tane daha'),
     'device.tv': 'televizyon',
     'device.phone': 'telefon',
     'device.tablet': 'tablet',
     'device.computer': 'bilgisayar',
     'device.app': 'uygulama',
-    'map.legend': 'Her çizgi, bir siteye içeri alınmış bir ziyaretçidir.',
+    'map.legend': 'Her çizgi, bir servise içeri alınmış bir ziyaretçidir.',
     'map.legend.traffic':
         'Kalın çizgi daha çok veri taşır, noktalar verinin çoğunun gittiği yöne doğru akar, kesikli çizgi ise boştadır.',
     'map.legend.fold': '{a}Boşta ziyaretçileri topla{/a}.',
-    'map.legend.hiddenSites': plural('{count} site daha haritaya sığmadı; hepsi Siteler sayfasında.'),
-    'map.words.title': 'Siteler ve her birine içeri alınan ziyaretçiler',
+    'map.legend.hiddenSites': plural('{count} servis daha haritaya sığmadı; hepsi Servisler sayfasında.'),
+    'map.words.title': 'Servisler ve her birine içeri alınan ziyaretçiler',
     'map.words.visitor': '{who}, {ip}, {left} kaldı, son görülme: {seen}',
 
     // ---- sites ----
-    'sites.empty': 'Henüz hiçbir site kullanılmadı.',
+    'sites.empty': 'Henüz hiçbir servis kullanılmadı.',
     'crumbs.label': 'Sayfa yolu',
-    'site.rulesPerRequest': 'Bu sitenin ilkesi her istekle birlikte gelir, bu yüzden kuralları burada gösterilmez.',
+    'site.rulesPerRequest': 'Bu servisin ilkesi her istekle birlikte gelir, bu yüzden kuralları burada gösterilmez.',
     'site.rules': 'Erişim en fazla {fixed} sürer ve {idle} boyunca istek gelmezse sona erer; {keys}.',
     'site.rules.keys': plural('{count} anahtar'),
     'site.activity24h': 'Etkinlik, son 24 saat',
@@ -213,7 +214,7 @@ export const tr: Messages = {
     'site.kickIp': 'Çıkar: {ip}',
     'site.kickEveryone': 'Herkesi çıkar',
     'site.confirmKick': '{ip} çıkarılsın mı? Yeniden giriş yapması gerekir.',
-    'site.confirmKickAll': 'Bu sitenin tamamı boşaltılsın mı? Herkesin yeniden giriş yapması gerekir.',
+    'site.confirmKickAll': 'Bu servisin tamamı boşaltılsın mı? Herkesin yeniden giriş yapması gerekir.',
     'site.keyExpired': 'anahtarın süresi doldu',
     'site.keyEndsIn': 'anahtarın süresi {time} sonra doluyor',
     'site.notSinceStart': 'başlangıçtan beri yok',
@@ -225,10 +226,10 @@ export const tr: Messages = {
     'bykey.empty': 'Henüz bir şey sayılmadı.',
     'bykey.unattributed': '(ilişkilendirilmemiş)',
     'notFound.title': 'Bulunamadı',
-    'notFound.site': 'Böyle bir site yok.',
+    'notFound.site': 'Böyle bir servis yok.',
     'notFound.visitor': 'Bu adres artık listede değil: çıkarıldı veya erişimi sona erdi.',
-    'notFound.backSites': 'Sitelere dön',
-    'notFound.backSite': 'Siteye dön',
+    'notFound.backSites': 'Servislere dön',
+    'notFound.backSite': 'Servise dön',
 
     // ---- one visitor ----
     'visitor.title': 'Ziyaretçi {ip}',
@@ -258,20 +259,21 @@ export const tr: Messages = {
     'severity.notice': 'Bildirim',
     'severity.warning': 'Uyarı',
     'severity.alert': 'Alarm',
-    'event.login': '{b}{label}{/b}, {site} sitesine giriş yaptı (adres: {ip})',
+    'event.login': '{b}{label}{/b}, {site} servisine giriş yaptı (adres: {ip})',
     'event.aKey': 'Bir anahtar',
-    'event.logout': '{label}, {site} sitesinden çıkış yaptı',
+    'event.logout': '{label}, {site} servisinden çıkış yaptı',
     'event.aVisitor': 'Bir ziyaretçi',
-    'event.kick': '{ip}, yönetim sayfalarından {site} sitesinden çıkarıldı',
+    'event.kick': '{ip}, yönetim sayfalarından {site} servisinden çıkarıldı',
     'event.anAddress': 'Bir adres',
-    'event.kickAll': 'Herkes yönetim sayfalarından {site} sitesinden çıkarıldı',
-    'event.inviteCreated': '{b}{label}{/b} daveti {site} sitesinde oluşturuldu',
-    'event.inviteRedeemed': '{b}{label}{/b} daveti {site} sitesinde açıldı (adres: {ip})',
-    'event.inviteReuse': '{site} sitesindeki {b}{label}{/b} daveti başka bir ağdan açıldı (adres: {ip}) ve reddedildi',
-    'event.inviteRevoked': '{site} sitesindeki {b}{label}{/b} daveti iptal edildi',
-    'event.failedAttempt': '{site} sitesinde yanlış bir anahtar veya kod denendi (adres: {ip})',
+    'event.kickAll': 'Herkes yönetim sayfalarından {site} servisinden çıkarıldı',
+    'event.inviteCreated': '{b}{label}{/b} daveti {site} servisinde oluşturuldu',
+    'event.inviteRedeemed': '{b}{label}{/b} daveti {site} servisinde açıldı (adres: {ip})',
+    'event.inviteReuse': '{site} servisindeki {b}{label}{/b} daveti başka bir ağdan açıldı (adres: {ip}) ve reddedildi',
+    'event.inviteRevoked': '{site} servisindeki {b}{label}{/b} daveti iptal edildi',
+    'event.inviteRelinked': '{site} servisindeki {b}{label}{/b} daveti için yeni bağlantı verildi',
+    'event.failedAttempt': '{site} servisinde yanlış bir anahtar veya kod denendi (adres: {ip})',
     'event.adminLoginFailed': 'Yanlış bir yönetici parolası denendi (adres: {ip})',
-    'event.lockout': '{ip}, {site} sitesinde çok fazla yanlış deneme yaptı; girişi bir süreliğine kilitlendi',
+    'event.lockout': '{ip}, {site} servisinde çok fazla yanlış deneme yaptı; girişi bir süreliğine kilitlendi',
     'event.adminLockout': 'Yönetici girişi, çok fazla yanlış paroladan sonra şu adresi kilitledi: {ip}',
     'event.testAlertOk': 'Deneme bildirimi {host} hedefine gönderildi: başarılı',
     'event.testAlertFailed': 'Deneme bildirimi {host} hedefine gönderildi: başarısız',
@@ -281,7 +283,7 @@ export const tr: Messages = {
     'keys.note':
         'Anahtarlar etiketleriyle gösterilir, hiçbir zaman tam olarak gösterilmez. Toplamlar {product} başlatıldığından beri sayılır. Etiketsiz bir anahtar, ilk ve son karakterleriyle birlikte “anahtar #N” olarak gösterilir.',
     'keys.empty':
-        'Bilinen anahtar yok. Anahtarlar, ilke bir yapılandırma dosyasından (CONFIG_FILE) geldiğinde ve bir sitenin anahtarları olduğunda listelenir.',
+        'Bilinen anahtar yok. Anahtarlar, ilke bir yapılandırma dosyasından (CONFIG_FILE) geldiğinde ve bir servisin anahtarları olduğunda listelenir.',
     'keys.neverExpires': 'Süresiz',
     'keys.expired': 'Süresi doldu',
     'keys.expiresSoon': 'Süresi yakında doluyor',
@@ -293,18 +295,39 @@ export const tr: Messages = {
     'invites.unavailable': 'Davetler kullanılamıyor: ilkenin bir yapılandırma dosyasında (CONFIG_FILE) olması gerekir.',
     'invites.memoryOnly':
         'Davetler yalnızca bellekte tutulur ve {product} yeniden başlatıldığında kaybolur. Kalıcı olmaları için STATE_FILE ayarını yapın.',
-    'invites.noKeys': 'Bu sitenin anahtarı yok; herkesi içeri alır, bu yüzden davete gerek yoktur.',
+    'invites.noKeys': 'Bu servisin anahtarı yok; herkesi içeri alır, bu yüzden davete gerek yoktur.',
     'invites.placeholder': 'Kimin için?',
     'invites.linkWorksFor': 'Bağlantının geçerlilik süresi',
     'invites.accessLasts': 'Erişim süresi',
     'invites.create': 'Davet oluştur',
-    'invites.new.title': '“{site}” sitesi için davet oluştur',
+    'invites.new.title': '“{site}” servisi için davet oluştur',
     'invites.hint': 'Bir davet oluşturduğunuzda bağlantısı ve QR kodu yalnızca bir kez gösterilir.',
     'invites.hintPublicUrl':
-        'Tam bağlantı ve QR kodu almak için yapılandırma dosyasında bu siteye {c}publicUrl{/c} ayarını ekleyin.',
+        'Tam bağlantı ve QR kodu almak için yapılandırma dosyasında bu servise {c}publicUrl{/c} ayarını ekleyin.',
     'invites.hours': plural('{count} saat'),
     'invites.days': plural('{count} gün'),
-    'invites.idleDefault': 'site varsayılanı',
+    'invites.newLink': 'Yeni bağlantı',
+    'invites.newLink.title': '“{label}” daveti için yeni bağlantı',
+    'invites.newLink.warning':
+        'Yeni bağlantı oluşturmak mevcut bağlantının yerini alır: daha önce paylaştığınız bağlantı ve QR kodu artık çalışmaz.',
+    'invites.newLink.facts':
+        '“{label}” için, “{site}” servisinde. Yeni bağlantı, eskisi gibi, ilk kez şu zamana kadar açılabilir: {until}. Erişim süresi: {duration}; boşta kalma süresi: {idle}.',
+    'invites.newLink.confirm': 'Yeni bağlantı oluştur',
+    'invites.relinked.title': 'Yeni bağlantı oluşturuldu',
+    'invites.error.notPending':
+        'Yeni bağlantı yalnızca hâlâ bekleyen bir davet için oluşturulabilir: açılmamış, süresi dolmamış ve iptal edilmemiş.',
+    'invites.minutes': { one: '{count} dakika', other: '{count} dakika' },
+    'invites.custom': 'Özel…',
+    'invites.customHint': '“Özel” seçildiğinde kullanılır',
+    'invites.customAmount': '{field}: özel süre',
+    'invites.customUnit': '{field}: birim',
+    'invites.unit.minutes': 'dakika',
+    'invites.unit.hours': 'saat',
+    'invites.unit.days': 'gün',
+    'invites.error.customWhole': '{field}: özel süreyi ondalıksız bir tam sayı olarak girin.',
+    'invites.error.customRange': '{field}: özel süre en az {min}, en çok {max} olabilir.',
+    'invites.error.idleLonger': 'Boşta kalma süresi ({idle}), erişim süresinden ({access}) uzun olamaz.',
+    'invites.idleDefault': 'servis varsayılanı',
     'invites.idleNone': 'yok (erişimi yalnızca erişim süresi bitirir)',
     'invites.none': 'Davet yok.',
     'invites.badge.pending': 'Bekliyor',
@@ -328,18 +351,18 @@ export const tr: Messages = {
         'Davetler için ilkenin bir yapılandırma dosyasında (CONFIG_FILE) olması gerekir; burada kullanılamaz.',
     'invites.error.body': 'İstek gövdesi eksik veya çok büyük.',
     'invites.error.token': 'Davet isteğinin belirteci eksik veya yanlış.',
-    'invites.error.noKeys': 'Davet yalnızca anahtarı olan bir site için oluşturulabilir.',
+    'invites.error.noKeys': 'Davet yalnızca anahtarı olan bir servis için oluşturulabilir.',
     'invites.error.labelRequired': 'Etiket zorunludur.',
     'invites.error.labelLong': 'Etiket {max} karakterden uzun.',
     'invites.error.labelControl': 'Etiket bir denetim karakteri veya görünmez bir karakter içeriyor.',
     'invites.error.times': 'Sunulan sürelerden birini seçin.',
     'invites.error.limit':
-        '“{site}” sitesinin zaten {max} geçerli daveti var (bekleyen veya kullanımda); sınır budur. Önce birini iptal edin.',
+        '“{site}” servisinin zaten {max} geçerli daveti var (bekleyen veya kullanımda); sınır budur. Önce birini iptal edin.',
     'invites.error.noSuch': 'Böyle bir davet yok.',
     'invites.error.notLive': 'Bu davet artık geçerli değil, bu yüzden iptal edilecek bir şey yok.',
     'invites.created.title': 'Davet oluşturuldu',
     'invites.created.body':
-        '“{label}” için, “{site}” sitesinde. Bağlantının ilk kez açılabileceği son an: {until}. Açıldıktan sonra yalnızca o ağdan ve {duration} boyunca çalışır.',
+        '“{label}” için, “{site}” servisinde. Bağlantının ilk kez açılabileceği son an: {until}. Açıldıktan sonra yalnızca o ağdan ve {duration} boyunca çalışır.',
     'invites.created.once':
         '{b}Bu bağlantı yalnızca bir kez gösterilir.{/b} {product} belirteci saklamaz, bu yüzden bağlantıyı yeniden gösteremez.',
     'invites.created.qrLabel': 'Davet bağlantısının QR kodu',
@@ -348,17 +371,17 @@ export const tr: Messages = {
     'invites.created.qrRefused':
         'QR kodu gösterilmiyor: bağlantı, {product} tarafından bir koda sığdırılabilen {max} bayttan uzun. Bunun yerine bağlantıyı kopyalayın.',
     'invites.created.noPublicUrl':
-        'Bu sitenin {c}publicUrl{/c} ayarı yok, bu yüzden QR kodu olmadan yalnızca bağlantının sonu gösteriliyor: bunu sitenin adresine ekleyin, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
+        'Bu servisin {c}publicUrl{/c} ayarı yok, bu yüzden QR kodu olmadan yalnızca bağlantının sonu gösteriliyor: bunu servisin adresine ekleyin, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
 
-    // ---- the Setup page, and what a site's page says of it ----
+    // ---- the Setup page, and what a servis's page says of it ----
     'setup.title': 'Proxy kurulumu',
     'setup.pointer':
-        'Proxy’ye yapıştırılacak metin ve bu sitenin “Kurulumu denetle” düğmesi {a}Kurulum sayfasındadır{/a}.',
+        'Proxy’ye yapıştırılacak metin ve bu servisin “Kurulumu denetle” düğmesi {a}Kurulum sayfasındadır{/a}.',
     'setup.intro':
-        'Her site için: ters proxy’ye yapıştırılacak metin ve proxy’nin doğru bağlanıp bağlanmadığını kanıtlayan bir “Kurulumu denetle” düğmesi. Yapılandırma parçalarında anahtar, kod veya parola bulunmaz: yalnızca sitenin adı, {product} adresi, bağlantı noktaları ve zaman aşımları vardır.',
+        'Her servis için: ters proxy’ye yapıştırılacak metin ve proxy’nin doğru bağlanıp bağlanmadığını kanıtlayan bir “Kurulumu denetle” düğmesi. Yapılandırma parçalarında anahtar, kod veya parola bulunmaz: yalnızca servisin adı, {product} adresi, bağlantı noktaları ve zaman aşımları vardır.',
     'setup.once.title': 'Zorunlu genel trafik kurulumu',
     'setup.global.off':
-        'Trafik sayımı kapalı ({c}TRAFFIC_SYSLOG_PORT{/c} ayarlanmamış); bu yüzden proxy için genel bir kurulum gerekmez, yalnızca aşağıdaki her sitenin metni yeterlidir.',
+        'Trafik sayımı kapalı ({c}TRAFFIC_SYSLOG_PORT{/c} ayarlanmamış); bu yüzden proxy için genel bir kurulum gerekmez, yalnızca aşağıdaki her servisin metni yeterlidir.',
     'setup.global.lead':
         'Trafik sayımı için her proxy host için ayrı ayrı değil, Nginx Proxy Manager’ın tamamı için tek bir satır gerekir. Bu satır olmadan aşağıdaki proxy host’lar reddedilir, çünkü biçim adı bilinmez.',
     'setup.global.step.file':
@@ -367,11 +390,11 @@ export const tr: Messages = {
     'setup.global.working': 'Trafik iletileri geliyor. {product} başladığından beri kabul edilen: {accepted}.',
     'setup.global.notSeen': 'Henüz görülmedi',
     'setup.global.notSeenDetail':
-        '{product} başladığından beri hiç trafik iletisi gelmedi. Aşağıdaki satırın yerinde olduğunu ve Nginx Proxy Manager’ın yeniden başlatıldığını, her proxy host’ta bu sayfadaki metninin bulunduğunu ve proxy’nin {address} adresine UDP ile ulaşabildiğini denetleyin. Ardından proxy üzerinden bir site açın.',
+        '{product} başladığından beri hiç trafik iletisi gelmedi. Aşağıdaki satırın yerinde olduğunu ve Nginx Proxy Manager’ın yeniden başlatıldığını, her proxy host’ta bu sayfadaki metninin bulunduğunu ve proxy’nin {address} adresine UDP ile ulaşabildiğini denetleyin. Ardından proxy üzerinden bir servis açın.',
     'setup.global.ignored':
         'Gelen ama yok sayılan iletiler: {ignored}. Gönderenlerine izin verilmiyor ya da bunlar nginx günlük satırı değil; {a}Durum sayfasındaki Trafik sayımı{/a} bölümüne bakın.',
     'setup.once.nginx':
-        'Yalın nginx için aynı satır {c}http{/c} bloğunda gerekir; aşağıda her sitenin “Yalın nginx” metni bunu içerir.',
+        'Yalın nginx için aynı satır {c}http{/c} bloğunda gerekir; aşağıda her servisin “Yalın nginx” metni bunu içerir.',
     'setup.never': 'Hiç',
     'setup.sinceStart': '{product} başlatıldığından beri',
     'setup.lookedRight': 'Doğru görünüyordu',
@@ -383,15 +406,15 @@ export const tr: Messages = {
     'setup.state.noTraffic': 'Henüz trafik yok',
     'setup.check': 'Kurulumu denetle',
     'setup.checkAgain': 'Yeniden denetle',
-    'setup.checkFor': '{site} sitesinin kurulumunu denetle',
-    'setup.checkAgainFor': '{site} sitesini yeniden denetle',
+    'setup.checkFor': '{site} servisinin kurulumunu denetle',
+    'setup.checkAgainFor': '{site} servisini yeniden denetle',
     'setup.checkNote':
-        'Ters proxy’nin bu siteyi {product} hizmetine sorduğunu ve gereken bilgileri gönderdiğini kanıtlar. {minutes} dakika boyunca ve yalnızca bir kez çalışan bir bağlantı oluşturur; bu bağlantıyı açmak kimseyi içeri almaz.',
+        'Ters proxy’nin bu servisi {product} hizmetine sorduğunu ve gereken bilgileri gönderdiğini kanıtlar. {minutes} dakika boyunca ve yalnızca bir kez çalışan bir bağlantı oluşturur; bu bağlantıyı açmak kimseyi içeri almaz.',
     'setup.started': 'Denetim başladı: {time}.',
     'setup.open':
         'İsteğin ev ağınızın dışından gelmesi için bu bağlantıyı {b}Wi-Fi’si kapalı, mobil veri kullanan bir telefonda{/b} açın:',
     'setup.noPublicUrl':
-        'Bu sitenin {c}publicUrl{/c} ayarı yok, bu yüzden yalnızca bağlantının sonu gösteriliyor: başına sitenin adresini koyun, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
+        'Bu servisin {c}publicUrl{/c} ayarı yok, bu yüzden yalnızca bağlantının sonu gösteriliyor: başına servisin adresini koyun, örneğin {c}https://your.domain{/c} ve ardından yukarıdaki metin.',
     'setup.expect':
         'Telefon büyük olasılıkla bir hata sayfası ("403 Forbidden") gösterecek. Bu beklenen bir durumdur: bağlantı kimseyi içeri almaz, yalnızca proxy’nin ne gönderdiğini {product} tarafına gösterir. Bir kez kaydedilir, şu zamana kadar çalışır: {time}; yalnızca bellekte tutulur. Sonrasında bu sayfanın üstündeki Yenile düğmesine basın (veya Canlı seçeneğini açın).',
     'setup.badge.pass': 'Tamam',
@@ -399,7 +422,7 @@ export const tr: Messages = {
     'setup.badge.fail': 'Sorun',
     'setup.badge.info': 'Not',
     'setup.badge.wait': 'Bekleniyor',
-    'setup.verdict.pass': 'Tüm denetimler başarılı: proxy, bu site için gerekenleri {product} hizmetine gönderiyor.',
+    'setup.verdict.pass': 'Tüm denetimler başarılı: proxy, bu servis için gerekenleri {product} hizmetine gönderiyor.',
     'setup.verdict.warn': plural('Proxy, {product} hizmetine ulaşıyor; {count} uyarı var: aşağıya bakın.'),
     'setup.verdict.fail': plural('{count} sorun bulundu.'),
     'setup.verdict.alsoWarn': plural('Ayrıca {count} uyarı var.'),
@@ -440,28 +463,28 @@ export const tr: Messages = {
     'probe.waiting.detail': 'Henüz bir şey gelmedi. Bağlantı şu zamana kadar çalışır: {time}.',
     'probe.expired.title': 'Bağlantıyı taşıyan hiçbir istek {product} hizmetine ulaşmadı',
     'probe.expired.detail':
-        'Bağlantı zamanında açılmadı ya da proxy bunu {product} hizmetine hiç sormadı. Yapılandırma parçasının bu siteyi sunan proxy host’a kaydedildiğini, host’un açık olduğunu ve proxy_pass satırından sonraki adresin, proxy’nin {product} hizmetine ulaşabildiği bir adres olduğunu denetleyin (öyle değilse proxy’nin hata günlüğünde "host not found" veya "connect() failed" yazar). Ardından denetimi yeniden çalıştırın.',
+        'Bağlantı zamanında açılmadı ya da proxy bunu {product} hizmetine hiç sormadı. Yapılandırma parçasının bu servisi sunan proxy host’a kaydedildiğini, host’un açık olduğunu ve proxy_pass satırından sonraki adresin, proxy’nin {product} hizmetine ulaşabildiği bir adres olduğunu denetleyin (öyle değilse proxy’nin hata günlüğünde "host not found" veya "connect() failed" yazar). Ardından denetimi yeniden çalıştırın.',
     'probe.uri.ok.title': 'X-Original-URI geldi',
     'probe.uri.ok.detail': '{product}, ziyaretçinin istediği adresi gördü; anahtarı da orada arar.',
     'probe.uri.missing.title': 'X-Original-URI yok',
     'probe.uri.missing.detail':
-        'Bu site için bir istek {product} hizmetine X-Original-URI olmadan ulaştı (zaman: {time}).',
+        'Bu servis için bir istek {product} hizmetine X-Original-URI olmadan ulaştı (zaman: {time}).',
     'probe.uri.fix':
         '"location = /__auth" bloğunun içine "proxy_set_header X-Original-URI $request_uri;" satırını ekleyin. Bu satır olmadan {product}, ziyaretçinin istediği adresi göremez; dolayısıyla ne bu bağlantıyı ne de herhangi bir anahtarı görebilir.',
-    'probe.other.title': 'Proxy bu siteyi {product} hizmetine soruyor',
+    'probe.other.title': 'Proxy bu servisi {product} hizmetine soruyor',
     'probe.other.detail': plural(
-        'Denetim başladığından beri bu site için {product} hizmetine {count} istek ulaştı, hiçbiri bağlantıyı taşımıyordu. Bağlantı açıldıysa X-Original-URI adresin tamamını taşımıyor: değeri $request_uri olmalıdır ("?" işaretinden sonraki her şeyi atan $uri değil).',
+        'Denetim başladığından beri bu servis için {product} hizmetine {count} istek ulaştı, hiçbiri bağlantıyı taşımıyordu. Bağlantı açıldıysa X-Original-URI adresin tamamını taşımıyor: değeri $request_uri olmalıdır ("?" işaretinden sonraki her şeyi atan $uri değil).',
     ),
-    'probe.site.ok.title': 'Proxy bu siteyi sordu',
-    'probe.site.other.title': 'Proxy başka bir siteyi sordu',
+    'probe.site.ok.title': 'Proxy bu servisi sordu',
+    'probe.site.other.title': 'Proxy başka bir servisi sordu',
     'probe.site.other.impossible':
-        'İstek {product} hizmetine {asked} olarak ulaştı; bu geçerli bir site adı olamaz (yalnızca harf ve rakam), oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; bu geçerli bir servis adı olamaz (yalnızca harf ve rakam), oysa burası {site} servisi.',
     'probe.site.other.known':
-        'İstek {product} hizmetine {asked} olarak ulaştı; bu {other} sitesidir, oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; bu {other} servisidir, oysa burası {site} servisi.',
     'probe.site.other.unknown':
-        'İstek {product} hizmetine {asked} olarak ulaştı; {product} böyle bir site tanımıyor, oysa burası {site} sitesi.',
+        'İstek {product} hizmetine {asked} olarak ulaştı; {product} böyle bir servis tanımıyor, oysa burası {site} servisi.',
     'probe.site.other.fix':
-        'proxy_pass satırının sonunu şöyle değiştirin: {fix}. Bu haliyle bu proxy host, diğer sitenin anahtarlarını ve beyaz listesini paylaşır ya da reddedilir.',
+        'proxy_pass satırının sonunu şöyle değiştirin: {fix}. Bu haliyle bu proxy host, diğer servisin anahtarlarını ve beyaz listesini paylaşır ya da reddedilir.',
     'probe.forwarded.missing.title': 'X-Forwarded-For yok',
     'probe.forwarded.missing.detail':
         'Proxy ziyaretçinin kim olduğunu bildirmedi, bu yüzden {product} her isteği reddeder. "location = /__auth" bloğunun içine "proxy_set_header X-Forwarded-For $remote_addr;" satırını ekleyin.',
@@ -496,7 +519,7 @@ export const tr: Messages = {
     ),
     'probe.answer.title': '{product} şu yanıtı verdi: {status}',
     'probe.answer.allowed':
-        'Adres zaten içeri alınmıştı (veya site onu anahtarsız içeri alıyor), bu yüzden telefon siteyi gördü. Denetimin kendisi kimseyi içeri almaz.',
+        'Adres zaten içeri alınmıştı (veya servis onu anahtarsız içeri alıyor), bu yüzden telefon servisi gördü. Denetimin kendisi kimseyi içeri almaz.',
     'probe.answer.refused':
         'Telefon bir hata sayfası gördü; doğrusu da budur: denetim kimseyi içeri almaz ve anahtarı olmayan ziyaretçi reddedilir.',
     'problem.noForwarded': 'X-Forwarded-For yok',
@@ -525,7 +548,7 @@ export const tr: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS açık: proxy her birini temizlemediği sürece ziyaretçiler x-nipw-* başlıklarını kendileri gönderebilir. CONFIG_FILE veya HEADER_SECRET kullanımına geçin.',
     'status.policy.perRequest':
-        'Her sitenin ilkesi her istekle birlikte gelir, bu yüzden siteler ve kuralları burada listelenemez.',
+        'Her servisin ilkesi her istekle birlikte gelir, bu yüzden servisler ve kuralları burada listelenemez.',
     'status.policy.secretsNote':
         'Anahtarlar ve tek kullanımlık kod sırları ne burada ne de başka bir yerde hiçbir zaman gösterilmez.',
     'status.site.totp': 'Tek kullanımlık kodlar',

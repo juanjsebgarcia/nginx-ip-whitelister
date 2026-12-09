@@ -535,13 +535,13 @@ test("the charts, the totals, data today and each visitor's numbers survive a re
     first.traffic.record({ site: 'default', ip: '8.8.8.8', bytes: 500, up: 5 });
     clock.now += 20 * MINUTE;
     first.traffic.record({ site: 'default', ip: IPV4_ONE, bytes: 1_000_000, up: 20_000 });
-    const before = await page(first.R, '/admin/sites/default');
+    const before = await page(first.R, '/admin/services/default');
     const keysBefore = await page(first.R, '/admin/keys');
     first.R.app.persistence.flush();
 
     // the restart: a new app on the same database
     const second = await trafficRig(t, { file, clock });
-    const after = await page(second.R, '/admin/sites/default');
+    const after = await page(second.R, '/admin/services/default');
     // the numbers a chart is drawn from, and when its first point starts
     const chart = (html: string, field: string) =>
         new RegExp(`data-chart="c\\|default\\|${field}"\\s+data-values="[^"]*"\\s+data-start="\\d+"`).exec(html)?.[0];
@@ -706,7 +706,7 @@ test('without STATE_FILE the same code runs on a database in memory, and nothing
     assert.match(html, /Off: whitelists and invites are kept in memory only/);
     assert.match(html, /<dt>Path<\/dt><dd><span class="muted">in memory<\/span><\/dd>/);
     assert.match(
-        await page(R, '/admin/sites/default'),
+        await page(R, '/admin/services/default'),
         /Charts are kept in memory and start again when Nginx Pinhole restarts/,
     );
     assert.match(await page(R, '/admin/activity'), /kept in memory only/);
@@ -833,7 +833,7 @@ for (const persistent of [true, false]) {
         const keys = await page(R, '/admin/keys');
         assert.equal(liveValue(keys, 'k|default|0|data'), '0 B');
         assert.equal(liveValue(keys, 'k|default|0|requests'), '0');
-        const site = await page(R, '/admin/sites/films');
+        const site = await page(R, '/admin/services/films');
         assert.equal(liveValue(site, `v|films|${IPV4_TWO}|data`), '-');
         assert.ok(!site.includes('(unattributed)'));
         assert.equal(liveValue(await page(R, '/admin/'), 's|films|data-today'), '0 B');
@@ -864,6 +864,6 @@ for (const persistent of [true, false]) {
         // a restart does not bring anything back
         const again = await trafficRig(t, { file, clock });
         assert.equal(liveValue(await page(again.R, '/admin/keys'), 'k|default|0|data'), '2.0 kB');
-        assert.equal(liveValue(await page(again.R, '/admin/sites/films'), `v|films|${IPV4_TWO}|data`), '-');
+        assert.equal(liveValue(await page(again.R, '/admin/services/films'), `v|films|${IPV4_TWO}|data`), '-');
     });
 }

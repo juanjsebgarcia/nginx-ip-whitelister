@@ -28,6 +28,7 @@ export type ActivityKind =
     | 'invite_redeemed'
     | 'invite_reuse'
     | 'invite_revoked'
+    | 'invite_relinked'
     | 'failed_attempt'
     | 'lockout'
     | 'admin_login_failed'
@@ -63,6 +64,7 @@ const SEVERITY: Readonly<Record<ActivityKind, Severity>> = {
     invite_redeemed: 'info',
     invite_reuse: 'alert',
     invite_revoked: 'notice',
+    invite_relinked: 'notice',
     failed_attempt: 'warning',
     lockout: 'alert',
     admin_login_failed: 'warning',

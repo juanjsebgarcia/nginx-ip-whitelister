@@ -11,9 +11,9 @@ Pinhole sits beside a reverse proxy that already works. Have these in place firs
 | You need | Why, and what to check |
 |---|---|
 | A public IP address on your home connection | The link has to reach your network from outside. Behind carrier-grade NAT, with no public address of your own, this setup cannot work as described. |
-| Port 443 forwarded on your router to the reverse proxy | So that `https://` requests for the site arrive at the proxy. |
+| Port 443 forwarded on your router to the reverse proxy | So that `https://` requests for the service arrive at the proxy. |
 | A DNS name pointing at your public IP address | Fixed or dynamic. See [The host name in the link](how-it-works.md#the-host-name-in-the-link) for the options and why a bare IP address will not do. |
-| A proxy host for the service, with a valid certificate and HTTPS forced | The pinhole link must use HTTPS: it is the site's address with the key added. In Nginx Proxy Manager, request a Let's Encrypt certificate for the name and turn on Force SSL. |
+| A proxy host for the service, with a valid certificate and HTTPS forced | The pinhole link must use HTTPS: it is the service's address with the key added. In Nginx Proxy Manager, request a Let's Encrypt certificate for the name and turn on Force SSL. |
 | The service working through the proxy | If `https://media.example.com` does not show the service now, fix that before adding Pinhole. Pinhole is not a login: anything sensitive must have its own. |
 | The proxy on a custom Docker network | Containers on a custom network reach each other by name, so the proxy can use `http://nginx-pinhole:3000` and Pinhole's port need not be published. Unraid's default `bridge` network has no names. |
 
@@ -63,7 +63,7 @@ Things to know:
 
 [`docker-compose.yaml`](../docker-compose.yaml) is a hardened example: read-only filesystem, no capabilities, no new privileges, a named volume for the state database.
 
-1. Copy `docker-compose.yaml` and [`pinhole.example.json`](../pinhole.example.json) into a folder. Rename the second to `pinhole.json` and put in your own sites and keys.
+1. Copy `docker-compose.yaml` and [`pinhole.example.json`](../pinhole.example.json) into a folder. Rename the second to `pinhole.json` and put in your own services and keys.
 2. In the compose file, set `user:` to a UID:GID that can read `pinhole.json`.
 3. Uncomment `ADMIN_PORT` and `ADMIN_PASSWORD` and set a password of at least 12 characters.
 4. Put the service on the Docker network your reverse proxy uses. For a network called `proxynet` that already exists:

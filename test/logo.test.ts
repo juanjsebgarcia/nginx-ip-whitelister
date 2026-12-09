@@ -26,7 +26,7 @@ const HEADER_BACKGROUNDS: Readonly<Record<string, readonly string[]>> = {
     rain: ['#010c05'],
     // the logo is in the upper part of a gradient that ends lighter, below it
     hackerman: ['#12052a', '#2a0d55'],
-    router: ['#3f6dab', '#274f87'],
+    router: ['#000000'],
     console: ['#3c3c40'],
 };
 
@@ -67,7 +67,7 @@ const gradientContrast = (start: string, end: string, background: string): numbe
 const policy = () =>
     filePolicyProvider(
         parseConfig(
-            JSON.stringify({ sites: { default: { keys: ['logo-key-0000000000000001'] } } }),
+            JSON.stringify({ services: { default: { keys: ['logo-key-0000000000000001'] } } }),
             parseInterval,
             parseRange,
         ).sites,

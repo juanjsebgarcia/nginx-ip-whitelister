@@ -4,10 +4,10 @@ import type { Messages } from './en-GB.ts';
 //
 // Inserted values (names, addresses, times, counted phrases) are kept in their
 // basic form: they stand after a colon, after an inflected head noun
-// ("sivustolle {site}", "palvelun {product} kautta") or as the subject.
+// ("palvelulle {site}", "palvelun {product} kautta") or as the subject.
 //
 // Glossary:
-//   site      -> sivusto
+//   service   -> palvelu
 //   visitor   -> kävijä
 //   key       -> avain
 //   invite    -> kutsu
@@ -40,7 +40,7 @@ export const fi: Messages = {
     // ---- the frame of every page ----
     'nav.label': 'Päävalikko',
     'nav.overview': 'Yleiskuva',
-    'nav.sites': 'Sivustot',
+    'nav.sites': 'Palvelut',
     'nav.keys': 'Avaimet',
     'nav.invites': 'Kutsut',
     'nav.setup': 'Määritys',
@@ -82,9 +82,9 @@ export const fi: Messages = {
     'common.off': 'pois',
     'common.idleTimeout': 'Joutoaikaraja',
     'common.copy': 'Kopioi',
-    'common.siteNamed': 'Sivusto {name}',
-    'common.siteQuoted': 'Sivusto ”{name}”',
-    'col.site': 'Sivusto',
+    'common.siteNamed': 'Palvelu {name}',
+    'common.siteQuoted': 'Palvelu ”{name}”',
+    'col.site': 'Palvelu',
     'col.visitor': 'Kävijä',
     'col.keys': 'Avaimet',
     'col.key': 'Avain',
@@ -143,13 +143,13 @@ export const fi: Messages = {
 
     // ---- overview ----
     'overview.empty':
-        'Yhtään sivustoa ei ole vielä käytetty. Sivustot ilmestyvät tähän heti, kun kävijä saapuu jollekin niistä.',
+        'Yhtään palvelua ei ole vielä käytetty. Palvelut ilmestyvät tähän heti, kun kävijä saapuu jollekin niistä.',
     'overview.lead': '{visitors} {sites}.',
     'overview.lead.visitors': {
         one: '{count} kävijä on päästetty sisään',
         other: '{count} kävijää on päästetty sisään',
     },
-    'overview.lead.sites': { one: '{count} sivustolle', other: '{count} sivustolle' },
+    'overview.lead.sites': { one: '{count} palveluun', other: '{count} palveluun' },
     'stat.visitorsNow': 'Kävijöitä nyt',
     'stat.dataToday': 'Data tänään',
     'stat.requestsToday': 'Pyynnöt tänään',
@@ -161,7 +161,7 @@ export const fi: Messages = {
     // ---- the network map ----
     'map.title': 'Verkkokartta',
     'map.empty':
-        'Ketään ei ole juuri nyt päästetty sisään. Kun joku kirjautuu, hänet piirretään tähän, ja viiva yhdistää hänet jokaiseen sivustoon, jolle hän pääsee.',
+        'Ketään ei ole juuri nyt päästetty sisään. Kun joku kirjautuu, hänet piirretään tähän, ja viiva yhdistää hänet jokaiseen palveluun, johon hän pääsee.',
     'map.head.through': 'sisään palvelun {product} kautta · nyt {total}',
     'map.head.via': 'palvelun {product} kautta',
     'map.noVisitors': 'ei kävijöitä',
@@ -177,7 +177,7 @@ export const fi: Messages = {
     'map.group.idle': { one: '{count} jouten', other: '{count} jouten' },
     'map.group.more': { one: '{count} muu', other: '{count} muuta' },
     'map.group.show': 'näytä',
-    'map.group.seeSites': 'katso Sivustot',
+    'map.group.seeSites': 'katso Palvelut',
     'map.group.idleVisitors': { one: '{count} kävijä jouten', other: '{count} kävijää jouten' },
     'map.group.moreVisitors': { one: '{count} muu kävijä', other: '{count} muuta kävijää' },
     'map.group.idleTitle': {
@@ -185,13 +185,13 @@ export const fi: Messages = {
         other: '{count} kävijää jouten: näytä kartalla',
     },
     'map.group.moreTitle': {
-        one: '{count} muu kävijä, lueteltu sivustojen sivuilla',
-        other: '{count} muuta kävijää, lueteltu sivustojen sivuilla',
+        one: '{count} muu kävijä, lueteltu palvelujen sivuilla',
+        other: '{count} muuta kävijää, lueteltu palvelujen sivuilla',
     },
     'map.group.notDrawn': 'Ei piirretty',
     'map.group.selectHint': 'Valitse se, niin heidät näytetään kartalla.',
-    'map.group.fullHint': 'Kartta on täynnä; heidät on lueteltu sivustojensa sivuilla.',
-    'map.siteTitle': 'Sivusto {name}, {line}',
+    'map.group.fullHint': 'Kartta on täynnä; heidät on lueteltu palvelujensa sivuilla.',
+    'map.siteTitle': 'Palvelu {name}, {line}',
     'map.visitorTitle': '{label}, {ip}, pääsy: {sites}, {line}',
     'map.card.lately': 'Viime aikoina',
     'map.card.down': 'Alas',
@@ -200,29 +200,29 @@ export const fi: Messages = {
     'map.card.toVisitors': 'Kävijöille',
     'map.card.fromVisitors': 'Kävijöiltä',
     'map.card.quiet': 'Hiljaista',
-    'map.card.nobody': 'Tälle sivustolle ei ole juuri nyt päästetty ketään.',
+    'map.card.nobody': 'Tähän palveluun ei ole juuri nyt päästetty ketään.',
     'map.card.andMore': { one: 'ja {count} muu', other: 'ja {count} muuta' },
     'device.tv': 'televisio',
     'device.phone': 'puhelin',
     'device.tablet': 'tabletti',
     'device.computer': 'tietokone',
     'device.app': 'sovellus',
-    'map.legend': 'Jokainen viiva on yksi kävijä, joka on päästetty yhdelle sivustolle.',
+    'map.legend': 'Jokainen viiva on yksi kävijä, joka on päästetty yhteen palveluun.',
     'map.legend.traffic':
         'Leveämpi viiva kuljettaa enemmän dataa, pisteet liikkuvat siihen suuntaan, johon suurin osa datasta kulkee, ja katkoviiva on jouten.',
     'map.legend.fold': '{a}Niputa jouten olevat kävijät{/a}.',
     'map.legend.hiddenSites': {
-        one: '{count} muu sivusto ei mahtunut kartalle; kaikki ovat Sivustot-sivulla.',
-        other: '{count} muuta sivustoa ei mahtunut kartalle; kaikki ovat Sivustot-sivulla.',
+        one: '{count} muu palvelu ei mahtunut kartalle; kaikki ovat Palvelut-sivulla.',
+        other: '{count} muuta palvelua ei mahtunut kartalle; kaikki ovat Palvelut-sivulla.',
     },
-    'map.words.title': 'Sivustot ja kullekin sisään päästetyt kävijät',
+    'map.words.title': 'Palvelut ja kuhunkin sisään päästetyt kävijät',
     'map.words.visitor': '{who}, {ip}, jäljellä {left}, viimeksi nähty {seen}',
 
     // ---- sites ----
-    'sites.empty': 'Yhtään sivustoa ei ole vielä käytetty.',
+    'sites.empty': 'Yhtään palvelua ei ole vielä käytetty.',
     'crumbs.label': 'Murupolku',
     'site.rulesPerRequest':
-        'Tämän sivuston käytäntö tulee jokaisen pyynnön mukana, joten sen sääntöjä ei näytetä tässä.',
+        'Tämän palvelun käytäntö tulee jokaisen pyynnön mukana, joten sen sääntöjä ei näytetä tässä.',
     'site.rules': 'Pääsy kestää enintään {fixed}; joutoaikaraja: {idle}; {keys}.',
     'site.rules.keys': { one: '{count} avain', other: '{count} avainta' },
     'site.activity24h': 'Toiminta, viimeiset 24 tuntia',
@@ -234,7 +234,7 @@ export const fi: Messages = {
     'site.kickIp': 'Potkaise {ip}',
     'site.kickEveryone': 'Potkaise kaikki',
     'site.confirmKick': 'Potkaistaanko {ip} ulos? Sen on kirjauduttava uudelleen.',
-    'site.confirmKickAll': 'Tyhjennetäänkö koko sivusto? Kaikkien on kirjauduttava uudelleen.',
+    'site.confirmKickAll': 'Tyhjennetäänkö koko palvelu? Kaikkien on kirjauduttava uudelleen.',
     'site.keyExpired': 'avain vanhentunut',
     'site.keyEndsIn': 'avainta jäljellä {time}',
     'site.notSinceStart': 'ei käynnistyksen jälkeen',
@@ -246,10 +246,10 @@ export const fi: Messages = {
     'bykey.empty': 'Mitään ei ole vielä laskettu.',
     'bykey.unattributed': '(kohdistamaton)',
     'notFound.title': 'Ei löytynyt',
-    'notFound.site': 'Tällaista sivustoa ei ole.',
+    'notFound.site': 'Tällaista palvelua ei ole.',
     'notFound.visitor': 'Osoite ei ole enää listalla: se potkaistiin ulos, tai sen pääsy päättyi.',
-    'notFound.backSites': 'Takaisin sivustoihin',
-    'notFound.backSite': 'Takaisin sivustoon',
+    'notFound.backSites': 'Takaisin palveluihin',
+    'notFound.backSite': 'Takaisin palveluun',
 
     // ---- one visitor ----
     'visitor.title': 'Kävijä {ip}',
@@ -280,22 +280,23 @@ export const fi: Messages = {
     'severity.notice': 'Huomio',
     'severity.warning': 'Varoitus',
     'severity.alert': 'Hälytys',
-    'event.login': '{b}{label}{/b} kirjautui sivustolle {site} osoitteesta {ip}',
+    'event.login': '{b}{label}{/b} kirjautui palveluun {site} osoitteesta {ip}',
     'event.aKey': 'Avain',
-    'event.logout': '{label} kirjautui ulos sivustolta {site}',
+    'event.logout': '{label} kirjautui ulos palvelusta {site}',
     'event.aVisitor': 'Kävijä',
-    'event.kick': '{ip} potkaistiin ulos sivustolta {site} hallintasivujen kautta',
+    'event.kick': '{ip} potkaistiin ulos palvelusta {site} hallintasivujen kautta',
     'event.anAddress': 'Osoite',
-    'event.kickAll': 'Kaikki potkaistiin ulos sivustolta {site} hallintasivujen kautta',
-    'event.inviteCreated': 'Kutsu {b}{label}{/b} luotiin sivustolle {site}',
-    'event.inviteRedeemed': 'Kutsu {b}{label}{/b} avattiin sivustolla {site} osoitteesta {ip}',
+    'event.kickAll': 'Kaikki potkaistiin ulos palvelusta {site} hallintasivujen kautta',
+    'event.inviteCreated': 'Kutsu {b}{label}{/b} luotiin palveluun {site}',
+    'event.inviteRedeemed': 'Kutsu {b}{label}{/b} avattiin palvelussa {site} osoitteesta {ip}',
     'event.inviteReuse':
-        'Kutsu {b}{label}{/b} sivustolla {site} yritettiin avata toisesta verkosta ({ip}), ja se evättiin',
-    'event.inviteRevoked': 'Kutsu {b}{label}{/b} sivustolla {site} peruttiin',
-    'event.failedAttempt': 'Sivustolla {site} kokeiltiin väärää avainta tai koodia osoitteesta {ip}',
+        'Kutsu {b}{label}{/b} palvelussa {site} yritettiin avata toisesta verkosta ({ip}), ja se evättiin',
+    'event.inviteRevoked': 'Kutsu {b}{label}{/b} palvelussa {site} peruttiin',
+    'event.inviteRelinked': 'Kutsulle {b}{label}{/b} luotiin uusi linkki palveluun {site}',
+    'event.failedAttempt': 'Palvelussa {site} kokeiltiin väärää avainta tai koodia osoitteesta {ip}',
     'event.adminLoginFailed': 'Väärää hallintasalasanaa kokeiltiin osoitteesta {ip}',
     'event.lockout':
-        '{ip} arvasi liian monta kertaa väärin sivustolla {site}, ja sen kirjautuminen on lukittu joksikin aikaa',
+        '{ip} arvasi liian monta kertaa väärin palvelussa {site}, ja sen kirjautuminen on lukittu joksikin aikaa',
     'event.adminLockout': 'Hallintakirjautuminen lukitsi ulos osoitteen {ip} liian monen väärän salasanan jälkeen',
     'event.testAlertOk': 'Testihälytys lähetetty kohteeseen {host}: OK',
     'event.testAlertFailed': 'Testihälytys lähetetty kohteeseen {host}: epäonnistui',
@@ -305,7 +306,7 @@ export const fi: Messages = {
     'keys.note':
         'Avaimet näytetään nimellä, ei koskaan kokonaan. Summat lasketaan siitä lähtien, kun {product} käynnistyi. Nimetön avain näytetään muodossa ”avain #N” sekä ensimmäiset ja viimeiset merkkinsä.',
     'keys.empty':
-        'Avaimia ei ole tiedossa. Ne luetellaan, kun käytäntö tulee asetustiedostosta (CONFIG_FILE) ja sivustolla on avaimia.',
+        'Avaimia ei ole tiedossa. Ne luetellaan, kun käytäntö tulee asetustiedostosta (CONFIG_FILE) ja palvelulla on avaimia.',
     'keys.neverExpires': 'Ei vanhene',
     'keys.expired': 'Vanhentunut',
     'keys.expiresSoon': 'Vanhenee pian',
@@ -318,18 +319,38 @@ export const fi: Messages = {
         'Kutsut eivät ole käytettävissä: ne vaativat, että käytäntö on asetustiedostossa (CONFIG_FILE).',
     'invites.memoryOnly':
         'Kutsut säilytetään vain muistissa, ja ne katoavat, kun {product} käynnistyy uudelleen. Aseta STATE_FILE, jotta ne säilyvät.',
-    'invites.noKeys': 'Tällä sivustolla ei ole avaimia, joten se päästää kaikki sisään eikä tarvitse kutsuja.',
+    'invites.noKeys': 'Tällä palvelulla ei ole avaimia, joten se päästää kaikki sisään eikä tarvitse kutsuja.',
     'invites.placeholder': 'Kenelle kutsu on?',
     'invites.linkWorksFor': 'Linkin voimassaolo',
     'invites.accessLasts': 'Pääsyn kesto',
     'invites.create': 'Luo kutsu',
-    'invites.new.title': 'Luo kutsu sivustolle ”{site}”',
+    'invites.new.title': 'Luo kutsu palveluun ”{site}”',
     'invites.hint': 'Kun luot kutsun, sen linkki ja QR-koodi näytetään kerran.',
     'invites.hintPublicUrl':
-        'Aseta tälle sivustolle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',
+        'Aseta tälle palvelulle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',
     'invites.hours': { one: '{count} tunti', other: '{count} tuntia' },
     'invites.days': { one: '{count} päivä', other: '{count} päivää' },
-    'invites.idleDefault': 'sivuston oletus',
+    'invites.newLink': 'Uusi linkki',
+    'invites.newLink.title': 'Uusi linkki kutsulle ”{label}”',
+    'invites.newLink.warning': 'Uusi linkki korvaa nykyisen: jo jakamasi linkki ja QR-koodi lakkaavat toimimasta.',
+    'invites.newLink.facts':
+        'Kutsu ”{label}” palveluun ”{site}”. Uuden linkin voi avata ensimmäisen kerran {until} asti, kuten vanhankin. Pääsyn kesto: {duration}; joutoaikaraja: {idle}.',
+    'invites.newLink.confirm': 'Luo uusi linkki',
+    'invites.relinked.title': 'Uusi linkki luotu',
+    'invites.error.notPending':
+        'Uuden linkin voi luoda vain kutsulle, joka odottaa vielä: sitä ei ole avattu, se ei ole vanhentunut eikä sitä ole peruttu.',
+    'invites.minutes': { one: '{count} minuutti', other: '{count} minuuttia' },
+    'invites.custom': 'Oma aika…',
+    'invites.customHint': 'käytössä, kun valittuna on Oma aika',
+    'invites.customAmount': '{field}: oma aika',
+    'invites.customUnit': '{field}: yksikkö',
+    'invites.unit.minutes': 'minuuttia',
+    'invites.unit.hours': 'tuntia',
+    'invites.unit.days': 'päivää',
+    'invites.error.customWhole': '{field}: anna oma aika kokonaislukuna, ilman desimaaleja.',
+    'invites.error.customRange': '{field}: oman ajan on oltava vähintään {min} ja enintään {max}.',
+    'invites.error.idleLonger': 'Joutoaikaraja ({idle}) ei voi olla pidempi kuin pääsyn kesto ({access}).',
+    'invites.idleDefault': 'palvelun oletus',
     'invites.idleNone': 'ei ole (vain pääsyn kesto päättää sen)',
     'invites.none': 'Ei kutsuja.',
     'invites.badge.pending': 'Odottaa',
@@ -353,18 +374,18 @@ export const fi: Messages = {
         'Kutsut vaativat, että käytäntö on asetustiedostossa (CONFIG_FILE), eivätkä ne ole käytettävissä täällä.',
     'invites.error.body': 'Pyynnön runko puuttuu tai on liian suuri.',
     'invites.error.token': 'Kutsupyyntö, jonka tunniste puuttuu tai on väärä.',
-    'invites.error.noKeys': 'Kutsuja voi tehdä vain sivustolle, jolla on avaimia.',
+    'invites.error.noKeys': 'Kutsuja voi tehdä vain palveluun, jolla on avaimia.',
     'invites.error.labelRequired': 'Nimi on pakollinen.',
     'invites.error.labelLong': 'Nimi on pidempi kuin {max} merkkiä.',
     'invites.error.labelControl': 'Nimessä on ohjausmerkki tai näkymätön merkki.',
     'invites.error.times': 'Valitse jokin tarjotuista ajoista.',
     'invites.error.limit':
-        'Sivustolla ”{site}” on jo {max} voimassa olevaa kutsua (odottavia tai käytössä olevia), mikä on yläraja. Peru ensin yksi.',
+        'Palvelulla ”{site}” on jo {max} voimassa olevaa kutsua (odottavia tai käytössä olevia), mikä on yläraja. Peru ensin yksi.',
     'invites.error.noSuch': 'Tällaista kutsua ei ole.',
     'invites.error.notLive': 'Kutsu ei ole enää voimassa, joten peruttavaa ei ole.',
     'invites.created.title': 'Kutsu luotu',
     'invites.created.body':
-        'Kutsu ”{label}” sivustolle ”{site}”. Linkin voi avata ensimmäisen kerran viimeistään {until}. Avaamisen jälkeen se toimii vain siitä verkosta. Pääsyn kesto: {duration}.',
+        'Kutsu ”{label}” palveluun ”{site}”. Linkin voi avata ensimmäisen kerran viimeistään {until}. Avaamisen jälkeen se toimii vain siitä verkosta. Pääsyn kesto: {duration}.',
     'invites.created.once':
         '{b}Tämä linkki näytetään vain kerran.{/b} {product} ei säilytä tunnistetta, joten se ei voi näyttää linkkiä uudelleen.',
     'invites.created.qrLabel': 'Kutsulinkin QR-koodi',
@@ -373,17 +394,17 @@ export const fi: Messages = {
     'invites.created.qrRefused':
         'QR-koodia ei näytetä: linkki on pidempi kuin {max} tavua, eikä {product} saa pidempää mahtumaan koodiin. Kopioi linkki sen sijaan.',
     'invites.created.noPublicUrl':
-        'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa ilman QR-koodia: lisää se sivuston osoitteen perään, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
+        'Tällä palvelulla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa ilman QR-koodia: lisää se palvelun osoitteen perään, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
 
     // ---- the Setup page, and what a site's page says of it ----
     'setup.title': 'Välityspalvelimen määritys',
     'setup.pointer':
-        'Välityspalvelimeen liitettävä teksti ja tämän sivuston Tarkista määritys -painike ovat {a}Määritys-sivulla{/a}.',
+        'Välityspalvelimeen liitettävä teksti ja tämän palvelun Tarkista määritys -painike ovat {a}Määritys-sivulla{/a}.',
     'setup.intro':
-        'Jokaiselle sivustolle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain sivuston nimi, osoite, josta {product} löytyy, portit ja aikakatkaisut.',
+        'Jokaiselle palvelulle: käänteiseen välityspalvelimeen liitettävä teksti ja Tarkista määritys -painike, joka osoittaa, onko välityspalvelin kytketty oikein. Katkelmissa ei ole avaimia, koodeja eikä salasanoja: vain palvelun nimi, osoite, josta {product} löytyy, portit ja aikakatkaisut.',
     'setup.once.title': 'Pakollinen yleinen liikenneasetus',
     'setup.global.off':
-        'Liikennelaskenta on pois päältä ({c}TRAFFIC_SYSLOG_PORT{/c} ei ole asetettu), joten välityspalvelin ei tarvitse yleistä asetusta: vain kunkin sivuston tekstin alta.',
+        'Liikennelaskenta on pois päältä ({c}TRAFFIC_SYSLOG_PORT{/c} ei ole asetettu), joten välityspalvelin ei tarvitse yleistä asetusta: vain kunkin palvelun tekstin alta.',
     'setup.global.lead':
         'Liikennelaskenta tarvitsee yhden rivin koko Nginx Proxy Manager -asennukselle, ei jokaiselle Proxy Host -kohteelle erikseen. Ilman sitä alla olevat Proxy Host -kohteet hylätään, koska muodon nimi on tuntematon.',
     'setup.global.step.file':
@@ -392,11 +413,11 @@ export const fi: Messages = {
     'setup.global.working': 'Liikenneviestejä saapuu. Hyväksytty sen jälkeen, kun {product} käynnistyi: {accepted}.',
     'setup.global.notSeen': 'Ei vielä havaittu',
     'setup.global.notSeenDetail':
-        'Yhtään liikenneviestiä ei ole saapunut sen jälkeen, kun {product} käynnistyi. Tarkista, että alla oleva rivi on paikallaan ja Nginx Proxy Manager on käynnistetty uudelleen, että jokaisessa Proxy Host -kohteessa on sen teksti tältä sivulta ja että välityspalvelin tavoittaa osoitteen {address} UDP:llä. Avaa sitten jokin sivusto välityspalvelimen kautta.',
+        'Yhtään liikenneviestiä ei ole saapunut sen jälkeen, kun {product} käynnistyi. Tarkista, että alla oleva rivi on paikallaan ja Nginx Proxy Manager on käynnistetty uudelleen, että jokaisessa Proxy Host -kohteessa on sen teksti tältä sivulta ja että välityspalvelin tavoittaa osoitteen {address} UDP:llä. Avaa sitten jokin palvelu välityspalvelimen kautta.',
     'setup.global.ignored':
         'Saapuneita mutta ohitettuja viestejä: {ignored}. Lähettäjää ei ole sallittu, tai ne eivät ole nginxin lokirivejä; katso {a}Liikennelaskenta Tila-sivulla{/a}.',
     'setup.once.nginx':
-        'Pelkkä nginx tarvitsee saman rivin {c}http{/c}-lohkoonsa; kunkin sivuston Pelkkä nginx -teksti alla sisältää sen.',
+        'Pelkkä nginx tarvitsee saman rivin {c}http{/c}-lohkoonsa; kunkin palvelun Pelkkä nginx -teksti alla sisältää sen.',
     'setup.never': 'Ei koskaan',
     'setup.sinceStart': 'sen jälkeen, kun {product} käynnistyi',
     'setup.lookedRight': 'Näytti oikealta',
@@ -408,15 +429,15 @@ export const fi: Messages = {
     'setup.state.noTraffic': 'Ei vielä liikennettä',
     'setup.check': 'Tarkista määritys',
     'setup.checkAgain': 'Tarkista uudelleen',
-    'setup.checkFor': 'Tarkista määritys: sivusto {site}',
-    'setup.checkAgainFor': 'Tarkista uudelleen: sivusto {site}',
+    'setup.checkFor': 'Tarkista määritys: palvelu {site}',
+    'setup.checkAgainFor': 'Tarkista uudelleen: palvelu {site}',
     'setup.checkNote':
-        'Osoittaa, että {product} saa käänteiseltä välityspalvelimelta kyselyn tästä sivustosta ja kaikki tarvitsemansa tiedot. Tarkistus luo linkin, joka toimii kerran, {minutes} minuutin ajan; sen avaaminen ei päästä ketään sisään.',
+        'Osoittaa, että {product} saa käänteiseltä välityspalvelimelta kyselyn tästä palvelusta ja kaikki tarvitsemansa tiedot. Tarkistus luo linkin, joka toimii kerran, {minutes} minuutin ajan; sen avaaminen ei päästä ketään sisään.',
     'setup.started': 'Tarkistus aloitettu {time}.',
     'setup.open':
         'Avaa tämä linkki {b}puhelimella, joka käyttää mobiilidataa ja jonka Wi-Fi on pois päältä{/b}, jotta pyyntö tulee kotiverkkosi ulkopuolelta:',
     'setup.noPublicUrl':
-        'Tällä sivustolla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa: lisää sivuston osoite sen eteen, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
+        'Tällä palvelulla ei ole {c}publicUrl{/c}-asetusta, joten linkistä näytetään vain loppuosa: lisää palvelun osoite sen eteen, esimerkiksi {c}https://your.domain{/c} ja sen jälkeen yllä oleva teksti.',
     'setup.expect':
         'Puhelin näyttää todennäköisesti virhesivun ("403 Forbidden"). Se on odotettua: linkki ei päästä ketään sisään, vaan sen avulla {product} näkee, mitä välityspalvelin lähettää. Linkki kirjataan kerran, sen voimassaolo päättyy {time}, ja se säilyy vain muistissa. Paina sen jälkeen tämän sivun yläreunasta Päivitä (tai kytke Live päälle).',
     'setup.badge.pass': 'OK',
@@ -425,7 +446,7 @@ export const fi: Messages = {
     'setup.badge.info': 'Huomautus',
     'setup.badge.wait': 'Odottaa',
     'setup.verdict.pass':
-        'Kaikki tarkistukset läpäisty: {product} saa välityspalvelimelta kaiken, mitä se tarvitsee tätä sivustoa varten.',
+        'Kaikki tarkistukset läpäisty: {product} saa välityspalvelimelta kaiken, mitä se tarvitsee tätä palvelua varten.',
     'setup.verdict.warn': {
         one: 'Välityspalvelin tavoittaa palvelun {product}, mutta varoituksia on {count}: katso alla.',
         other: 'Välityspalvelin tavoittaa palvelun {product}, mutta varoituksia on {count}: katso alla.',
@@ -468,29 +489,29 @@ export const fi: Messages = {
     'probe.waiting.detail': 'Mitään ei ole vielä saapunut. Linkin voimassaolo päättyy {time}.',
     'probe.expired.title': '{product} ei saanut yhtään pyyntöä, jossa linkki olisi ollut',
     'probe.expired.detail':
-        'Linkkiä ei avattu ajoissa, tai {product} ei koskaan saanut siitä kyselyä välityspalvelimelta. Tarkista, että katkelma on tallennettu siihen Proxy Host -kohteeseen, joka palvelee tätä sivustoa, että kohde on päällä ja että proxy_pass-sanan jälkeinen osoite on sellainen, josta välityspalvelin tavoittaa palvelun {product} (muuten sen virhelokissa lukee "host not found" tai "connect() failed"). Aja sitten tarkistus uudelleen.',
+        'Linkkiä ei avattu ajoissa, tai {product} ei koskaan saanut siitä kyselyä välityspalvelimelta. Tarkista, että katkelma on tallennettu siihen Proxy Host -kohteeseen, joka palvelee tätä palvelua, että kohde on päällä ja että proxy_pass-sanan jälkeinen osoite on sellainen, josta välityspalvelin tavoittaa palvelun {product} (muuten sen virhelokissa lukee "host not found" tai "connect() failed"). Aja sitten tarkistus uudelleen.',
     'probe.uri.ok.title': 'X-Original-URI saapui',
     'probe.uri.ok.detail': '{product} näki osoitteen, jota kävijä pyysi; siitä se etsii avainta.',
     'probe.uri.missing.title': 'Ei X-Original-URI-otsaketta',
     'probe.uri.missing.detail':
-        '{product} sai tätä sivustoa koskevan pyynnön ilman X-Original-URI-otsaketta. Ajankohta: {time}.',
+        '{product} sai tätä palvelua koskevan pyynnön ilman X-Original-URI-otsaketta. Ajankohta: {time}.',
     'probe.uri.fix':
         'Lisää "proxy_set_header X-Original-URI $request_uri;" lohkoon "location = /__auth". Ilman sitä {product} ei näe osoitetta, jota kävijä pyysi, joten se ei näe tätä linkkiä eikä yhtäkään avainta.',
-    'probe.other.title': '{product} saa välityspalvelimelta kyselyjä tästä sivustosta',
+    'probe.other.title': '{product} saa välityspalvelimelta kyselyjä tästä palvelusta',
     'probe.other.detail': {
-        one: '{product} on saanut tarkistuksen alettua {count} tätä sivustoa koskevan pyynnön, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
-        other: '{product} on saanut tarkistuksen alettua {count} tätä sivustoa koskevaa pyyntöä, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+        one: '{product} on saanut tarkistuksen alettua {count} tätä palvelua koskevan pyynnön, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
+        other: '{product} on saanut tarkistuksen alettua {count} tätä palvelua koskevaa pyyntöä, mutta ei yhtään linkin kanssa. Jos linkki on avattu, X-Original-URI ei sisällä koko osoitetta: arvon on oltava $request_uri (ei $uri, josta puuttuu kaikki merkin "?" jälkeinen).',
     },
-    'probe.site.ok.title': 'Välityspalvelin kysyi tästä sivustosta',
-    'probe.site.other.title': 'Välityspalvelin kysyi toisesta sivustosta',
+    'probe.site.ok.title': 'Välityspalvelin kysyi tästä palvelusta',
+    'probe.site.other.title': 'Välityspalvelin kysyi toisesta palvelusta',
     'probe.site.other.impossible':
-        '{product} sai pyynnön muodossa {asked}, mikä ei ole mahdollinen sivuston nimi (vain kirjaimia ja numeroita), mutta tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mikä ei ole mahdollinen palvelun nimi (vain kirjaimia ja numeroita), mutta tämä on palvelu {site}.',
     'probe.site.other.known':
-        '{product} sai pyynnön muodossa {asked}, mikä tarkoittaa sivustoa {other}, mutta tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mikä tarkoittaa palvelua {other}, mutta tämä on palvelu {site}.',
     'probe.site.other.unknown':
-        '{product} sai pyynnön muodossa {asked}, mutta se ei tunne sellaista sivustoa; tämä on sivusto {site}.',
+        '{product} sai pyynnön muodossa {asked}, mutta se ei tunne sellaista palvelua; tämä on palvelu {site}.',
     'probe.site.other.fix':
-        'Muuta proxy_pass-rivin lopuksi {fix}. Nykyisellään tämä Proxy Host -kohde jakaa toisen sivuston avaimet ja sallittujen listan, tai se hylätään.',
+        'Muuta proxy_pass-rivin lopuksi {fix}. Nykyisellään tämä Proxy Host -kohde jakaa toisen palvelun avaimet ja sallittujen listan, tai se hylätään.',
     'probe.forwarded.missing.title': 'Ei X-Forwarded-For-otsaketta',
     'probe.forwarded.missing.detail':
         'Välityspalvelin ei kertonut, kuka kävijä on, joten {product} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $remote_addr;" lohkoon "location = /__auth".',
@@ -530,7 +551,7 @@ export const fi: Messages = {
     },
     'probe.answer.title': '{product} vastasi {status}',
     'probe.answer.allowed':
-        'Osoite oli jo päästetty sisään (tai sivusto päästää sen sisään ilman avainta), joten puhelin näki sivuston. Itse tarkistus ei päästä ketään sisään.',
+        'Osoite oli jo päästetty sisään (tai palvelu päästää sen sisään ilman avainta), joten puhelin näki palvelun. Itse tarkistus ei päästä ketään sisään.',
     'probe.answer.refused':
         'Puhelin näki virhesivun, kuten pitääkin: tarkistus ei päästä ketään sisään, ja avaimeton kävijä hylätään.',
     'problem.noForwarded': 'ei X-Forwarded-For-otsaketta',
@@ -559,7 +580,7 @@ export const fi: Messages = {
     'status.policy.legacyWarning':
         'LEGACY_HEADERS on päällä: kävijät voivat lähettää x-nipw-*-otsakkeita itse, ellei välityspalvelin poista niistä jokaista. Ota sen tilalle CONFIG_FILE tai HEADER_SECRET.',
     'status.policy.perRequest':
-        'Kunkin sivuston käytäntö tulee jokaisen pyynnön mukana, joten sivustoja ja niiden sääntöjä ei voi luetella tässä.',
+        'Kunkin palvelun käytäntö tulee jokaisen pyynnön mukana, joten palveluja ja niiden sääntöjä ei voi luetella tässä.',
     'status.policy.secretsNote':
         'Avaimia ja kertakäyttökoodien salaisuuksia ei näytetä koskaan, ei täällä eikä muualla.',
     'status.site.totp': 'Kertakäyttökoodit',

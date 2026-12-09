@@ -262,19 +262,29 @@
     --logo-bar: #ff5ce0;
 }
 
-/* Router, 2004: pale blue and grey, small sans-serif, bevelled controls */
+/* Router, 2004: a purple band, black tabs, white pages in small sans-serif,
+   grey bevelled controls */
 :root[data-theme='router'] {
     color-scheme: light;
-    --bg: #dfe6ee;
-    --surface: #f4f7fa;
-    --surface-2: #d3dce6;
-    --text: #101820;
-    --muted: #44505c;
-    --border: #6c7c90;
-    --accent: #274f87;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #e7e7f6;
+    --text: #000000;
+    --muted: #404040;
+    --border: #808080;
+    --accent: #5f5fc4;
     --on-accent: #ffffff;
-    --link: #0b3d91;
-    --focus: #0b3d91;
+    --link: #0b2fa0;
+    --focus: #000000;
+    /* its own: the band and its lighter and darker strips, the face of a
+       button, a chosen line of a menu, and the widths of the two side columns */
+    --band: #5f5fc4;
+    --band-light: #a9a9ec;
+    --band-dark: #3c3c96;
+    --face: #d4d0c8;
+    --select: #0a246a;
+    --side: 138px;
+    --help: 150px;
     --danger: #8a0f0f;
     --on-danger: #ffffff;
     --warn-bg: #fff3b0;
@@ -283,17 +293,17 @@
     --bad-text: #7a1010;
     --ok-bg: #cfeecf;
     --ok-text: #0c4a14;
-    --chart: #0b3d91;
+    --chart: #3c3c96;
     --chart-2: #8a3d00;
     --shadow: none;
     --radius: 0;
-    --font: Verdana, Tahoma, Geneva, 'DejaVu Sans', var(--cjk), sans-serif;
-    /* the wordmark in the header */
+    --font: Verdana, Tahoma, 'DejaVu Sans', Arial, var(--cjk), sans-serif;
+    /* the wordmark in the header, white on black */
     --logo-start: #ffffff;
-    --logo-end: #cfe0f5;
+    --logo-end: #c9c9f2;
     --logo-stripe-1: #ffffff;
-    --logo-stripe-2: #cfe0f5;
-    --logo-stripe-3: #b9d3f2;
+    --logo-stripe-2: #c9c9f2;
+    --logo-stripe-3: #a9a9ec;
     --logo-bar: #ffffff;
 }
 
@@ -654,7 +664,7 @@ h2 {
 
 button,
 select,
-input[type='text'],
+input:is([type='text'], [type='number']),
 .button {
     font: inherit;
     color: var(--text);
@@ -667,7 +677,7 @@ input[type='text'],
 
 :root[data-theme='contrast'] button,
 :root[data-theme='contrast'] select,
-:root[data-theme='contrast'] input[type='text'],
+:root[data-theme='contrast'] input:is([type='text'], [type='number']),
 :root[data-theme='contrast'] .button {
     border-width: 2px;
 }
@@ -1011,6 +1021,21 @@ code {
     margin: 0;
 }
 
+/* A card of the Overview is three rows (name, figures, charts) that it takes
+   from the grid it sits in, so the cards of one line share them: the charts
+   start level however many lines the figures above them need. */
+.site-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-content: start;
+}
+
+.site-card > * {
+    min-width: 0;
+}
+
 .site-card h2 a {
     text-decoration: none;
 }
@@ -1238,6 +1263,116 @@ figcaption {
     white-space: nowrap;
 }
 
+/* in a column heading the two directions go under the word "Data" */
+th .dir-key {
+    display: block;
+}
+
+/* An address and the button that copies it (address in lib/admin_html.ts):
+   one line, the button right after the last character. */
+.addr {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+button.copy-icon,
+td button.copy-icon {
+    display: none;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+html.js button.copy-icon {
+    display: inline-flex;
+}
+
+button.copy-icon:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+/* for a moment after a press the icon is a tick (or a cross); the words are
+   read out from the live region the script keeps */
+button.copy-icon[data-said] svg {
+    display: none;
+}
+
+button.copy-icon[data-said]::after {
+    content: '\2713';
+    font-weight: 700;
+    color: var(--ok-text, var(--text));
+}
+
+button.copy-icon[data-said][data-failed]::after {
+    content: '\00d7';
+    color: var(--bad-text);
+}
+
+/* The visitors of a service: the address on one line, and the name beside
+   its chip on one line, cut short with an ellipsis when the column is full
+   (the whole name is its title). */
+table.visitors td.ip-cell {
+    white-space: nowrap;
+}
+
+/* ten columns have to share the width of the page */
+table.visitors th,
+table.visitors td {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+table.visitors td.who-cell {
+    max-width: 13rem;
+}
+
+table.visitors td.who-cell .stack {
+    display: flex;
+}
+
+table.visitors td.who-cell .line {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* the note about the key's expiry is one line too, whatever the language */
+table.visitors td.who-cell .line.detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* short enough for the two lines to fit the height that every row has */
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+table.visitors .who {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+table.visitors .who-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .barcell {
     display: flex;
     align-items: center;
@@ -1371,9 +1506,22 @@ td.actions {
     white-space: nowrap;
 }
 
-td button {
+td button,
+td.actions > .button {
     min-height: 34px;
     padding: 4px 12px;
+}
+
+/* an invite's two actions sit side by side: "New link" is a link, "Revoke" a form */
+table.invite-list td.actions form {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+table.invite-list td.actions > .button {
+    box-sizing: border-box;
+    vertical-align: middle;
+    line-height: 24px;
 }
 
 /* ---- a site's part of a page, folded under its title ----
@@ -1524,6 +1672,49 @@ dialog.modal::backdrop {
 
 .invite-form .invite-hint {
     margin: 0;
+}
+
+.invite-form .form-error {
+    margin: 0;
+}
+
+/* "Create a new link?": the warning, which invite it is, and the two buttons */
+.relink-facts {
+    margin: 0 0 14px;
+    overflow-wrap: anywhere;
+}
+
+/* in the list the question is asked in a cell that is cut short and kept on one line */
+td dialog.modal {
+    white-space: normal;
+    text-align: start;
+}
+
+/* a custom time: a number and its unit, in a row under the choice it belongs to */
+.invite-form .custom-time {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 6px 8px;
+    align-items: center;
+}
+
+.invite-form .custom-time[hidden] {
+    display: none;
+}
+
+.invite-form .custom-time :is(input, select) {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.invite-form .custom-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+/* with the script the row is there only while "Custom…" is chosen, which says it all */
+html.js .invite-form .custom-hint {
+    display: none;
 }
 
 .form-actions {
@@ -2449,6 +2640,33 @@ p.ok {
         align-items: flex-end;
     }
 
+    table.visitors th,
+    table.visitors td {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    table.visitors td.who-cell {
+        max-width: none;
+    }
+
+    /* beside its label the name has what is left of the line, and no more */
+    table.visitors td.who-cell .stack {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    table.visitors.even td.two {
+        min-height: 64px;
+    }
+
+    td button.copy-icon {
+        width: 40px;
+        height: 40px;
+        min-height: 0;
+    }
+
     /* the second line stays one line, so that every card is as tall as the
        next; the label beside it wraps instead */
     table.even td.two .line.detail {
@@ -2676,174 +2894,223 @@ p.ok {
     pointer-events: none;
 }
 
-/* -- Router, 2004 -- */
+/* -- Router, 2004 --
+   A pastiche of the set-up pages that home routers served at the time, drawn
+   here from nothing but these rules: a purple band with the name of the
+   product boxed at its right end, a black bar of tabs, and a page in three
+   columns. The black one on the left carries the title of the page and the
+   names of its sections, the white one in the middle their content, and the
+   purple one on the right a word of help where a page has one. The controls
+   are the grey bevelled ones of the desktops of those years. */
 
-:root[data-theme='router'] body {
-    font-size: 13px;
-    line-height: 1.45;
+:root[data-theme='router'] {
+    background: #000000;
 }
 
+:root[data-theme='router'] body {
+    max-width: 1320px;
+    margin: 0 auto;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* focus was a dotted line then; this one is thick enough to be found, black
+   on the light parts of the page and white on the dark ones */
+:root[data-theme='router'] :focus-visible {
+    outline: 2px dotted #000000;
+    outline-offset: 1px;
+}
+
+:root[data-theme='router'] .top nav :focus-visible,
+:root[data-theme='router'] .brand:focus-visible,
+:root[data-theme='router'] .page-head h1 :focus-visible,
+:root[data-theme='router'] .help :focus-visible {
+    outline-color: #ffffff;
+    outline-offset: -3px;
+}
+
+:root[data-theme='router'] .picks :focus-visible {
+    outline-offset: -4px;
+}
+
+/* ---- the band and the tabs ---- */
+
 :root[data-theme='router'] .top {
-    background: linear-gradient(to bottom, #3f6dab, #274f87);
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr) auto auto;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    background: var(--band);
     border-bottom: 0;
-    padding-bottom: 0;
-    align-items: flex-end;
 }
 
 :root[data-theme='router'] .brand {
-    padding: 6px 4px 10px;
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 8px;
+    background: #000000;
 }
 
-:root[data-theme='router'] .top nav a {
-    background: linear-gradient(to bottom, #eef2f7, #c3ceda);
-    color: #101820;
-    border: 1px solid #17335c;
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
+/* the name of the product where the firmware version used to be */
+:root[data-theme='router'] .deco-title {
+    grid-area: 1 / 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
     padding: 6px 14px;
-    font-size: 12px;
+    background: var(--band-dark);
+    color: #ffffff;
+    font-size: 13px;
     font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
-:root[data-theme='router'] .top nav a:hover {
-    background: #ffffff;
-}
-
-:root[data-theme='router'] .top nav a[aria-current='page'] {
-    background: var(--bg);
+:root[data-theme='router'] .deco-version {
+    font-size: 10px;
+    font-weight: 400;
 }
 
 :root[data-theme='router'] .picks {
-    padding-bottom: 6px;
-    font-size: 12px;
+    grid-area: 1 / 3;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 11px;
 }
 
-/* the icons are two more grey buttons of the time; their lists are plain windows */
+:root[data-theme='router'] .top nav {
+    grid-area: 2 / 1 / 3 / -1;
+    padding-left: var(--side);
+    background: #000000;
+    border-top: 4px solid var(--band-light);
+}
+
+:root[data-theme='router'] .top nav ul {
+    gap: 0;
+}
+
+:root[data-theme='router'] .top nav li {
+    display: flex;
+    border-left: 1px solid #ffffff;
+}
+
+:root[data-theme='router'] .top nav li:last-child {
+    border-right: 1px solid #ffffff;
+}
+
+/* a tab holds two short lines where a language needs them */
+:root[data-theme='router'] .top nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 78px;
+    max-width: 124px;
+    min-height: 34px;
+    padding: 4px 10px;
+    background: #000000;
+    color: #ffffff;
+    border: 0;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+}
+
+:root[data-theme='router'] .top nav a:hover {
+    background: var(--band-dark);
+    text-decoration: underline;
+}
+
+:root[data-theme='router'] .top nav a[aria-current='page'] {
+    background: var(--band);
+}
+
+/* the icons are small grey buttons; their lists are the pop-up menus of the time */
 :root[data-theme='router'] .menu > summary,
 :root[data-theme='router'] .lock {
-    width: 30px;
-    height: 28px;
-    background: #d9d9d9;
+    width: 28px;
+    height: 24px;
+    background: var(--face);
     color: #000000;
-    border: 2px outset #f2f2f2;
+    border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #ececec;
 }
 
-:root[data-theme='router'] .menu[open] > summary {
-    border-style: inset;
+:root[data-theme='router'] .menu > summary:hover,
+:root[data-theme='router'] .lock:hover {
+    background: var(--face);
+}
+
+:root[data-theme='router'] .menu[open] > summary,
+:root[data-theme='router'] .menu > summary:active,
+:root[data-theme='router'] .lock:active {
+    border-color: #404040 #ffffff #ffffff #404040;
+    box-shadow: inset 1px 1px 0 #808080;
+}
+
+:root[data-theme='router'] .menu .icon,
+:root[data-theme='router'] .lock .icon {
+    width: 15px;
+    height: 15px;
 }
 
 :root[data-theme='router'] .menu-panel {
-    background: #ffffff;
-    border: 2px outset #f2f2f2;
-    font-size: 13px;
+    padding: 2px;
+    background: var(--face);
+    color: #000000;
+    border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #ececec,
+        2px 2px 0 rgb(0 0 0 / 40%);
+    font-size: 11px;
+}
+
+:root[data-theme='router'] .menu-items {
+    gap: 0;
 }
 
 :root[data-theme='router'] .menu button.menu-item {
-    min-height: 28px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-}
-
-:root[data-theme='router'] .menu button.menu-item:hover {
-    background: #17335c;
-    color: #ffffff;
-}
-
-:root[data-theme='router'] h1 {
-    font-size: 18px;
-    color: #17335c;
-}
-
-/* the rule under the title runs under the toolbar beside it as well */
-:root[data-theme='router'] .page-head {
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 4px;
-}
-
-:root[data-theme='router'] h2 {
-    font-size: 14px;
-    color: #17335c;
-}
-
-:root[data-theme='router'] .lead {
-    font-size: 13px;
-}
-
-:root[data-theme='router'] .note,
-:root[data-theme='router'] .detail,
-:root[data-theme='router'] .toolbar,
-:root[data-theme='router'] .crumbs,
-:root[data-theme='router'] .stats dt,
-:root[data-theme='router'] th,
-:root[data-theme='router'] figcaption {
-    font-size: 12px;
-}
-
-:root[data-theme='router'] .stats dd {
-    font-size: 16px;
-}
-
-:root[data-theme='router'] button:not(.dot, .menu-item),
-:root[data-theme='router'] .button {
-    background: #d9d9d9;
+    min-height: 20px;
+    padding: 3px 14px 3px 22px;
     color: #000000;
-    border: 2px outset #f2f2f2;
-    font-weight: 400;
-    min-height: 28px;
-    padding: 2px 12px;
+    font-size: 11px;
 }
 
-:root[data-theme='router'] button:not(.dot, .menu-item):hover,
-:root[data-theme='router'] .button:hover {
-    background: #e8e8e8;
+:root[data-theme='router'] .menu button.menu-item:hover,
+:root[data-theme='router'] .menu button.menu-item:focus-visible {
+    background: var(--select);
+    color: #ffffff;
+    outline-color: #ffffff;
+    outline-offset: -3px;
 }
 
-:root[data-theme='router'] button:not(.dot, .menu-item):active,
-:root[data-theme='router'] .button:active {
-    border-style: inset;
+:root[data-theme='router'] .menu button.menu-item[aria-current]::before {
+    left: 6px;
 }
 
-:root[data-theme='router'] button.primary,
-:root[data-theme='router'] .button.primary {
-    font-weight: 700;
-}
-
-:root[data-theme='router'] button.danger {
-    color: var(--danger);
-}
-
-:root[data-theme='router'] button.danger:hover {
-    background: var(--danger);
-    color: var(--on-danger);
-}
-
-:root[data-theme='router'] select,
-:root[data-theme='router'] input[type='text'] {
-    background: #ffffff;
-    border: 2px inset #f2f2f2;
-    min-height: 28px;
-    padding: 2px 6px;
-}
-
-:root[data-theme='router'] th {
-    background: #c3ceda;
-    color: #101820;
-    font-weight: 700;
-}
-
-:root[data-theme='router'] tbody tr:nth-child(even) {
-    background: #e7edf3;
-}
-
-/* one lamp for the power and one per site that the page shows, set by the
-   theme's hook: dark, lit while the site has visitors, blinking on traffic */
+/* one lamp for the power and one per service that the page shows, set by the
+   theme's hook: dark, lit while the service has visitors, blinking on traffic */
 :root[data-theme='router'] .deco-head {
+    grid-area: 1 / 2;
     display: flex;
-    flex: 0 1 auto;
+    align-items: flex-end;
     min-width: 0;
     overflow: hidden;
     gap: 10px;
-    padding: 0 4px 8px;
+    padding: 0 12px 6px;
     color: #ffffff;
     font-size: 10px;
     line-height: 1.2;
@@ -2872,13 +3139,453 @@ p.ok {
     width: 12px;
     height: 6px;
     background: #0d2b14;
-    border: 1px solid #0b1d33;
+    border: 1px solid #1a1a4a;
 }
 
 :root[data-theme='router'] .led[data-state='on'],
 :root[data-theme='router'] .led[data-state='traffic'] {
     background: #3dff5a;
     box-shadow: 0 0 5px #3dff5a;
+}
+
+/* ---- the page: three columns ---- */
+
+:root[data-theme='router'] main {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr) var(--help);
+    align-content: start;
+    max-width: none;
+    min-height: calc(100vh - 96px);
+    margin: 0;
+    padding: 0 0 28px;
+    background: linear-gradient(
+        to right,
+        #000000 0 var(--side),
+        #ffffff var(--side) calc(100% - var(--help)),
+        var(--band) calc(100% - var(--help))
+    );
+}
+
+/* everything is in the middle column unless a rule below says otherwise; the
+   order of the page is kept, since nothing is ever placed back up the page */
+:root[data-theme='router'] main > * {
+    grid-column: 2;
+    min-width: 0;
+    margin-inline: 14px;
+}
+
+/* the title of the page: large and white, at the top of the black column.
+   The toolbar that shares its line elsewhere starts the middle column. */
+:root[data-theme='router'] main > .page-head {
+    display: contents;
+}
+
+:root[data-theme='router'] .page-head h1 {
+    grid-area: 1 / 1 / span 2;
+    align-self: start;
+    margin: 0;
+    padding: 12px 10px 8px 12px;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+:root[data-theme='router'] .page-head h1 a {
+    color: #ffffff;
+}
+
+:root[data-theme='router'] .page-head .toolbar {
+    grid-column: 2;
+    justify-content: flex-end;
+    margin: 10px 14px 6px;
+    font-size: 11px;
+}
+
+:root[data-theme='router'] .crumbs {
+    margin-top: 8px;
+    font-size: 11px;
+}
+
+/* a section: its name in the black column, white, bold and set against the
+   content; a thin purple rule over the content; no box */
+:root[data-theme='router'] main > section.card {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-content: start;
+    max-width: none;
+    margin: 0;
+    padding: 10px 0 12px;
+    background: linear-gradient(var(--band), var(--band)) no-repeat calc(var(--side) + 14px) 0 /
+        calc(100% - var(--side) - var(--help) - 28px) 1px;
+    border: 0;
+}
+
+:root[data-theme='router'] main > section.card > * {
+    grid-column: 2;
+    min-width: 0;
+    margin-inline: 14px;
+}
+
+:root[data-theme='router'] main > section.card > .card-head {
+    display: contents;
+}
+
+:root[data-theme='router'] main > section.card > .card-head > * {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0 14px 8px;
+}
+
+:root[data-theme='router'] main > section.card > h2,
+:root[data-theme='router'] main > section.card > .card-head > h2 {
+    grid-area: 1 / 1;
+    justify-self: stretch;
+    margin: 0;
+    padding: 1px 10px 0 8px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+:root[data-theme='router'] main > section.card > h2 a,
+:root[data-theme='router'] main > section.card > .card-head > h2 a {
+    color: #ffffff;
+}
+
+/* a folded section keeps its name with it, over a rule of its own */
+:root[data-theme='router'] main > details.card {
+    margin: 0 14px;
+    padding: 8px 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--band);
+}
+
+/* the form on a page of its own stays the width of a form */
+:root[data-theme='router'] main > .invite-page > * {
+    max-width: 420px;
+}
+
+/* A word of help in the purple column, where a page has one. It has a place
+   of its own there, so that it never pushes the content down: the help of a
+   section starts level with the section and runs beside it; the help of the
+   page is at the top of the column (no page has both there). */
+:root[data-theme='router'] main > .help,
+:root[data-theme='router'] main > section.card > .help {
+    margin: 0;
+    padding: 10px 12px;
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+:root[data-theme='router'] main > .help {
+    position: absolute;
+    top: 0;
+    right: 0;
+    box-sizing: border-box;
+    width: var(--help);
+}
+
+:root[data-theme='router'] main > section.card > .help {
+    grid-column: 3;
+    grid-row: 1 / span 12;
+    align-self: start;
+    padding-top: 0;
+}
+
+:root[data-theme='router'] main > .help :is(a, code, strong, b),
+:root[data-theme='router'] main > section.card > .help :is(a, code, strong, b) {
+    color: #ffffff;
+}
+
+/* the boxes that are left: a card inside a section or a row of cards */
+:root[data-theme='router'] .card {
+    padding: 10px;
+    border-color: #808080;
+}
+
+:root[data-theme='router'] .grid {
+    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+/* ---- words ---- */
+
+:root[data-theme='router'] h2 {
+    font-size: 13px;
+    color: #000000;
+}
+
+:root[data-theme='router'] h3 {
+    font-size: 12px;
+}
+
+:root[data-theme='router'] .lead {
+    font-size: 12px;
+}
+
+:root[data-theme='router'] .note,
+:root[data-theme='router'] .detail,
+:root[data-theme='router'] .toolbar,
+:root[data-theme='router'] .stats dt,
+:root[data-theme='router'] th,
+:root[data-theme='router'] figcaption,
+:root[data-theme='router'] .fold-state,
+:root[data-theme='router'] .callout {
+    font-size: 11px;
+}
+
+:root[data-theme='router'] .stats dd {
+    font-size: 14px;
+}
+
+:root[data-theme='router'] .expiry,
+:root[data-theme='router'] .when,
+:root[data-theme='router'] .who .muted,
+:root[data-theme='router'] .stack .sub,
+:root[data-theme='router'] .site-url,
+:root[data-theme='router'] .feed time,
+:root[data-theme='router'] .detail-list dt,
+:root[data-theme='router'] .snippet pre,
+:root[data-theme='router'] .state-line.pending,
+:root[data-theme='router'] p.note.warn,
+:root[data-theme='router'] .badge,
+:root[data-theme='router'] .tally {
+    font-size: 11px;
+}
+
+:root[data-theme='router'] :is(.destination, .status-site) h3 {
+    font-size: 12px;
+}
+
+:root[data-theme='router'] .state-line {
+    font-size: 12px;
+}
+
+/* ---- tables: tight, ruled in grey ---- */
+
+:root[data-theme='router'] table {
+    font-size: 11px;
+}
+
+:root[data-theme='router'] :is(th, td) {
+    padding: 5px 6px;
+}
+
+/* in a window that is not wide the two side columns leave the middle one more room */
+@media (min-width: 721px) and (max-width: 1279px) {
+    :root[data-theme='router'] {
+        --side: 122px;
+        --help: 132px;
+    }
+}
+
+/* rows of one height keep it, a lower one: the words are small here */
+@media (min-width: 721px) {
+    :root[data-theme='router'] table.visitors :is(th, td) {
+        padding-inline: 3px;
+    }
+
+    :root[data-theme='router'] table.even td {
+        height: 46px;
+    }
+
+    :root[data-theme='router'] table.visitors td.who-cell {
+        max-width: 8rem;
+    }
+
+    :root[data-theme='router'] td button.copy-icon {
+        width: 20px;
+        height: 22px;
+    }
+
+    /* the middle column is narrower than a whole page: the headings of the
+       widest table may take two lines, so that its last columns stay in sight */
+    :root[data-theme='router'] table.visitors th {
+        white-space: normal;
+    }
+}
+
+:root[data-theme='router'] th {
+    background: var(--surface-2);
+    color: #000000;
+    font-weight: 700;
+    border-bottom: 1px solid #808080;
+}
+
+:root[data-theme='router'] tbody tr:nth-child(even) {
+    background: #f3f3fb;
+}
+
+/* ---- the controls of the desktops of those years ---- */
+
+:root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon),
+:root[data-theme='router'] .button {
+    min-height: 23px;
+    padding: 1px 10px;
+    background: var(--face);
+    color: #000000;
+    border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #ececec;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 17px;
+    text-decoration: none;
+}
+
+:root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon):hover,
+:root[data-theme='router'] .button:hover {
+    background: #dedbd4;
+}
+
+/* pressed in: the bevel turns over and the words move down and right */
+:root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon):active,
+:root[data-theme='router'] .button:active {
+    padding: 2px 9px 0 11px;
+    border-color: #404040 #ffffff #ffffff #404040;
+    box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* the default button of a form had a black frame */
+:root[data-theme='router'] button.primary,
+:root[data-theme='router'] .button.primary {
+    font-weight: 700;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #ececec,
+        0 0 0 1px #000000;
+}
+
+:root[data-theme='router'] button.danger {
+    color: var(--danger);
+}
+
+:root[data-theme='router'] button.danger:hover {
+    background: var(--danger);
+    color: var(--on-danger);
+}
+
+/* a field: white, sunk into the page */
+:root[data-theme='router'] select,
+:root[data-theme='router'] input:is([type='text'], [type='number']) {
+    min-height: 23px;
+    padding: 1px 4px;
+    background-color: #ffffff;
+    color: #000000;
+    border: 2px solid;
+    border-color: #808080 #d4d0c8 #d4d0c8 #808080;
+    box-shadow: inset 1px 1px 0 #404040;
+    font-size: 11px;
+}
+
+/* a list to choose from: the field, and at its right end a square grey button
+   with a black arrow. Both are painted here, in gradients: the two halves of
+   the arrow, then the four edges of the button's bevel, then its face. */
+:root[data-theme='router'] select {
+    appearance: none;
+    padding-right: 22px;
+    background-image:
+        linear-gradient(to top right, transparent 50%, #000000 50%),
+        linear-gradient(to top left, transparent 50%, #000000 50%), linear-gradient(#ffffff, #ffffff),
+        linear-gradient(#ffffff, #ffffff), linear-gradient(#404040, #404040), linear-gradient(#404040, #404040),
+        linear-gradient(var(--face), var(--face));
+    background-repeat: no-repeat;
+    background-position:
+        right 8px center,
+        right 4px center,
+        right 16px center,
+        right top,
+        right center,
+        right bottom,
+        right center;
+    background-size:
+        4px 4px,
+        4px 4px,
+        1px 100%,
+        17px 1px,
+        1px 100%,
+        17px 1px,
+        17px 100%;
+}
+
+/* a tick box and a round one: white, sunk, with a black mark when chosen */
+:root[data-theme='router'] input:is([type='checkbox'], [type='radio']) {
+    appearance: none;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    margin: 0 4px 0 0;
+    vertical-align: -2px;
+    background: #ffffff no-repeat center;
+    border: 2px solid;
+    border-color: #808080 #d4d0c8 #d4d0c8 #808080;
+    box-shadow: inset 1px 1px 0 #404040;
+    box-sizing: content-box;
+}
+
+:root[data-theme='router'] input[type='radio'] {
+    border-radius: 50%;
+}
+
+/* the tick: a long stroke up and a short one down to its foot, each the
+   band of a gradient, sized by the box so that a larger box has a larger tick */
+:root[data-theme='router'] input[type='checkbox']:checked {
+    background-image:
+        linear-gradient(135deg, transparent 37%, #000000 37% 63%, transparent 63%),
+        linear-gradient(45deg, transparent 33%, #000000 33% 67%, transparent 67%);
+    background-position:
+        80% 50%,
+        3% 69%;
+    background-size:
+        60% 60%,
+        36% 36%;
+}
+
+:root[data-theme='router'] input[type='radio']:checked {
+    background-image: radial-gradient(#000000 0 2.5px, transparent 3px);
+}
+
+/* ---- a dialog: a grey window with its title in a bar ---- */
+
+:root[data-theme='router'] dialog.modal {
+    padding: 0 12px 12px;
+    background: var(--face);
+    color: #000000;
+    border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #ececec,
+        3px 3px 0 rgb(0 0 0 / 45%);
+    font-size: 11px;
+}
+
+:root[data-theme='router'] .modal h2 {
+    margin: 2px -10px 12px;
+    padding: 4px 8px;
+    background: linear-gradient(to right, var(--band-dark), var(--band));
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+:root[data-theme='router'] .modal .note {
+    color: #000000;
+}
+
+:root[data-theme='router'] .invite-form label {
+    color: #000000;
+    font-size: 11px;
 }
 
 /* -- Console grey -- */
@@ -2940,28 +3647,6 @@ p.ok {
 
 :root[data-theme='console'] .menu-panel :focus-visible {
     outline-color: var(--focus);
-}
-
-/* the power lamp: a green light in a dark socket, always on */
-:root[data-theme='console'] .deco-head {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 4px;
-}
-
-:root[data-theme='console'] .deco-clock {
-    display: none;
-}
-
-:root[data-theme='console'] .deco-head::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #3ddc68;
-    box-shadow:
-        0 0 0 2px var(--slot),
-        0 0 7px 2px rgb(61 220 104 / 55%);
 }
 
 /* the slab that holds the content */
@@ -3043,7 +3728,7 @@ p.ok {
 }
 
 :root[data-theme='console'] select,
-:root[data-theme='console'] input[type='text'] {
+:root[data-theme='console'] input:is([type='text'], [type='number']) {
     background: #f1f1ef;
     border-color: #6f706d;
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
@@ -3235,26 +3920,117 @@ p.ok {
 }
 
 @media (max-width: 720px) {
-    :root[data-theme='router'] .top nav a {
-        padding: 9px 10px;
+    /* Router on a phone: one column. The band keeps the wordmark, the lamps
+       and the icons; the title of the page and the names of its sections
+       are black bars across the page; help is read where it stands. And
+       everything that is pressed is large enough for a finger. */
+    :root[data-theme='router'] .top {
+        grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
-    :root[data-theme='router'] button:not(.dot, .menu-item),
+    :root[data-theme='router'] .deco-title {
+        display: none;
+    }
+
+    :root[data-theme='router'] .top nav {
+        padding-left: 0;
+    }
+
+    :root[data-theme='router'] .top nav a {
+        min-height: 40px;
+        padding: 4px 10px;
+    }
+
+    :root[data-theme='router'] main,
+    :root[data-theme='router'] main > section.card {
+        display: block;
+        background: #ffffff;
+    }
+
+    :root[data-theme='router'] main > * {
+        margin-inline: 10px;
+    }
+
+    :root[data-theme='router'] main > section.card {
+        margin: 0;
+        padding: 0 0 12px;
+    }
+
+    :root[data-theme='router'] main > section.card > *,
+    :root[data-theme='router'] main > section.card > .card-head > * {
+        margin-inline: 10px;
+    }
+
+    :root[data-theme='router'] main > .page-head {
+        display: block;
+        margin: 0;
+    }
+
+    :root[data-theme='router'] .page-head h1 {
+        padding: 10px;
+        background: #000000;
+    }
+
+    :root[data-theme='router'] .page-head .toolbar {
+        justify-content: flex-start;
+        margin: 8px 10px;
+    }
+
+    :root[data-theme='router'] main > section.card > .card-head {
+        display: flex;
+        margin: 0 0 8px;
+    }
+
+    :root[data-theme='router'] main > section.card > h2,
+    :root[data-theme='router'] main > section.card > .card-head > h2 {
+        flex: 1 1 100%;
+        margin: 0 0 10px;
+        padding: 5px 10px;
+        background: #000000;
+        text-align: start;
+    }
+
+    :root[data-theme='router'] main > .help,
+    :root[data-theme='router'] main > section.card > .help {
+        position: static;
+        width: auto;
+        margin: 8px 10px;
+        padding: 8px 10px;
+        background: var(--band);
+    }
+
+    :root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon),
     :root[data-theme='router'] .button,
     :root[data-theme='router'] select,
-    :root[data-theme='router'] input[type='text'] {
+    :root[data-theme='router'] input:is([type='text'], [type='number']) {
         min-height: 40px;
+        font-size: 13px;
     }
 
-    :root[data-theme='router'] button:not(.dot, .menu-item),
+    :root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon),
     :root[data-theme='router'] .button {
         padding: 9px 12px;
+    }
+
+    :root[data-theme='router'] button:not(.dot, .menu-item, .copy-icon):active,
+    :root[data-theme='router'] .button:active {
+        padding: 10px 11px 8px 13px;
     }
 
     :root[data-theme='router'] .menu > summary,
     :root[data-theme='router'] .lock {
         width: 40px;
         height: 40px;
+    }
+
+    :root[data-theme='router'] .menu button.menu-item {
+        min-height: 40px;
+        font-size: 13px;
+    }
+
+    :root[data-theme='router'] input:is([type='checkbox'], [type='radio']) {
+        width: 18px;
+        height: 18px;
     }
 
     :root[data-theme='teletext'] .page-head h1 {

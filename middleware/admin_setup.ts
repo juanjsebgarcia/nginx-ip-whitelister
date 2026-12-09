@@ -39,11 +39,12 @@ export const SETUP_CHECK_ROUTE = '/admin/setup-check';
 
 // Site names hold only letters and digits, so they are safe in an id.
 const sectionId = (site: string): string => `setup-${site}`;
-// A site's section of the Setup page: "?site=" has the page open it, the
+// A site's section of the Setup page: "?service=" has the page open it, the
 // fragment takes the browser to it.
-export const setupHref = (site: string): string => `${SETUP_ROUTE}?site=${encodeURIComponent(site)}#${sectionId(site)}`;
+export const setupHref = (site: string): string =>
+    `${SETUP_ROUTE}?service=${encodeURIComponent(site)}#${sectionId(site)}`;
 
-const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
+const siteHref = (name: string): string => `/admin/services/${encodeURIComponent(name)}`;
 
 // When the proxy last asked Nginx Pinhole about the site, and whether that request
 // looked as the README says it should. `stacked` is for a table cell: the
@@ -236,7 +237,7 @@ const setupIntro = (ctx: AdminContext, i: I18n): Safe => {
     const fileMode = ctx.policyProvider.lookup !== undefined;
     const address = new URL(upstreamOf(ctx.proxy)).host;
     const code = (text: string): Safe => h`<code>${text}</code>`;
-    return h`<p class="note">${t('setup.intro')}</p>
+    return h`<p class="note help">${t('setup.intro')}</p>
 ${
     ctx.proxy.upstream !== null
         ? h`<p class="note">${i.h('setup.upstreamExplicit', { address: code(address) })}</p>`
@@ -259,12 +260,12 @@ export const setupPage =
         const { t } = i;
         const snapshot = buildSnapshot(ctx, i);
         const names = snapshot.sites.map((site) => site.name);
-        // "?site=name" opens that site's section; the page keeps that address
+        // "?service=name" opens that site's section; the page keeps that address
         const target = targetSite(res.locals.url, names);
         sendPage(res, {
             title: t('nav.setup'),
             section: 'setup',
-            here: target === undefined ? SETUP_ROUTE : `${SETUP_ROUTE}?site=${encodeURIComponent(target)}`,
+            here: target === undefined ? SETUP_ROUTE : `${SETUP_ROUTE}?service=${encodeURIComponent(target)}`,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
@@ -308,7 +309,7 @@ export const adminSetupCheck =
             : [...ctx.store.keys()].some((store) => siteOf(store) === site);
         if (!known) {
             res.statusCode = 400;
-            logger.warn('Setup check attempted for a site that does not exist.');
+            logger.warn('Setup check attempted for a service that does not exist.');
             res.end('NO SUCH SITE');
             return;
         }

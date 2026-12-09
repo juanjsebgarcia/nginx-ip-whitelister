@@ -5,9 +5,11 @@ import { adminDelete } from '../middleware/admin_delete.ts';
 import {
     CREATE_ROUTE,
     NEW_ROUTE,
+    RELINK_ROUTE,
     REVOKE_ROUTE,
     adminInviteCreate,
     adminInviteRevoke,
+    adminInviteRelink,
     inviteNewPage,
 } from '../middleware/admin_invites.ts';
 import {
@@ -31,7 +33,7 @@ import {
 } from '../middleware/admin_status.ts';
 import { adminLanguage, adminLive, adminTheme, adoptCookies } from '../middleware/admin_theme.ts';
 import { ActivityLog, recordActivity, siteOf } from './activity.ts';
-import { loadResources } from './admin_html.ts';
+import { loadResources, servicesAddress } from './admin_html.ts';
 import type { Theme } from './admin_html.ts';
 import type { AdminContext } from './admin_model.ts';
 import { DEFAULT_LOCALE } from './i18n.ts';
@@ -301,7 +303,7 @@ export const createApp = (
         const admin = new Router<AppResponse>(routerOptions);
         const csrfToken = randomToken();
         const postRoutes =
-            /^\/admin\/(delete|theme|language|live|setup-check|invites\/(create|revoke)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
+            /^\/admin\/(delete|theme|language|live|setup-check|invites\/(create|revoke|relink)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
         const isValidToken = tokenChecker(csrfToken);
         const ctx: AdminContext = {
             now,
@@ -342,8 +344,14 @@ export const createApp = (
             res.end();
         });
         admin.use(/^\/admin\/$/, overviewPage(ctx));
-        admin.use(/^\/admin\/sites\/?$/, sitesPage(ctx));
-        admin.use(/^\/admin\/sites\/[^/]+\/?$/, sitePage(ctx));
+        // the pages of the services were under /admin/sites: bookmarks keep working
+        admin.use(/^\/admin\/sites(?:\/[^/]+)?\/?$/, (_req, res) => {
+            res.statusCode = 301;
+            res.setHeader('Location', servicesAddress(res.locals.url));
+            res.end();
+        });
+        admin.use(/^\/admin\/services\/?$/, sitesPage(ctx));
+        admin.use(/^\/admin\/services\/[^/]+\/?$/, sitePage(ctx));
         admin.use(/^\/admin\/visitor\/?$/, visitorPage(ctx));
         admin.use(/^\/admin\/keys\/?$/, keysPage(ctx));
         admin.use(/^\/admin\/activity\/?$/, activityPage(ctx));
@@ -361,6 +369,7 @@ export const createApp = (
         admin.use(new RegExp(`^${NEW_ROUTE}/?$`), inviteNewPage(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
+        admin.use(new RegExp(`^${RELINK_ROUTE}/?$`), adminInviteRelink(ctx));
         addFallbackHandlers(admin);
 
         app.admin = admin;

@@ -11,7 +11,9 @@ import {
     languageOf,
     live,
     liveChoice,
+    address,
     sendPage,
+    serviceParam,
     sparkline,
     targetSite,
     themeOf,
@@ -153,14 +155,14 @@ ${
     snapshot.trafficOn
         ? stat(
               t('stat.dataToday'),
-              liveData(i, snapshot, liveId.site(site.name, 'data-today'), liveId.site(site.name, 'up-today')),
+              liveData(i, snapshot, liveId.site(site.name, 'data-today'), liveId.site(site.name, 'up-today'), true),
           )
         : stat(t('stat.requestsToday'), live(values, liveId.site(site.name, 'requests-today')))
 }
 ${stat(t('stat.pendingInvites'), snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : h`${t('stat.notAvailable')}`)}
 ${stat(t('stat.latestLogin'), latestLogin(i, site, snapshot.now))}
 </dl>
-${charts(i, snapshot, site)}
+<div class="card-charts">${charts(i, snapshot, site)}</div>
 </article>`;
 };
 
@@ -187,7 +189,7 @@ export const overviewPage =
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('overview.empty')}</p>`
-                    : h`<p class="lead">${lead}</p>
+                    : h`<p class="lead help">${lead}</p>
 ${networkMap(i, snapshot, expanded)}
 <div class="grid">${snapshot.sites.map((site) => siteCard(i, snapshot, site))}</div>`
             }`,
@@ -217,7 +219,7 @@ export const sitesPage =
             frame,
             'sites',
             t('nav.sites'),
-            '/admin/sites',
+            '/admin/services',
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('sites.empty')}</p>`
@@ -260,10 +262,12 @@ const kickOne = (ctx: AdminContext, { t }: I18n, visitor: VisitorView, next: str
         t('site.confirmKick', { ip: visitor.ip }),
     );
 
-const expiryNote = (i: I18n, visitor: VisitorView): Safe =>
-    visitor.keyLeft === undefined
-        ? h``
-        : h`<span class="expiry ${visitor.keyLeft <= 0 ? 'bad' : 'warn'}">${visitor.keyLeft <= 0 ? i.t('site.keyExpired') : i.t('site.keyEndsIn', { time: i.interval(visitor.keyLeft) })}</span>`;
+const expiryNote = (i: I18n, visitor: VisitorView): Safe => {
+    if (visitor.keyLeft === undefined) return h``;
+    const text =
+        visitor.keyLeft <= 0 ? i.t('site.keyExpired') : i.t('site.keyEndsIn', { time: i.interval(visitor.keyLeft) });
+    return h`<span class="expiry ${visitor.keyLeft <= 0 ? 'bad' : 'warn'}" title="${text}">${text}</span>`;
+};
 
 // Where the key or the invite that let a visitor in is listed: the key's row
 // on the Keys page, or the invite's row among the site's invites. Nothing when
@@ -280,8 +284,8 @@ const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: str
     const { values } = snapshot;
     const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
     return h`<tr data-ip="${visitor.ip}">
-<td data-label="${t('col.ip')}"><a href="${visitorHref(site.name, visitor.ip)}">${visitor.ip}</a>${visitor.ip === you ? h` <span class="badge you">${t('site.you')}</span>` : ''}</td>
-<td data-label="${t('col.who')}">${who(visitor.who, visitor.colour, undefined, letInHref(ctx, visitor))}${visitor.keyLeft === undefined ? '' : h`<br>${expiryNote(i, visitor)}`}</td>
+<td class="ip-cell" data-label="${t('col.ip')}">${address(i, visitor.ip, visitorHref(site.name, visitor.ip))}${visitor.ip === you ? h` <span class="badge you">${t('site.you')}</span>` : ''}</td>
+<td class="two who-cell" data-label="${t('col.who')}"><span class="stack"><span class="line">${who(visitor.who, visitor.colour, undefined, letInHref(ctx, visitor))}</span>${visitor.keyLeft === undefined ? '' : h`<span class="line detail">${expiryNote(i, visitor)}</span>`}</span></td>
 <td data-label="${t('col.country')}">${visitor.country || '-'}</td>
 <td data-label="${t('col.signedIn')}"><time datetime="${isoTime(visitor.entry.createdAt)}">${i.stamp(visitor.entry.createdAt, snapshot.now)}</time></td>
 <td data-label="${t('col.timeLeft')}">${live(values, id('fixed'))}</td>
@@ -289,7 +293,7 @@ const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: str
 <td data-label="${t('col.lastSeen')}">${live(values, id('seen'))}</td>
 ${
     snapshot.trafficOn
-        ? h`<td data-label="${t('col.requests')}">${live(values, id('requests'))}</td><td data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'))}</td>`
+        ? h`<td data-label="${t('col.requests')}">${live(values, id('requests'))}</td><td${snapshot.uploadOn ? h` class="two"` : ''} data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'), true)}</td>`
         : ''
 }
 <td class="actions">${kickOne(ctx, i, visitor, siteHref(site.name))}</td>
@@ -348,13 +352,13 @@ export const sitePage =
         const { t } = i;
         let name: string;
         try {
-            name = decodeURIComponent(/^\/admin\/sites\/([^/]+)\/?$/.exec(res.locals.url.pathname)?.[1] ?? '');
+            name = decodeURIComponent(/^\/admin\/services\/([^/]+)\/?$/.exec(res.locals.url.pathname)?.[1] ?? '');
         } catch {
             name = '';
         }
         const site = siteByName(snapshot, name);
         if (!site) {
-            notFound(frame, 'sites', t('notFound.site'), '/admin/sites', t('notFound.backSites'));
+            notFound(frame, 'sites', t('notFound.site'), '/admin/services', t('notFound.backSites'));
             return;
         }
         const here = siteHref(site.name);
@@ -376,7 +380,7 @@ export const sitePage =
             h`<p class="note">${rules}</p>
 <section class="card" aria-labelledby="charts-title"><h2 id="charts-title">${t('site.activity24h')}</h2>
 <div class="charts">${charts(i, snapshot, site)}</div>
-<p class="note">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
+<p class="note help">${t(ctx.persistent ? 'site.chartsNote.kept' : 'site.chartsNote')}</p></section>
 <section class="card" aria-labelledby="visitors-title"><div class="card-head"><h2 id="visitors-title">${t('site.visitors')}</h2>
 ${
     site.visitors.length > 0
@@ -393,7 +397,7 @@ ${
 ${
     site.visitors.length === 0
         ? h`<p class="note">${t('site.nobody')}</p>`
-        : h`<div class="table-wrap"><table class="visitors cards">
+        : h`<div class="table-wrap"><table class="visitors even cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${t(`col.${column}`)}</th>`)}${
               snapshot.trafficOn ? h`<th scope="col">${t('col.requests')}</th>${dataHeading(i, snapshot)}` : ''
           }<th scope="col"><span class="visually-hidden">${t('col.actions')}</span></th></tr></thead>
@@ -406,10 +410,10 @@ ${setupPointer(ctx, i, site.name, snapshot.now)}`,
             true,
             {
                 heading: i.h('common.siteQuoted', { name: site.name }),
-                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <span>${site.name}</span></nav>`,
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/services">${t('nav.sites')}</a> / <span>${site.name}</span></nav>`,
             },
         );
-        res.locals.logger.info('Viewed a site.');
+        res.locals.logger.info('Viewed a service.');
     };
 
 // ---- one visitor ----
@@ -446,6 +450,8 @@ const eventText = (i: I18n, event: ActivityEvent): Safe => {
             return th('event.inviteReuse', { label, site, ip: from });
         case 'invite_revoked':
             return th('event.inviteRevoked', { label, site });
+        case 'invite_relinked':
+            return th('event.inviteRelinked', { label, site });
         case 'failed_attempt':
             return h`${th('event.failedAttempt', { site, ip })}${times}`;
         case 'admin_login_failed':
@@ -480,7 +486,7 @@ export const visitorPage =
         const frame = frameOf(ctx, req, res);
         const { snapshot, i } = frame;
         const { t, h: th } = i;
-        const siteName = res.locals.url.searchParams.get('site') ?? '';
+        const siteName = serviceParam(res.locals.url) ?? '';
         const ip = res.locals.url.searchParams.get('ip') ?? '';
         const site = siteByName(snapshot, siteName);
         const visitor = site?.visitors.find((v) => v.ip === ip);
@@ -489,7 +495,7 @@ export const visitorPage =
                 frame,
                 'sites',
                 t('notFound.visitor'),
-                site ? siteHref(site.name) : '/admin/sites',
+                site ? siteHref(site.name) : '/admin/services',
                 t('notFound.backSite'),
             );
             return;
@@ -516,9 +522,9 @@ export const visitorPage =
             t('visitor.title', { ip }),
             here,
             h`<section class="card" aria-labelledby="detail-title"><div class="card-head"><h2 id="detail-title">${t('visitor.details')}</h2>
-<div class="row"><button type="button" class="js-only" data-copy-text="${ip}">${t('visitor.copyIp')}</button>
-${kickOne(ctx, i, visitor, siteHref(site.name))}</div></div>
+<div class="row">${kickOne(ctx, i, visitor, siteHref(site.name))}</div></div>
 <dl class="detail-list">
+${dwell(t('col.ip'), address(i, ip))}
 ${dwell(t('col.site'), h`<a href="${siteHref(site.name)}">${site.name}</a>`)}
 ${dwell(t('visitor.letInBy'), h`${via} ${visitor.isInvite ? '' : who(visitor.who, visitor.colour, undefined, listed)}`)}
 ${dwell(t('col.country'), h`${visitor.country || t('common.unknown')}`)}
@@ -555,12 +561,12 @@ ${timeline(
     now,
     t('visitor.noEvents'),
 )}
-<p class="note">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
+<p class="note help">${t(ctx.persistent ? 'visitor.eventsNote.kept' : 'visitor.eventsNote')}</p></section>`,
             200,
             true,
             {
                 heading: th('visitor.title', { ip: h`<span class="mono">${ip}</span>` }),
-                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/sites">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>`,
+                crumbs: h`<nav class="crumbs" aria-label="${t('crumbs.label')}"><a href="/admin/services">${t('nav.sites')}</a> / <a href="${siteHref(site.name)}">${site.name}</a> / <span>${ip}</span></nav>`,
             },
         );
         res.locals.logger.info('Viewed a visitor.');
@@ -622,7 +628,7 @@ export const keysPage =
             'keys',
             t('nav.keys'),
             '/admin/keys',
-            h`<p class="note">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
+            h`<p class="note help">${t(ctx.persistent ? 'keys.note.kept' : 'keys.note')}</p>
 ${
     withKeys.length === 0
         ? h`<p class="note card">${t('keys.empty')}</p>`
@@ -652,7 +658,7 @@ export const activityPage =
             'activity',
             t('nav.activity'),
             '/admin/activity',
-            h`<p class="note">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
+            h`<p class="note help">${ctx.persistent ? t('activity.note.kept') : t('activity.note', { count: ctx.activity.size })}</p>
 <section class="card">${timeline(i, ctx.activity.recent(), snapshot.now, t(ctx.persistent ? 'activity.empty.kept' : 'activity.empty'))}</section>`,
         );
         res.locals.logger.info('Viewed the activity.');
@@ -665,7 +671,7 @@ export const invitesRoute =
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'INVITES');
         const frame = frameOf(ctx, req, res);
-        // "?site=name" opens that site's section; the page keeps that address
+        // "?service=name" opens that site's section; the page keeps that address
         const target = targetSite(
             res.locals.url,
             inviteSites(ctx).map((site) => site.name),

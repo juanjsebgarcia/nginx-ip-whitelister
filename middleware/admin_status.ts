@@ -90,7 +90,7 @@ const siteCard = (i: I18n, site: SiteStatus, open: boolean): Safe => {
         title: h`${t('common.siteNamed', { name: site.name })}${site.publicUrl === undefined ? '' : h` <span class="site-url">${site.publicUrl}</span>`}`,
         state: h`<span class="tally">${t('status.keys.count', { count: site.keys })}</span>`,
         body: h`<dl class="detail-list lines">
-${item(t('col.site'), h`<a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a>`)}
+${item(t('col.site'), h`<a href="/admin/services/${encodeURIComponent(site.name)}">${site.name}</a>`)}
 ${item(t('col.keys'), keysLine(i, site))}
 ${item(t('status.site.totp'), site.totp ? t('common.on') : t('common.off'))}
 ${item(t('status.site.countries'), countriesLine(i, site))}
@@ -121,7 +121,7 @@ ${
     view.sites === undefined
         ? h`<p class="note">${t('status.policy.perRequest')}</p>`
         : h`<div class="status-sites">${view.sites.map((site) => siteCard(i, site, foldOpen(site.name, names, target)))}</div>
-<p class="note">${t('status.policy.secretsNote')}</p>`
+<p class="note help">${t('status.policy.secretsNote')}</p>`
 }</section>`;
 };
 
@@ -197,7 +197,7 @@ ${item(t('status.alerts.lastTest'), resultText(i, destination.lastTest, nowMs))}
 </dl>
 <form method="post" action="${TEST_ALERT_ROUTE}">${hiddenFields(ctx, { destination: kind })}<button type="submit" aria-label="${t('status.alerts.sendTo', { name })}">${t('status.alerts.send')}</button></form></div>`;
 })}
-<p class="note">${t('status.alerts.note', { seconds: TEST_INTERVAL_MS / 1000 })}</p></section>`;
+<p class="note help">${t('status.alerts.note', { seconds: TEST_INTERVAL_MS / 1000 })}</p></section>`;
 };
 
 const featuresSection = (ctx: AdminContext, i: I18n, view: StatusView): Safe => {
@@ -220,7 +220,7 @@ ${item(t('status.traffic.udp'), bind(traffic.host, traffic.port))}
 ${item(t('status.traffic.upload'), traffic.upload ? t('common.on') : h`${t('common.off')} <span class="muted">${t('status.traffic.uploadOff')}</span>`)}
 ${item(t('status.traffic.accepted'), i.number(traffic.accepted))}
 ${item(t('status.traffic.ignored'), i.number(traffic.ignored))}
-</dl><p class="note">${t('status.traffic.note')}</p>`
+</dl><p class="note help">${t('status.traffic.note')}</p>`
         : h`<p class="note">${t('status.offUnset', { variable: 'TRAFFIC_SYSLOG_PORT' })}</p>`
 }</section>
 <section class="card" aria-labelledby="admin-title"><h2 id="admin-title">${t('status.admin')}</h2>
@@ -239,7 +239,7 @@ export const statusPage =
         const { t } = i;
         const view = buildStatus(ctx, i);
         const nowMs = ctx.now();
-        // "?site=name" opens that site's rules; the page keeps that address
+        // "?service=name" opens that site's rules; the page keeps that address
         const target = targetSite(
             res.locals.url,
             (view.sites ?? []).map((site) => site.name),
@@ -247,13 +247,13 @@ export const statusPage =
         sendPage(res, {
             title: t('nav.status'),
             section: 'status',
-            here: target === undefined ? STATUS_ROUTE : `${STATUS_ROUTE}?site=${encodeURIComponent(target)}`,
+            here: target === undefined ? STATUS_ROUTE : `${STATUS_ROUTE}?service=${encodeURIComponent(target)}`,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
             attention: attentionOf(ctx),
             i,
-            body: h`<p class="note">${t('status.intro')}</p>
+            body: h`<p class="note help">${t('status.intro')}</p>
 ${versionSection(i, view)}
 <section class="card" id="security" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
 <ul class="checks">${view.checks.map((check) => checkItem(i, check))}</ul></section>

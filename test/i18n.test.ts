@@ -41,7 +41,7 @@ const policy = () =>
     filePolicyProvider(
         parseConfig(
             JSON.stringify({
-                sites: {
+                services: {
                     default: {
                         keys: [
                             { label: 'Mum', key: MUM_KEY, colour: 'pink' },
@@ -103,11 +103,11 @@ const busy = async (t: TestContext) => {
 const PAGES = [
     '/admin/',
     '/admin/?map=all',
-    '/admin/sites',
-    '/admin/sites/default',
-    '/admin/sites/kino',
-    '/admin/sites/offen',
-    `/admin/visitor?site=default&ip=${IPV4_ONE}`,
+    '/admin/services',
+    '/admin/services/default',
+    '/admin/services/kino',
+    '/admin/services/offen',
+    `/admin/visitor?service=default&ip=${IPV4_ONE}`,
     '/admin/keys',
     '/admin/invites',
     '/admin/setup',
@@ -127,7 +127,7 @@ const assertStrict = (page: Reply, name: string) => {
     for (const attributes of scripts) assert.match(attributes, /\snonce="[\w-]+"/, `${name}: a script without a nonce`);
     const body = page.text.replace(/<style[^>]*>[^]*?<\/style>/g, '').replace(/<script[^>]*>[^]*?<\/script>/g, '');
     assert.ok(!/<[^>]*\sstyle=/i.test(body), `${name}: inline style attribute`);
-    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), `${name}: inline event handler`);
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body.replace(/="[^"]*"/g, '=""')), `${name}: inline event handler`);
     assert.ok(!/(src|href)="https?:\/\/(?!media\.example\.com)/.test(body), `${name}: external asset`);
     assert.ok(!body.includes(NASTY), `${name}: unescaped label`);
 };
@@ -368,8 +368,8 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     assert.equal(plain.headers['content-language'], 'en-GB');
     // the quotation marks of a message are its own text and are not turned into entities
     assert.ok(
-        (await get(R, '/admin/sites/default').expect(200)).text.includes(
-            '<h1><span class="h1-text">Site "default"</span></h1>',
+        (await get(R, '/admin/services/default').expect(200)).text.includes(
+            '<h1><span class="h1-text">Service "default"</span></h1>',
         ),
     );
     const asked = await get(R, '/admin/').set('accept-language', 'fi-FI, en;q=0.5').expect(200);
@@ -395,7 +395,7 @@ test('the language of a page: the cookie, then Accept-Language, then the default
     for (const tag of ['ja', 'ru', 'pt-BR', 'zh-Hant']) {
         for (const path of [
             ...PAGES.filter((p) => !p.includes('kino') && !p.includes('visitor')),
-            '/admin/sites/nope',
+            '/admin/services/nope',
         ]) {
             const page = await get(R, path, tag);
             assert.equal(langOf(page), tag, `${tag} ${path}`);
@@ -432,8 +432,8 @@ test('choosing a language: a POST with the token, a cookie for the admin pages o
     const token = await adminToken(R);
     const post = (fields: Record<string, string>) =>
         R.admin.post('/admin/language').set('authorization', ADMIN_AUTH).form(fields);
-    const done = await post({ token, language: 'pt-BR', next: '/admin/sites/default?x=1' }).expect(303);
-    assert.equal(done.headers.location, '/admin/sites/default?x=1');
+    const done = await post({ token, language: 'pt-BR', next: '/admin/services/default?x=1' }).expect(303);
+    assert.equal(done.headers.location, '/admin/services/default?x=1');
     assert.equal(
         String(done.headers['set-cookie']),
         'admin_lang=pt-BR; Path=/admin; Max-Age=31536000; SameSite=Strict; HttpOnly',
@@ -477,7 +477,7 @@ test('every page renders in every language, strict, with nothing left to fill in
     for (const { tag } of LOCALES) {
         const pages: [string, Reply][] = [];
         for (const path of PAGES) pages.push([path, await get(R, path, tag).expect(200)]);
-        pages.push(['/admin/sites/nope', await get(R, '/admin/sites/nope', tag).expect(404)]);
+        pages.push(['/admin/services/nope', await get(R, '/admin/services/nope', tag).expect(404)]);
         pages.push(['a new invite', await invite(tag, `Oma ${tag}`).expect(200)]);
         pages.push(['a refused invite', await invite(tag, '').expect(400)]);
         for (const [path, page] of pages) {
@@ -511,7 +511,7 @@ test('no English is left on a page in another language', async (t) => {
         // settings and headers, and the units
         const own = latinWords(`${strings(messages).join(' ')} ${DATA.join(' ')} ${tag}`);
         const pages: [string, Reply][] = [];
-        for (const path of [...PAGES, '/admin/sites/nope']) pages.push([path, await get(R, path, tag)]);
+        for (const path of [...PAGES, '/admin/services/nope']) pages.push([path, await get(R, path, tag)]);
         pages.push(['a new invite', await invite(tag).expect(200)]);
         pages.push(['a refused invite', await invite(tag, '').expect(400)]);
         for (const [path, page] of pages) {
@@ -547,7 +547,7 @@ test('ADMIN_LANGUAGE sets the default language and is checked at start-up', () =
     const read = (extra: Record<string, string>) =>
         readSettings(
             { ...env, ...extra },
-            () => JSON.stringify({ sites: { default: { keys: [MUM_KEY] } } }),
+            () => JSON.stringify({ services: { default: { keys: [MUM_KEY] } } }),
             parseInterval,
             parseRange,
         );
@@ -563,5 +563,53 @@ test('ADMIN_LANGUAGE sets the default language and is checked at start-up', () =
             /ADMIN_LANGUAGE must be one of ja, en-US, fr, es, de, /,
             bad,
         );
+    }
+});
+
+// What Pinhole protects is a "service" everywhere a person reads it. The word
+// "site" survives only in names that proxies and stored data depend on, and
+// none of those is in a message.
+test('no English message calls a service a site', () => {
+    for (const [key, message] of Object.entries(enGB)) {
+        const texts = typeof message === 'string' ? [message] : Object.values(message);
+        for (const text of texts) {
+            assert.ok(!/\bsites?\b/i.test(text.replace(/\{\/?\w+\}/g, '')), `${key}: ${text}`);
+        }
+    }
+    assert.equal(enGB['nav.sites'], 'Services');
+    assert.equal(enGB['col.site'], 'Service');
+});
+
+test('every language has its own word for "Services" in the navigation, and none kept the word for a site', () => {
+    const old: Record<string, RegExp> = {
+        de: /Website/,
+        fr: /\bsites?\b/i,
+        es: /\bsitios?\b/i,
+        it: /\bsit[oi]\b/i,
+        nl: /\bsites?\b/i,
+        'pt-PT': /\bsites?\b/i,
+        'pt-BR': /\bsites?\b/i,
+        sv: /webbplats/i,
+        da: /websted/i,
+        nb: /nettsted/i,
+        fi: /sivusto/i,
+        pl: /witryn/i,
+        ru: /сайт/i,
+        tr: /\bsite/i,
+        ja: /サイト/,
+        ko: /사이트/,
+        'zh-Hans': /站点|网站/,
+        'zh-Hant': /網站|站台/,
+    };
+    for (const { tag, messages } of LOCALES) {
+        if (tag === 'en-GB' || tag === 'en-US') continue;
+        const pattern = old[tag];
+        assert.ok(pattern, `no pattern for ${tag}`);
+        for (const [key, message] of Object.entries(messages)) {
+            const texts = typeof message === 'string' ? [message] : Object.values(message);
+            for (const text of texts) {
+                assert.ok(!pattern.test(text.replace(/\{\/?\w+\}/g, '')), `${tag} ${key}: ${text}`);
+            }
+        }
     }
 });

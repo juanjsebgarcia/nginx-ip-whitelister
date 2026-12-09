@@ -120,7 +120,7 @@ const isCalendarDate = (year: number, month: number, day: number): boolean => {
 // "2027-01-05" is the whole of that day in the server's time zone, so the key
 // stops working at the start of the next day. A date-time names the instant.
 export const parseExpiry = (site: string, value: unknown): number => {
-    const bad = () => new Error(`site "${site}": a key's ${EXPIRES_HELP}`);
+    const bad = () => new Error(`service "${site}": a key's ${EXPIRES_HELP}`);
     if (typeof value !== 'string') throw bad();
     const dateOnly = DATE_ONLY.exec(value);
     if (dateOnly) {
@@ -148,7 +148,7 @@ const isEmptyPolicy = (policy: Policy): boolean =>
 const stringList = (site: string, field: string, value: unknown): string[] => {
     if (value === undefined) return [];
     if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item.trim() === '')) {
-        throw new Error(`site "${site}": "${field}" must be a list of non-empty strings`);
+        throw new Error(`service "${site}": "${field}" must be a list of non-empty strings`);
     }
     return value as string[];
 };
@@ -157,7 +157,7 @@ const stringList = (site: string, field: string, value: unknown): string[] => {
 const accessKeyList = (site: string, value: unknown): AccessKey[] => {
     if (value === undefined) return [];
     const bad = () =>
-        new Error(`site "${site}": "keys" must be a list of non-empty strings or {"label", "key"} objects`);
+        new Error(`service "${site}": "keys" must be a list of non-empty strings or {"label", "key"} objects`);
     if (!Array.isArray(value)) throw bad();
     const keys: AccessKey[] = [];
     const seenLabels = new Set<string>();
@@ -170,29 +170,29 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
         if (!isRecord(item)) throw bad();
         for (const field of Object.keys(item)) {
             if (field !== 'label' && field !== 'key' && field !== 'expires' && field !== 'colour')
-                throw new Error(`site "${site}": unknown setting "${field}" in a key`);
+                throw new Error(`service "${site}": unknown setting "${field}" in a key`);
         }
         const { label, key } = item;
         if (typeof key !== 'string' || key.trim() === '') throw bad();
         if (typeof label !== 'string' || label.trim() === '') {
-            throw new Error(`site "${site}": a key's "label" must be a non-empty string`);
+            throw new Error(`service "${site}": a key's "label" must be a non-empty string`);
         }
         const trimmed = label.trim();
         if (Array.from(trimmed).length > MAX_LABEL_LENGTH) {
-            throw new Error(`site "${site}": a key's "label" is longer than ${MAX_LABEL_LENGTH} characters`);
+            throw new Error(`service "${site}": a key's "label" is longer than ${MAX_LABEL_LENGTH} characters`);
         }
         if (NON_PRINTABLE.test(trimmed)) {
-            throw new Error(`site "${site}": a key's "label" contains a control or invisible character`);
+            throw new Error(`service "${site}": a key's "label" contains a control or invisible character`);
         }
         const folded = trimmed.toLowerCase();
-        if (seenLabels.has(folded)) throw new Error(`site "${site}": the label "${trimmed}" is used twice`);
+        if (seenLabels.has(folded)) throw new Error(`service "${site}": the label "${trimmed}" is used twice`);
         seenLabels.add(folded);
         const expiresAt = item['expires'] === undefined ? undefined : parseExpiry(site, item['expires']);
         let colour: Colour | undefined;
         if (item['colour'] !== undefined) {
             colour = parseColour(item['colour']) ?? undefined;
             if (colour === undefined) {
-                throw new Error(`site "${site}": a key's "colour" must be one of ${PALETTE.join(', ')}`);
+                throw new Error(`service "${site}": a key's "colour" must be one of ${PALETTE.join(', ')}`);
             }
         }
         keys.push({
@@ -208,7 +208,7 @@ const accessKeyList = (site: string, value: unknown): AccessKey[] => {
 const interval = (site: string, field: string, value: unknown, parseInterval: IntervalParser): number | null => {
     if (value === undefined) return null;
     const parsed = typeof value === 'string' ? parseInterval(value) : null;
-    if (!parsed) throw new Error(`site "${site}": "${field}" must look like "30m", "2h" or "1d"`);
+    if (!parsed) throw new Error(`service "${site}": "${field}" must look like "30m", "2h" or "1d"`);
     return parsed;
 };
 
@@ -218,7 +218,7 @@ const interval = (site: string, field: string, value: unknown, parseInterval: In
 const publicUrl = (site: string, value: unknown): string | undefined => {
     if (value === undefined) return undefined;
     const bad = () =>
-        new Error(`site "${site}": "publicUrl" must be an absolute https:// URL without a query or fragment`);
+        new Error(`service "${site}": "publicUrl" must be an absolute https:// URL without a query or fragment`);
     if (typeof value !== 'string' || /[?#\s]/.test(value)) throw bad();
     let url: URL;
     try {
@@ -237,13 +237,13 @@ export const parseSite = (
     parseRange: RangeParser,
 ): Policy => {
     if (!isRecord(raw)) {
-        throw new Error(`site "${site}" must be an object`);
+        throw new Error(`service "${site}" must be an object`);
     }
     for (const field of Object.keys(raw)) {
-        if (!KNOWN_FIELDS.includes(field)) throw new Error(`site "${site}": unknown setting "${field}"`);
+        if (!KNOWN_FIELDS.includes(field)) throw new Error(`service "${site}": unknown setting "${field}"`);
     }
     if (raw['keyIsolation'] !== undefined && typeof raw['keyIsolation'] !== 'boolean') {
-        throw new Error(`site "${site}": "keyIsolation" must be true or false`);
+        throw new Error(`service "${site}": "keyIsolation" must be true or false`);
     }
 
     const url = publicUrl(site, raw['publicUrl']);
@@ -262,31 +262,31 @@ export const parseSite = (
 
     for (const { key, label } of policy.accessKeys) {
         if (label !== undefined && policy.accessKeys.some((other) => other.key === label)) {
-            throw new Error(`site "${site}": a label may not be the same as an access key`);
+            throw new Error(`service "${site}": a label may not be the same as an access key`);
         }
         if (key.includes(':')) {
-            throw new Error(`site "${site}": keys cannot contain ":" (it separates the key from the TOTP code)`);
+            throw new Error(`service "${site}": keys cannot contain ":" (it separates the key from the TOTP code)`);
         }
         if (key.toLowerCase() === 'logout') {
-            throw new Error(`site "${site}": "logout" is reserved and cannot be a key`);
+            throw new Error(`service "${site}": "logout" is reserved and cannot be a key`);
         }
     }
     for (const secret of policy.totpSecrets) {
-        if (!BASE32.test(secret)) throw new Error(`site "${site}": a "totp" secret is not valid base32`);
+        if (!BASE32.test(secret)) throw new Error(`service "${site}": a "totp" secret is not valid base32`);
     }
     for (const code of [...policy.goodCountries, ...policy.badCountries]) {
-        if (!/^[A-Z]{2}$/.test(code)) throw new Error(`site "${site}": "${code}" is not a two-letter country code`);
+        if (!/^[A-Z]{2}$/.test(code)) throw new Error(`service "${site}": "${code}" is not a two-letter country code`);
     }
     for (const range of policy.excludeRanges) {
         try {
             parseRange(range);
         } catch {
-            throw new Error(`site "${site}": "${range}" is not an IP address or CIDR range`);
+            throw new Error(`service "${site}": "${range}" is not an IP address or CIDR range`);
         }
     }
     if (isEmptyPolicy(policy)) {
         throw new Error(
-            `site "${site}" has no rules at all; give it at least one of keys, totp, geoAllow, geoDeny or ipExclude`,
+            `service "${site}" has no rules at all; give it at least one of keys, totp, geoAllow, geoDeny or ipExclude`,
         );
     }
     return policy;
@@ -302,10 +302,10 @@ export const expiryWarnings = (sites: ReadonlyMap<string, Policy>, nowMs: number
         for (const { label, expiresAt } of policy.accessKeys) {
             if (label === undefined || expiresAt === undefined) continue;
             if (expiresAt <= nowMs) {
-                warnings.push(`Site "${name}": the key "${label}" expired at ${formatTimestamp(expiresAt)}.`);
+                warnings.push(`Service "${name}": the key "${label}" expired at ${formatTimestamp(expiresAt)}.`);
             } else if (expiresAt - nowMs <= EXPIRY_NOTICE_PERIOD) {
                 warnings.push(
-                    `Site "${name}": the key "${label}" expires in ${humanInterval(expiresAt - nowMs)} (at ${formatTimestamp(expiresAt)}).`,
+                    `Service "${name}": the key "${label}" expires in ${humanInterval(expiresAt - nowMs)} (at ${formatTimestamp(expiresAt)}).`,
                 );
             }
         }
@@ -313,11 +313,15 @@ export const expiryWarnings = (sites: ReadonlyMap<string, Policy>, nowMs: number
             policy.accessKeys.length > 0 &&
             policy.accessKeys.every(({ expiresAt }) => expiresAt !== undefined && expiresAt <= nowMs)
         ) {
-            warnings.push(`Site "${name}": every key has expired, so no visitor can log in.`);
+            warnings.push(`Service "${name}": every key has expired, so no visitor can log in.`);
         }
     }
     return warnings;
 };
+
+// The services of the config file are under "services"; "sites" is the older
+// name of the same object, which existing files keep using.
+const SERVICES_KEYS = ['services', 'sites'];
 
 // Throws on any mistake so that a bad config file stops the app instead of
 // weakening it.
@@ -328,27 +332,34 @@ export const parseConfig = (text: string, parseInterval: IntervalParser, parseRa
     } catch (e) {
         throw new Error(`config file is not valid JSON: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
-    if (!isRecord(config) || !isRecord(config['sites'])) {
-        throw new Error('config file must be an object with a "sites" object inside');
-    }
+    if (!isRecord(config)) throw new Error('config file must be an object with a "services" object inside');
     for (const field of Object.keys(config)) {
-        if (field !== 'sites') throw new Error(`config file: unknown top-level setting "${field}"`);
+        if (!SERVICES_KEYS.includes(field)) throw new Error(`config file: unknown top-level setting "${field}"`);
     }
+    // Two lists would leave it to chance which one a reader of the file
+    // believes is in force, so the file is refused instead of merged.
+    if ('services' in config && 'sites' in config) {
+        throw new Error(
+            'config file has both "services" and "sites": they are two names for the same thing, so keep only "services"',
+        );
+    }
+    const services = config['services'] ?? config['sites'];
+    if (!isRecord(services)) throw new Error('config file must be an object with a "services" object inside');
 
     const sites = new Map<string, Policy>();
     const warnings: string[] = [];
-    for (const [name, raw] of Object.entries(config['sites'])) {
-        if (!SITE_NAME.test(name)) throw new Error(`site name "${name}" may only contain letters and digits`);
+    for (const [name, raw] of Object.entries(services)) {
+        if (!SITE_NAME.test(name)) throw new Error(`service name "${name}" may only contain letters and digits`);
         const policy = parseSite(name, raw, parseInterval, parseRange);
         if (policy.accessKeys.length === 0) {
-            warnings.push(`Site "${name}" has no keys: every visitor who passes its other rules is let in.`);
+            warnings.push(`Service "${name}" has no keys: every visitor who passes its other rules is let in.`);
         }
         if (policy.accessKeys.some(({ key }) => key.length < 16)) {
-            warnings.push(`Site "${name}" has a key shorter than 16 characters.`);
+            warnings.push(`Service "${name}" has a key shorter than 16 characters.`);
         }
         sites.set(name, policy);
     }
-    if (sites.size === 0) throw new Error('config file defines no sites');
+    if (sites.size === 0) throw new Error('config file defines no services');
     return { sites, warnings };
 };
 

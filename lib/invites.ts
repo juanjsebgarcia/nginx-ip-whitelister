@@ -9,7 +9,8 @@ import type { Clock } from './time.ts';
 // open the link is let in for the time the invite says, and the invite is
 // then bound to that network's IP: opened from anywhere else it is refused.
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 // Expired and revoked invites stay in the list this long, then are purged.
@@ -53,6 +54,45 @@ export const IDLE_TIMEOUTS: readonly Choice<Idle>[] = [
     { value: 'none', meaning: 'none' },
 ];
 export const DEFAULT_IDLE = 'default';
+
+// Beside the offered choices each of the three times can be a custom one: a
+// whole number of minutes, hours or days. The form sends "custom" as the
+// choice, and the number and its unit in two fields of their own.
+export const CUSTOM = 'custom';
+export const TIME_UNITS = { m: MINUTE, h: HOUR, d: DAY } as const;
+export type TimeUnit = keyof typeof TIME_UNITS;
+export const DEFAULT_UNIT: TimeUnit = 'h';
+
+// What a custom time may be. The lower ends leave time to send a link and
+// open it, and keep an entry from ending between two requests of one page;
+// the upper ends are far beyond the longest choice offered (7 days to open a
+// link, 14 days of access) and still short enough that a forgotten invite
+// goes away by itself. Whatever is entered is stored as milliseconds in an
+// integer column (access_ms, idle_ms, and redeem_by as a time), and is only
+// ever compared with the clock, never handed to a timer, so nothing needs a
+// smaller ceiling than these.
+export const CUSTOM_BOUNDS = {
+    redeem: { min: 5 * MINUTE, max: 30 * DAY },
+    access: { min: 5 * MINUTE, max: 90 * DAY },
+    idle: { min: MINUTE, max: 30 * DAY },
+} as const;
+export type TimeField = keyof typeof CUSTOM_BOUNDS;
+
+// "whole": not a whole number; "unit": not one of the units; "range": outside the bounds.
+export type CustomTimeError = 'whole' | 'unit' | 'range';
+const WHOLE_NUMBER = /^[0-9]{1,9}$/;
+export const customTime = (
+    field: TimeField,
+    amount: string,
+    unit: string,
+): { ms: number } | { error: CustomTimeError } => {
+    // digits only: no sign, no decimals, no exponent, nothing a number parser would be kind about
+    if (!WHOLE_NUMBER.test(amount.trim())) return { error: 'whole' };
+    if (!Object.hasOwn(TIME_UNITS, unit)) return { error: 'unit' };
+    const ms = Number(amount.trim()) * TIME_UNITS[unit as TimeUnit];
+    const { min, max } = CUSTOM_BOUNDS[field];
+    return ms >= min && ms <= max ? { ms } : { error: 'range' };
+};
 
 export interface Invite {
     // random, names the invite on the admin page; has nothing to do with the token
@@ -160,6 +200,17 @@ export class InviteStore {
         };
         this.#add(invite);
         return { invite, token };
+    }
+
+    // A new token for an invite, in place of the one it had. The old link
+    // stops working at once: its hash is forgotten, and the hash is all that
+    // ever knew it. Everything else about the invite stays, its deadline too.
+    relink(invite: Invite): string {
+        const token = crypto.randomBytes(32).toString('base64url');
+        this.#idByHash.delete(invite.tokenHash);
+        invite.tokenHash = hashToken(token);
+        this.#idByHash.set(invite.tokenHash, invite.id);
+        return token;
     }
 
     // For restoring saved invites.

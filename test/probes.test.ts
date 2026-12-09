@@ -56,7 +56,7 @@ const startCheck = async (R: Started, site: string): Promise<{ link: string; tok
         .set('authorization', ADMIN_AUTH)
         .form({ token: await adminToken(R), site })
         .expect(303);
-    assert.equal(started.headers.location, `/admin/setup?site=${site}#setup-${site}`);
+    assert.equal(started.headers.location, `/admin/setup?service=${site}#setup-${site}`);
     const link =
         new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(R, site))?.[1] ?? '';
     const token = /\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];
@@ -287,18 +287,18 @@ test('checklist: the wrong site name is spelled out', () => {
     assert.equal(other('site').state, 'fail');
     assert.match(
         other('site').detail,
-        /^Request reached Nginx Pinhole as \/verify\?default, which is the default site, but this is the jellyfin site\. Change the end of the proxy_pass line to \/verify\?jellyfin\./,
+        /^Request reached Nginx Pinhole as \/verify\?default, which is the default service, but this is the jellyfin service\. Change the end of the proxy_pass line to \/verify\?jellyfin\./,
     );
     const plain = seen({ requestedName: '', requestedSite: 'default' });
-    assert.match(plain('site').detail, /^Request reached Nginx Pinhole as \/verify, which is the default site/);
+    assert.match(plain('site').detail, /^Request reached Nginx Pinhole as \/verify, which is the default service/);
     const unknown = seen({ requestedName: 'jelyfin', requestedSite: 'jelyfin', siteKnown: false });
     assert.match(
         unknown('site').detail,
-        /\/verify\?jelyfin, which is not a site Nginx Pinhole knows, but this is the jellyfin/,
+        /\/verify\?jelyfin, which is not a service Nginx Pinhole knows, but this is the jellyfin/,
     );
     const impossible = seen({ requestedName: 'jelly fin', requestedSite: null, siteKnown: false });
     assert.equal(impossible('site').state, 'fail');
-    assert.match(impossible('site').detail, /not a possible site name/);
+    assert.match(impossible('site').detail, /not a possible service name/);
 });
 
 test('checklist: x-nipw-* headers are judged by where the policy comes from', () => {
@@ -334,10 +334,10 @@ test('checklist: waiting, expired, and what was noticed meanwhile', () => {
 
         const others = byId(probeChecks(probeWith({ otherRequests: 4 }), nowMs, true, EN));
         assert.equal(others('other-requests').state, 'info');
-        assert.match(others('other-requests').detail, /^4 requests for this site have.*\$request_uri \(not \$uri/);
+        assert.match(others('other-requests').detail, /^4 requests for this service have.*\$request_uri \(not \$uri/);
         assert.match(
             byId(probeChecks(probeWith({ otherRequests: 1 }), nowMs, true, EN))('other-requests').detail,
-            /^1 request for this site has /,
+            /^1 request for this service has /,
         );
     }
 });
@@ -422,7 +422,7 @@ test('a correct request passes every check on the site page, and the link lets n
     assert.match(page, />Check again</);
 
     // the sites list has the same column
-    const sites = (await R.admin.get('/admin/sites').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const sites = (await R.admin.get('/admin/services').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.equal(sites.match(/Looked right/g)?.length, 1);
     assert.equal(sites.match(/<span class="badge st-pending">Never/g)?.length, 3);
 });
@@ -431,7 +431,7 @@ test('a correct request passes every check on the site page, and the link lets n
 const whitelists = async (R: Started): Promise<Map<string, string[]>> => {
     const found = new Map<string, string[]>();
     for (const site of Object.keys(SITES)) {
-        const page = (await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200)).text;
+        const page = (await R.admin.get(`/admin/services/${site}`).set('authorization', ADMIN_AUTH).expect(200)).text;
         found.set(
             site,
             [...page.matchAll(/<tr data-ip="([^"]+)"/g)].map((row) => row[1] ?? ''),
@@ -576,7 +576,7 @@ test('the token is in no log line, state file, alert or activity event', async (
         await visit(R, '/verify', IPV4_ONE, used.uri).expect(200);
         for (const path of [
             '/admin/',
-            '/admin/sites',
+            '/admin/services',
             '/admin/activity',
             '/admin/invites',
             '/admin/keys',
@@ -648,17 +648,17 @@ test('what the proxy got wrong shows on the page, with the fix', async (t) => {
     assert.equal(checksOf(page)['site'], 'fail');
     assert.match(
         page,
-        /Request reached Nginx Pinhole as \/verify\?default, which is the default site, but this is the films site/,
+        /Request reached Nginx Pinhole as \/verify\?default, which is the default service, but this is the films service/,
     );
     page = await check('films', (uri) => visit(R, '/verify', IPV4_US, uri).expect(403));
     assert.match(
         page,
-        /Request reached Nginx Pinhole as \/verify, which is the default site, but this is the films site/,
+        /Request reached Nginx Pinhole as \/verify, which is the default service, but this is the films service/,
     );
     page = await check('films', (uri) => visit(R, '/verify?filmz', IPV4_US, uri).expect(403));
-    assert.match(page, /\/verify\?filmz, which is not a site Nginx Pinhole knows/);
+    assert.match(page, /\/verify\?filmz, which is not a service Nginx Pinhole knows/);
     page = await check('films', (uri) => visit(R, '/verify?<i>', IPV4_US, uri).expect(403));
-    assert.match(page, /not a possible site name/);
+    assert.match(page, /not a possible service name/);
     assert.ok(!page.includes('<i>'));
     // /verify and /verify?default are one site
     page = await check('default', (uri) => visit(R, '/verify?default', IPV4_US, uri).expect(403));
@@ -687,7 +687,7 @@ test('what the proxy got wrong shows on the page, with the fix', async (t) => {
     await visit(R, '/verify?films', IPV4_US, '/').expect(403);
     page = await sitePage(R, 'films');
     assert.deepEqual(checksOf(page), { reached: 'wait', 'other-requests': 'info' });
-    assert.match(page, /2 requests for this site have reached Nginx Pinhole since the check started/);
+    assert.match(page, /2 requests for this service have reached Nginx Pinhole since the check started/);
 });
 
 test('header modes: the check works for a whitelist in use, and counts headers without naming them', async (t) => {

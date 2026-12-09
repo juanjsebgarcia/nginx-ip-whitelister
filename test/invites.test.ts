@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createAlerter } from '../lib/alerts.ts';
 import type { DeliveryRequest } from '../lib/alerts.ts';
 import { parseRange } from '../lib/cidr.ts';
-import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, hashToken } from '../lib/invites.ts';
+import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, customTime, hashToken } from '../lib/invites.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
 import {
@@ -334,7 +334,7 @@ test('opening the link lets the visitor in, and only that address; the invite is
     await plain(R, IPV4_TWO).expect(403);
     const page = await overview();
     assert.match(page, new RegExp(`redeemed by ${IPV4_ONE.replaceAll('.', '\\.')} at`));
-    const site = (await R.admin.get('/admin/sites/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    const site = (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.ok(site.includes('Dave&#39;s TV (invite)'), 'the whitelist shows who it is');
     await settle();
     const redeemed = hooks.filter((h) => h['event'] === 'invite_redeemed');
@@ -626,11 +626,11 @@ test('the Invites page says with each form that the link and QR code are shown o
     const R = await startApp(t, { policy: sites() });
     const page = (await R.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;
     const once = 'After you create an invite, its link and a QR code are shown once.';
-    const hint = 'Set <code>publicUrl</code> for this site in the config file to get a full link and QR code.';
+    const hint = 'Set <code>publicUrl</code> for this service in the config file to get a full link and QR code.';
     assert.ok(sectionOf(page, 'default').includes(`<p class="note invite-hint">${once}</p>`));
     assert.ok(sectionOf(page, 'plain').includes(`<p class="note invite-hint">${once} ${hint}</p>`));
     // a site that cannot have invites has no form, so nothing to explain
-    assert.ok(sectionOf(page, 'nokeys').includes('This site has no keys'));
+    assert.ok(sectionOf(page, 'nokeys').includes('This service has no keys'));
     assert.ok(!sectionOf(page, 'nokeys').includes('invite-hint') && !sectionOf(page, 'nokeys').includes('<form'));
 });
 
@@ -650,7 +650,7 @@ test('the Invites page folds each site away under its name, with its live invite
     assert.equal(page.match(/<details class="fold card invites" id="inv-/g)?.length, 5);
     assert.ok(
         sectionOf(page, 'default').includes(
-            '<summary><h2 class="fold-title">Site "default"</h2><span class="fold-state"><span class="tally" data-count="pending">Pending <strong>1</strong></span><span class="tally" data-count="active">In use <strong>1</strong></span></span></summary>',
+            '<summary><h2 class="fold-title">Service "default"</h2><span class="fold-state"><span class="tally" data-count="pending">Pending <strong>1</strong></span><span class="tally" data-count="active">In use <strong>1</strong></span></span></summary>',
         ),
         sectionOf(page, 'default').slice(0, 500),
     );
@@ -664,35 +664,37 @@ test('the Invites page folds each site away under its name, with its live invite
     // the list is inside its site's section
     assert.ok(sectionOf(page, 'default').includes('>Plumber</td>') && !sectionOf(page, 'plain').includes('Plumber'));
 
-    // "?site=" opens that one, and the forms of the page come back to the same address
+    // "?service=" opens that one, and the forms of the page come back to the same address
     const get = async (where: string) => (await R.admin.get(where).set('authorization', ADMIN_AUTH).expect(200)).text;
-    const targeted = await get('/admin/invites?site=plain');
+    const targeted = await get('/admin/invites?service=plain');
     assert.deepEqual(opened(targeted), ['plain']);
-    assert.ok(targeted.includes('<input type="hidden" name="next" value="/admin/invites?site=plain" />'));
+    assert.ok(targeted.includes('<input type="hidden" name="next" value="/admin/invites?service=plain" />'));
     // a site that is not one of them opens nothing and is not echoed
-    const nonsense = await get('/admin/invites?site=%22%3E%3Cscript%3E');
+    const nonsense = await get('/admin/invites?service=%22%3E%3Cscript%3E');
     assert.deepEqual(opened(nonsense), []);
     assert.ok(nonsense.includes('<input type="hidden" name="next" value="/admin/invites" />'));
 
     // after a revoke the page comes back with that site open
     const id = only(inviteIds(sectionOf(page, 'plain')));
-    assert.ok(sectionOf(page, 'plain').includes('<input type="hidden" name="next" value="/admin/invites?site=plain">'));
+    assert.ok(
+        sectionOf(page, 'plain').includes('<input type="hidden" name="next" value="/admin/invites?service=plain">'),
+    );
     const reply = await R.admin
         .post('/admin/invites/revoke')
         .set('authorization', ADMIN_AUTH)
         .form({
             token: /name="token" value="([\w-]+)"/.exec(page)?.[1] ?? '',
             id,
-            next: '/admin/invites?site=plain',
+            next: '/admin/invites?service=plain',
         });
     assert.equal(reply.status, 303);
-    assert.equal(reply.headers.location, '/admin/invites?site=plain');
+    assert.equal(reply.headers.location, '/admin/invites?service=plain');
     // without "next" a revoke still leads to its site
     const second = only(inviteIds(sectionOf(await overview(), 'default')).slice(0, 1));
     await revoke(second).expect(303);
     // and the page that shows a new link leads back there too
     const made = await create({ site: 'plain', label: 'Again' });
-    assert.ok(made.text.includes('<a href="/admin/invites?site=plain">Back to the invites</a>'));
+    assert.ok(made.text.includes('<a href="/admin/invites?service=plain">Back to the invites</a>'));
 
     // one site only: it is open without being asked for
     const single = await startApp(t, { policy: sites({ default: CONFIG.default }) });
@@ -705,12 +707,12 @@ test('"Create invite" is a link to a page with the form, and a dialog with the s
     const token = await csrf();
     const get = (where: string) => R.admin.get(where).set('authorization', ADMIN_AUTH);
     const fields = ['name="label" required maxlength="64"', 'name="redeem"', 'name="access"', 'name="idle"'];
-    for (const where of ['/admin/invites', '/admin/sites/plain']) {
+    for (const where of ['/admin/invites', '/admin/services/plain']) {
         const page = (await get(where).expect(200)).text;
         // the button is a link that works without scripts, named for its site
         assert.ok(
             page.includes(
-                '<a class="button primary create-invite" href="/admin/invites/new?site=plain" data-dialog="new-invite-plain" aria-label="Create an invite for site &quot;plain&quot;">Create invite</a>',
+                '<a class="button primary create-invite" href="/admin/invites/new?service=plain" data-dialog="new-invite-plain" aria-label="Create an invite for service &quot;plain&quot;">Create invite</a>',
             ),
             where,
         );
@@ -719,7 +721,7 @@ test('"Create invite" is a link to a page with the form, and a dialog with the s
             /<dialog class="modal" id="new-invite-plain" aria-labelledby="new-invite-plain-title">[^]*?<\/dialog>/.exec(
                 page,
             )?.[0] ?? '';
-        assert.ok(dialog.includes('<h2 id="new-invite-plain-title">Create an invite for site "plain"</h2>'), where);
+        assert.ok(dialog.includes('<h2 id="new-invite-plain-title">Create an invite for service "plain"</h2>'), where);
         assert.ok(!/<dialog[^>]*\sopen/.test(page), where);
         assert.ok(dialog.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
         assert.ok(dialog.includes(`<input type="hidden" name="token" value="${token}">`));
@@ -730,25 +732,27 @@ test('"Create invite" is a link to a page with the form, and a dialog with the s
         assert.equal(page.split('name="site" value="plain"').length - 1, 1, where);
     }
     // a site's page has only its own
-    assert.ok(!(await get('/admin/sites/plain').expect(200)).text.includes('new-invite-default'));
-    assert.ok(!(await get('/admin/sites/nokeys').expect(200)).text.includes('create-invite'));
+    assert.ok(!(await get('/admin/services/plain').expect(200)).text.includes('new-invite-default'));
+    assert.ok(!(await get('/admin/services/nokeys').expect(200)).text.includes('create-invite'));
 
     // the page of the form: the same fields, the same address, the same token
-    const alone = await get('/admin/invites/new?site=plain').expect(200);
-    assert.match(alone.text, /<h1><span class="h1-text">Create an invite for site "plain"<\/span><\/h1>/);
+    const alone = await get('/admin/invites/new?service=plain').expect(200);
+    assert.match(alone.text, /<h1><span class="h1-text">Create an invite for service "plain"<\/span><\/h1>/);
     assert.ok(alone.text.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
     assert.ok(alone.text.includes(`<input type="hidden" name="token" value="${token}">`));
     for (const field of fields) assert.ok(alone.text.includes(field), field);
-    assert.ok(alone.text.includes('<a class="button" href="/admin/invites?site=plain" data-dialog-close>Cancel</a>'));
+    assert.ok(
+        alone.text.includes('<a class="button" href="/admin/invites?service=plain" data-dialog-close>Cancel</a>'),
+    );
     assert.ok(!alone.text.includes('<dialog class'));
     assert.match(String(alone.headers['content-security-policy']), /default-src 'none'/);
     // it makes nothing by being looked at, and exists only for a site that can have invites
     assert.ok(!(await get('/admin/invites').expect(200)).text.includes('data-invite='));
-    await get('/admin/invites/new?site=nokeys').expect(400);
-    await get('/admin/invites/new?site=nope').expect(400);
+    await get('/admin/invites/new?service=nokeys').expect(400);
+    await get('/admin/invites/new?service=nope').expect(400);
     await get('/admin/invites/new').expect(400);
-    await R.admin.get('/admin/invites/new?site=plain').expect(401);
-    const nasty = await get('/admin/invites/new?site=%3Cimg%20src%3Dx%3E').expect(400);
+    await R.admin.get('/admin/invites/new?service=plain').expect(401);
+    const nasty = await get('/admin/invites/new?service=%3Cimg%20src%3Dx%3E').expect(400);
     assert.ok(!nasty.text.includes('<img src=x>'));
     // posting what the form holds makes the invite
     const made = await R.admin
@@ -983,7 +987,7 @@ test('invites of sites that are gone from the config are dropped on start, with 
 test('publicUrl must be an absolute https URL without a query, fragment or credentials', () => {
     const parse = (publicUrl: unknown) =>
         parseConfig(
-            JSON.stringify({ sites: { a: { keys: ['k'.repeat(20)], publicUrl } } }),
+            JSON.stringify({ services: { a: { keys: ['k'.repeat(20)], publicUrl } } }),
             parseInterval,
             parseRange,
         ).sites.get('a')?.publicUrl;
@@ -1010,4 +1014,463 @@ test('publicUrl must be an absolute https URL without a query, fragment or crede
         assert.throws(() => parse(bad), /"publicUrl" must be/, JSON.stringify(bad));
     }
     assert.equal(parse(undefined), undefined, 'optional');
+});
+
+// ---- custom times ----
+
+test('customTime takes whole numbers of minutes, hours or days within the bounds of its field', () => {
+    assert.deepEqual(customTime('redeem', '5', 'm'), { ms: 5 * MINUTE });
+    assert.deepEqual(customTime('redeem', '30', 'd'), { ms: 30 * DAY });
+    assert.deepEqual(customTime('access', '90', 'd'), { ms: 90 * DAY });
+    assert.deepEqual(customTime('access', '36', 'h'), { ms: 36 * HOUR });
+    assert.deepEqual(customTime('idle', '1', 'm'), { ms: MINUTE });
+    assert.deepEqual(customTime('idle', ' 720 ', 'h'), { ms: 30 * DAY }, 'spaces around the number are nothing');
+    for (const [field, amount, unit] of [
+        ['redeem', '4', 'm'],
+        ['redeem', '31', 'd'],
+        ['redeem', '721', 'h'],
+        ['access', '4', 'm'],
+        ['access', '91', 'd'],
+        ['idle', '0', 'm'],
+        ['idle', '31', 'd'],
+        ['idle', '999999999', 'd'],
+    ] as const) {
+        assert.deepEqual(customTime(field, amount, unit), { error: 'range' }, `${field} ${amount}${unit}`);
+    }
+    for (const amount of ['', ' ', '1.5', '1,5', '-3', '+3', '1e3', '0x10', 'ten', '१२', '1 0', '1234567890']) {
+        assert.deepEqual(customTime('access', amount, 'h'), { error: 'whole' }, JSON.stringify(amount));
+    }
+    for (const unit of ['', 's', 'w', 'H', 'toString', '__proto__', 'constructor']) {
+        assert.deepEqual(customTime('access', '3', unit), { error: 'unit' }, JSON.stringify(unit));
+    }
+});
+
+test('each of the three times offers "Custom…", with a number and a unit under it that say what they are for', async (t) => {
+    const { R } = await rig(t);
+    const { text } = await R.admin
+        .get('/admin/invites/new?service=default')
+        .set('authorization', ADMIN_AUTH)
+        .expect(200);
+    for (const [field, name] of [
+        ['redeem', 'Link works for'],
+        ['access', 'Access lasts'],
+        ['idle', 'Idle timeout'],
+    ] as const) {
+        const select = new RegExp(`<select name="${field}" data-custom-time>(.*?)</select>`, 's').exec(text)?.[1] ?? '';
+        assert.match(select, /<option value="custom">Custom…<\/option>$/, `${field}: last of the choices`);
+        const row = new RegExp(`<div class="custom-time" data-custom-for="${field}">(.*?)</div>`, 's').exec(text)?.[1];
+        assert.ok(row !== undefined, `${field}: a row under the choice`);
+        assert.match(row, new RegExp(`<input type="number" name="${field}_amount" min="1" [^>]*step="1"`));
+        assert.ok(row.includes(`aria-label="${name}: custom amount"`));
+        assert.ok(row.includes(`<select name="${field}_unit" aria-label="${name}: unit">`));
+        assert.match(
+            row,
+            /<option value="m">minutes<\/option><option value="h" selected>hours<\/option><option value="d">days<\/option>/,
+        );
+        assert.ok(row.includes('<span class="note custom-hint">used when Custom is chosen</span>'));
+    }
+    // without the script the rows are always there; with it the hint goes and a row is shown when asked for
+    assert.ok(!text.includes('hidden>'), 'no row is hidden by the server');
+    const css = fs.readFileSync(new URL('../static/admin.css', import.meta.url), 'utf8');
+    assert.match(css, /html\.js \.invite-form \.custom-hint \{\s*display: none;/);
+});
+
+test('a custom time is used, in each of the three places and in each unit', async (t) => {
+    const { R, create, clock } = await rig(t);
+    // the link works for 10 minutes
+    const short = await create({ redeem: 'custom', redeem_amount: '10', redeem_unit: 'm', label: 'short window' });
+    assert.equal(short.status, 200);
+    clock.now += 9 * MINUTE;
+    await redeem(R, short.token, IPV4_ONE).expect(200);
+    const late = await create({ redeem: 'custom', redeem_amount: '10', redeem_unit: 'm', label: 'late' });
+    clock.now += 11 * MINUTE;
+    await redeem(R, late.token, IPV4_TWO).expect(403);
+
+    // access lasts 36 hours, and the page says so
+    const day = await create({ access: 'custom', access_amount: '36', access_unit: 'h', idle: 'none', label: 'x36' });
+    assert.equal(day.status, 200);
+    assert.ok(day.text.includes('36 hours'));
+    await redeem(R, day.token, IPV4_US).expect(200);
+    clock.now += 35 * HOUR;
+    await plain(R, IPV4_US).expect(200);
+    clock.now += 2 * HOUR;
+    await plain(R, IPV4_US).expect(403);
+
+    // access of 2 days, in days; idle for 3 minutes ends it
+    const idle = await create({
+        access: 'custom',
+        access_amount: '2',
+        access_unit: 'd',
+        idle: 'custom',
+        idle_amount: '3',
+        idle_unit: 'm',
+        label: 'three idle',
+    });
+    assert.equal(idle.status, 200);
+    assert.ok(idle.text.includes('2 days'));
+    await redeem(R, idle.token, GB_IP).expect(200);
+    clock.now += 2 * MINUTE;
+    await plain(R, GB_IP).expect(200);
+    clock.now += 4 * MINUTE;
+    await plain(R, GB_IP).expect(403);
+});
+
+test('the custom fields are read only when the choice says custom', async (t) => {
+    const { R, create, clock } = await rig(t);
+    // what a browser without scripts sends: every field, whatever is in it
+    const { status, token } = await create({
+        redeem: '1h',
+        redeem_amount: 'rubbish',
+        redeem_unit: 'x',
+        access: '4h',
+        access_amount: '99999',
+        access_unit: 'd',
+        idle: '1h',
+        idle_amount: '-1',
+        idle_unit: 'm',
+    });
+    assert.equal(status, 200);
+    await redeem(R, token, IPV4_ONE).expect(200);
+    clock.now += 50 * MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 61 * MINUTE;
+    // idle for over an hour: the choice counted, not the fields
+    await plain(R, IPV4_ONE).expect(403);
+});
+
+test('a wrong custom time shows the form again with what was entered and what is wrong', async (t) => {
+    const { create, overview } = await rig(t);
+    const whole = /: enter the custom time as a whole number, without decimals\.$/;
+    const cases: [Record<string, string>, RegExp][] = [
+        [
+            { redeem: 'custom', redeem_amount: '1.5', redeem_unit: 'h' },
+            /^Link works for: enter the custom time as a whole/,
+        ],
+        [{ redeem: 'custom', redeem_amount: '', redeem_unit: 'h' }, whole],
+        [{ redeem: 'custom' }, whole],
+        [
+            { redeem: 'custom', redeem_amount: '4', redeem_unit: 'm' },
+            /^Link works for: a custom time must be between 5 minutes and 30 days\.$/,
+        ],
+        [{ redeem: 'custom', redeem_amount: '31', redeem_unit: 'd' }, /between 5 minutes and 30 days/],
+        [
+            { access: 'custom', access_amount: '4', access_unit: 'm' },
+            /^Access lasts: a custom time must be between 5 minutes and 90 days\.$/,
+        ],
+        [{ access: 'custom', access_amount: '91', access_unit: 'd' }, /between 5 minutes and 90 days/],
+        [
+            { access: 'custom', access_amount: '-2', access_unit: 'd' },
+            /^Access lasts: enter the custom time as a whole/,
+        ],
+        [
+            { idle: 'custom', idle_amount: '0', idle_unit: 'm' },
+            /^Idle timeout: a custom time must be between 1 minute and 30 days\.$/,
+        ],
+        [{ idle: 'custom', idle_amount: '31', idle_unit: 'd', access: '14d' }, /between 1 minute and 30 days/],
+        [{ idle: 'custom', idle_amount: '2', idle_unit: 'w' }, /^Choose one of the offered times\.$/],
+        // an idle timeout longer than the access
+        [
+            { idle: 'custom', idle_amount: '25', idle_unit: 'h', access: '24h' },
+            /^The idle timeout \(25 hours\) cannot be longer than the access lasts \(24 hours\)\.$/,
+        ],
+        [
+            {
+                idle: 'custom',
+                idle_amount: '2',
+                idle_unit: 'h',
+                access: 'custom',
+                access_amount: '90',
+                access_unit: 'm',
+            },
+            /^The idle timeout \(2 hours\) cannot be longer than the access lasts \(90 minutes\)\.$/,
+        ],
+    ];
+    for (const [fields, message] of cases) {
+        const { status, text } = await create({ label: 'Aunt <May>', ...fields });
+        assert.equal(status, 400, JSON.stringify(fields));
+        const error = /<p class="error form-error" role="alert">([^<]*)<\/p>/.exec(text)?.[1] ?? '';
+        assert.match(error, message, JSON.stringify(fields));
+        // the form again, as it was filled in
+        assert.ok(text.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
+        assert.ok(text.includes('value="Aunt &lt;May&gt;"'), 'the label is kept, escaped');
+        for (const [name, value] of Object.entries(fields)) {
+            if (name.endsWith('_amount')) {
+                assert.match(text, new RegExp(`name="${name}"[^>]* value="${value}"`), `${name} keeps ${value}`);
+            } else if (!name.endsWith('_unit')) {
+                const select =
+                    new RegExp(`<select name="${name}" data-custom-time>(.*?)</select>`, 's').exec(text)?.[1] ?? '';
+                assert.ok(select.includes(`<option value="${value}" selected>`), `${name} keeps ${value}`);
+            }
+        }
+        assert.ok(!text.includes('<code id="invite-link">'));
+    }
+    assert.ok(!(await overview()).includes('Aunt'), 'nothing was made');
+    // an idle timeout as long as the access is fine, and so is an offered one that is longer, as before
+    assert.equal((await create({ idle: 'custom', idle_amount: '24', idle_unit: 'h', access: '24h' })).status, 200);
+    assert.equal((await create({ idle: '12h', access: '4h' })).status, 200);
+});
+
+test('a wrong label shows the form again too, with the times that were chosen', async (t) => {
+    const { create } = await rig(t);
+    const { status, text } = await create({
+        label: '',
+        access: '3d',
+        idle: 'custom',
+        idle_amount: '20',
+        idle_unit: 'm',
+    });
+    assert.equal(status, 400);
+    assert.match(text, /<p class="error form-error" role="alert">[^<]+<\/p>/);
+    assert.ok(text.includes('<option value="3d" selected>'));
+    assert.match(text, /name="idle_amount"[^>]* value="20"/);
+    assert.ok(text.includes('<option value="m" selected>'));
+});
+
+test('the dialog can ask whether the form is in order: nothing is made, and a wrong one comes back', async (t) => {
+    const { create, overview } = await rig(t);
+    const fine = await create({ check: '1', label: 'only asking' });
+    assert.equal(fine.status, 204);
+    assert.equal(fine.text, '');
+    assert.ok(!(await overview()).includes('only asking'));
+    const wrong = await create({ check: '1', access: 'custom', access_amount: '1', access_unit: 'm' });
+    assert.equal(wrong.status, 400);
+    assert.match(wrong.text, /class="error form-error"/);
+    // the script: a custom row is shown when chosen, and the form of a dialog is checked first
+    const js = fs.readFileSync(new URL('../static/admin.js', import.meta.url), 'utf8');
+    assert.match(js, /body\.set\('check', '1'\)/);
+    assert.match(js, /row\.hidden = !on/);
+});
+
+test('a custom time survives a restart as it was entered', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const { token } = await first.create({
+        access: 'custom',
+        access_amount: '45',
+        access_unit: 'm',
+        idle: 'custom',
+        idle_amount: '7',
+        idle_unit: 'm',
+    });
+    first.R.app.persistence.flush();
+    const second = await rig(t, { stateFile: file, clock });
+    await redeem(second.R, token, IPV4_ONE).expect(200);
+    clock.now += 6 * MINUTE;
+    await plain(second.R, IPV4_ONE).expect(200);
+    clock.now += 8 * MINUTE;
+    await plain(second.R, IPV4_ONE).expect(403);
+});
+
+// ---- a new link for a pending invite ----
+
+const linkOf = (page: string): string =>
+    /\?([\w-]{43})$/.exec(/<code id="invite-link">([^<]*)<\/code>/.exec(page)?.[1] ?? '')?.[1] ?? '';
+// the ids of the invites that the page offers a new link for
+const relinkIds = (page: string): string[] =>
+    [...page.matchAll(/href="\/admin\/invites\/relink\?invite=([0-9a-f]{16})"/g)].map((m) => m[1] ?? '');
+const relink = (r: Rig, invite: string, token: string) =>
+    r.R.admin.post('/admin/invites/relink').set('authorization', ADMIN_AUTH).form({ token, invite });
+
+test('a new link replaces the old one: the old is refused like a wrong key, the new one works', async (t) => {
+    const file = tempFile(t);
+    const r = await rig(t, { stateFile: file });
+    const { R, create, overview, csrf, hooks, settle, clock } = r;
+    const first = await create({ label: 'Aunt Carol', redeem: '24h', access: '3d', idle: '1h' });
+    const [id] = relinkIds(await overview());
+    assert.ok(id, 'a pending invite offers a new link');
+    clock.now += 5 * HOUR;
+
+    const reply = await relink(r, id, await csrf()).expect(200);
+    const second = linkOf(reply.text);
+    assert.equal(second.length, 43);
+    assert.notEqual(second, first.token);
+    // the page that shows a link once, QR code and all, for the same invite
+    assert.match(reply.text, /<h1><span class="h1-text">New link created<\/span><\/h1>/);
+    assert.ok(reply.text.includes(`https://media.example.com/?${second}`));
+    assert.match(reply.text, /<figure class="qr-frame">/);
+    assert.ok(reply.text.includes('Aunt Carol') && reply.text.includes('3 days'));
+    assert.equal(reply.headers['cache-control'], 'no-store');
+    // the same invite: one row, same deadline as before (24 hours from when it was made, not from now)
+    const page = await overview();
+    assert.deepEqual(inviteIds(page), [id]);
+    assert.ok(page.includes('Aunt Carol') && !page.includes(second));
+    assert.match(reply.text, /02\/01\/2030, 12:00/, 'the deadline did not move');
+
+    // only the hash of the new token is kept, and the old one is gone
+    R.app.persistence.flush();
+    const saved = dumpDatabase(file);
+    assert.ok(saved.includes(hashToken(second)) && !saved.includes(second));
+    assert.ok(!saved.includes(hashToken(first.token)), 'the old hash is forgotten');
+
+    // the old link is an unknown token now: refused, and counted as wrong keys are
+    for (let attempt = 0; attempt < 10; attempt++) await redeem(R, first.token, IPV4_TWO).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'failures').length, 1, 'ten tries raise the failures alert');
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse').length, 0);
+    // the new one lets its first visitor in, with the invite's own times
+    await redeem(R, second, IPV4_ONE).expect(200);
+    clock.now += 50 * MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 61 * MINUTE;
+    await plain(R, IPV4_ONE).expect(403);
+});
+
+test('a new link keeps the deadline of the invite: it replaces, it does not extend', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf, clock } = r;
+    await create({ redeem: '1h' });
+    const [id] = relinkIds(await overview());
+    assert.ok(id);
+    clock.now += 50 * MINUTE;
+    const second = linkOf((await relink(r, id, await csrf()).expect(200)).text);
+    clock.now += 11 * MINUTE;
+    await redeem(R, second, IPV4_ONE).expect(403);
+    // and an invite past its deadline has no new link to give
+    assert.deepEqual(relinkIds(await overview()), []);
+    await relink(r, id, await csrf()).expect(409);
+});
+
+test('only a pending invite offers a new link, and only a pending one gets it', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf, revoke, clock } = r;
+    const used = await create({ label: 'used' });
+    await create({ label: 'revoked' });
+    await create({ label: 'expired', redeem: '1h' });
+    await create({ label: 'waiting' });
+    // newest first: waiting, expired, revoked, used
+    const [waiting = '', expired = '', revoked = '', usedId = ''] = inviteIds(await overview());
+    await redeem(R, used.token, IPV4_ONE).expect(200);
+    await revoke(revoked).expect(303);
+    clock.now += 2 * HOUR;
+
+    const page = await overview();
+    assert.deepEqual(relinkIds(page), [waiting], 'the one pending invite');
+    const token = await csrf();
+    for (const [id, status] of [
+        [usedId, 409],
+        [revoked, 409],
+        [expired, 409],
+        ['0123456789abcdef', 404],
+        ['', 404],
+    ] as const) {
+        const reply = await relink(r, id, token);
+        assert.equal(reply.status, status, id);
+        assert.equal(linkOf(reply.text), '');
+        // and the page that asks says the same
+        await R.admin.get(`/admin/invites/relink?invite=${id}`).set('authorization', ADMIN_AUTH).expect(status);
+    }
+    assert.match(
+        (await relink(r, usedId, token)).text,
+        /A new link can only be made for an invite that is still pending/,
+    );
+    // the redeemed invite is still bound to its visitor
+    assert.match(await overview(), /redeemed by 1\.2\.3\.4/);
+    // the service's own page offers it for the same invite
+    const service = (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(relinkIds(service), [waiting]);
+});
+
+test('"New link" asks first: a dialog for the script, and a page without it, both with the warning', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview } = r;
+    const { token } = await create({ label: 'Aunt <Carol>', access: '3d', idle: 'none' });
+    const page = await overview();
+    const [id] = relinkIds(page);
+    assert.ok(id);
+    const warning =
+        'Creating a new link replaces the existing one: the link and QR code you already shared will stop working.';
+    // in the list: a link to the page that asks, and a dialog with the same question
+    assert.ok(
+        page.includes(
+            `<a class="button relink" href="/admin/invites/relink?invite=${id}" data-dialog="relink-${id}" aria-label="New link for invite &quot;Aunt &lt;Carol&gt;&quot;">New link</a>`,
+        ),
+    );
+    const dialog =
+        new RegExp(
+            `<dialog class="modal" id="relink-${id}" aria-labelledby="relink-${id}-title">(.*?)</dialog>`,
+            's',
+        ).exec(page)?.[1] ?? '';
+    const asked = (await R.admin.get(`/admin/invites/relink?invite=${id}`).set('authorization', ADMIN_AUTH).expect(200))
+        .text;
+    for (const body of [dialog, asked]) {
+        assert.ok(body.includes(`<div class="callout warn"><p>${warning}</p></div>`));
+        assert.ok(body.includes('New link for invite &quot;Aunt &lt;Carol&gt;&quot;'));
+        assert.match(body, /For &quot;Aunt &lt;Carol&gt;&quot; on service &quot;default&quot;\./);
+        assert.match(body, /Access lasts 3 days; idle timeout: none \(only the access duration ends it\)\./);
+        assert.match(
+            body,
+            new RegExp(
+                `<form method="post" action="/admin/invites/relink" class="relink-form"><input type="hidden" name="token" value="[\\w-]+"><input type="hidden" name="invite" value="${id}">`,
+            ),
+        );
+        assert.match(body, /<button type="submit" class="primary relink-confirm">Create new link<\/button>/);
+        assert.match(body, /<a class="button" href="[^"]+" data-dialog-close>Cancel<\/a>/);
+    }
+    // asking changes nothing
+    await redeem(R, token, IPV4_ONE).expect(200);
+});
+
+test('a new link needs the token of the forms, a POST to change anything, and the admin password', async (t) => {
+    const r = await rig(t);
+    const { R, create, overview, csrf } = r;
+    const { token } = await create();
+    const [id] = relinkIds(await overview());
+    assert.ok(id);
+    const good = await csrf();
+    const post = () => R.admin.post('/admin/invites/relink').set('authorization', ADMIN_AUTH);
+    await post().form({ invite: id }).expect(403);
+    await post().form({ invite: id, token: 'wrong' }).expect(403);
+    await R.admin
+        .post(`/admin/invites/relink?token=${good}`)
+        .set('authorization', ADMIN_AUTH)
+        .form({ invite: id })
+        .expect(403);
+    await R.admin.post('/admin/invites/relink').form({ invite: id, token: good }).expect(401);
+    await R.admin.get(`/admin/invites/relink?invite=${id}`).expect(401);
+    // a GET with the token still only asks
+    const asked = await R.admin
+        .get(`/admin/invites/relink?invite=${id}&token=${good}`)
+        .set('authorization', ADMIN_AUTH)
+        .expect(200);
+    assert.equal(linkOf(asked.text), '');
+    // through all of that the first link stayed good
+    await redeem(R, token, IPV4_ONE).expect(200);
+});
+
+test('a new link is in the activity feed and the log, without the token, and raises no alert', async (t) => {
+    let second = '';
+    let r: Rig | undefined;
+    const logs = await captureLogs(async () => {
+        r = await rig(t);
+        await r.create({ label: 'Aunt Carol' });
+        await r.settle();
+        r.hooks.length = 0;
+        r.ntfy.length = 0;
+        const [id = ''] = relinkIds(await r.overview());
+        second = linkOf((await relink(r, id, await r.csrf()).expect(200)).text);
+        await r.settle();
+    });
+    assert.ok(r);
+    assert.equal(second.length, 43);
+    assert.ok(!logs.includes(second), 'the token is in the log');
+    assert.match(logs, /"ADMIN":"INVITE_RELINK"[^\n]*Invite given a new link; the old one no longer works\./);
+    assert.deepEqual([r.hooks, r.ntfy], [[], []], 'no alert');
+    const feed = (await r.R.admin.get('/admin/activity').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.match(feed, /data-kind="invite_relinked"/);
+    assert.match(feed, /A new link was issued for invite <(\w+)[^>]*>Aunt Carol<\/\1> on /);
+    assert.ok(!feed.includes(second));
+});
+
+test('a new link survives a restart, and the old one stays dead', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const old = await first.create();
+    const [id = ''] = relinkIds(await first.overview());
+    const fresh = linkOf((await relink(first, id, await first.csrf()).expect(200)).text);
+    first.R.app.persistence.flush();
+    const second = await rig(t, { stateFile: file, clock });
+    await redeem(second.R, old.token, IPV4_TWO).expect(403);
+    await redeem(second.R, fresh, IPV4_ONE).expect(200);
 });

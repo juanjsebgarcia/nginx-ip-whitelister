@@ -2,24 +2,24 @@
 
 ## The links
 
-A link is the public address of the protected site, then `/?`, then a secret.
+A link is the public address of the protected service, then `/?`, then a secret.
 
 | Link | What it does |
 |---|---|
-| `https://media.example.com/?KEY` | Admits your current public IP address. `KEY` is one of the site's `keys`. |
-| `https://media.example.com/?KEY:123456` | The same, with a one-time code, for sites with `totp`. The code is needed only when logging in. |
+| `https://media.example.com/?KEY` | Admits your current public IP address. `KEY` is one of the service's `keys`. |
+| `https://media.example.com/?KEY:123456` | The same, with a one-time code, for services with `totp`. The code is needed only when logging in. |
 | `https://media.example.com/?LOGOUT` | Removes your current IP address. |
 | `https://media.example.com/?<invite token>` | Opens an [invite](invites.md). |
 
-Every device behind the same public IP address has access once one of them logs in. That is what makes a TV or a cast device work. On a shared network, such as a rental's Wi-Fi or mobile data, that includes other people's devices. They would still need the site's address and its own login, and the entry closes itself when its timeout runs out. The TV's app is given the plain address, without the key.
+Every device behind the same public IP address has access once one of them logs in. That is what makes a TV or a cast device work. On a shared network, such as a rental's Wi-Fi or mobile data, that includes other people's devices. They would still need the service's address and its own login, and the entry closes itself when its timeout runs out. The TV's app is given the plain address, without the key.
 
-You must use HTTPS for the pinhole link. The link is the site's own address with the key or token added, so that site must be served over HTTPS. Over plain HTTP the key crosses the network in clear text, and anyone on the path can read it and replay it.
+You must use HTTPS for the pinhole link. The link is the service's own address with the key or token added, so that service must be served over HTTPS. Over plain HTTP the key crosses the network in clear text, and anyone on the path can read it and replay it.
 
 Any path works, not only `/`. Pinhole reads the key from the query string of whatever URL the proxy passes on in `X-Original-URI`.
 
 ## The host name in the link
 
-The host name is the public name of the protected site. It has to lead back to your own reverse proxy from anywhere:
+The host name is the public name of the protected service. It has to lead back to your own reverse proxy from anywhere:
 
 1. The name resolves to your home network's public IP address.
 2. Your router forwards port 443 on that address to the reverse proxy.
@@ -38,7 +38,7 @@ Use a name, for two reasons:
 
 ### `publicUrl`
 
-`publicUrl` in a site's policy is that same address, written once so Pinhole can show complete links:
+`publicUrl` in a service's policy is that same address, written once so Pinhole can show complete links:
 
 ```json
 "publicUrl": "https://media.example.com"
@@ -68,17 +68,17 @@ One side effect on a shared network: in a holiday let, another guest who guesses
 
 The first rule that applies decides.
 
-1. No valid `X-Forwarded-For`, a malformed site name, or no policy for the site: **refused**.
+1. No valid `X-Forwarded-For`, a malformed service name, or no policy for the service: **refused**.
 2. The IP is in `ipExclude`: **allowed**.
 3. `geoAllow` is set and the IP is public and not from one of those countries, or its country is unknown: **refused**.
 4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
-5. The site has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
+5. The service has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
 6. The key in the URL is `LOGOUT`: the IP is removed and **refused**.
 7. The IP is on the list, has not timed out, and the key it logged in with has not expired: **allowed**.
 8. The URL carries a key or code and the IP has made 10 wrong attempts in the last 10 minutes: **refused**, even when what it carries is right.
-9. The key in the URL is a pending [invite](invites.md) of the site: the IP is added and **allowed**, with no one-time code and no key isolation. A redeemed invite opened from another IP is **refused**.
+9. The key in the URL is a pending [invite](invites.md) of the service: the IP is added and **allowed**, with no one-time code and no key isolation. A redeemed invite opened from another IP is **refused**.
 10. `totp` is set and the code in the URL is wrong or missing: **refused**.
-11. The key in the URL is not one of the site's keys, or has expired: **refused**.
+11. The key in the URL is not one of the service's keys, or has expired: **refused**.
 12. `keyIsolation` is on and another IP is using that key: **refused**.
 13. Otherwise the IP is added to the list and **allowed**.
 
@@ -88,16 +88,16 @@ A request with an unparsable URL or `Host` header gets a 400. Every path answers
 
 ## Logs
 
-Each decision is one JSON line with the visitor's IP address, the site and the reason.
+Each decision is one JSON line with the visitor's IP address, the service and the reason.
 
 - Keys and TOTP secrets are redacted.
 - The query string of the visited URL, where keys and codes travel, is not logged at all. A line carries `orig_path` and `has_query` instead.
 - When the key has a label the line carries it as `key_label`. Otherwise it says which key matched (`#0`, `#1`, ...).
-- With `CONFIG_FILE`, every key of every site is redacted everywhere.
-- In the header modes Pinhole only learns a site's keys from the request itself, so it cannot redact other sites' keys. They stay out of the logs because the query string does, but a key typed into the URL path would show up.
+- With `CONFIG_FILE`, every key of every service is redacted everywhere.
+- In the header modes Pinhole only learns a service's keys from the request itself, so it cannot redact other services' keys. They stay out of the logs because the query string does, but a key typed into the URL path would show up.
 
 ## If you suspect trouble
 
 1. **Stop Pinhole.** The proxy refuses everything while it cannot reach it.
-2. **Change the keys,** then start it again. With `STATE_FILE`, entries of keys you removed are dropped when the database loads. To put everyone out, use **Kick everyone** on each site's page, or move the database aside before starting.
+2. **Change the keys,** then start it again. With `STATE_FILE`, entries of keys you removed are dropped when the database loads. To put everyone out, use **Kick everyone** on each service's page, or move the database aside before starting.
 3. **Read the logs** and the Activity page.

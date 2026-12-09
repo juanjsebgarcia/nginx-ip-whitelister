@@ -16,23 +16,23 @@ Nginx Pinhole is a small self-hosted forward-auth service for nginx (`auth_reque
 
 ## Read this first
 
-- **You MUST use HTTPS for the pinhole link.** The link is your site's own address with the key added, so that site must be served over HTTPS. Over plain HTTP the key crosses the network in clear text, and anyone on the path (the rental's Wi-Fi, a hotspot, the ISP) can read it and replay it.
+- **You MUST use HTTPS for the pinhole link.** The link is your service's own address with the key added, so that service must be served over HTTPS. Over plain HTTP the key crosses the network in clear text, and anyone on the path (the rental's Wi-Fi, a hotspot, the ISP) can read it and replay it.
 - **Sensitive services need their own login.** Pinhole only narrows who can reach a service: from the whole internet to one network, for a short time. Anything private behind it must still ask for a password.
-- **Admitting an address admits everyone behind it.** On a rental's or a guest Wi-Fi that is every guest; on mobile data and some broadband (carrier-grade NAT) one address can be shared by many strangers. That is usually acceptable: they would still need your site's address and its own login, and the entry closes itself when its timeout runs out.
+- **Admitting an address admits everyone behind it.** On a rental's or a guest Wi-Fi that is every guest; on mobile data and some broadband (carrier-grade NAT) one address can be shared by many strangers. That is usually acceptable: they would still need your service's address and its own login, and the entry closes itself when its timeout runs out.
 - **Keep timeouts short on shared networks, and close the pinhole when you leave** (`?LOGOUT`, or **Kick** in the admin panel). Be more careful on networks you have a reason to distrust.
 - **A VPN is stronger for regular, long-term access.** WireGuard or Tailscale on your own devices is the better tool for everyday use. Pinhole is for the situations where issuing and managing long-lived VPN keys is not worthwhile: an evening at a friend's, a weekend in a holiday let, a guest's TV, and devices that cannot run a VPN at all.
 - **Keep Pinhole's own ports off the internet.** Only the reverse proxy should reach them.
 
 ## How it works
 
-1. Your reverse proxy asks Pinhole about every request to the protected site (`auth_request`).
-2. Pinhole answers 200 if the visitor's IP address is on that site's list, and 403 otherwise.
+1. Your reverse proxy asks Pinhole about every request to the protected service (`auth_request`).
+2. Pinhole answers 200 if the visitor's IP address is on that service's list, and 403 otherwise.
 3. Opening `https://media.example.com/?KEY`, or a one-time invite link, puts the visitor's public IP address on the list.
 4. The entry ends after a fixed time, after a period without requests, or when you remove it.
 
-Every device behind that public IP address can then reach the site: you open the link on your phone, and the TV on the same Wi-Fi can connect.
+Every device behind that public IP address can then reach the service: you open the link on your phone, and the TV on the same Wi-Fi can connect.
 
-The link is the site's ordinary public `https://` address with the key after `/?`. Which host name to use, and why it should be a DNS name and not a bare IP address, is explained in [The host name in the link](docs/how-it-works.md#the-host-name-in-the-link).
+The link is the service's ordinary public `https://` address with the key after `/?`. Which host name to use, and why it should be a DNS name and not a bare IP address, is explained in [The host name in the link](docs/how-it-works.md#the-host-name-in-the-link).
 
 ## Set it up: Unraid and Nginx Proxy Manager
 
@@ -54,7 +54,7 @@ Create `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`. The container refu
 
 ```json
 {
-  "sites": {
+  "services": {
     "jellyfin": {
       "keys": [{ "label": "Me", "key": "paste-a-long-random-key-here" }],
       "publicUrl": "https://media.example.com",
@@ -65,7 +65,7 @@ Create `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`. The container refu
 }
 ```
 
-`jellyfin` is a site name you choose; `publicUrl` is the site's public address. Make a long random key with `openssl rand -hex 32`, one per person. What every line means: [a complete policy file, explained](docs/configuration.md#a-complete-policy-file-explained).
+`jellyfin` is a service name you choose; `publicUrl` is the service's public address. Make a long random key with `openssl rand -hex 32`, one per person. What every line means: [a complete policy file, explained](docs/configuration.md#a-complete-policy-file-explained).
 
 ### 2. Install the container
 
@@ -80,7 +80,7 @@ Go to **Docker**, **Add Container**, and choose `nginx-pinhole` under **Template
 
 ### 3. Paste the snippet from the Setup page
 
-Open the admin panel at `http://<unraid address>:3001/` and sign in as `admin`. Go to **Setup** and copy the Nginx Proxy Manager text for your site. In Nginx Proxy Manager, edit the proxy host, open the **Advanced** tab and paste it.
+Open the admin panel at `http://<unraid address>:3001/` and sign in as `admin`. Go to **Setup** and copy the Nginx Proxy Manager text for your service. In Nginx Proxy Manager, edit the proxy host, open the **Advanced** tab and paste it.
 
 <!-- screenshot: Setup page with the Nginx Proxy Manager snippet and the Check setup button -->
 
@@ -97,20 +97,20 @@ location = /__auth {
   proxy_connect_timeout 5s;
   proxy_read_timeout 10s;
 
-  # "jellyfin" selects the site; replace nginx-pinhole:3000 with Nginx Pinhole's address
+  # "jellyfin" selects the service; replace nginx-pinhole:3000 with Nginx Pinhole's address
   proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
 }
 ```
 
-From this moment the site answers 403 to everyone who is not on the list. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
+From this moment the service answers 403 to everyone who is not on the list. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
 
 ### 4. Press Check setup
 
-On the Setup page, press **Check setup** for the site. Open the link it gives you on a phone using mobile data, with Wi-Fi off. Expect "403 Forbidden": the link lets nobody in. Press **Refresh** on the Setup page for a checklist that says what, if anything, to change. Detail: [Checking the setup](docs/proxy-setup.md#checking-the-setup).
+On the Setup page, press **Check setup** for the service. Open the link it gives you on a phone using mobile data, with Wi-Fi off. Expect "403 Forbidden": the link lets nobody in. Press **Refresh** on the Setup page for a checklist that says what, if anything, to change. Detail: [Checking the setup](docs/proxy-setup.md#checking-the-setup).
 
 ### 5. Open a pinhole
 
-On the phone, joined to the Wi-Fi the TV is on, open the site's public address with the key after `/?`:
+On the phone, joined to the Wi-Fi the TV is on, open the service's public address with the key after `/?`:
 
 ```
 https://media.example.com/?paste-a-long-random-key-here
@@ -125,11 +125,11 @@ Open `https://media.example.com/?LOGOUT` from that network, or press **Kick** in
 ## What you get
 
 - **Policy the visitor cannot touch:** a config file, or proxy headers under a secret prefix.
-- **Keys per site,** with labels, expiry dates, one-time codes (TOTP), country rules and always-admitted IP ranges.
+- **Keys per service,** with labels, expiry dates, one-time codes (TOTP), country rules and always-admitted IP ranges.
 - **Single-use invites** with QR codes, bound to the first network that opens them.
 - **Lockout of guessing** after 10 wrong keys, codes or links in 10 minutes.
 - **Alerts** to ntfy or a webhook for logins, lockouts and invite use.
-- **Admin panel:** network map, sites, keys, invites, activity, setup and status; a Live view; light, dark, high-contrast and five silly themes; 20 languages.
+- **Admin panel:** network map, services, keys, invites, activity, setup and status; a Live view; light, dark, high-contrast and five silly themes; 20 languages.
 - **Traffic accounting** per visitor and key, down and up, from nginx's syslog access log.
 - **Optional SQLite database,** so admitted devices, invites and history survive restarts and can be queried.
 - **Fails closed:** a doubtful configuration stops the start, and a request it cannot judge is refused.
@@ -144,7 +144,7 @@ Pinhole keeps two things apart.
 
 | | Policy file (`CONFIG_FILE`) | State database (`STATE_FILE`) |
 |---|---|---|
-| Holds | Sites, keys, timeouts, rules | Admitted devices, invites, activity, traffic history |
+| Holds | Services, keys, timeouts, rules | Admitted devices, invites, activity, traffic history |
 | Written by | You | Pinhole |
 | Mounted | Read-only | Read-write |
 | Needed | Yes (or a header mode) | No |

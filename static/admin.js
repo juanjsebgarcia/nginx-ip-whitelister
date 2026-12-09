@@ -317,7 +317,57 @@ document.addEventListener(
     true,
 );
 
+// What a copy button that has no room for words says: it is read out from a
+// live region, and shown beside the button for a moment.
+let copyStatus = null;
+const announceCopy = (button, words) => {
+    if (!copyStatus) {
+        copyStatus = document.createElement('div');
+        copyStatus.className = 'visually-hidden';
+        copyStatus.setAttribute('role', 'status');
+        copyStatus.setAttribute('aria-live', 'polite');
+        document.body.append(copyStatus);
+    }
+    // emptied first, so that the same words are read out again for the next address
+    copyStatus.textContent = '';
+    setTimeout(() => {
+        if (copyStatus) copyStatus.textContent = words;
+    }, 50);
+    button.setAttribute('data-said', words);
+    setTimeout(() => {
+        if (button.getAttribute('data-said') === words) button.removeAttribute('data-said');
+    }, 1600);
+};
+
+// The admin pages are often opened over plain http on the home network, where
+// a browser gives no navigator.clipboard; the older way still works there.
+const copyTheOldWay = (text) => {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.className = 'visually-hidden';
+    document.body.append(area);
+    area.select();
+    try {
+        return document.execCommand('copy');
+    } catch {
+        return false;
+    } finally {
+        area.remove();
+    }
+};
+
 const copy = async (button, text, source) => {
+    if (button.hasAttribute('data-copy-quiet')) {
+        const copied = await navigator.clipboard.writeText(text).then(
+            () => true,
+            () => copyTheOldWay(text),
+        );
+        button.toggleAttribute('data-failed', !copied);
+        announceCopy(button, say(copied ? 'copied' : 'copyManual'));
+        button.focus();
+        return;
+    }
     try {
         await navigator.clipboard.writeText(text);
         button.textContent = say('copied');
@@ -367,6 +417,84 @@ document.addEventListener('click', (event) => {
             event.clientY <= box.bottom;
         if (!inside) open.close();
     }
+});
+
+// ---- custom times in the form that makes an invite ----
+// Each of the three times can be "Custom…": a number and a unit, in a row
+// under the choice. Without this script the row is always there. Here it is
+// shown only while "Custom…" is chosen, and its fields are switched off
+// otherwise, so that a number left in a hidden row cannot hold the form back.
+// The limits follow the unit; the server checks all of it again.
+const showCustomTime = (select) => {
+    const row = select.form?.querySelector(`[data-custom-for="${select.name}"]`);
+    if (!row) return;
+    const on = select.value === 'custom';
+    row.hidden = !on;
+    const amount = row.querySelector('input');
+    const unit = row.querySelector('select');
+    if (!(amount instanceof HTMLInputElement) || !(unit instanceof HTMLSelectElement)) return;
+    amount.disabled = !on;
+    unit.disabled = !on;
+    amount.required = on;
+    const unitMs = { m: 60000, h: 3600000, d: 86400000 }[unit.value] ?? 60000;
+    amount.min = String(Math.max(1, Math.ceil(Number(amount.dataset.minMs) / unitMs)));
+    amount.max = String(Math.floor(Number(amount.dataset.maxMs) / unitMs));
+};
+
+const customTimes = (root) => {
+    for (const select of root.querySelectorAll('select[data-custom-time]')) showCustomTime(select);
+};
+
+document.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    if (target.matches('[data-custom-time]')) {
+        showCustomTime(target);
+        if (target.value === 'custom') target.form?.querySelector(`[name="${target.name}_amount"]`)?.focus();
+        return;
+    }
+    const row = target.closest('[data-custom-for]');
+    const chooser = row && target.form?.querySelector(`select[name="${row.getAttribute('data-custom-for')}"]`);
+    if (chooser instanceof HTMLSelectElement) showCustomTime(chooser);
+});
+
+customTimes(document);
+
+// The form in a dialog first asks the server whether it is in order ("check"
+// makes nothing). If it is not, the answer is the page of the form with what
+// is wrong said in it: that form takes this one's place, in the dialog. In
+// every other case the form is posted the usual way and the server's answer
+// is the next page.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('dialog .invite-form')) return;
+    event.preventDefault();
+    const body = new URLSearchParams(new FormData(form));
+    body.set('check', '1');
+    fetch(form.getAttribute('action') ?? '', { method: 'POST', body, credentials: 'same-origin' })
+        .then(async (response) => {
+            const again =
+                response.status === 400
+                    ? new DOMParser()
+                          .parseFromString(await response.text(), 'text/html')
+                          .querySelector('form.invite-form')
+                    : null;
+            if (!again) {
+                form.submit();
+                return;
+            }
+            const fresh = document.importNode(again, true);
+            form.replaceWith(fresh);
+            customTimes(fresh);
+            const error = fresh.querySelector('.form-error');
+            if (error instanceof HTMLElement) {
+                error.tabIndex = -1;
+                error.focus();
+            }
+        })
+        .catch(() => {
+            form.submit();
+        });
 });
 
 // ---- the folded sections of a page (fold in lib/admin_html.ts) ----
