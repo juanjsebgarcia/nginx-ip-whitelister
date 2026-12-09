@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
+import { inviteAnchor } from '../lib/admin_map.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
@@ -112,7 +113,7 @@ ${
 <thead><tr><th scope="col">${t('col.label')}</th><th scope="col">${t('col.status')}</th><th scope="col">${t('col.created')}</th><th scope="col"><span class="visually-hidden">${t('col.actions')}</span></th></tr></thead>
 <tbody>${invites.map((invite) => {
               const status = inviteStatus(invite, nowMs, ctx.store);
-              return h`<tr data-invite="${invite.id}">
+              return h`<tr id="${inviteAnchor(invite.id)}" data-invite="${invite.id}">
 <td data-label="${t('col.label')}">${invite.label}</td>
 <td data-label="${t('col.status')}"><span class="badge st-${status}">${t(`invites.badge.${status}`)}</span> <span class="detail">${statusText(i, invite, status)}</span></td>
 <td data-label="${t('col.created')}">${i.dateTime(invite.createdAt)}</td>
@@ -134,11 +135,9 @@ const persistenceNote = (ctx: AdminContext, { t }: I18n): Safe =>
 
 // The Invites page: every site's section.
 export const invitesPage = (ctx: AdminContext, i: I18n): Safe => {
-    const { t } = i;
-    if (!ctx.invites) return h`<h1>${t('nav.invites')}</h1>${persistenceNote(ctx, i)}`;
+    if (!ctx.invites) return persistenceNote(ctx, i);
     ctx.invites.purge();
-    return h`<h1>${t('nav.invites')}</h1>
-${persistenceNote(ctx, i)}
+    return h`${persistenceNote(ctx, i)}
 ${inviteSites(ctx).map(
     ({ name, withKeys }) =>
         h`<section class="card invites" aria-labelledby="inv-${name}"><h2 id="inv-${name}">${i.h('common.siteQuoted', { name })}</h2>${siteInvites(ctx, i, name, withKeys, '/admin/invites')}</section>`,
@@ -192,7 +191,7 @@ const refuse = (call: Call, status: number, message: (i: I18n) => string): void 
         call,
         status,
         t('nav.invites'),
-        h`<h1>${t('nav.invites')}</h1><p class="error" role="alert">${message(call.i)}</p><p><a href="/admin/invites">${t('invites.back')}</a></p>`,
+        h`<p class="error" role="alert">${message(call.i)}</p><p><a href="/admin/invites">${t('invites.back')}</a></p>`,
     );
 };
 
@@ -295,8 +294,7 @@ export const adminInviteCreate =
             call,
             200,
             t('invites.created.title'),
-            h`<h1>${t('invites.created.title')}</h1>
-<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: choiceText(i, access.value) })}</p>
+            h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: choiceText(i, access.value) })}</p>
 <p class="warn">${i.h('invites.created.once')}</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}

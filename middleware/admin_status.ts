@@ -234,8 +234,7 @@ export const statusPage =
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             i,
-            body: h`<h1>${t('nav.status')}</h1>
-<p class="note">${t('status.intro')}</p>
+            body: h`<p class="note">${t('status.intro')}</p>
 ${versionSection(i, view)}
 <section class="card" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
 <ul class="checks">${view.checks.map((check) => checkItem(i, check))}</ul></section>
@@ -320,13 +319,13 @@ export const adminResetTraffic =
         const { t } = i;
         sendPage(res, {
             title: t('status.reset.button'),
+            heading: h`${t('status.reset.title')}`,
             section: 'status',
             here: STATUS_ROUTE,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             i,
-            body: h`<h1>${t('status.reset.title')}</h1>
-<section class="card">
+            body: h`<section class="card">
 <p>${t('status.reset.warning')}</p>
 <form method="post" action="${RESET_TRAFFIC_CONFIRM_ROUTE}">${hiddenFields(ctx, {})}<button type="submit" class="danger">${t('status.reset.confirm')}</button> <a class="button" href="${STATUS_ROUTE}">${t('status.reset.cancel')}</a></form>
 </section>`,

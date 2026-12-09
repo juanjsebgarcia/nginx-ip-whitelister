@@ -723,7 +723,7 @@ test('status: "Send test alert" delivers exactly one test event to the webhook r
     assert.equal(testsIn(await received()).length, 0, 'a test event before the button was pressed');
 
     const status = await admin('http://nginx-pinhole:3001/admin/status');
-    assert.ok(status.stdout.includes('<h1>Status</h1>'), status.stdout.slice(0, 300));
+    assert.ok(status.stdout.includes('<h1><span class="h1-text">Status</span></h1>'), status.stdout.slice(0, 300));
     // the destination is shown by scheme and host; its path is not
     assert.ok(status.stdout.includes('<code>http://webhook:8080</code>'), 'the webhook host is not on the page');
     assert.ok(!status.stdout.includes('webhook:8080/hook'), 'the webhook path is on the page');

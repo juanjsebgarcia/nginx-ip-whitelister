@@ -119,33 +119,86 @@ export interface PageOptions {
     // `stored` is liveChoice(ctx): whether the switch is on, when the state
     // database remembers it.
     live?: { rev: string; now: number; stored: boolean | null | undefined };
+    // What the page's h1 says, when that is more than the plain title.
+    heading?: Safe;
+    // The trail that leads back from a page inside a section, above the heading.
+    crumbs?: Safe;
 }
 
-// The two choices of the header. Each is a form of its own that posts as soon
-// as something is chosen; its button is for use without scripts.
-const themeForm = ({ t }: I18n, csrfToken: string, theme: Theme, here: string): Safe =>
-    h`<form class="pick theme" method="post" action="${THEME_ROUTE}">
-        <input type="hidden" name="token" value="${csrfToken}" />
-        <input type="hidden" name="next" value="${here}" />
-        <label for="theme-select">${t('theme.label')}</label>
-        <select id="theme-select" name="theme" data-autosubmit>
-            ${THEMES.map((item) => h`<option value="${item.value}" ${item.value === theme ? raw(' selected') : ''}>${t(`theme.${item.value}`)}</option>`)}
-        </select>
-        <button type="submit" class="plain">${t('frame.apply')}</button>
-    </form>`;
+// The two icons of the header's menus. They are drawn in the colour of the
+// text around them, so they follow every theme.
+const icon = (shapes: Safe): Safe =>
+    h`<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shapes}</svg>`;
+const GLOBE = icon(
+    raw(
+        '<circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18M4.6 7h14.8M4.6 17h14.8" />',
+    ),
+);
+const BRUSH = icon(
+    raw(
+        '<path d="M20.4 3.6a2 2 0 0 0-2.9 0L9.6 11.5l2.9 2.9 7.9-7.9a2 2 0 0 0 0-2.9Z" /><path d="M8.6 12.6c-2.3 0-3.9 1.6-3.9 3.7 0 1.6-.8 2.6-1.9 3.2 1.4.8 3 1 4.6 1 2.7 0 4.6-1.8 4.6-4.2" />',
+    ),
+);
+
+interface MenuItem {
+    value: string;
+    label: string;
+    // the language the label is written in, when that is not the page's
+    lang?: string;
+    current: boolean;
+}
+
+// One choice of the header, the theme or the language: a small button with an
+// icon that opens a list. It is a <details> around a form in which every
+// choice is a submit button, so it opens, closes and posts without scripts;
+// the script only closes it on Escape or a click elsewhere. `name` says what
+// the icon stands for and what is chosen now ("Theme: Dark").
+const menu = (
+    kind: string,
+    picture: Safe,
+    name: string,
+    action: string,
+    field: string,
+    items: readonly MenuItem[],
+    csrfToken: string,
+    here: string,
+): Safe =>
+    h`<details class="menu ${kind}" data-menu>
+        <summary aria-label="${name}" title="${name}">${picture}</summary>
+        <form class="menu-panel" method="post" action="${action}">
+            <input type="hidden" name="token" value="${csrfToken}" />
+            <input type="hidden" name="next" value="${here}" />
+            <ul class="menu-items">
+                ${items.map((item) => h`<li><button type="submit" class="menu-item" name="${field}" value="${item.value}"${item.lang === undefined ? '' : h` lang="${item.lang}"`}${item.current ? raw(' aria-current="true"') : ''}>${item.label}</button></li>`)}
+            </ul>
+        </form>
+    </details>`;
+
+const themeMenu = ({ t }: I18n, csrfToken: string, theme: Theme, here: string): Safe =>
+    menu(
+        'theme',
+        BRUSH,
+        t('theme.current', { name: t(`theme.${theme}`) }),
+        THEME_ROUTE,
+        'theme',
+        THEMES.map((item) => ({ value: item.value, label: t(`theme.${item.value}`), current: item.value === theme })),
+        csrfToken,
+        here,
+    );
 
 // Every language is listed under its own name, so that it can be found by
 // somebody who cannot read the language the page is in.
-const languageForm = ({ t, locale }: I18n, csrfToken: string, here: string): Safe =>
-    h`<form class="pick language" method="post" action="${LANGUAGE_ROUTE}">
-        <input type="hidden" name="token" value="${csrfToken}" />
-        <input type="hidden" name="next" value="${here}" />
-        <label for="language-select">${t('language.label')}</label>
-        <select id="language-select" name="language" data-autosubmit>
-            ${LOCALES.map((item) => h`<option value="${item.tag}" lang="${item.tag}" ${item.tag === locale ? raw(' selected') : ''}>${item.name}</option>`)}
-        </select>
-        <button type="submit" class="plain">${t('frame.apply')}</button>
-    </form>`;
+const languageMenu = ({ t, locale }: I18n, csrfToken: string, here: string): Safe =>
+    menu(
+        'language',
+        GLOBE,
+        t('language.current', { name: LOCALES.find((item) => item.tag === locale)?.name ?? locale }),
+        LANGUAGE_ROUTE,
+        'language',
+        LOCALES.map((item) => ({ value: item.tag, label: item.name, lang: item.tag, current: item.tag === locale })),
+        csrfToken,
+        here,
+    );
 
 // Without scripts the toggle and the dot stay hidden and "Refresh" is the way
 // to see new data; the script shows them. When the state database remembers
@@ -170,6 +223,19 @@ const toolbar = (
 <label class="live-toggle" hidden>${liveSwitch(stored, csrfToken)} ${t('toolbar.live')}</label>
 <button type="button" class="dot" data-live-dot data-state="idle" title="${t('toolbar.noNew')}" hidden><span class="visually-hidden" data-dot-text>${t('toolbar.noNew')}</span></button>
 </div>`;
+
+// The head of every admin page: its h1 and, on the pages that can follow the
+// live state, the toolbar beside it. sendPage puts it at the top of <main>, so
+// no page writes an h1 of its own. The Live view replaces what is around it
+// and the words of the h1, and leaves the toolbar's controls where they are
+// (static/admin.js, swap). The span is what a theme may stretch or squeeze
+// without the h1 losing its place in the row.
+export const pageHeader = (
+    i: I18n,
+    heading: Safe | string,
+    live?: { here: string; now: number; stored: boolean | null | undefined; csrfToken: string },
+): Safe =>
+    h`<div class="page-head" data-page-head><h1><span class="h1-text">${heading}</span></h1>${live ? toolbar(i, live.here, live.now, live.stored, live.csrfToken) : ''}</div>`;
 
 // An empty place in the header that a theme may decorate. It says nothing to
 // a screen reader and is not shown unless a theme's CSS shows it. The clock is
@@ -232,12 +298,13 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                         </nav>
                         ${decoration(live?.now ?? Date.now())}
                         <div class="picks">
-                            ${themeForm(i, options.csrfToken, options.theme, options.here)}
-                            ${languageForm(i, options.csrfToken, options.here)}
+                            ${themeMenu(i, options.csrfToken, options.theme, options.here)}
+                            ${languageMenu(i, options.csrfToken, options.here)}
                         </div>
                     </header>
-                    ${live ? toolbar(i, options.here, live.now, live.stored, options.csrfToken) : ''}
-                    <main id="main">${options.body}</main>
+                    <main id="main">
+                        ${options.crumbs ?? ''}${pageHeader(i, options.heading ?? options.title, live ? { here: options.here, now: live.now, stored: live.stored, csrfToken: options.csrfToken } : undefined)}${options.body}
+                    </main>
                     <script nonce="${nonce}">
                         ${raw(js)}
                     </script>
@@ -257,10 +324,12 @@ export const loadResources = (css: string, js: string): void => {
 
 export const chip = (colour: Colour): Safe => h`<span class="chip c-${colour}" aria-hidden="true"></span>`;
 
-// A label with its colour chip. The label is always there as text.
-export const who = (label: string, colour: Colour, extra?: string): Safe => {
+// A label with its colour chip. The label is always there as text; with
+// `href` it is a link to where the key or invite of that name is listed.
+export const who = (label: string, colour: Colour, extra?: string, href?: string): Safe => {
     const note = extra === undefined ? '' : h` <span class="muted">${extra}</span>`;
-    return h`<span class="who"><span class="chip c-${colour}" aria-hidden="true"></span><span class="who-name">${label}</span>${note}</span>`;
+    const name = href === undefined ? h`${label}` : h`<a href="${href}">${label}</a>`;
+    return h`<span class="who"><span class="chip c-${colour}" aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
 };
 
 export const WIDTH = 96;

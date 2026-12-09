@@ -811,7 +811,7 @@ for (const persistent of [true, false]) {
 
         // the first press only asks
         const ask = await post('/admin/status/reset-traffic').form({ token }).expect(200);
-        assert.match(ask.text, /<h1>Reset traffic data\?<\/h1>/);
+        assert.match(ask.text, /<h1><span class="h1-text">Reset traffic data\?<\/span><\/h1>/);
         assert.match(ask.text, /This deletes all traffic history and totals\. Who is let in and invites are kept\./);
         assert.match(ask.text, /<form method="post" action="\/admin\/status\/reset-traffic\/confirm">/);
         assert.match(ask.text, /<a class="button" href="\/admin\/status">Cancel<\/a>/);

@@ -236,6 +236,186 @@ test('every action is a POST that needs the token', async (t) => {
     await visit(R, '/verify', IPV4_ONE, '/').expect(403);
 });
 
+// the head of a page: what is between its opening tag and the end of the toolbar or of the h1
+const headOf = (html: string): string =>
+    /<div class="page-head" data-page-head>[^]*?<\/h1>(<div class="toolbar"[^]*?<\/div>)?/.exec(html)?.[0] ?? '';
+const count = (html: string, piece: string): number => html.split(piece).length - 1;
+
+test('every page has the same head: its one h1 and, where the page can follow the live state, the toolbar beside it', async (t) => {
+    const { R, token } = await busyApp(t);
+    const post = (path: string, fields: Record<string, string>) =>
+        R.admin
+            .post(path)
+            .set('authorization', ADMIN_AUTH)
+            .form({ token, ...fields });
+    const withToolbar = [...PAGES, `/admin/visitor?site=default&ip=${IPV4_ONE}`];
+    const pages: [string, string, boolean][] = [];
+    for (const path of withToolbar) pages.push([path, (await get(R, path).expect(200)).text, true]);
+    pages.push(['/admin/status', (await get(R, '/admin/status').expect(200)).text, false]);
+    pages.push(['a site that is not there', (await get(R, '/admin/sites/nope').expect(404)).text, false]);
+    pages.push([
+        'a visitor that is not there',
+        (await get(R, '/admin/visitor?site=default&ip=9.9.9.9').expect(404)).text,
+        false,
+    ]);
+    pages.push(['reset, asking', (await post('/admin/status/reset-traffic', {}).expect(200)).text, false]);
+    pages.push([
+        'invite made',
+        (
+            await post('/admin/invites/create', {
+                site: 'default',
+                label: 'Head',
+                redeem: '48h',
+                access: '24h',
+                idle: 'default',
+            }).expect(200)
+        ).text,
+        false,
+    ]);
+    pages.push([
+        'invite refused',
+        (await post('/admin/invites/create', { site: 'nope', label: 'x' }).expect(400)).text,
+        false,
+    ]);
+    for (const [name, html, live] of pages) {
+        const body = html.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+        assert.equal(count(body, '<h1'), 1, `${name}: one h1`);
+        assert.equal(count(body, 'data-page-head'), 1, `${name}: one head`);
+        const head = headOf(body);
+        assert.match(head, /^<div class="page-head" data-page-head><h1><span class="h1-text">[^]+<\/span><\/h1>/, name);
+        // the head is in the content, after the trail where there is one, and before everything else
+        assert.match(body, /<main id="main">\s*(<nav class="crumbs"[^]*?<\/nav>)?<div class="page-head"/, name);
+        assert.equal(count(body, 'class="toolbar"'), live ? 1 : 0, `${name}: toolbar`);
+        assert.equal(head.includes('class="toolbar"'), live, `${name}: the toolbar is in the head`);
+        if (live) {
+            // what the script looks for is all there, and in the head
+            for (const hook of ['data-status', 'data-live-toggle', 'data-live-dot', 'data-dot-text']) {
+                assert.equal(count(body, hook), 1, `${name}: ${hook}`);
+                assert.ok(head.includes(hook), `${name}: ${hook} in the head`);
+            }
+            assert.match(
+                head,
+                /<span class="status" data-status>Updated <time datetime="[^"]+">\d\d:\d\d:\d\d<\/time><\/span>/,
+            );
+        }
+    }
+    const text = (path: string) => headOf(pages.find(([name]) => name === path)?.[1] ?? '');
+    assert.ok(text('/admin/').includes('<span class="h1-text">Overview</span>'));
+    assert.ok(text('/admin/sites/default').includes('<span class="h1-text">Site "default"</span>'));
+    assert.ok(text('/admin/sites/default').includes('<a class="button" href="/admin/sites/default">Refresh</a>'));
+    assert.ok(text(`/admin/visitor?site=default&ip=${IPV4_ONE}`).includes(`<span class="mono">${IPV4_ONE}</span>`));
+    assert.ok(text('reset, asking').includes('Reset traffic data?'));
+
+    // the script leaves the head where it is when the Live view brings a new page, and does not
+    // take the Live switch for a form that somebody is filling in
+    const script = fs.readFileSync('./static/admin.js', 'utf8');
+    assert.ok(script.includes("main.querySelector(':scope > [data-page-head]')"));
+    assert.ok(script.includes('if (child !== head) child.remove();'));
+    assert.ok(script.includes('if (inHead(control)) continue;'));
+    const css = fs.readFileSync('./static/admin.css', 'utf8');
+    assert.match(
+        css,
+        /\.page-head \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: baseline;[^}]*justify-content: space-between;/,
+    );
+});
+
+test('a visitor is linked to the key or the invite that let it in, by an anchor that says nothing of either', async (t) => {
+    const { R } = await busyApp(t);
+    const site = (await get(R, '/admin/sites/default').expect(200)).text;
+    const keys = (await get(R, '/admin/keys').expect(200)).text;
+    const whoOf = (html: string, ip: string): string =>
+        new RegExp(`<tr data-ip="${ip}">[^]*?<td data-label="Who">([^]*?)</td>`).exec(html)?.[1] ?? '';
+    // a labelled key, a key with a label that needs escaping, and an unlabelled one ("key #2" on the Keys page)
+    assert.ok(
+        whoOf(site, IPV4_ONE).includes('<span class="who-name"><a href="/admin/keys#key-default-0">Mum</a></span>'),
+    );
+    assert.ok(
+        whoOf(site, IPV4_TWO).includes('<a href="/admin/keys#key-default-1">&lt;img src=x onerror=alert(1)&gt;</a>'),
+    );
+    assert.match(whoOf(site, '2001:db8::7'), /<a href="\/admin\/keys#key-default-2">[^<]+<\/a>/);
+    for (const index of [0, 1, 2]) assert.equal(count(keys, ` id="key-default-${index}"`), 1, `key ${index}`);
+    assert.match(keys, /<tr class="key-none" id="key-default-2">\s*<td data-label="Key">[^]*?key #2/);
+    assert.equal(count(keys, ' id="key-films-0"'), 1);
+    // an invite: its row among the site's invites, on the site's page
+    const invited = /<a href="\/admin\/sites\/default#invite-([0-9a-f]{16})">Guest [^<]*\(invite\)<\/a>/.exec(
+        whoOf(site, '192.0.2.77'),
+    );
+    assert.ok(invited, whoOf(site, '192.0.2.77'));
+    assert.equal(count(site, `<tr id="invite-${invited[1] ?? ''}" data-invite="${invited[1] ?? ''}">`), 1);
+    // Kick is as it was
+    assert.equal(count(site, 'class="danger kick"'), 5);
+    // the visitor's own page names the key or the invite with the same link
+    const visitor = (await get(R, `/admin/visitor?site=default&ip=${IPV4_ONE}`).expect(200)).text;
+    assert.ok(visitor.includes('<a href="/admin/keys#key-default-0">Mum</a>'));
+    const plain = (await get(R, '/admin/visitor?site=default&ip=2001%3Adb8%3A%3A7').expect(200)).text;
+    assert.match(plain, /<a href="\/admin\/keys#key-default-2">/);
+    const guest = (await get(R, '/admin/visitor?site=default&ip=192.0.2.77').expect(200)).text;
+    assert.ok(guest.includes(`<a href="/admin/sites/default#invite-${invited[1] ?? ''}">`));
+    for (const page of [site, keys, visitor, plain, guest]) {
+        for (const key of ALL_KEYS) assert.ok(!page.includes(key));
+        for (const href of page.matchAll(/href="([^"]*)"/g)) assert.ok(!/key-[a-z]+-\D/.test(href[1] ?? ''), href[1]);
+    }
+
+    // in the header modes no key is listed anywhere, so there is nothing to link to
+    const headers = await startApp(t);
+    await login(headers, IPV4_ONE).expect(200);
+    const unlisted = (await get(headers, '/admin/sites/default').expect(200)).text;
+    assert.ok(whoOf(unlisted, IPV4_ONE).includes('class="who-name"') && !whoOf(unlisted, IPV4_ONE).includes('<a '));
+});
+
+test('the theme and the language are chosen from two small menus that work without scripts', async (t) => {
+    const R = await startApp(t, { policy: policy() });
+    const token = await adminToken(R);
+    const page = (await get(R, '/admin/keys').expect(200)).text;
+    const body = page.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
+    const menuOf = (kind: string): string =>
+        new RegExp(`<details class="menu ${kind}" data-menu>[^]*?</details>`).exec(body)?.[0] ?? '';
+    assert.ok(!body.includes('<select id="theme-select"') && !body.includes('<select id="language-select"'));
+    for (const [kind, action, name, items] of [
+        ['theme', '/admin/theme', 'Theme: Automatic (follow the device)', THEMES.length],
+        ['language', '/admin/language', 'Language: English (UK)', 20],
+    ] as const) {
+        const menu = menuOf(kind);
+        // closed until it is asked for, and named for what it is and what is chosen
+        assert.ok(!/<details[^>]*\sopen/.test(menu), kind);
+        assert.match(
+            menu,
+            new RegExp(
+                `<summary aria-label="${name.replace(/[()]/g, '\\$&')}" title="${name.replace(/[()]/g, '\\$&')}">\\s*<svg class="icon"[^>]*aria-hidden="true"`,
+            ),
+        );
+        assert.ok(menu.includes('stroke="currentColor"'), 'the icon takes the colour of the theme');
+        // a form of its own: every choice is a real button that posts, with the token and the way back
+        assert.ok(menu.includes(`<form class="menu-panel" method="post" action="${action}">`));
+        assert.ok(menu.includes(`<input type="hidden" name="token" value="${token}" />`));
+        assert.ok(menu.includes('<input type="hidden" name="next" value="/admin/keys" />'));
+        assert.equal(count(menu, `<button type="submit" class="menu-item" name="${kind}" value="`), items, kind);
+        assert.equal(count(menu, 'aria-current="true"'), 1, `${kind}: one is marked`);
+    }
+    assert.ok(menuOf('theme').includes('value="auto" aria-current="true">Automatic (follow the device)</button>'));
+    for (const { value } of THEMES) {
+        assert.ok(menuOf('theme').includes(`name="theme" value="${value}"`), value);
+    }
+    assert.ok(menuOf('language').includes('value="en-GB" lang="en-GB" aria-current="true">English (UK)</button>'));
+    assert.ok(menuOf('language').includes('value="de" lang="de">Deutsch</button>'));
+    // the one in use is the one marked, in the words of the page's language
+    const dark = (await get(R, '/admin/').set('cookie', 'admin_theme=dark; admin_lang=de').expect(200)).text;
+    assert.ok(dark.includes('<summary aria-label="Design: Dunkel" title="Design: Dunkel">'));
+    assert.ok(dark.includes('name="theme" value="dark" aria-current="true">Dunkel</button>'));
+    assert.ok(dark.includes('<summary aria-label="Sprache: Deutsch" title="Sprache: Deutsch">'));
+
+    const script = fs.readFileSync('./static/admin.js', 'utf8');
+    assert.ok(script.includes("document.querySelectorAll('details[data-menu]')"));
+    assert.ok(script.includes("event.key === 'Escape'") && script.includes("menu.querySelector('summary')?.focus()"));
+    const css = fs.readFileSync('./static/admin.css', 'utf8');
+    // the list opens over the content and stays inside the window
+    assert.match(
+        css,
+        /\.menu-panel \{[^}]*position: absolute;[^}]*max-width: calc\(100vw - 16px\);[^}]*overflow-y: auto;/,
+    );
+    assert.match(css, /\.top \{[^}]*position: sticky;[^}]*z-index: 20;/);
+});
+
 test('the live view: the toolbar is hidden until the script shows it, and the script fetches only its own page', async (t) => {
     const { R } = await busyApp(t);
     const page = (await get(R, '/admin/').expect(200)).text;
@@ -361,7 +541,10 @@ test('every page renders in every theme, strict, with the place for decoration e
             const page = await get(R, path).set('cookie', `admin_theme=${value}`).expect(200);
             assertStrict(page, `${value} ${path}`);
             assert.equal(page.text.includes(`<html lang="en-GB" data-theme="${value}">`), value !== 'auto');
-            assert.ok(page.text.includes(`<option value="${value}"  selected>${text}</option>`), `${value} ${path}`);
+            assert.ok(
+                page.text.includes(`name="theme" value="${value}" aria-current="true">${text}</button>`),
+                `${value} ${path}`,
+            );
             assert.match(
                 page.text,
                 /<span class="deco deco-head" aria-hidden="true"><span class="deco-clock" data-clock>\d\d:\d\d:\d\d<\/span><\/span>/,

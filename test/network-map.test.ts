@@ -647,7 +647,11 @@ test('the style sheet places the lines by the column widths of the layout', () =
 test('the script only adds to the map: highlight, card, and a glide when the Live view brings a new one', () => {
     const script = fs.readFileSync('./static/admin.js', 'utf8');
     // the Live view's swap asks the map what it looked like, then tells it that the new one is in
-    assert.match(script, /const oldMap = mapBefore\(\);\s+main\.replaceChildren\([^\n]+\);\s+mapArrived\(oldMap\);/);
+    assert.match(
+        script,
+        /const oldMap = mapBefore\(\);[^]*?main\.replaceChildren\([^\n]+\);[^]*?mapArrived\(oldMap\);/,
+    );
+    assert.ok(script.indexOf('mapArrived(oldMap);') - script.indexOf('const oldMap = mapBefore();') < 1500);
     // with reduced motion nothing is remembered to move from
     assert.ok(script.includes('stages: reducedMotion ? null : stagesOf(map)'));
     assert.match(script, /if \(!before\?\.stages\) return;/);
