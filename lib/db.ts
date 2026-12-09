@@ -16,7 +16,7 @@ import type { Clock } from './time.ts';
 // been released, only added to.
 //
 // All times are milliseconds since the Unix epoch (UTC). All byte counts are
-// bytes. The README describes every table for whoever wants to query it.
+// bytes. docs/database.md describes every table for whoever wants to query it.
 export type Migration = (db: DatabaseSync) => void;
 
 export const MIGRATIONS: readonly Migration[] = [
