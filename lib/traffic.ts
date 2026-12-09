@@ -6,7 +6,7 @@ import { normaliseIP } from './ip.ts';
 import { isPrivateIP } from './private_ip.ts';
 import type { RangeParser } from './policy.ts';
 
-// Optional traffic accounting (see "Traffic accounting" in the README). Nginx Pinhole
+// Optional traffic accounting (see docs/traffic.md). Nginx Pinhole
 // only sees nginx's auth subrequests, so the byte counts come from nginx's
 // access log, which nginx can send to Nginx Pinhole as syslog over UDP. "bytes" is what
 // nginx sent to the visitor; "up", counted only on request, is what it

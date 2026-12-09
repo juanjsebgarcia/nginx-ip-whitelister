@@ -21,14 +21,9 @@ const OLD_NAME = /(?<![a-z0-9])niw(?![a-z0-9])|whitelister/i;
 
 // The lines that may say it, by file. A file without an entry may not.
 const ALLOWED: Readonly<Record<string, readonly RegExp[]>> = {
-    'README.md': [
-        // "Migrating from upstream"
+    'docs/migrating.md': [
+        // "From the original project"
         /^Coming from zuavra\/nginx-ip-whitelister /,
-        // the links to the notes for those who ran it under the old name
-        /\(#migrating-from-nginx-ip-whitelister-niw\)/,
-        /^## Migrating from nginx-ip-whitelister \(NIW\)$/,
-        // why the x-nipw-* headers kept their name
-        /^The `x-nipw-` at the start of these names is kept from the original project \(nginx-ip-whitelister\)/,
     ],
     'unraid/SUPPORT_THREAD.md': [/fork of \[nginx-ip-whitelister\]\(https:\/\/github\.com\/zuavra\//],
     // so that a search for the old short name still finds the template
@@ -39,9 +34,10 @@ const ALLOWED: Readonly<Record<string, readonly RegExp[]>> = {
     'test/i18n.test.ts': [/names the product/],
 };
 
-// The notes for those who ran it under the old name are a section of their own.
-const MIGRATION_START = '## Migrating from nginx-ip-whitelister (NIW)';
-const MIGRATION_END = '## Development';
+// The notes for those who ran it under the old name are a section of their
+// own, the last one of this page.
+const MIGRATION_FILE = 'docs/migrating.md';
+const MIGRATION_START = "## From nginx-ip-whitelister (NIW), this project's old name";
 // The credit to the original project and the old name of the fork are at the
 // end of the README, from this heading on.
 const CREDITS_START = '## Licence and credits';
@@ -67,15 +63,15 @@ const filesUnder = (dir: string): string[] =>
 test('no file of the project says the old name, except where it is about the old name', () => {
     const files = filesUnder('.');
     assert.ok(files.includes('README.md') && files.includes('lib/app.ts') && files.includes('e2e/nginx.conf'));
+    assert.ok(files.includes(MIGRATION_FILE) && files.includes('docs/configuration.md'));
     const found: string[] = [];
     for (const file of files) {
         const allowed = ALLOWED[file] ?? [];
-        // inside the migration notes or the credits of the README
+        // inside the migration notes, or the credits of the README
         let migration = false;
         assert.ok(!OLD_NAME.test(file), `${file}: the name of the file`);
         for (const [i, line] of fs.readFileSync(file, 'utf8').split('\n').entries()) {
-            if (file === 'README.md' && line === MIGRATION_START) migration = true;
-            if (file === 'README.md' && line === MIGRATION_END) migration = false;
+            if (file === MIGRATION_FILE && line === MIGRATION_START) migration = true;
             if (file === 'README.md' && line === CREDITS_START) migration = true;
             if (!OLD_NAME.test(line) || migration || allowed.some((pattern) => pattern.test(line))) continue;
             found.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`);
@@ -87,8 +83,9 @@ test('no file of the project says the old name, except where it is about the old
 test('the README has a clean title, the credit and the old name at the end, and the notes for moving', () => {
     const readme = fs.readFileSync('README.md', 'utf8');
     assert.equal(/^# .*$/m.exec(readme)?.[0], `# ${PRODUCT_NAME}`);
-    // nothing above the table of contents is about the old name or the original
-    const top = readme.slice(0, readme.indexOf('- [Should you use this?]'));
+    // nothing above the credits is about the old name or the original
+    assert.ok(readme.includes(`\n${CREDITS_START}\n`));
+    const top = readme.slice(0, readme.indexOf(`\n${CREDITS_START}\n`));
     assert.ok(top.includes(`# ${PRODUCT_NAME}\n`) && !/niw|whitelister|zuavra|fork|formerly/i.test(top));
     const credits = readme.slice(readme.indexOf(`\n${CREDITS_START}\n`));
     assert.ok(!credits.slice(1).includes('\n## '), 'the credits are the last section');
@@ -100,7 +97,14 @@ test('the README has a clean title, the credit and the old name at the end, and 
     assert.match(credits, /The main changes from the original:\n\n- /);
     assert.match(credits, /\[European Union Public Licence 1\.2\]\(LICENSE\)/);
     assert.match(credits, /copyright notices of the original are kept/);
-    const notes = readme.slice(readme.indexOf(MIGRATION_START), readme.indexOf(MIGRATION_END));
+    // the credits and the table of pages lead to the notes, which are the end of their page
+    assert.match(credits, /See \[Migrating\]\(docs\/migrating\.md\)\./);
+    assert.match(top, /\n\| \[Migrating\]\(docs\/migrating\.md\) \| /);
+    const migrating = fs.readFileSync(MIGRATION_FILE, 'utf8');
+    assert.match(migrating, /\n## From the original project\n\nComing from zuavra\/nginx-ip-whitelister /);
+    assert.ok(migrating.includes(`\n${MIGRATION_START}\n`));
+    const notes = migrating.slice(migrating.indexOf(`\n${MIGRATION_START}\n`));
+    assert.ok(!notes.slice(1).includes('\n## '), 'the notes are the last section');
     for (const word of ['niw.json', 'pinhole.json', 'niw-state', 'PINHOLE_COMMIT', 'x-nipw-*', '/state/state.db']) {
         assert.ok(notes.includes(word), word);
     }

@@ -32,6 +32,8 @@ const SITES = {
 const policy = () => filePolicyProvider(parseConfig(JSON.stringify({ sites: SITES }), parseInterval, parseRange).sites);
 
 const README = fs.readFileSync('README.md', 'utf8');
+const PROXY_SETUP = fs.readFileSync('docs/proxy-setup.md', 'utf8');
+const TRAFFIC = fs.readFileSync('docs/traffic.md', 'utf8');
 const indent = (text: string, spaces: number): string =>
     text
         .split('\n')
@@ -63,22 +65,33 @@ const snippetsOn = (page: string): Record<string, string> =>
         ]),
     );
 
-test('the README shows exactly what the generator makes for its example site', () => {
-    const auth = nginxAuthSnippet('jellyfin', 'http://nginx-pinhole:3000');
-    // "Reverse proxy setup", and "Quick start" where the block sits in a list item
-    assert.ok(README.includes(`\`\`\`nginx\n${auth}\n\`\`\``), 'the nginx snippet of "Reverse proxy setup" differs');
-    assert.ok(README.includes(indent(`\`\`\`nginx\n${auth}\n\`\`\``, 3)), 'the nginx snippet of "Quick start" differs');
-    assert.ok(
-        README.includes(`\`\`\`\n${caddySnippet('jellyfin', 'http://nginx-pinhole:3000')}\n\`\`\``),
-        'the Caddy snippet',
-    );
-    assert.ok(README.includes(`${NGINX_LOG_FORMAT}\n`), 'the log_format line');
-    assert.ok(
-        README.includes(`${nginxTrafficLines('jellyfin', 'http://nginx-pinhole:3000', 5514)}\n`),
-        'the traffic lines',
-    );
-    assert.ok(README.includes(`\`${NPM_HTTP_TOP_FILE}\``), 'the Nginx Proxy Manager file');
-    // and the defaults are the README's: PORT 3000, the compose file's host name
+test('the README and the docs show exactly what the generator makes for their example site', () => {
+    const upstream = 'http://nginx-pinhole:3000';
+    const auth = nginxAuthSnippet('jellyfin', upstream);
+    // a block of its own, from the line after the opening fence to the closing one
+    const fenced = (language: string, text: string): string => `\n\`\`\`${language}\n${text}\n\`\`\`\n`;
+    // step 3 of the README's setup, and "Nginx Proxy Manager" in the proxy page
+    assert.ok(README.includes(fenced('nginx', auth)), 'the nginx snippet of the README differs');
+    assert.ok(PROXY_SETUP.includes(fenced('nginx', auth)), 'the nginx snippet of docs/proxy-setup.md differs');
+    assert.ok(PROXY_SETUP.includes(fenced('', caddySnippet('jellyfin', upstream))), 'the Caddy snippet');
+    // every line of the snippets has a row in the tables that explain them
+    const rowsFor = (snippet: string): string[] =>
+        snippet
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line !== '' && line !== '}' && !line.startsWith('#') && line !== 'transport http {');
+    for (const line of [...rowsFor(auth), ...rowsFor(caddySnippet('jellyfin', upstream))]) {
+        assert.ok(PROXY_SETUP.includes(`\n| \`${line}\` | `), `docs/proxy-setup.md has no row for: ${line}`);
+    }
+    // "The nginx side" in the traffic page: the format, then the two lines of a site
+    const traffic = nginxTrafficLines('jellyfin', upstream, 5514);
+    assert.ok(TRAFFIC.includes(`\n${NGINX_LOG_FORMAT}\n`), 'the log_format line');
+    assert.ok(TRAFFIC.includes(`\n${traffic}\n\`\`\`\n`), 'the traffic lines');
+    for (const line of traffic.split('\n')) {
+        assert.ok(TRAFFIC.includes(`\n| \`${line}\` | `), `docs/traffic.md has no row for: ${line}`);
+    }
+    assert.ok(TRAFFIC.includes(`\`${NPM_HTTP_TOP_FILE}\``), 'the Nginx Proxy Manager file');
+    // and the defaults are the documented ones: PORT 3000, the compose file's host name
     assert.equal(snippetsFor('jellyfin', DEFAULT_PROXY_FACTS).npmAdvanced, auth);
     assert.match(fs.readFileSync('docker-compose.yaml', 'utf8'), /hostname: nginx-pinhole\b/);
 });

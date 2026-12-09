@@ -7,7 +7,7 @@ import { DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Throttle } from '../lib/throttle.ts';
 import type { Clock } from '../lib/time.ts';
 
-// Redeems an invite link (see "Invites" in the README). It runs after the
+// Redeems an invite link (see docs/invites.md). It runs after the
 // whitelist check, so an address that is already let in never gets here, and
 // before the TOTP and key checks, which it replaces: a guest has no TOTP app,
 // and the invite is itself the one-time secret. Geo rules and exclusions have

@@ -18,7 +18,7 @@ import type { Clock } from './time.ts';
 import type { TrafficCounter } from './traffic.ts';
 
 // The one writer of the state database (see lib/db.ts for its schema and the
-// README for what is in it). Everything Nginx Pinhole keeps lives in memory, where the
+// docs/database.md for what is in it). Everything Nginx Pinhole keeps lives in memory, where the
 // requests are judged and the pages are drawn; this file loads it from the
 // database at the start and writes what has changed back:
 //
