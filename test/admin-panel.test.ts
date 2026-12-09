@@ -373,7 +373,7 @@ test('the theme and the language are chosen from two small menus that work witho
     assert.ok(!body.includes('<select id="theme-select"') && !body.includes('<select id="language-select"'));
     for (const [kind, action, name, items] of [
         ['theme', '/admin/theme', 'Theme: Automatic (follow the device)', THEMES.length],
-        ['language', '/admin/language', 'Language: English (UK)', 20],
+        ['language', '/admin/language', 'Language: Automatic (English (UK))', 21],
     ] as const) {
         const menu = menuOf(kind);
         // closed until it is asked for, and named for what it is and what is chosen
@@ -396,13 +396,27 @@ test('the theme and the language are chosen from two small menus that work witho
     for (const { value } of THEMES) {
         assert.ok(menuOf('theme').includes(`name="theme" value="${value}"`), value);
     }
-    assert.ok(menuOf('language').includes('value="en-GB" lang="en-GB" aria-current="true">English (UK)</button>'));
+    // nothing chosen: "Automatic" is first and marked, and the language it came to is not
+    assert.match(
+        menuOf('language'),
+        /<ul class="menu-items">\s*<li><button type="submit" class="menu-item" name="language" value="auto" aria-current="true">Automatic<\/button><\/li>/,
+    );
+    assert.ok(menuOf('language').includes('value="en-GB" lang="en-GB">English (UK)</button>'));
     assert.ok(menuOf('language').includes('value="de" lang="de">Deutsch</button>'));
     // the one in use is the one marked, in the words of the page's language
     const dark = (await get(R, '/admin/').set('cookie', 'admin_theme=dark; admin_lang=de').expect(200)).text;
     assert.ok(dark.includes('<summary aria-label="Design: Dunkel" title="Design: Dunkel">'));
     assert.ok(dark.includes('name="theme" value="dark" aria-current="true">Dunkel</button>'));
     assert.ok(dark.includes('<summary aria-label="Sprache: Deutsch" title="Sprache: Deutsch">'));
+    assert.ok(dark.includes('name="language" value="de" lang="de" aria-current="true">Deutsch</button>'));
+    assert.ok(dark.includes('name="language" value="auto">Automatisch</button>'));
+    const followed = (await get(R, '/admin/').set('accept-language', 'de').expect(200)).text;
+    assert.ok(
+        followed.includes(
+            '<summary aria-label="Sprache: Automatisch (Deutsch)" title="Sprache: Automatisch (Deutsch)">',
+        ),
+    );
+    assert.ok(followed.includes('name="language" value="auto" aria-current="true">Automatisch</button>'));
 
     const script = fs.readFileSync('./static/admin.js', 'utf8');
     assert.ok(script.includes("document.querySelectorAll('details[data-menu]')"));

@@ -784,6 +784,11 @@ button.danger:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* "Automatic" is not one of the languages: it has the first row to itself */
+.menu.language .menu-items li:first-child {
+    grid-column: 1 / -1;
+}
+
 .menu button.menu-item {
     display: block;
     position: relative;

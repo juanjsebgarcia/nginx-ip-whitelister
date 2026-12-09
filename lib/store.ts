@@ -270,6 +270,17 @@ export class Store {
         return true;
     }
 
+    // Forgets the chosen language, as if it had never been chosen: its row is deleted
+    // with the next write. Returns false without STATE_FILE.
+    forgetLanguage(): boolean {
+        if (this.#file === undefined) return false;
+        if (this.#preferences.language !== undefined) {
+            delete this.#preferences.language;
+            this.#dirtyPreferences.add('language');
+        }
+        return true;
+    }
+
     #statement(sql: string): StatementSync {
         let statement = this.#statements.get(sql);
         if (!statement) {
@@ -781,7 +792,10 @@ export class Store {
                 }
                 for (const id of goneInvites) this.#run('DELETE FROM invites WHERE id = ?', id);
                 for (const [name, value] of preferences) {
-                    if (value === undefined) continue;
+                    if (value === undefined) {
+                        this.#run('DELETE FROM admin_preferences WHERE name = ?', name);
+                        continue;
+                    }
                     this.#run(
                         `INSERT INTO admin_preferences (name, value, updated_at) VALUES (?, ?, ?)
                          ON CONFLICT (name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,

@@ -13,6 +13,7 @@ import {
     sendPage,
     sparkline,
     themeOf,
+    chosenLocale,
     who,
 } from '../lib/admin_html.ts';
 import type { Section } from '../lib/admin_html.ts';
@@ -66,6 +67,7 @@ const send = (
         body,
         csrfToken: frame.ctx.csrfToken,
         theme: themeOf(frame.req, frame.ctx),
+        automaticLanguage: chosenLocale(frame.req, frame.ctx) === undefined,
         i: frame.i,
         status,
         ...head,

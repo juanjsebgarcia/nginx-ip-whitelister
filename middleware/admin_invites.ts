@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
+import { chosenLocale, languageOf, sendPage, safeNext, themeOf } from '../lib/admin_html.ts';
 import { inviteAnchor } from '../lib/admin_map.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler, AppResponse } from '../lib/context.ts';
@@ -177,6 +177,7 @@ const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: S
         body,
         csrfToken: ctx.csrfToken,
         theme: themeOf(req, ctx),
+        automaticLanguage: chosenLocale(req, ctx) === undefined,
         i,
         status,
     });
