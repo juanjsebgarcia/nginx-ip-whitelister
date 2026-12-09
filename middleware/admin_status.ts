@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 
 import { isoTime } from '../lib/admin_format.ts';
-import { chosenLocale, languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
+import { chosenLocale, fold, foldOpen, languageOf, sendPage, targetSite, themeOf } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import { TEST_INTERVAL_MS } from '../lib/alerts.ts';
 import type { DeliveryResult, DestinationKind, DestinationStatus } from '../lib/alerts.ts';
@@ -75,12 +75,21 @@ const countriesLine = ({ t }: I18n, site: SiteStatus): string => {
     return parts.length === 0 ? t('status.countries.any') : parts.join('; ');
 };
 
-// One site's rules as a few labelled lines, in plain words rather than setting names.
-const siteCard = (i: I18n, site: SiteStatus): Safe => {
+// One site's rules as a few labelled lines, in plain words rather than setting
+// names: a section that folds away under the site's name, like the sites of
+// the Invites and Setup pages. Closed, it shows how many keys the site has.
+const siteCard = (i: I18n, site: SiteStatus, open: boolean): Safe => {
     const { t } = i;
-    return h`<article class="status-site" data-site="${site.name}">
-<h3><a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a>${site.publicUrl === undefined ? '' : h` <span class="site-url">${site.publicUrl}</span>`}</h3>
-<dl class="detail-list lines">
+    return fold({
+        id: `policy-${site.name}`,
+        kind: 'status-site',
+        site: site.name,
+        level: 3,
+        open,
+        title: h`${t('common.siteNamed', { name: site.name })}${site.publicUrl === undefined ? '' : h` <span class="site-url">${site.publicUrl}</span>`}`,
+        state: h`<span class="tally">${t('status.keys.count', { count: site.keys })}</span>`,
+        body: h`<dl class="detail-list lines">
+${item(t('col.site'), h`<a href="/admin/sites/${encodeURIComponent(site.name)}">${site.name}</a>`)}
 ${item(t('col.keys'), keysLine(i, site))}
 ${item(t('status.site.totp'), site.totp ? t('common.on') : t('common.off'))}
 ${item(t('status.site.countries'), countriesLine(i, site))}
@@ -88,10 +97,12 @@ ${item(t('status.site.alwaysLetIn'), site.exclude.length === 0 ? t('common.none'
 ${item(t('invites.accessLasts'), i.words(site.fixedTimeout))}
 ${item(t('status.site.endsAfterIdle'), i.words(site.slidingTimeout))}
 ${item(t('status.site.liveInvites'), site.liveInvites === undefined ? h`<span class="muted">${t('stat.notAvailable')}</span>` : String(site.liveInvites))}
-</dl></article>`;
+</dl>`,
+    });
 };
 
-const policySection = (i: I18n, view: StatusView): Safe => {
+const policySection = (i: I18n, view: StatusView, target: string | undefined): Safe => {
+    const names = (view.sites ?? []).map((site) => site.name);
     const { t } = i;
     const { policy } = view;
     const source =
@@ -108,7 +119,7 @@ ${policy.kind === 'legacy-headers' ? h`<p class="note warn">${t('status.policy.l
 ${
     view.sites === undefined
         ? h`<p class="note">${t('status.policy.perRequest')}</p>`
-        : h`<div class="status-sites">${view.sites.map((site) => siteCard(i, site))}</div>
+        : h`<div class="status-sites">${view.sites.map((site) => siteCard(i, site, foldOpen(site.name, names, target)))}</div>
 <p class="note">${t('status.policy.secretsNote')}</p>`
 }</section>`;
 };
@@ -227,10 +238,15 @@ export const statusPage =
         const { t } = i;
         const view = buildStatus(ctx, i);
         const nowMs = ctx.now();
+        // "?site=name" opens that site's rules; the page keeps that address
+        const target = targetSite(
+            res.locals.url,
+            (view.sites ?? []).map((site) => site.name),
+        );
         sendPage(res, {
             title: t('nav.status'),
             section: 'status',
-            here: STATUS_ROUTE,
+            here: target === undefined ? STATUS_ROUTE : `${STATUS_ROUTE}?site=${encodeURIComponent(target)}`,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
             automaticLanguage: chosenLocale(req, ctx) === undefined,
@@ -239,7 +255,7 @@ export const statusPage =
 ${versionSection(i, view)}
 <section class="card" aria-labelledby="checks-title"><h2 id="checks-title">${t('status.checklist')}</h2>
 <ul class="checks">${view.checks.map((check) => checkItem(i, check))}</ul></section>
-${policySection(i, view)}
+${policySection(i, view, target)}
 ${stateSection(ctx, i, view, res.locals.url, nowMs)}
 ${alertsSection(ctx, i, view, res.locals.url, nowMs)}
 ${featuresSection(ctx, i, view)}`,

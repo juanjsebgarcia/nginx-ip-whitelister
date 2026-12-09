@@ -1755,8 +1755,7 @@ p.ok {
 
 .status-sites {
     display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 8px;
     margin-bottom: 12px;
 }
 
@@ -1768,8 +1767,12 @@ p.ok {
 }
 
 .status-site h3 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 17px;
+}
+
+.status-site .fold-body {
+    margin-top: 10px;
 }
 
 .site-url {

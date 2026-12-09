@@ -234,16 +234,31 @@ test('status: a busy instance shows its version, policy, features and checklist'
     const policy = /<section class="card" aria-labelledby="policy-title">[^]*?<\/section>/.exec(page)?.[0] ?? '';
     assert.ok(!policy.includes('<table'), 'the policy is a table again');
     assert.ok(!page.includes('<table'), 'a table on the Status page');
-    assert.equal(policy.match(/<article class="status-site"/g)?.length, 3);
+    // each site folds away under its name; with several, all are closed
+    assert.equal(policy.match(/<details class="fold status-site"/g)?.length, 3);
+    assert.ok(!/<details class="fold status-site"[^>]* open>/.test(policy));
     const card = (name: string) =>
-        new RegExp(`<article class="status-site" data-site="${name}">[^]*?</article>`).exec(policy)?.[0] ?? '';
+        new RegExp(
+            `<details class="fold status-site" id="policy-${name}" data-site="${name}">[^]*?</dl></div></details>`,
+        ).exec(policy)?.[0] ?? '';
+    const asked = (await R.admin.get('/admin/status?site=films').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(
+        [...asked.matchAll(/<details class="fold status-site" id="policy-(\w+)" data-site="\w+" open>/g)].map(
+            (match) => match[1],
+        ),
+        ['films'],
+    );
     const fact = (text: string, label: string) =>
         new RegExp(`<dt>${label}</dt><dd>([^]*?)</dd>`).exec(text)?.[1]?.replace(/<[^>]+>/g, '');
     const main = card('default');
-    assert.match(
-        main,
-        /<h3><a href="\/admin\/sites\/default">default<\/a> <span class="site-url">https:\/\/media\.example\.com<\/span><\/h3>/,
+    assert.ok(
+        main.includes(
+            '<summary><h3 class="fold-title">Site default <span class="site-url">https://media.example.com</span></h3><span class="fold-state"><span class="tally">5 keys</span></span></summary>',
+        ),
+        main.slice(0, 400),
     );
+    assert.equal(fact(main, 'Site'), 'default');
+    assert.ok(main.includes('<dd><a href="/admin/sites/default">default</a></dd>'));
     assert.equal(fact(main, 'Keys'), '5 keys: 4 labelled, 1 unlabelled; 1 expires within 7 days; 1 expired');
     assert.equal(fact(main, 'One-time codes'), 'on');
     assert.equal(fact(main, 'Countries'), 'allowed: GB, IE; denied: KP');
@@ -252,7 +267,10 @@ test('status: a busy instance shows its version, policy, features and checklist'
     assert.equal(fact(main, 'Ends after idle'), '3 hours');
     assert.equal(fact(main, 'Live invites'), '0');
     const films = card('films');
-    assert.match(films, /<h3><a href="\/admin\/sites\/films">films<\/a><\/h3>/);
+    assert.match(
+        films,
+        /<h3 class="fold-title">Site films<\/h3><span class="fold-state"><span class="tally">1 key<\/span>/,
+    );
     assert.equal(fact(films, 'Keys'), '1 key: 1 unlabelled');
     assert.equal(fact(films, 'One-time codes'), 'off');
     assert.equal(fact(films, 'Countries'), 'any');
