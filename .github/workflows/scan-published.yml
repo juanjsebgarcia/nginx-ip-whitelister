@@ -10,9 +10,14 @@ on:
   schedule:
     - cron: '0 6 * * 1' # 06:00 UTC every Monday
   workflow_dispatch:
+  # A workflow can only be started by hand once it is on the default branch,
+  # so a pull request that changes this file runs it, to try the change
+  # before it is merged. Such a run scans but uploads nothing.
+  pull_request:
+    paths: ['.github/workflows/scan-published.yml']
 
 concurrency:
-  group: scan-published
+  group: scan-published-${{ github.event_name }}
   cancel-in-progress: false
 
 permissions:
@@ -109,7 +114,9 @@ jobs:
       # The category keeps these results apart from the ones docker.yml
       # uploads for each build (grype-amd64 and grype-arm64).
       - name: Send the findings to code scanning
-        if: ${{ !cancelled() && hashFiles(format('grype-published-{0}.sarif', matrix.arch)) != '' }}
+        if: >-
+          !cancelled() && github.event_name != 'pull_request' &&
+          hashFiles(format('grype-published-{0}.sarif', matrix.arch)) != ''
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: grype-published-${{ matrix.arch }}.sarif
