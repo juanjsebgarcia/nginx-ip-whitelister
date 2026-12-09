@@ -410,8 +410,15 @@ test('the language of a page: the cookie, then Accept-Language, then the default
             ),
         );
     }
-    assert.equal(plain.text.match(/name="language" value="[^"]+" lang="[^"]+" aria-current="true"/g)?.length, 1);
-    assert.match(plain.text, /<summary aria-label="Language: English \(UK\)" title="Language: English \(UK\)">/);
+    // no language was chosen for `plain`: none of them is marked, "Automatic" is
+    assert.equal(plain.text.match(/name="language" value="[^"]+" lang="[^"]+" aria-current="true"/g), null);
+    assert.ok(plain.text.includes('name="language" value="auto" aria-current="true">Automatic</button>'));
+    assert.match(
+        plain.text,
+        /<summary aria-label="Language: Automatic \(English \(UK\)\)" title="Language: Automatic \(English \(UK\)\)">/,
+    );
+    assert.equal(chosen.text.match(/name="language" value="[^"]+"[^>]* aria-current="true"/g)?.length, 1);
+    assert.ok(chosen.text.includes('name="language" value="auto">自動</button>'));
 
     const other = await startApp(t, { policy: policy(), language: 'ko' });
     assert.equal(langOf(await get(other, '/admin/').expect(200)), 'ko');

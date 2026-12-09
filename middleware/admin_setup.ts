@@ -1,6 +1,6 @@
 import { siteOf } from '../lib/activity.ts';
 import { isoTime } from '../lib/admin_format.ts';
-import { languageOf, liveChoice, sendPage, themeOf } from '../lib/admin_html.ts';
+import { chosenLocale, languageOf, liveChoice, sendPage, themeOf } from '../lib/admin_html.ts';
 import { buildSnapshot } from '../lib/admin_model.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
@@ -179,6 +179,7 @@ export const setupPage =
             here: SETUP_ROUTE,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
+            automaticLanguage: chosenLocale(req, ctx) === undefined,
             i,
             live: { rev: snapshot.rev, now: snapshot.now, stored: liveChoice(ctx) },
             body: h`${

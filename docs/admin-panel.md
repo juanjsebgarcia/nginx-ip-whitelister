@@ -47,6 +47,8 @@ Each site card shows the visitors now, the data or requests today, pending invit
 
 A site's page lists its visitors with address, country, who (the key's label), sign-in time, fixed and idle time left, when last seen, and with traffic accounting, requests and data. Below that: a bar per key, the site's invites, and when the proxy last asked about the site.
 
+In the visitors table, the name under "Who" links to that key's row on the Keys page, or to the invite's row among the site's invites.
+
 An address links to its visitor page: how it was let in, its country, when its access ends, and the latest events about it.
 
 <!-- screenshot: a site page with visitors and the By key bars -->
@@ -70,7 +72,7 @@ Read-only, apart from the **Send test alert** and **Reset traffic data** buttons
 | Version | Pinhole's version, the git commit of the image, the Node.js version, start time, and the month of the GeoIP database. |
 | Security checklist | Each line is OK, Check (with what to do) or Note. |
 | Policy | Where it comes from and, with a config file, a plain-words summary per site. |
-| State file | Path or "in memory", schema version, last write, size, row counts, oldest traffic data. |
+| State file | Path or "in memory", schema version, last write, size, row counts, oldest traffic data, and the remembered theme, language and Live switch. |
 | Alerts | Per destination: on or off, host, how the latest delivery and test went. |
 | Traffic accounting | On or off, listening address, upload counting, packets accepted and ignored. |
 | Admin pages | Listening address and port, default theme and language. |
@@ -88,7 +90,7 @@ The security checklist covers:
 
 ## Live view
 
-**Refresh** reloads the page. With scripts, the toolbar also has a **Live** switch, off by default and remembered in the browser.
+Each page has a toolbar beside its title. **Refresh** reloads the page. With scripts, the toolbar also has a **Live** switch, off by default. With `STATE_FILE` the switch is remembered in the [state database](database.md), the same in every browser; without it, each browser remembers its own.
 
 - With Live off, the page checks the server every 15 seconds and a dot turns green when there is something new.
 - With Live on, the content is replaced every 5 seconds without a reload, keeping the scroll position.
@@ -97,7 +99,9 @@ The security checklist covers:
 
 ## Themes
 
-The switcher in the header offers Automatic (follows the device), Light, Dark and High contrast, and five that are not meant seriously. The value in brackets is the one for `ADMIN_THEME`.
+The brush button in the header opens a menu with Automatic (follows the device), Light, Dark and High contrast, and five that are not meant seriously. The value in brackets is the one for `ADMIN_THEME`.
+
+With `STATE_FILE` the chosen theme is remembered in the state database, the same in every browser. Without it, it is kept in a cookie, per browser. `ADMIN_THEME` is the theme until one is chosen.
 
 | Theme | Looks like |
 |---|---|
@@ -123,7 +127,11 @@ The admin panel comes in 20 languages:
 | Norwegian Bokmål `nb` | Finnish `fi` | Russian `ru` | Turkish `tr` |
 | Japanese `ja` | Korean `ko` | Chinese (Simplified) `zh-Hans` | Chinese (Traditional) `zh-Hant` |
 
-A page is in the language the browser asks for. The selector in the header overrides that. `ADMIN_LANGUAGE` sets the language for browsers that ask for none of these; `no` is accepted for `nb`.
+A page is in the language the browser asks for. `ADMIN_LANGUAGE` sets the language for browsers that ask for none of these; `no` is accepted for `nb`.
+
+The globe button in the header opens a menu of all 20, each under its own name, and a choice made there overrides the browser. With `STATE_FILE` the choice is remembered in the state database, the same in every browser; without it, it is kept in a cookie, per browser.
+
+**Automatic**, the first entry of that menu, takes the choice away again: the stored language and the cookie are deleted, and the page follows the browser, then `ADMIN_LANGUAGE`. It is the entry ticked while no language is chosen. A browser that still holds a language cookie from an earlier choice keeps that language until Automatic is chosen there too.
 
 Numbers, dates and durations follow the language, always with the 24-hour clock and decimal units. Only the admin panel is translated. Log lines, alerts, start-up errors and proxy snippets stay in English.
 
@@ -138,5 +146,5 @@ The charts and activity feed are drawn from memory: 24 hours of 5-minute buckets
 - All pages are server-rendered with every value escaped.
 - A strict Content-Security-Policy (`default-src 'none'`, a per-response nonce, no inline styles or handlers).
 - No external assets. Fonts, charts and icons are system fonts and inline SVG.
-- Everything that changes something is a POST with a per-process token in the form body: kick, theme, language, invites, setup checks, test alerts, traffic reset.
-- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts.
+- Everything that changes something is a POST with a per-process token in the form body: kick, theme, language, the Live switch, invites, setup checks, test alerts, traffic reset.
+- Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which then comes first.
