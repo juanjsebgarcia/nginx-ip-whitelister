@@ -189,9 +189,9 @@ What the tables above leave out: the rules each value must meet. Breaking one st
 | `ADMIN_LANGUAGE` | One of the [20 language tags](admin-panel.md#languages). `no` is accepted for `nb`. |
 | `PROXY_UPSTREAM` | `http` or `https`, a host name or IP address, an optional port, and nothing after it: no path, query or user name. |
 | `ALERT_NTFY_URL`, `ALERT_WEBHOOK_URL` | `https://`. Plain `http://` only for private or loopback IP addresses, host names without a dot, and names ending in `.local`, `.lan`, `.home.arpa` or `.internal`. No user name or password in the URL. See [Alerts](alerts.md#rules-for-the-urls). |
-| `ALERT_NTFY_TOKEN` | Needs `ALERT_NTFY_URL`. Printable characters without spaces. |
+| `ALERT_NTFY_TOKEN` | Needs `ALERT_NTFY_URL`. Printable ASCII characters without spaces. |
 | `TRAFFIC_SYSLOG_PORT` | 1 to 65535. Pinhole must be able to bind it. |
-| `TRAFFIC_SYSLOG_HOST`, `TRAFFIC_SYSLOG_ALLOW`, `TRAFFIC_UPLOAD` | Each needs `TRAFFIC_SYSLOG_PORT`. `TRAFFIC_UPLOAD` is `true` or `false` only. |
+| `TRAFFIC_SYSLOG_HOST`, `TRAFFIC_SYSLOG_ALLOW`, `TRAFFIC_UPLOAD` | Each needs `TRAFFIC_SYSLOG_PORT` (`TRAFFIC_UPLOAD` only when it is on). `TRAFFIC_UPLOAD` is on for `true`, `yes`, `1` or `on`, and off for `false`, `no`, `0`, `off` or empty; anything else stops the start. |
 
 One more variable exists but is not for you to set: `PINHOLE_COMMIT` is baked into the image when it is built, and is shown on the admin Status page.
 
@@ -270,7 +270,7 @@ proxy_set_header x-nipw-0f3a9c2b7d5e4a61-sliding-timeout "30m";
 What you give up compared with the config file:
 
 - Keys are plain strings. No labels, no expiry.
-- No [invites](invites.md), and no Keys page in the admin panel.
+- No [invites](invites.md), and the admin panel's Keys page lists nothing.
 - The secret is a single point of failure. Anyone who learns it can send policy headers of their own.
 
 A request that arrives with no policy headers at all is refused, so a proxy host that was not configured fails closed.

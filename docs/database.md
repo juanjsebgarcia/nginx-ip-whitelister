@@ -30,7 +30,7 @@ The Unraid template and the Compose example both turn it on. The database uses N
 - **Labels are written,** in the traffic history and the activity feed. A key without a label is named by its first and last three characters (`dav..210`), or `(hidden)` when shorter than 16 characters.
 - **The file is still sensitive.** It lists your visitors' IP addresses, when they logged in and how much they transferred. Pinhole creates it, and SQLite's `-wal` and `-shm` files, with mode `0600`.
 
-Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the config file once at start, so start-up takes that long per key. It never hashes on the request path.
+Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the config file once at start, so start-up takes that long per key. With a config file it never hashes on the request path. In the header modes the keys only arrive with the requests, so the first login with each key takes that time on the request path, and the hash is then remembered.
 
 ## Behaviour
 
@@ -58,7 +58,7 @@ Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, 
 |---|---|---|
 | `schema_version` | migration applied | `version`, `applied_at` |
 | `meta` | setting of the database | `name` (`salt`, `created_at`), `value` |
-| `whitelist_entries` | address admitted to a service | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (empty for an invite), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices`, `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
+| `whitelist_entries` | address admitted to a service | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (for an entry made by an invite, the invite's `token_hash`), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices`, `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
 | `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the service's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
 | `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, service, key and visitor | `bucket` (its start), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
 | `activity` | event of the activity feed | `id`, `at`, `kind`, `severity`, `site`, `ip`, `label`, `country`, `count` |
