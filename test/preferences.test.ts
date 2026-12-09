@@ -139,7 +139,10 @@ test('with STATE_FILE the theme, the language and Live are kept in the database,
     assert.ok(on.includes('data-live-stored="on"') && on.endsWith(' checked>'), on);
     const status = stateSection((await get(R, '/admin/status').expect(200)).text);
     assert.ok(status.includes('<span data-preference="theme">Theme: Dark</span>'), status);
-    assert.ok(status.includes('<span data-preference="language">Language: not chosen</span>'));
+    assert.ok(
+        status.includes('<span data-preference="language">Language: not chosen (follows the browser)</span>'),
+        status,
+    );
     assert.ok(status.includes('<span data-preference="live">Live: on</span>'));
 
     // the language
@@ -191,6 +194,109 @@ test('choices are checked when they are made: unknown values, a missing token an
     R.app.persistence.flush();
     assert.deepEqual(R.app.persistence.preferences, {});
     assert.deepEqual(saved(file), []);
+});
+
+const count = (text: string, part: string): number => text.split(part).length - 1;
+const languageMenuOf = (html: string): string =>
+    /<details class="menu language" data-menu>[^]*?<\/details>/.exec(html)?.[0] ?? '';
+const AUTOMATIC_MARKED = 'name="language" value="auto" aria-current="true">';
+const GONE = 'admin_lang=; Path=/admin; Max-Age=0; SameSite=Strict; HttpOnly';
+
+test('with STATE_FILE "Automatic" deletes the stored language and the cookie, and the page follows the browser again', async (t) => {
+    const file = path.join(tempDir(t), 'state.db');
+    const R = await start(t, file, { language: 'ko' });
+    R.app.persistence.start();
+    const token = await adminToken(R);
+
+    // nothing chosen: Automatic is the one marked, and the name says what it came to
+    const first = (await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(langOf(first), 'fr');
+    assert.ok(languageMenuOf(first).includes(`${AUTOMATIC_MARKED}Automatique</button>`), languageMenuOf(first));
+    assert.ok(languageMenuOf(first).includes('<summary aria-label="Langue : Automatique (Français)"'));
+
+    // set
+    await post(R, '/admin/language', { token, language: 'de' }).expect(303);
+    R.app.persistence.flush();
+    assert.deepEqual(saved(file), [{ name: 'language', value: 'de' }]);
+    const set = (await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(langOf(set), 'de');
+    assert.ok(languageMenuOf(set).includes('name="language" value="auto">Automatisch</button>'));
+    assert.ok(languageMenuOf(set).includes('value="de" lang="de" aria-current="true">Deutsch</button>'));
+    assert.ok(languageMenuOf(set).includes('<summary aria-label="Sprache: Deutsch"'));
+    assert.equal(count(languageMenuOf(set), 'aria-current="true"'), 1);
+
+    // automatic: the row and the cookie go, with the way back as for any choice
+    const cleared = await post(R, '/admin/language', { token, language: 'auto', next: '/admin/keys' }).expect(303);
+    assert.equal(cleared.headers.location, '/admin/keys');
+    assert.equal(String(cleared.headers['set-cookie']), GONE);
+    assert.deepEqual(R.app.persistence.preferences, {});
+    assert.deepEqual(saved(file), [{ name: 'language', value: 'de' }], 'not written during the request');
+    R.app.persistence.flush();
+    assert.deepEqual(saved(file), []);
+
+    // fallback: the browser's language, then ADMIN_LANGUAGE
+    const french = (await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(langOf(french), 'fr');
+    assert.ok(languageMenuOf(french).includes(`${AUTOMATIC_MARKED}Automatique</button>`));
+    assert.equal(count(languageMenuOf(french), 'aria-current="true"'), 1);
+    const korean = (await get(R, '/admin/').expect(200)).text;
+    assert.equal(langOf(korean), 'ko');
+    assert.ok(languageMenuOf(korean).includes('<summary aria-label="언어: 자동(한국어)"'), languageMenuOf(korean));
+    const status = stateSection((await get(R, '/admin/status', { 'accept-language': 'en-GB' }).expect(200)).text);
+    assert.ok(
+        status.includes('<span data-preference="language">Language: not chosen (follows the browser)</span>'),
+        status,
+    );
+
+    // it stays so across a restart, and the other choices are not touched by it
+    await post(R, '/admin/theme', { token, theme: 'dark' }).expect(303);
+    await post(R, '/admin/language', { token, language: 'ja' }).expect(303);
+    await post(R, '/admin/language', { token, language: 'auto' }).expect(303);
+    R.app.persistence.flush();
+    assert.deepEqual(saved(file), [{ name: 'theme', value: 'dark' }]);
+    R.app.persistence.stop();
+    const again = await start(t, file, { language: 'ko' });
+    assert.deepEqual(again.app.persistence.preferences, { theme: 'dark' });
+    assert.equal(langOf((await get(again, '/admin/', { 'accept-language': 'it' }).expect(200)).text), 'it');
+
+    // "auto" is a word of the form only: it is never stored as a language
+    assert.equal(again.app.persistence.forgetLanguage(), true);
+    const read: Preferences = {};
+    readPreference(read, 'language', 'auto');
+    assert.deepEqual(read, {});
+});
+
+test('without STATE_FILE "Automatic" deletes the cookie, and the page follows the browser again', async (t) => {
+    const R = await start(t, undefined, { language: 'ko' });
+    R.app.persistence.start();
+    const token = await adminToken(R);
+    // set: the cookie is the choice
+    const spoken = await post(R, '/admin/language', { token, language: 'de' }).expect(303);
+    assert.ok(String(spoken.headers['set-cookie']).startsWith('admin_lang=de;'));
+    const set = (await get(R, '/admin/', { 'accept-language': 'fr', cookie: 'admin_lang=de' }).expect(200)).text;
+    assert.equal(langOf(set), 'de');
+    assert.ok(languageMenuOf(set).includes('name="language" value="auto">Automatisch</button>'));
+    assert.ok(languageMenuOf(set).includes('value="de" lang="de" aria-current="true">Deutsch</button>'));
+    // automatic: the browser is told to drop the cookie
+    const cleared = await post(R, '/admin/language', { token, language: 'auto' }).expect(303);
+    assert.equal(String(cleared.headers['set-cookie']), GONE);
+    assert.equal(R.app.persistence.forgetLanguage(), false, 'nothing to forget without a state file');
+    // fallback, as the browser now asks: without the cookie
+    const french = (await get(R, '/admin/', { 'accept-language': 'fr' }).expect(200)).text;
+    assert.equal(langOf(french), 'fr');
+    assert.ok(languageMenuOf(french).includes(`${AUTOMATIC_MARKED}Automatique</button>`));
+    assert.ok(languageMenuOf(french).includes('<summary aria-label="Langue : Automatique (Français)"'));
+    assert.equal(count(languageMenuOf(french), 'aria-current="true"'), 1);
+    assert.equal(langOf((await get(R, '/admin/').expect(200)).text), 'ko', 'ADMIN_LANGUAGE');
+    // an emptied cookie, should a browser still send it, is as good as none
+    assert.equal(
+        langOf((await get(R, '/admin/', { 'accept-language': 'fr', cookie: 'admin_lang=' }).expect(200)).text),
+        'fr',
+    );
+    // the token is asked for, as for any choice
+    await post(R, '/admin/language', { token: 'wrong', language: 'auto' }).expect(403);
+    await post(R, '/admin/language', { language: 'auto' }).expect(403);
+    await post(R, '/admin/language', { token, language: 'AUTO' }).expect(403);
 });
 
 test('without STATE_FILE nothing changes: cookies for the theme and the language, the browser for Live', async (t) => {

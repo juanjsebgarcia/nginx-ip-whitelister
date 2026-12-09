@@ -9,6 +9,7 @@ Pinhole's configuration is input. Its state is optional.
 | Invites | Lost on restart | Kept |
 | Activity feed and charts | Start empty | Carry on where they stopped |
 | Traffic history | 24 hours, in memory | Kept for good at daily resolution, queryable |
+| Admin's theme, language and Live switch | Per browser (cookies, browser storage) | Kept, the same in every browser |
 | Volumes needed | None | One writable folder |
 
 Set it with:
@@ -35,7 +36,7 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 
 **On start.** The database is opened, or created if missing. Expired entries are ignored. With `CONFIG_FILE`, entries of sites or keys that are no longer in the file, or of expired keys, are dropped with a notice. Labels and key expiry are looked up afresh from the config file.
 
-**When it is written.** A login, logout, kick, expiry, invite or activity event is written within a second. What moves with every request (last-seen times and traffic counters) is written once every 60 seconds. After a crash at most the last minute of traffic is missing. On `SIGTERM` or `SIGINT` Pinhole writes what is waiting and closes the database cleanly.
+**When it is written.** A login, logout, kick, expiry, invite or activity event, or a change of the admin's theme, language or Live switch, is written within a second. What moves with every request (last-seen times and traffic counters) is written once every 60 seconds. After a crash at most the last minute of traffic is missing. On `SIGTERM` or `SIGINT` Pinhole writes what is waiting and closes the database cleanly.
 
 **A file it cannot understand** stops the start, with one `crit` line, rather than being replaced by an empty one. Move it aside to start afresh. Pinhole also refuses to start if it cannot write the file.
 
@@ -61,8 +62,11 @@ Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, 
 | `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the site's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
 | `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, site, key and visitor | `bucket` (its start), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
 | `activity` | event of the activity feed | `id`, `at`, `kind`, `severity`, `site`, `ip`, `label`, `country`, `count` |
+| `admin_preferences` | choice the admin made for the admin panel | `name` (`theme`, `language` or `live`), `value` (a theme name, a language tag, or `on` / `off`), `updated_at` |
 
 In the traffic tables, `key_label` is the key's label, or the invite's with " (invite)" after it. `key_label` and `ip` are both empty for requests from addresses that were not admitted, which are counted per site only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`. Both byte columns stay 0 without [traffic accounting](traffic.md).
+
+`admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else.
 
 ### Retention
 
@@ -116,4 +120,4 @@ SELECT strftime('%Y-%m-%d %H:00', bucket / 1000, 'unixepoch', 'localtime') AS ho
 
 ## Resetting traffic data
 
-The admin Status page has a **Reset traffic data** button. It asks once more, then deletes the three traffic tables and the totals. Who is admitted and the invites are kept. The reset is logged and appears in the activity feed.
+The admin Status page has a **Reset traffic data** button. It asks once more, then deletes the three traffic tables and the totals. Who is admitted, the invites and the admin's remembered theme, language and Live switch are kept. The reset is logged and appears in the activity feed.

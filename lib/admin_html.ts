@@ -57,13 +57,17 @@ export const themeOf = (req: IncomingMessage, ctx: Choices): Theme => {
 // The language of a request: the one chosen with the selector (kept in the
 // state database, else in a cookie), else the best one we have for the
 // browser's Accept-Language, else the default.
-export const localeOf = (req: IncomingMessage, ctx: Choices): Locale => {
+export const localeOf = (req: IncomingMessage, ctx: Choices): Locale =>
+    chosenLocale(req, ctx) ?? negotiate(req.headers['accept-language']) ?? ctx.defaultLanguage;
+
+// The language chosen with the selector, or undefined when none is: then the
+// language is "Automatic" and follows the browser.
+export const chosenLocale = (req: IncomingMessage, ctx: Choices): Locale | undefined => {
     const chosen = cookieOf(req, LANGUAGE_COOKIE) ?? '';
-    return (
-        ctx.persistence.preferences.language ??
-        (isLocale(chosen) ? chosen : (negotiate(req.headers['accept-language']) ?? ctx.defaultLanguage))
-    );
+    return ctx.persistence.preferences.language ?? (isLocale(chosen) ? chosen : undefined);
 };
+// What the language menu posts for "Automatic"; no language has this tag.
+export const AUTOMATIC_LANGUAGE = 'auto';
 export const languageOf = (req: IncomingMessage, ctx: Choices): I18n => i18n(localeOf(req, ctx));
 
 // Whether the Live view is on, for the toolbar: what the state database holds
@@ -110,6 +114,8 @@ export interface PageOptions {
     body: Safe;
     csrfToken: string;
     theme: Theme;
+    // no language was chosen with the selector: the page follows the browser
+    automaticLanguage: boolean;
     // the language of the page
     i: I18n;
     status?: number;
@@ -187,15 +193,28 @@ const themeMenu = ({ t }: I18n, csrfToken: string, theme: Theme, here: string): 
     );
 
 // Every language is listed under its own name, so that it can be found by
-// somebody who cannot read the language the page is in.
-const languageMenu = ({ t, locale }: I18n, csrfToken: string, here: string): Safe =>
+// somebody who cannot read the language the page is in. "Automatic" comes
+// first: it takes the choice away, and the page follows the browser again.
+// It is the one marked when no language was chosen, and the name of the menu
+// then also says which language that came to.
+const languageMenu = ({ t, locale }: I18n, csrfToken: string, here: string, automatic: boolean): Safe =>
     menu(
         'language',
         GLOBE,
-        t('language.current', { name: LOCALES.find((item) => item.tag === locale)?.name ?? locale }),
+        t(automatic ? 'language.current.auto' : 'language.current', {
+            name: LOCALES.find((item) => item.tag === locale)?.name ?? locale,
+        }),
         LANGUAGE_ROUTE,
         'language',
-        LOCALES.map((item) => ({ value: item.tag, label: item.name, lang: item.tag, current: item.tag === locale })),
+        [
+            { value: AUTOMATIC_LANGUAGE, label: t('language.auto'), current: automatic },
+            ...LOCALES.map((item) => ({
+                value: item.tag,
+                label: item.name,
+                lang: item.tag,
+                current: !automatic && item.tag === locale,
+            })),
+        ],
         csrfToken,
         here,
     );
@@ -299,7 +318,7 @@ export const sendPage = (res: AppResponse, options: PageOptions): void => {
                         ${decoration(live?.now ?? Date.now())}
                         <div class="picks">
                             ${themeMenu(i, options.csrfToken, options.theme, options.here)}
-                            ${languageMenu(i, options.csrfToken, options.here)}
+                            ${languageMenu(i, options.csrfToken, options.here, options.automaticLanguage)}
                         </div>
                     </header>
                     <main id="main">

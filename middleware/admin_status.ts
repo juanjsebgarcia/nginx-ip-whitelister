@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 
 import { isoTime } from '../lib/admin_format.ts';
-import { languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
+import { chosenLocale, languageOf, sendPage, themeOf } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import { TEST_INTERVAL_MS } from '../lib/alerts.ts';
 import type { DeliveryResult, DestinationKind, DestinationStatus } from '../lib/alerts.ts';
@@ -120,7 +120,7 @@ const preferencesText = (ctx: AdminContext, { t }: I18n): Safe => {
     const unset = t('status.state.preferences.unset');
     const languageName = LOCALES.find((locale) => locale.tag === language)?.name;
     return h`<span data-preference="theme">${t('status.state.preferences.theme', { name: theme === undefined ? unset : t(`theme.${theme}`) })}</span><br>
-<span data-preference="language">${t('status.state.preferences.language', { name: languageName ?? unset })}</span><br>
+<span data-preference="language">${t('status.state.preferences.language', { name: languageName ?? t('status.state.preferences.follows') })}</span><br>
 <span data-preference="live">${t('status.state.preferences.live', { state: live === undefined ? unset : t(live ? 'common.on' : 'common.off') })}</span>`;
 };
 
@@ -233,6 +233,7 @@ export const statusPage =
             here: STATUS_ROUTE,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
+            automaticLanguage: chosenLocale(req, ctx) === undefined,
             i,
             body: h`<p class="note">${t('status.intro')}</p>
 ${versionSection(i, view)}
@@ -324,6 +325,7 @@ export const adminResetTraffic =
             here: STATUS_ROUTE,
             csrfToken: ctx.csrfToken,
             theme: themeOf(req, ctx),
+            automaticLanguage: chosenLocale(req, ctx) === undefined,
             i,
             body: h`<section class="card">
 <p>${t('status.reset.warning')}</p>

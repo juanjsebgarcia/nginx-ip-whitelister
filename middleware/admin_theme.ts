@@ -1,9 +1,10 @@
 import type { IncomingMessage } from 'node:http';
-import { THEME_COOKIE, isTheme, safeNext } from '../lib/admin_html.ts';
+import { AUTOMATIC_LANGUAGE, THEME_COOKIE, isTheme, safeNext } from '../lib/admin_html.ts';
 import type { AdminContext } from '../lib/admin_model.ts';
 import type { AppHandler } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
 import { LANGUAGE_COOKIE, isLocale } from '../lib/i18n.ts';
+import type { Locale } from '../lib/i18n.ts';
 
 // The choices of the admin for the admin pages: the theme, the language and
 // the Live view. Each is a POST like every other change. With STATE_FILE the
@@ -20,7 +21,8 @@ const isSecure = (req: IncomingMessage): boolean =>
 
 // `field` is the name of the form field, `cookie` where its value is kept and
 // `isKnown` what it may be: nothing else is ever put in the cookie or handed
-// to `keep`, which puts it in the state database.
+// to `keep`, which puts it in the state database. `forget`, when given, is the
+// one value that takes the choice away instead: the cookie is deleted.
 const remember =
     <Value extends string>(
         ctx: AdminContext,
@@ -29,6 +31,7 @@ const remember =
         cookie: string,
         isKnown: (value: string) => value is Value,
         keep: (value: Value) => void,
+        forget?: Value,
     ): AppHandler =>
     async (req, res) => {
         const { logger } = res.locals;
@@ -50,7 +53,7 @@ const remember =
         keep(value);
         res.setHeader(
             'Set-Cookie',
-            `${cookie}=${value}; Path=/admin; Max-Age=31536000; SameSite=Strict; HttpOnly${isSecure(req) ? '; Secure' : ''}`,
+            `${cookie}=${value === forget ? '' : value}; Path=/admin; Max-Age=${value === forget ? 0 : 31536000}; SameSite=Strict; HttpOnly${isSecure(req) ? '; Secure' : ''}`,
         );
         res.statusCode = 303;
         res.setHeader('Location', safeNext(form.get('next'), '/admin/'));
@@ -62,10 +65,24 @@ export const adminTheme = (ctx: AdminContext): AppHandler =>
         ctx.persistence.setPreference('theme', value);
     });
 
+// "Automatic" takes the chosen language away, here and in the state database,
+// and the pages follow the browser's Accept-Language again, then ADMIN_LANGUAGE.
+const isLanguageChoice = (value: string): value is Locale | typeof AUTOMATIC_LANGUAGE =>
+    value === AUTOMATIC_LANGUAGE || isLocale(value);
+
 export const adminLanguage = (ctx: AdminContext): AppHandler =>
-    remember(ctx, 'Language', 'language', LANGUAGE_COOKIE, isLocale, (value) => {
-        ctx.persistence.setPreference('language', value);
-    });
+    remember(
+        ctx,
+        'Language',
+        'language',
+        LANGUAGE_COOKIE,
+        isLanguageChoice,
+        (value) => {
+            if (value === AUTOMATIC_LANGUAGE) ctx.persistence.forgetLanguage();
+            else ctx.persistence.setPreference('language', value);
+        },
+        AUTOMATIC_LANGUAGE,
+    );
 
 // The Live switch of the toolbar, which only the script shows: it posts "on"
 // or "off" here in the background and reads nothing back. Without STATE_FILE
