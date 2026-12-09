@@ -9,7 +9,7 @@ import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { PROBE_PARAM } from '../lib/probes.ts';
 import { DEFAULT_UPSTREAM_HOST, NGINX_LOG_FORMAT, caddySnippet, nginxAuthSnippet } from '../lib/snippets.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, IPV4_ONE, startApp, visit } from './helpers.ts';
+import { ADMIN_AUTH, IPV4_ONE, adminToken, startApp, visit } from './helpers.ts';
 
 // The project was called nginx-ip-whitelister, "NIW" for short, until it was
 // renamed Nginx Pinhole. Nothing that a user reads or copies may still say the
@@ -148,6 +148,17 @@ test('the names in what the app hands out are the new ones', () => {
     );
 });
 
+// A page without what is random in it: the nonce of each response and the
+// token of the forms are 32 random characters each, and now and then three of
+// them in a row spell the old short name. They are taken out by what they
+// are, the attribute of the nonce and the exact token of this app, so that
+// everything a person can read is still searched.
+const withoutRandom = (html: string, token: string): string =>
+    html
+        .replace(/data:image\/svg\+xml,[^"]*/g, '')
+        .replace(/ nonce="[\w-]+"/g, ' nonce=""')
+        .replaceAll(token, '');
+
 test('no admin page says the old name, in any language', async (t) => {
     const policy = filePolicyProvider(
         parseConfig(
@@ -157,6 +168,11 @@ test('no admin page says the old name, in any language', async (t) => {
         ).sites,
     );
     const R = await startApp(t, { policy });
+    const token = await adminToken(R);
+    // taking the random values out hides nothing else: the old name is still found next to them
+    assert.match(withoutRandom(`<style nonce="aNiWb">niw</style>`, token), /niw/i);
+    assert.match(withoutRandom(`<input name="token" value="${token}">Whitelister`, token), /whitelister/i);
+    assert.doesNotMatch(withoutRandom(`<style nonce="aNiWb-_9"></style><input value="${token}">`, token), /niw/i);
     await visit(R, '/verify', IPV4_ONE, '/?rename-key-0000000000000001').expect(200);
     await visit(R, '/verify', '5.6.7.8', '/?wrong').expect(403);
     const pages = [
@@ -176,7 +192,10 @@ test('no admin page says the old name, in any language', async (t) => {
                 .set('cookie', `${LANGUAGE_COOKIE}=${locale.tag}`)
                 .expect(200);
             const where = `${locale.tag} ${page}`;
-            assert.ok(!/niw|whitelister/i.test(reply.text.replace(/data:image\/svg\+xml,[^"]*/g, '')), where);
+            // both random values are on the page in the form they are taken out in
+            assert.match(reply.text, /<style nonce="[\w-]{32}">/, where);
+            assert.ok(reply.text.includes(`name="token" value="${token}"`), where);
+            assert.ok(!/niw|whitelister/i.test(withoutRandom(reply.text, token)), where);
             if (page === '/admin/') {
                 assert.ok(reply.text.includes(`- ${PRODUCT_NAME}</title>`), where);
                 assert.ok(reply.text.includes(`aria-label="${PRODUCT_NAME}"`), where);
