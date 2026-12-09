@@ -8,7 +8,7 @@ Invites need `CONFIG_FILE` and the [admin panel](admin-panel.md). They are not a
 
 ## Making one
 
-On the **Invites** page, or in a site's Invites section, give a label and choose:
+On the **Invites** page, open the site and press **Create invite**; a site's own page has the same button in its Invites section. Give a label and choose:
 
 | Setting | Choices | Default |
 |---|---|---|

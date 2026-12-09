@@ -65,7 +65,7 @@ access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traff
 ### Nginx Proxy Manager
 
 - The `set` and `access_log` lines go in the proxy host's **Advanced** tab, with the `auth_request` lines.
-- The `log_format` line must be at `http` level, which the Advanced tab is not. Put it in `/data/nginx/custom/http_top.conf` (create the file) and restart Nginx Proxy Manager.
+- The `log_format` line must be at `http` level, which the Advanced tab is not. Put it in `/data/nginx/custom/http_top.conf` (create the file) and restart Nginx Proxy Manager. The Setup page says whether traffic messages have arrived since Pinhole started.
 
 This follows Nginx Proxy Manager's [advanced configuration](https://nginxproxymanager.com/advanced-config/) documentation and its source. It has not been checked against a running Nginx Proxy Manager. If your version does not pick the file up, the proxy host will fail its configuration test because the format name is unknown.
 
