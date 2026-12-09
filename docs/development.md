@@ -16,6 +16,8 @@ The code is TypeScript, run directly by Node's built-in type stripping (Node 24.
 | `npm run test:e2e` | The end-to-end tests (needs Docker) |
 | `npm run check` | Typecheck, lint, format check and `npm test`. This is what CI runs. |
 
+A word on names: what a person reads says "service", but the code, the message keys and the stored and wire names (`site` columns and JSON fields, `$pinhole_site`) still say "site". They mean the same thing; [Migrating](migrating.md#sites-are-now-called-services) lists what was deliberately not renamed.
+
 ## Tests
 
 The unit tests use Node's built-in test runner and live in `test/`, one `*.test.ts` file per area. They start the app in-process on an ephemeral port and exercise it over HTTP. To run one file:
@@ -32,7 +34,7 @@ npm run test:e2e
 
 This builds the image, starts it behind a real nginx configured with the documented snippet (the stack is in `e2e/`), and attacks it from outside as a visitor would:
 
-- no key, right and wrong keys, logout, separate sites;
+- no key, right and wrong keys, logout, separate services;
 - forged `x-nipw-*` and `X-Forwarded-For` headers;
 - key isolation, timeouts, one-time codes, country and `ipExclude` rules;
 - malformed requests, the admin port, the setup check, and Pinhole being down;

@@ -1,6 +1,6 @@
 # Configuration
 
-Pinhole is configured in two places: environment variables for the service itself, and a policy that says which sites exist and who may open them. The policy normally lives in a JSON file.
+Pinhole is configured in two places: environment variables for the service itself, and a policy that says which services exist and who may open them. The policy normally lives in a JSON file.
 
 Pinhole refuses to start on any mistake in either, with one `crit` log line that says what is wrong, so that a bad configuration cannot quietly weaken it.
 
@@ -38,16 +38,16 @@ Set these on the container. Pinhole refuses to start on an invalid value.
 
 Rules and detail: [environment variables in detail](#environment-variables-in-detail). To copy: [a complete environment block](#a-complete-environment-block).
 
-### Policy file: site settings
+### Policy file: service settings
 
-One block per site under `"sites"`. Only the site name is mandatory, plus at least one rule (`keys`, `totp`, `geoAllow`, `geoDeny` or `ipExclude`).
+One block per service under `"services"` (`"sites"`, the older name of the same object, is still accepted; a file with both is refused). Only the service name is mandatory, plus at least one rule (`keys`, `totp`, `geoAllow`, `geoDeny` or `ipExclude`).
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
 | `keys` | list of strings or key objects | none | The secrets that open the pinhole. With none, anyone who passes the other rules is let in. |
 | `fixedTimeout` | `30s`, `15m`, `2h`, `1d` | `2h` | An entry ends this long after it was created, whatever happens. |
 | `slidingTimeout` | same format | `5m` | An entry ends after this long without a request. |
-| `publicUrl` | `https://` URL | none | The site's public address. Used to show complete invite and Check setup links, and QR codes. |
+| `publicUrl` | `https://` URL | none | The service's public address. Used to show complete invite and Check setup links, and QR codes. |
 | `keyIsolation` | `true` / `false` | `true` | A key can be in use by only one IP address at a time. |
 | `totp` | list of base32 secrets | none | Require a one-time code as well as the key when logging in. |
 | `geoAllow` | list of country codes | none | Only these countries may connect. Unknown countries are refused. |
@@ -61,7 +61,7 @@ An item of `keys` is a plain string (just the secret) or an object with these fi
 | Field | Required | Meaning |
 |---|---|---|
 | `key` | yes | The secret. No `:` in it, and not the word `logout`. |
-| `label` | yes | Who the key is for. Shown in place of the key everywhere. 1 to 64 characters, unique within the site. |
+| `label` | yes | Who the key is for. Shown in place of the key everywhere. 1 to 64 characters, unique within the service. |
 | `expires` | no | When the key stops working: `2027-01-05` (the whole of that day) or a date-time with an offset or `Z`. |
 | `colour` | no | The key's colour in the admin panel: `teal`, `blue`, `purple`, `pink`, `red`, `orange`, `amber`, `green`, `slate` or `brown`. |
 
@@ -69,11 +69,11 @@ Rules and detail: [the policy file](#the-policy-file). To copy: [a complete poli
 
 ## A complete policy file, explained
 
-This file uses every site setting and every key field. JSON has no comments, so the explanation follows it. Copy it, then delete what you do not need: only `sites`, a site name and one rule are mandatory.
+This file uses every service setting and every key field. JSON has no comments, so the explanation follows it. Copy it, then delete what you do not need: only `services`, a service name and one rule are mandatory.
 
 ```json
 {
-  "sites": {
+  "services": {
     "jellyfin": {
       "publicUrl": "https://media.example.com",
       "keys": [
@@ -110,10 +110,10 @@ This file uses every site setting and every key field. JSON has no comments, so 
 
 | Line | What it means |
 |---|---|
-| `"sites": {` | The only top-level setting. Everything is per site. |
-| `"jellyfin": {` | A **site name**, which you choose. Letters and digits only, case-sensitive. The proxy selects it with `/verify?jellyfin`. Give each protected proxy host its own site: each site has its own keys and its own list of admitted addresses. |
-| `"publicUrl": "https://media.example.com"` | The address visitors use for this site. Only used to show complete invite and Check setup links, and QR codes. |
-| `"keys": [` | The secrets that open this site. Opening `https://media.example.com/?<key>` admits the visitor's IP address. |
+| `"services": {` | The only top-level setting. Everything is per service. `"sites"` is its older name and still works; use one or the other, never both. |
+| `"jellyfin": {` | A **service name**, which you choose. Letters and digits only, case-sensitive. The proxy selects it with `/verify?jellyfin`. Give each protected proxy host its own service: each service has its own keys and its own list of admitted addresses. |
+| `"publicUrl": "https://media.example.com"` | The address visitors use for this service. Only used to show complete invite and Check setup links, and QR codes. |
+| `"keys": [` | The secrets that open this service. Opening `https://media.example.com/?<key>` admits the visitor's IP address. |
 | `{ "label": "Me", "key": "9f2c..." }` | A key object. `key` is the secret: make it with `openssl rand -hex 32`. `label` says whose it is, and is what the admin panel, logs and alerts show in place of the key. |
 | `"expires": "2027-01-05"` | This key stops working at the end of that day, in the server's time zone. An address admitted with it loses access at the same moment. Good for a guest. |
 | `"colour": "orange"` | The colour of this key's chip, bars and chart lines in the admin panel. |
@@ -121,15 +121,15 @@ This file uses every site setting and every key field. JSON has no comments, so 
 | `"keyIsolation": true` | One key, one network at a time: while an address is admitted with a key, the same key is refused from any other address. The default. It limits the damage of a shared or leaked key. |
 | `"fixedTimeout": "3h"` | Access ends three hours after it was opened, whatever happens. The visitor opens the link again to continue. |
 | `"slidingTimeout": "30m"` | Access ends sooner if no request arrives for 30 minutes. Each request restarts this clock, but never beyond the fixed timeout. |
-| `"geoAllow": ["GB", "IE"]` | Only addresses in these countries can open or use the site. An address whose country is unknown is refused. |
+| `"geoAllow": ["GB", "IE"]` | Only addresses in these countries can open or use the service. An address whose country is unknown is refused. |
 | `"ipExclude": ["192.168.0.0/16", "fd00::/8"]` | These addresses skip every check and are always let in, with no key. Here: the home network, so devices at home never need a link. Only useful if requests from home reach the proxy with their private addresses. |
-| `"photos": {` | A second site, for another proxy host, selected with `/verify?photos`. |
+| `"photos": {` | A second service, for another proxy host, selected with `/verify?photos`. |
 | `"totp": ["JBSWY3DPEHPK3PXP"]` | Logging in also needs a six-digit code from an authenticator app set up with this base32 secret: `https://photos.example.com/?<key>:123456`. Asked for at login only. Invites skip it. |
 | `"keyIsolation": false` | Here the one "Family" key may be in use from several networks at once. |
-| `"fixedTimeout": "1d"`, `"slidingTimeout": "2h"` | Longer access for this site. Units are `s`, `m`, `h` and `d`. |
-| `"geoDeny": ["RU", "CN"]` | Addresses in these countries are refused. Use either `geoAllow` or `geoDeny` on a site: `geoDeny` is ignored when `geoAllow` is set. |
-| `"default": {` | The site used when the proxy asks plain `/verify`, with no name. Optional. |
-| `"keys": ["0b9d..."]` | The smallest useful site: one key, and the defaults for everything else (`2h` fixed, `5m` sliding, key isolation on). |
+| `"fixedTimeout": "1d"`, `"slidingTimeout": "2h"` | Longer access for this service. Units are `s`, `m`, `h` and `d`. |
+| `"geoDeny": ["RU", "CN"]` | Addresses in these countries are refused. Use either `geoAllow` or `geoDeny` on a service: `geoDeny` is ignored when `geoAllow` is set. |
+| `"default": {` | The service used when the proxy asks plain `/verify`, with no name. Optional. |
+| `"keys": ["0b9d..."]` | The smallest useful service: one key, and the defaults for everything else (`2h` fixed, `5m` sliding, key isolation on). |
 
 ## A complete environment block
 
@@ -197,22 +197,23 @@ One more variable exists but is not for you to set: `PINHOLE_COMMIT` is baked in
 
 ## The policy file
 
-Set `CONFIG_FILE` to a JSON file with one entry per site, as in [the complete example](#a-complete-policy-file-explained). The repository also has [`pinhole.example.json`](../pinhole.example.json).
+Set `CONFIG_FILE` to a JSON file with one entry per service, as in [the complete example](#a-complete-policy-file-explained). The repository also has [`pinhole.example.json`](../pinhole.example.json).
 
-- Site names may contain only letters and digits, and are case-sensitive.
-- The proxy chooses the site with the name after `/verify?`. Plain `/verify` and `/verify?default` are the same site, `default`. A site that is not in the file is refused.
-- Each site has its own list of admitted addresses.
+- The services are listed under `"services"`. A file written before services had that name says `"sites"`, which is still accepted and means the same. A file with both is refused at start.
+- Service names may contain only letters and digits, and are case-sensitive.
+- The proxy chooses the service with the name after `/verify?`. Plain `/verify` and `/verify?default` are the same service, `default`. A service that is not in the file is refused.
+- Each service has its own list of admitted addresses.
 - The file is read once at start. Restart Pinhole after editing it.
 - The file holds secrets. Keep it readable only by the user Pinhole runs as, and mount it read-only.
-- An unknown setting anywhere in the file stops the start. So does a site with no rules at all: give each at least one of `keys`, `totp`, `geoAllow`, `geoDeny` or `ipExclude`.
+- An unknown setting anywhere in the file stops the start. So does a service with no rules at all: give each at least one of `keys`, `totp`, `geoAllow`, `geoDeny` or `ipExclude`.
 
-### Site settings
+### Service settings
 
-The table is in [At a glance](#policy-file-site-settings). The rules:
+The table is in [At a glance](#policy-file-service-settings). The rules:
 
 | Setting | Rules |
 |---|---|
-| `keys` | A list. Each item is a non-empty string or a [key object](#key-objects). With no keys, anyone who passes the site's other rules is let in. |
+| `keys` | A list. Each item is a non-empty string or a [key object](#key-objects). With no keys, anyone who passes the service's other rules is let in. |
 | `fixedTimeout`, `slidingTimeout` | A number and a unit: `30s`, `15m`, `2h`, `1d`. |
 | `publicUrl` | An absolute `https://` URL with no query, fragment or user name. See [`publicUrl`](how-it-works.md#publicurl). |
 | `keyIsolation` | `true` or `false`, not a string. |
@@ -227,9 +228,9 @@ The table is in [At a glance](#policy-file-key-objects). The rules:
 | Field | Rules |
 |---|---|
 | `key` | Required. Cannot contain `:` (it separates the key from a one-time code) and cannot be the word `logout`. |
-| `label` | Required in an object. 1 to 64 printable characters, no control characters. Unique within the site, ignoring capitals. It may not be the same as one of the site's keys. |
+| `label` | Required in an object. 1 to 64 printable characters, no control characters. Unique within the service, ignoring capitals. It may not be the same as one of the service's keys. |
 | `expires` | A date (`2027-01-05`) means the whole of that day in the server's time zone (`TZ`). A date-time must carry an offset or `Z`: `2027-01-05T18:00:00Z` or `2027-01-05T18:00:00+01:00`. |
-| `colour` | One of the ten names, capitals ignored. Without it a colour is chosen from the label, and no two keys of a site share one while colours are left. |
+| `colour` | One of the ten names, capitals ignored. Without it a colour is chosen from the label, and no two keys of a service share one while colours are left. |
 
 No other field is allowed in a key object.
 
@@ -238,7 +239,7 @@ No other field is allowed in a key object.
 - An expired key never matches. The visitor gets the normal refusal, and the `warn` log line names the key's label.
 - An address that logged in with an expiring key loses access at the moment the key expires.
 - At start Pinhole warns, by label, about every key that has expired or expires within 7 days.
-- A site whose keys have all expired still starts. It just refuses every login.
+- A service whose keys have all expired still starts. It just refuses every login.
 
 ## Policy in secret-prefixed headers
 

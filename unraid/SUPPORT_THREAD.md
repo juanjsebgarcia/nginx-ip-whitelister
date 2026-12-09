@@ -6,7 +6,7 @@
 
 **Nginx Pinhole** lets one device through your reverse proxy by its IP address, for a while.
 
-Nginx Proxy Manager asks Pinhole about every request to a protected site (nginx `auth_request`). A visitor who opens a link that carries a secret key, such as `https://jellyfin.example.com/?THE-KEY`, gets their public IP address let in for a few hours. Everyone else gets a 403 and never sees the app at all.
+Nginx Proxy Manager asks Pinhole about every request to a protected service (nginx `auth_request`). A visitor who opens a link that carries a secret key, such as `https://jellyfin.example.com/?THE-KEY`, gets their public IP address let in for a few hours. Everyone else gets a 403 and never sees the app at all.
 
 It exists for the devices that cannot use a VPN or a login page: the TV in a hotel room or a holiday let, a relative's smart TV, a media app that only takes a server address. You send a link (or make a one-off invite with a QR code on the admin pages), they open it once on that network, and the TV works.
 
@@ -20,14 +20,14 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
 - **The protected app must keep its own login.** Pinhole only hides the app from the rest of the internet. Letting an address in lets in everyone behind it: the whole hotel, the whole office, the whole mobile cell.
 - The key travels in the URL, so it ends up in browser history. Use long random keys, one per person (`openssl rand -hex 32`), or invites for one-off guests.
-- Serve the site over HTTPS only.
+- Serve the service over HTTPS only.
 - If a VPN (WireGuard, Tailscale) or a login provider (Authelia, Authentik) works for the device, use that instead.
 
 ## Requirements
 
-- Nginx Proxy Manager (or any nginx with the `auth_request` module) already serving the site you want to protect.
+- Nginx Proxy Manager (or any nginx with the `auth_request` module) already serving the service you want to protect.
 - A custom Docker network that NPM and Pinhole are both on. If you do not have one: `docker network create proxynet` in the Unraid terminal, set **Settings → Docker → Preserve user defined networks** to **Yes** (Docker has to be stopped to change it; without it the network is removed when Docker restarts), and put NPM on it.
-- A policy file, `pinhole.json`, that says which sites exist and which keys open them.
+- A policy file, `pinhole.json`, that says which services exist and which keys open them.
 
 ## Install
 
@@ -35,7 +35,7 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
    ```json
    {
-     "sites": {
+     "services": {
        "jellyfin": {
          "keys": [{ "label": "Mum", "key": "paste-a-long-random-key-here" }],
          "fixedTimeout": "3h",
@@ -45,7 +45,7 @@ IP whitelisting is weak authentication. It is better than leaving a service open
    }
    ```
 
-   Site names are letters and digits only. Every setting is described in the project README. The file holds secrets; from the Unraid terminal:
+   Service names are letters and digits only. Every setting is described in the project README. The file holds secrets; from the Unraid terminal:
 
    ```
    chown -R nobody:users /mnt/user/appdata/nginx-pinhole
@@ -60,7 +60,7 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 ## Wire it into Nginx Proxy Manager
 
 1. Open the WebUI (port 3001) and sign in as user `admin` with your password.
-2. Go to **Setup**. For each site it shows the text for Nginx Proxy Manager, with the site's name and Pinhole's address filled in.
+2. Go to **Setup**. For each service it shows the text for Nginx Proxy Manager, with the service's name and Pinhole's address filled in.
 3. Copy it into the proxy host's **Advanced** tab in NPM and save.
 4. Back on the Setup page, press **Check setup** and open the link it shows on a phone on mobile data (Wi-Fi off). The phone shows 403, which is expected; the Setup page then tells you whether NPM is wired correctly and what to change if not.
 5. Open `https://your.site/?your-key`. Your address is now let in.
@@ -90,7 +90,7 @@ Both are described in the README.
 - **The container stops straight after starting.** Read its log: it prints one line that says what is wrong (no policy file, a mistake in it, a password that is too short, a State folder it cannot write to) and exits, rather than run with a configuration that might be weaker than you meant.
 - **`Cannot read CONFIG_FILE`:** the file is not at `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`, or is not readable by `nobody:users`.
 - **NPM shows the proxy host as offline after pasting the snippet:** nginx could not find `nginx-pinhole`. The two containers are not on the same custom network, or the container has another name.
-- **Everyone gets a 403, the key too:** use Check setup. Most often the snippet is on the wrong proxy host or names the wrong site.
+- **Everyone gets a 403, the key too:** use Check setup. Most often the snippet is on the wrong proxy host or names the wrong service.
 
 ## Where to ask
 

@@ -18,7 +18,7 @@ So nginx 1.11.8 or newer, released in 2016. Any current nginx qualifies.
 
 Nginx Proxy Manager qualifies too. Its image is built on the project's own `nginxproxymanager/nginx-full` base, which compiles OpenResty (nginx with extra modules) from source. When this was written, that base's build file set OpenResty 1.31.9.1, which follows nginx 1.31. Check yours with `nginx -v` inside the container.
 
-**The data is structured, not scraped.** nginx writes each log line as a JSON document, escaping every value itself (`escape=json`). Pinhole takes the syslog envelope apart (RFC 3164, as nginx sends it, or RFC 5424), parses the JSON with a real JSON parser, and checks every field: the site must be a valid site name, the address a valid IP address, and the byte counts non-negative whole numbers. A datagram that fails any check, or comes from an address outside `TRAFFIC_SYSLOG_ALLOW`, is dropped and counted as ignored.
+**The data is structured, not scraped.** nginx writes each log line as a JSON document, escaping every value itself (`escape=json`). Pinhole takes the syslog envelope apart (RFC 3164, as nginx sends it, or RFC 5424), parses the JSON with a real JSON parser, and checks every field: the service must be a valid service name, the address a valid IP address, and the byte counts non-negative whole numbers. A datagram that fails any check, or comes from an address outside `TRAFFIC_SYSLOG_ALLOW`, is dropped and counted as ignored.
 
 ## Turning it on
 
@@ -38,7 +38,7 @@ Keep the UDP port on the Docker network. Never publish it.
 
 ## The nginx side
 
-The admin panel's Setup page shows these lines for each site, with the right port. Define the log format once at `http` level. Then, in each protected `server` or `location`, name the site and log to Pinhole:
+The admin panel's Setup page shows these lines for each service, with the right port. Define the log format once at `http` level. Then, in each protected `server` or `location`, name the service and log to Pinhole:
 
 ```nginx
 # http level, once
@@ -53,14 +53,14 @@ access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traff
 
 | Line | Where it goes | What it does | Without it, or if changed |
 |---|---|---|---|
-| `log_format pinhole_traffic escape=json '{...}';` | The `http` block, once for all sites | Defines a log line as a small JSON document. `pinhole_traffic` is just the format's name; the last word of the `access_log` line must match it. `escape=json` makes nginx escape the values so a hostile one cannot break the document. | nginx refuses to load: the `access_log` line names an unknown format. |
-| `"site":"$pinhole_site"` | Inside the format | Which site the request belongs to. | Traffic is counted for `default`. |
+| `log_format pinhole_traffic escape=json '{...}';` | The `http` block, once for all services | Defines a log line as a small JSON document. `pinhole_traffic` is just the format's name; the last word of the `access_log` line must match it. `escape=json` makes nginx escape the values so a hostile one cannot break the document. | nginx refuses to load: the `access_log` line names an unknown format. |
+| `"site":"$pinhole_site"` | Inside the format | Which service the request belongs to. | Traffic is counted for `default`. |
 | `"ip":"$remote_addr"` | Inside the format | The visitor's address. Pinhole matches it to the admitted address, and through that to the key. | Traffic cannot be matched to a visitor and shows as "(unattributed)". |
 | `"bytes":$bytes_sent` | Inside the format | Bytes nginx sent to the visitor, headers included: the "down" figure. | No data figures. |
 | `"up":$request_length` | Inside the format | Bytes nginx read from the visitor: the "up" figure. Read only with `TRAFFIC_UPLOAD=true`. | No upload figures. Everything else works. |
 | `"status":$status` | Inside the format | The HTTP status of the response. Carried in the line; Pinhole does not use it for the figures. | |
-| `set $pinhole_site jellyfin;` | Each protected `server` or `location` | Gives the variable used in the format its value for this site: the same name as after `/verify?`. | That block's traffic is counted for `default`. If no block at all sets it, nginx refuses the `log_format`. |
-| `access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traffic;` | Each protected `server` or `location` | Sends one line per request, in that format, by UDP to Pinhole. `server=` is Pinhole's address and `TRAFFIC_SYSLOG_PORT`. `tag` is free text. `nohostname` leaves the host name out. | Nothing is counted for this site. |
+| `set $pinhole_site jellyfin;` | Each protected `server` or `location` | Gives the variable used in the format its value for this service: the same name as after `/verify?`. | That block's traffic is counted for `default`. If no block at all sets it, nginx refuses the `log_format`. |
+| `access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traffic;` | Each protected `server` or `location` | Sends one line per request, in that format, by UDP to Pinhole. `server=` is Pinhole's address and `TRAFFIC_SYSLOG_PORT`. `tag` is free text. `nohostname` leaves the host name out. | Nothing is counted for this service. |
 
 ### Nginx Proxy Manager
 
@@ -71,7 +71,7 @@ This follows Nginx Proxy Manager's [advanced configuration](https://nginxproxyma
 
 ### Notes
 
-- `site` is the name after `/verify?`. For plain `/verify` write `default`. A block that forgets its `set` logs an empty site, which is counted for `default`.
+- `site` is the name after `/verify?`. For plain `/verify` write `default`. A block that forgets its `set` logs an empty name, which is counted for `default`.
 - `ip` must be `$remote_addr`, the same address you pass in `X-Forwarded-For`.
 - An `access_log` here is added to any other the block already has.
 - `"up":$request_length` is harmless with `TRAFFIC_UPLOAD` off. An older format without it keeps working and counts as download only.
@@ -80,10 +80,10 @@ This follows Nginx Proxy Manager's [advanced configuration](https://nginxproxyma
 
 ## What is shown
 
-- **Per visitor,** on a site's page: data and requests since the address was admitted. The numbers go when the entry ends.
-- **By key,** on a site's page and the Keys page: each key's total, with a bar in the key's colour. A key's total survives its addresses coming and going.
-- **Overview:** "Data today" and a 24-hour chart per site. On the network map, busier lines are wider.
-- Traffic from an address with no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the site.
+- **Per visitor,** on a service's page: data and requests since the address was admitted. The numbers go when the entry ends.
+- **By key,** on a service's page and the Keys page: each key's total, with a bar in the key's colour. A key's total survives its addresses coming and going.
+- **Overview:** "Data today" and a 24-hour chart per service. On the network map, busier lines are wider.
+- Traffic from an address with no entry (excluded ranges, refused requests) is counted as "(unattributed)" for the service.
 
 Without traffic accounting, the charts and bars count the requests that `/verify` let through.
 
@@ -97,4 +97,4 @@ With `TRAFFIC_UPLOAD=true`, every place shows two amounts: "down", what nginx se
 
 ## Persistence
 
-The totals live in memory. With [`STATE_FILE`](database.md) the traffic is also written to the database once a minute, per site, key and visitor, and the totals are counted up again from it at start. Without it they start from zero after a restart.
+The totals live in memory. With [`STATE_FILE`](database.md) the traffic is also written to the database once a minute, per service, key and visitor, and the totals are counted up again from it at start. Without it they start from zero after a restart.

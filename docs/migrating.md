@@ -9,7 +9,7 @@ Coming from zuavra/nginx-ip-whitelister 1.7.0, these need action:
 | Policy no longer comes from plain `x-nipw-*` headers by default | Move each proxy host's settings into a [config file](configuration.md#the-policy-file) and remove the `x-nipw-*` lines from the proxy, or set `HEADER_SECRET` and rename the headers. `LEGACY_HEADERS=true` keeps the old behaviour while you migrate. |
 | `X-Forwarded-For` must be exactly one valid IP | Use `$remote_addr`. |
 | The admin pages are off by default, on their own port, behind a password | Set `ADMIN_PORT` and `ADMIN_PASSWORD`. Old `/admin/delete?...` links no longer work; use the buttons. |
-| A site without any rules is refused | Give every site at least one rule. The original allowed everyone when no headers were sent. |
+| A service without any rules is refused | Give every service at least one rule. The original allowed everyone when no headers were sent. |
 | `geoAllow` refuses IPs whose country is unknown | Add such addresses to `ipExclude` if you need them. |
 | The image is `ghcr.io/juanjsebgarcia/nginx-pinhole` and runs as user 65532 | Update the image name. A compose file's `user:` still overrides the user. |
 
@@ -22,6 +22,29 @@ Fixed without needing action:
 - Timed-out entries no longer keep their key locked under key isolation, and are removed instead of piling up.
 - With a config file, `/verify` and `/verify?default` are one list, not two.
 - A request with an unparsable URL gets a 400 instead of a connection that never answers.
+
+## Sites are now called services
+
+What Pinhole protects (Jellyfin, Immich and so on) used to be called a "site" and is now called a "service", in the admin panel, the documentation and the messages. Nothing has to change in an existing installation.
+
+| Change | What to do |
+|---|---|
+| The policy file's top-level setting is `"services"` (it was `"sites"`) | Nothing. `"sites"` is still read, with the same meaning. Rename it when you next edit the file. A file with both `"services"` and `"sites"` is refused at start. |
+| The admin pages are at `/admin/services` and `/admin/services/<name>` (they were under `/admin/sites`) | Nothing. The old addresses redirect (301) to the new ones. |
+| Admin addresses name a service with `?service=<name>` (it was `?site=<name>`) | Nothing. Both are read. |
+| Messages about the policy file, and the log lines of the admin pages, say "service" | Only if something of yours matches on their text. |
+
+Not renamed, so that proxies, receivers and stored data keep working:
+
+| Name | Where it is |
+|---|---|
+| `/verify?<name>` | The address the proxy asks. The name after `?` is now called the service name; the address is the same. |
+| `$pinhole_site` and the field `site` of the traffic log line | Your nginx configuration, for [traffic accounting](traffic.md). |
+| The field `site` of a webhook alert | [Alerts](alerts.md#webhook-documents). The schema is still version 1. |
+| The column `site` | The tables of the [database](database.md). |
+| The field `site` and the other fields of a log line | Pinhole's own JSON log output. |
+| `x-nipw-*` and `x-nipw-<secret>-*` | The headers of the header modes. |
+| Every environment variable | `.env`, compose file or template. |
 
 ## From nginx-ip-whitelister (NIW), this project's old name
 
