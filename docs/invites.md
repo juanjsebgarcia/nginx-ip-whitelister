@@ -49,7 +49,7 @@ What is and is not checked for an invite:
 
 ## Managing them
 
-Each service lists its invites with the label, a status (pending, redeemed and by which address, expired, revoked), the creation time and a **Revoke** button.
+Each service lists its invites with the label, a status (Pending; In use, with the address that opened it; Ended, when access stopped early because the guest was idle too long or was kicked; Expired; Revoked), the creation time and a **Revoke** button.
 
 - Revoking a redeemed invite also removes the address it admitted.
 - Expired and revoked invites stay in the list for 7 days.

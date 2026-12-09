@@ -42,7 +42,7 @@ Not renamed, so that proxies, receivers and stored data keep working:
 | `$pinhole_site` and the field `site` of the traffic log line | Your nginx configuration, for [traffic accounting](traffic.md). |
 | The field `site` of a webhook alert | [Alerts](alerts.md#webhook-documents). The schema is still version 1. |
 | The column `site` | The tables of the [database](database.md). |
-| The field `site` and the other fields of a log line | Pinhole's own JSON log output. |
+| The fields of a log line, such as `whitelist` (the service of a `/verify` line) and `site` (the service of an admin action) | Pinhole's own JSON log output, under `meta`. |
 | `x-nipw-*` and `x-nipw-<secret>-*` | The headers of the header modes. |
 | Every environment variable | `.env`, compose file or template. |
 

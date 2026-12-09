@@ -72,7 +72,7 @@ The first rule that applies decides.
 2. The IP is in `ipExclude`: **allowed**.
 3. `geoAllow` is set and the IP is public and not from one of those countries, or its country is unknown: **refused**.
 4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
-5. The service has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong.
+5. The service has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong or missing, or the address is locked out as in rule 8.
 6. The key in the URL is `LOGOUT`: the IP is removed and **refused**.
 7. The IP is on the list, has not timed out, and the key it logged in with has not expired: **allowed**.
 8. The URL carries a key or code and the IP has made 10 wrong attempts in the last 10 minutes: **refused**, even when what it carries is right.
