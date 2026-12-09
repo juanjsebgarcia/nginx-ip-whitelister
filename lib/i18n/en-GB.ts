@@ -51,9 +51,9 @@ export const enGB = {
     'toolbar.updated': 'Updated {time}',
     'toolbar.refresh': 'Refresh',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'No new data',
-    'toolbar.new': 'New data',
-    'toolbar.newClick': 'New data: click to refresh',
+    'toolbar.noNew': 'Nothing new since this page loaded',
+    'toolbar.new': 'New activity: this page has just been updated',
+    'toolbar.newClick': 'New activity since this page loaded: click to refresh',
 
     // ---- words used in many places ----
     'common.unknown': 'unknown',

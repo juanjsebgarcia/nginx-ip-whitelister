@@ -60,9 +60,9 @@ export const de: Messages = {
     'toolbar.updated': 'Aktualisiert: {time}',
     'toolbar.refresh': 'Aktualisieren',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Keine neuen Daten',
-    'toolbar.new': 'Neue Daten',
-    'toolbar.newClick': 'Neue Daten: zum Aktualisieren klicken',
+    'toolbar.noNew': 'Nichts Neues, seit diese Seite geladen wurde',
+    'toolbar.new': 'Neue Aktivität: Diese Seite wurde gerade aktualisiert',
+    'toolbar.newClick': 'Neue Aktivität, seit diese Seite geladen wurde: zum Aktualisieren klicken',
 
     // ---- words used in many places ----
     'common.unknown': 'unbekannt',

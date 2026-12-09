@@ -57,9 +57,9 @@ export const zhHant: Messages = {
     'toolbar.updated': '更新於 {time}',
     'toolbar.refresh': '重新整理',
     'toolbar.live': '即時',
-    'toolbar.noNew': '沒有新資料',
-    'toolbar.new': '有新資料',
-    'toolbar.newClick': '有新資料：按一下重新整理',
+    'toolbar.noNew': '此頁面載入後沒有新動態',
+    'toolbar.new': '有新動態：此頁面剛剛已更新',
+    'toolbar.newClick': '此頁面載入後有新動態：按一下重新整理',
 
     // ---- words used in many places ----
     'common.unknown': '未知',

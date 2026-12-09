@@ -59,9 +59,9 @@ export const ja: Messages = {
     'toolbar.updated': '更新: {time}',
     'toolbar.refresh': '更新',
     'toolbar.live': 'ライブ',
-    'toolbar.noNew': '新しいデータなし',
-    'toolbar.new': '新しいデータ',
-    'toolbar.newClick': '新しいデータ: クリックして更新',
+    'toolbar.noNew': 'このページの読み込み後、新しい動きはありません',
+    'toolbar.new': '新しい動きあり: このページを更新しました',
+    'toolbar.newClick': 'このページの読み込み後に新しい動きがあります: クリックして更新',
 
     // ---- words used in many places ----
     'common.unknown': '不明',

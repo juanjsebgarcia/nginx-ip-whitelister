@@ -59,9 +59,9 @@ export const tr: Messages = {
     'toolbar.updated': 'Güncellendi: {time}',
     'toolbar.refresh': 'Yenile',
     'toolbar.live': 'Canlı',
-    'toolbar.noNew': 'Yeni veri yok',
-    'toolbar.new': 'Yeni veri',
-    'toolbar.newClick': 'Yeni veri: yenilemek için tıklayın',
+    'toolbar.noNew': 'Bu sayfa yüklendiğinden beri yeni bir şey yok',
+    'toolbar.new': 'Yeni etkinlik: bu sayfa az önce güncellendi',
+    'toolbar.newClick': 'Bu sayfa yüklendiğinden beri yeni etkinlik var: yenilemek için tıklayın',
 
     // ---- words used in many places ----
     'common.unknown': 'bilinmiyor',

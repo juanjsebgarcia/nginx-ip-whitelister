@@ -57,9 +57,9 @@ export const it: Messages = {
     'toolbar.updated': 'Aggiornato: {time}',
     'toolbar.refresh': 'Aggiorna',
     'toolbar.live': 'In diretta',
-    'toolbar.noNew': 'Nessuna novità',
-    'toolbar.new': 'Nuovi dati',
-    'toolbar.newClick': 'Nuovi dati: fai clic per aggiornare',
+    'toolbar.noNew': 'Nessuna novità da quando la pagina è stata caricata',
+    'toolbar.new': 'Nuova attività: la pagina è appena stata aggiornata',
+    'toolbar.newClick': 'Nuova attività da quando la pagina è stata caricata: fai clic per aggiornare',
 
     // ---- words used in many places ----
     'common.unknown': 'sconosciuto',

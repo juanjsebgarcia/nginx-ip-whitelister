@@ -293,6 +293,13 @@ test('every page has the same head: its one h1 and, where the page can follow th
                 assert.equal(count(body, hook), 1, `${name}: ${hook}`);
                 assert.ok(head.includes(hook), `${name}: ${hook} in the head`);
             }
+            // the dot says in words what it means, as a tooltip and as its name
+            assert.ok(
+                head.includes(
+                    'data-state="idle" title="Nothing new since this page loaded" hidden><span class="visually-hidden" data-dot-text>Nothing new since this page loaded</span></button>',
+                ),
+                `${name}: the dot's words`,
+            );
             assert.match(
                 head,
                 /<span class="status" data-status>Updated <time datetime="[^"]+">\d\d:\d\d:\d\d<\/time><\/span>/,

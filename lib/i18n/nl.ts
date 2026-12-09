@@ -60,9 +60,9 @@ export const nl: Messages = {
     'toolbar.updated': 'Bijgewerkt: {time}',
     'toolbar.refresh': 'Vernieuwen',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Geen nieuwe gegevens',
-    'toolbar.new': 'Nieuwe gegevens',
-    'toolbar.newClick': 'Nieuwe gegevens: klik om te vernieuwen',
+    'toolbar.noNew': 'Niets nieuws sinds deze pagina is geladen',
+    'toolbar.new': 'Nieuwe activiteit: deze pagina is zojuist bijgewerkt',
+    'toolbar.newClick': 'Nieuwe activiteit sinds deze pagina is geladen: klik om te vernieuwen',
 
     // ---- words used in many places ----
     'common.unknown': 'onbekend',

@@ -57,9 +57,9 @@ export const zhHans: Messages = {
     'toolbar.updated': '更新于 {time}',
     'toolbar.refresh': '刷新',
     'toolbar.live': '实时',
-    'toolbar.noNew': '没有新数据',
-    'toolbar.new': '有新数据',
-    'toolbar.newClick': '有新数据：点击刷新',
+    'toolbar.noNew': '此页面加载后没有新动态',
+    'toolbar.new': '有新动态：此页面刚刚已更新',
+    'toolbar.newClick': '此页面加载后有新动态：点击刷新',
 
     // ---- words used in many places ----
     'common.unknown': '未知',

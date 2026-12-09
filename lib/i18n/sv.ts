@@ -57,9 +57,9 @@ export const sv: Messages = {
     'toolbar.updated': 'Uppdaterad {time}',
     'toolbar.refresh': 'Uppdatera',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Inga nya data',
-    'toolbar.new': 'Nya data',
-    'toolbar.newClick': 'Nya data: klicka för att uppdatera',
+    'toolbar.noNew': 'Inget nytt sedan sidan lästes in',
+    'toolbar.new': 'Ny aktivitet: sidan har just uppdaterats',
+    'toolbar.newClick': 'Ny aktivitet sedan sidan lästes in: klicka för att uppdatera',
 
     // ---- words used in many places ----
     'common.unknown': 'okänd',

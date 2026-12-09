@@ -65,9 +65,9 @@ export const ko: Messages = {
     'toolbar.updated': '업데이트: {time}',
     'toolbar.refresh': '새로 고침',
     'toolbar.live': '실시간',
-    'toolbar.noNew': '새 데이터 없음',
-    'toolbar.new': '새 데이터',
-    'toolbar.newClick': '새 데이터: 클릭하여 새로 고침',
+    'toolbar.noNew': '이 페이지를 불러온 뒤 새로운 활동 없음',
+    'toolbar.new': '새 활동: 이 페이지가 방금 갱신되었습니다',
+    'toolbar.newClick': '이 페이지를 불러온 뒤 새 활동이 있습니다: 클릭하여 새로 고침',
 
     // ---- words used in many places ----
     'common.unknown': '알 수 없음',

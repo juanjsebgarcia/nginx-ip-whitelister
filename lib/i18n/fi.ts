@@ -66,9 +66,9 @@ export const fi: Messages = {
     'toolbar.updated': 'Päivitetty {time}',
     'toolbar.refresh': 'Päivitä',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Ei uutta tietoa',
-    'toolbar.new': 'Uutta tietoa',
-    'toolbar.newClick': 'Uutta tietoa: päivitä napsauttamalla',
+    'toolbar.noNew': 'Ei mitään uutta sivun lataamisen jälkeen',
+    'toolbar.new': 'Uutta toimintaa: tämä sivu päivitettiin juuri',
+    'toolbar.newClick': 'Uutta toimintaa sivun lataamisen jälkeen: päivitä napsauttamalla',
 
     // ---- words used in many places ----
     'common.unknown': 'tuntematon',

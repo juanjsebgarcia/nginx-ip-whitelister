@@ -62,9 +62,9 @@ export const ru: Messages = {
     'toolbar.updated': 'Обновлено в {time}',
     'toolbar.refresh': 'Обновить',
     'toolbar.live': 'Автообновление',
-    'toolbar.noNew': 'Новых данных нет',
-    'toolbar.new': 'Есть новые данные',
-    'toolbar.newClick': 'Есть новые данные: нажмите, чтобы обновить',
+    'toolbar.noNew': 'Ничего нового с момента загрузки страницы',
+    'toolbar.new': 'Новая активность: страница только что обновлена',
+    'toolbar.newClick': 'Новая активность с момента загрузки страницы: нажмите, чтобы обновить',
 
     // ---- words used in many places ----
     'common.unknown': 'неизвестно',

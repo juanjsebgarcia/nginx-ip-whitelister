@@ -60,9 +60,9 @@ export const nb: Messages = {
     'toolbar.updated': 'Oppdatert {time}',
     'toolbar.refresh': 'Oppdater',
     'toolbar.live': 'Direkte',
-    'toolbar.noNew': 'Ingen nye data',
-    'toolbar.new': 'Nye data',
-    'toolbar.newClick': 'Nye data: klikk for å oppdatere',
+    'toolbar.noNew': 'Ikke noe nytt siden siden ble lastet',
+    'toolbar.new': 'Ny aktivitet: siden ble nettopp oppdatert',
+    'toolbar.newClick': 'Ny aktivitet siden siden ble lastet: klikk for å oppdatere',
 
     // ---- words used in many places ----
     'common.unknown': 'ukjent',

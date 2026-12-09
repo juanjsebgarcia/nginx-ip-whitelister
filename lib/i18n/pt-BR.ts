@@ -61,9 +61,9 @@ export const ptBR: Messages = {
     'toolbar.updated': 'Atualizado às {time}',
     'toolbar.refresh': 'Atualizar',
     'toolbar.live': 'Ao vivo',
-    'toolbar.noNew': 'Sem dados novos',
-    'toolbar.new': 'Dados novos',
-    'toolbar.newClick': 'Dados novos: clique para atualizar',
+    'toolbar.noNew': 'Nada de novo desde que esta página foi carregada',
+    'toolbar.new': 'Nova atividade: esta página acabou de ser atualizada',
+    'toolbar.newClick': 'Nova atividade desde que esta página foi carregada: clique para atualizar',
 
     // ---- words used in many places ----
     'common.unknown': 'desconhecido',

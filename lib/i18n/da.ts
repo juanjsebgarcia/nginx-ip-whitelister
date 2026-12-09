@@ -57,9 +57,9 @@ export const da: Messages = {
     'toolbar.updated': 'Opdateret {time}',
     'toolbar.refresh': 'Opdater',
     'toolbar.live': 'Live',
-    'toolbar.noNew': 'Ingen nye data',
-    'toolbar.new': 'Nye data',
-    'toolbar.newClick': 'Nye data: klik for at opdatere',
+    'toolbar.noNew': 'Intet nyt, siden siden blev indlæst',
+    'toolbar.new': 'Ny aktivitet: siden er netop blevet opdateret',
+    'toolbar.newClick': 'Ny aktivitet, siden siden blev indlæst: klik for at opdatere',
 
     // ---- words used in many places ----
     'common.unknown': 'ukendt',
