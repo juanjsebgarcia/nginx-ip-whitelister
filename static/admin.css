@@ -1253,6 +1253,113 @@ figcaption {
     white-space: nowrap;
 }
 
+/* in a column heading the two directions go under the word "Data" */
+th .dir-key {
+    display: block;
+}
+
+/* An address and the button that copies it (address in lib/admin_html.ts):
+   one line, the button right after the last character. */
+.addr {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+button.copy-icon,
+td button.copy-icon {
+    display: none;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+html.js button.copy-icon {
+    display: inline-flex;
+}
+
+button.copy-icon:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+/* for a moment after a press the icon is a tick (or a cross); the words are
+   read out from the live region the script keeps */
+button.copy-icon[data-said] svg {
+    display: none;
+}
+
+button.copy-icon[data-said]::after {
+    content: '\2713';
+    font-weight: 700;
+    color: var(--ok-text, var(--text));
+}
+
+button.copy-icon[data-said][data-failed]::after {
+    content: '\00d7';
+    color: var(--bad-text);
+}
+
+/* The visitors of a service: the address on one line, and the name beside
+   its chip on one line, cut short with an ellipsis when the column is full
+   (the whole name is its title). */
+table.visitors td.ip-cell {
+    white-space: nowrap;
+}
+
+/* ten columns have to share the width of the page */
+table.visitors th,
+table.visitors td {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+table.visitors td.who-cell {
+    max-width: 13rem;
+}
+
+table.visitors td.who-cell .stack {
+    display: flex;
+}
+
+table.visitors td.who-cell .line {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* the note about the key's expiry is one line too, whatever the language */
+table.visitors td.who-cell .line.detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+table.visitors .who {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+table.visitors .who-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .barcell {
     display: flex;
     align-items: center;
@@ -2462,6 +2569,33 @@ p.ok {
     table.cards .stack,
     table.cards .updown.stacked {
         align-items: flex-end;
+    }
+
+    table.visitors th,
+    table.visitors td {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    table.visitors td.who-cell {
+        max-width: none;
+    }
+
+    /* beside its label the name has what is left of the line, and no more */
+    table.visitors td.who-cell .stack {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    table.visitors.even td.two {
+        min-height: 64px;
+    }
+
+    td button.copy-icon {
+        width: 40px;
+        height: 40px;
+        min-height: 0;
     }
 
     /* the second line stays one line, so that every card is as tall as the

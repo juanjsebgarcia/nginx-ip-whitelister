@@ -54,7 +54,7 @@ Each service card shows the visitors now, the data or requests today, pending in
 
 ### Services and visitors
 
-A service's page lists its visitors with address, country, who (the key's label), sign-in time, fixed and idle time left, when last seen, and with traffic accounting, requests and data. Below that: a bar per key, the service's invites, and when the proxy last asked about the service.
+A service's page lists its visitors with address (a long IPv6 address is shortened to its network and its last group; the whole address is its title, and the small button after it copies it), country, who (the key's label), sign-in time, fixed and idle time left, when last seen, and with traffic accounting, requests and data. Below that: a bar per key, the service's invites, and when the proxy last asked about the service.
 
 In the visitors table, the name under "Who" links to that key's row on the Keys page, or to the invite's row among the service's invites.
 

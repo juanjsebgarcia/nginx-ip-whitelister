@@ -11,6 +11,7 @@ import {
     languageOf,
     live,
     liveChoice,
+    address,
     sendPage,
     serviceParam,
     sparkline,
@@ -261,10 +262,12 @@ const kickOne = (ctx: AdminContext, { t }: I18n, visitor: VisitorView, next: str
         t('site.confirmKick', { ip: visitor.ip }),
     );
 
-const expiryNote = (i: I18n, visitor: VisitorView): Safe =>
-    visitor.keyLeft === undefined
-        ? h``
-        : h`<span class="expiry ${visitor.keyLeft <= 0 ? 'bad' : 'warn'}">${visitor.keyLeft <= 0 ? i.t('site.keyExpired') : i.t('site.keyEndsIn', { time: i.interval(visitor.keyLeft) })}</span>`;
+const expiryNote = (i: I18n, visitor: VisitorView): Safe => {
+    if (visitor.keyLeft === undefined) return h``;
+    const text =
+        visitor.keyLeft <= 0 ? i.t('site.keyExpired') : i.t('site.keyEndsIn', { time: i.interval(visitor.keyLeft) });
+    return h`<span class="expiry ${visitor.keyLeft <= 0 ? 'bad' : 'warn'}" title="${text}">${text}</span>`;
+};
 
 // Where the key or the invite that let a visitor in is listed: the key's row
 // on the Keys page, or the invite's row among the site's invites. Nothing when
@@ -281,8 +284,8 @@ const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: str
     const { values } = snapshot;
     const id = (field: string) => liveId.visitor(site.name, visitor.ip, field);
     return h`<tr data-ip="${visitor.ip}">
-<td data-label="${t('col.ip')}"><a href="${visitorHref(site.name, visitor.ip)}">${visitor.ip}</a>${visitor.ip === you ? h` <span class="badge you">${t('site.you')}</span>` : ''}</td>
-<td data-label="${t('col.who')}">${who(visitor.who, visitor.colour, undefined, letInHref(ctx, visitor))}${visitor.keyLeft === undefined ? '' : h`<br>${expiryNote(i, visitor)}`}</td>
+<td class="ip-cell" data-label="${t('col.ip')}">${address(i, visitor.ip, visitorHref(site.name, visitor.ip))}${visitor.ip === you ? h` <span class="badge you">${t('site.you')}</span>` : ''}</td>
+<td class="two who-cell" data-label="${t('col.who')}"><span class="stack"><span class="line">${who(visitor.who, visitor.colour, undefined, letInHref(ctx, visitor))}</span>${visitor.keyLeft === undefined ? '' : h`<span class="line detail">${expiryNote(i, visitor)}</span>`}</span></td>
 <td data-label="${t('col.country')}">${visitor.country || '-'}</td>
 <td data-label="${t('col.signedIn')}"><time datetime="${isoTime(visitor.entry.createdAt)}">${i.stamp(visitor.entry.createdAt, snapshot.now)}</time></td>
 <td data-label="${t('col.timeLeft')}">${live(values, id('fixed'))}</td>
@@ -290,7 +293,7 @@ const visitorRow = (frame: Frame, site: SiteView, visitor: VisitorView, you: str
 <td data-label="${t('col.lastSeen')}">${live(values, id('seen'))}</td>
 ${
     snapshot.trafficOn
-        ? h`<td data-label="${t('col.requests')}">${live(values, id('requests'))}</td><td data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'))}</td>`
+        ? h`<td data-label="${t('col.requests')}">${live(values, id('requests'))}</td><td${snapshot.uploadOn ? h` class="two"` : ''} data-label="${t('col.data')}">${liveData(i, snapshot, id('data'), id('data-up'), true)}</td>`
         : ''
 }
 <td class="actions">${kickOne(ctx, i, visitor, siteHref(site.name))}</td>
@@ -394,7 +397,7 @@ ${
 ${
     site.visitors.length === 0
         ? h`<p class="note">${t('site.nobody')}</p>`
-        : h`<div class="table-wrap"><table class="visitors cards">
+        : h`<div class="table-wrap"><table class="visitors even cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${t(`col.${column}`)}</th>`)}${
               snapshot.trafficOn ? h`<th scope="col">${t('col.requests')}</th>${dataHeading(i, snapshot)}` : ''
           }<th scope="col"><span class="visually-hidden">${t('col.actions')}</span></th></tr></thead>
@@ -517,9 +520,9 @@ export const visitorPage =
             t('visitor.title', { ip }),
             here,
             h`<section class="card" aria-labelledby="detail-title"><div class="card-head"><h2 id="detail-title">${t('visitor.details')}</h2>
-<div class="row"><button type="button" class="js-only" data-copy-text="${ip}">${t('visitor.copyIp')}</button>
-${kickOne(ctx, i, visitor, siteHref(site.name))}</div></div>
+<div class="row">${kickOne(ctx, i, visitor, siteHref(site.name))}</div></div>
 <dl class="detail-list">
+${dwell(t('col.ip'), address(i, ip))}
 ${dwell(t('col.site'), h`<a href="${siteHref(site.name)}">${site.name}</a>`)}
 ${dwell(t('visitor.letInBy'), h`${via} ${visitor.isInvite ? '' : who(visitor.who, visitor.colour, undefined, listed)}`)}
 ${dwell(t('col.country'), h`${visitor.country || t('common.unknown')}`)}

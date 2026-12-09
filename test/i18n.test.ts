@@ -127,7 +127,7 @@ const assertStrict = (page: Reply, name: string) => {
     for (const attributes of scripts) assert.match(attributes, /\snonce="[\w-]+"/, `${name}: a script without a nonce`);
     const body = page.text.replace(/<style[^>]*>[^]*?<\/style>/g, '').replace(/<script[^>]*>[^]*?<\/script>/g, '');
     assert.ok(!/<[^>]*\sstyle=/i.test(body), `${name}: inline style attribute`);
-    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), `${name}: inline event handler`);
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body.replace(/="[^"]*"/g, '=""')), `${name}: inline event handler`);
     assert.ok(!/(src|href)="https?:\/\/(?!media\.example\.com)/.test(body), `${name}: external asset`);
     assert.ok(!body.includes(NASTY), `${name}: unescaped label`);
 };

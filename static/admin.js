@@ -317,7 +317,57 @@ document.addEventListener(
     true,
 );
 
+// What a copy button that has no room for words says: it is read out from a
+// live region, and shown beside the button for a moment.
+let copyStatus = null;
+const announceCopy = (button, words) => {
+    if (!copyStatus) {
+        copyStatus = document.createElement('div');
+        copyStatus.className = 'visually-hidden';
+        copyStatus.setAttribute('role', 'status');
+        copyStatus.setAttribute('aria-live', 'polite');
+        document.body.append(copyStatus);
+    }
+    // emptied first, so that the same words are read out again for the next address
+    copyStatus.textContent = '';
+    setTimeout(() => {
+        if (copyStatus) copyStatus.textContent = words;
+    }, 50);
+    button.setAttribute('data-said', words);
+    setTimeout(() => {
+        if (button.getAttribute('data-said') === words) button.removeAttribute('data-said');
+    }, 1600);
+};
+
+// The admin pages are often opened over plain http on the home network, where
+// a browser gives no navigator.clipboard; the older way still works there.
+const copyTheOldWay = (text) => {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.className = 'visually-hidden';
+    document.body.append(area);
+    area.select();
+    try {
+        return document.execCommand('copy');
+    } catch {
+        return false;
+    } finally {
+        area.remove();
+    }
+};
+
 const copy = async (button, text, source) => {
+    if (button.hasAttribute('data-copy-quiet')) {
+        const copied = await navigator.clipboard.writeText(text).then(
+            () => true,
+            () => copyTheOldWay(text),
+        );
+        button.toggleAttribute('data-failed', !copied);
+        announceCopy(button, say(copied ? 'copied' : 'copyManual'));
+        button.focus();
+        return;
+    }
     try {
         await navigator.clipboard.writeText(text);
         button.textContent = say('copied');

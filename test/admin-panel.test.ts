@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { ActivityLog, MAX_EVENTS } from '../lib/activity.ts';
-import { THEMES } from '../lib/admin_html.ts';
+import { THEMES, address, shortAddress } from '../lib/admin_html.ts';
 import { i18n } from '../lib/i18n.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { PALETTE, resolveColours } from '../lib/colours.ts';
@@ -70,7 +70,7 @@ const assertStrict = (page: { headers: Record<string, string | string[] | undefi
     assert.equal(page.headers['cache-control'], 'no-store', name);
     const body = page.text.replace(/<style[^>]*>[^]*?<\/style>/, '').replace(/<script[^>]*>[^]*?<\/script>/, '');
     assert.ok(!/<[^>]*\sstyle=/i.test(body), `${name}: inline style attribute`);
-    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body), `${name}: inline event handler`);
+    assert.ok(!/<[^>]*\son[a-z]+\s*=/i.test(body.replace(/="[^"]*"/g, '=""')), `${name}: inline event handler`);
     assert.ok(!/(src|href)="https?:\/\/(?!media\.example\.com)/.test(body), `${name}: external asset`);
     assert.ok(!body.includes(NASTY), `${name}: unescaped label`);
 };
@@ -331,10 +331,13 @@ test('a visitor is linked to the key or the invite that let it in, by an anchor 
     const site = (await get(R, '/admin/services/default').expect(200)).text;
     const keys = (await get(R, '/admin/keys').expect(200)).text;
     const whoOf = (html: string, ip: string): string =>
-        new RegExp(`<tr data-ip="${ip}">[^]*?<td data-label="Who">([^]*?)</td>`).exec(html)?.[1] ?? '';
+        new RegExp(`<tr data-ip="${ip}">[^]*?<td class="two who-cell" data-label="Who">([^]*?)</td>`).exec(html)?.[1] ??
+        '';
     // a labelled key, a key with a label that needs escaping, and an unlabelled one ("key #2" on the Keys page)
     assert.ok(
-        whoOf(site, IPV4_ONE).includes('<span class="who-name"><a href="/admin/keys#key-default-0">Mum</a></span>'),
+        whoOf(site, IPV4_ONE).includes(
+            '<span class="who-name" title="Mum"><a href="/admin/keys#key-default-0">Mum</a></span>',
+        ),
     );
     assert.ok(
         whoOf(site, IPV4_TWO).includes('<a href="/admin/keys#key-default-1">&lt;img src=x onerror=alert(1)&gt;</a>'),
@@ -384,7 +387,7 @@ test('the Keys page: rows of one height, the colour as a chip, dates over times'
     assert.ok(!page.includes('data-label="Colour"'));
     assert.ok(
         page.includes(
-            '<span class="chip c-pink" title="Colour: pink" aria-hidden="true"></span><span class="who-name">Mum</span>',
+            '<span class="chip c-pink" title="Colour: pink" aria-hidden="true"></span><span class="who-name" title="Mum">Mum</span>',
         ),
     );
     // last used: the date, and the time on a line under it, with no comma
@@ -933,4 +936,95 @@ test("the Overview's cards: down and up on two lines, and the charts in a row of
             assert.ok(!card.includes('<span class="updown">'));
         }
     }
+});
+
+test('a long IPv6 address is shown as its /64 and its last group; short ones and IPv4 whole', () => {
+    const cases: [string, string][] = [
+        ['203.0.113.7', '203.0.113.7'],
+        ['2001:db8::7', '2001:db8::7'],
+        ['2a02:c7c:9a4e:1100::23', '2a02:c7c:9a4e:1100::23'],
+        ['2a02:c7c:4a1b:9e00:1c2d:3e4f:5a6b:7f21', '2a02:c7c:4a1b:9e00:…:7f21'],
+        ['2a02:c7c:4a1b:9e00:aaaa:bbbb:cccc:7f22', '2a02:c7c:4a1b:9e00:…:7f22'],
+        ['2a02:c7c:4a1b:9e01:1c2d:3e4f:5a6b:7f21', '2a02:c7c:4a1b:9e01:…:7f21'],
+        ['2001:db8:85a3::8a2e:370:7334', '2001:db8:85a3:0:…:7334'],
+        ['fe80::1c2d:3e4f:5a6b:7f21', 'fe80:0:0:0:…:7f21'],
+        // not an address: left as it is
+        ['2a02:c7c:4a1b:9e00:zzzz:3e4f:5a6b:7f21', '2a02:c7c:4a1b:9e00:zzzz:3e4f:5a6b:7f21'],
+    ];
+    for (const [ip, shown] of cases) assert.equal(shortAddress(ip), shown, ip);
+});
+
+test('the address component: whole in its title and for a screen reader, a link, and a copy button for the script', () => {
+    const long = '2a02:c7c:4a1b:9e00:1c2d:3e4f:5a6b:7f21';
+    const linked = address(EN, long, '/admin/visitor?service=a&ip=x').toString();
+    assert.ok(
+        linked.startsWith(
+            `<span class="addr"><a class="addr-text" href="/admin/visitor?service=a&amp;ip=x" title="${long}"><span aria-hidden="true">2a02:c7c:4a1b:9e00:…:7f21</span><span class="visually-hidden">${long}</span></a>`,
+        ),
+        linked,
+    );
+    // the button copies the whole address, says which, and is hidden until the script shows it
+    assert.match(
+        linked,
+        new RegExp(
+            `<button type="button" class="js-only copy-icon" data-copy-text="${long}" data-copy-quiet aria-label="Copy IP: ${long}" title="Copy IP: ${long}"><svg [^>]*stroke="currentColor"[^>]*aria-hidden="true"[^>]*>[^]*</svg></button></span>$`,
+        ),
+    );
+    const plain = address(EN, '203.0.113.7').toString();
+    assert.ok(
+        plain.startsWith('<span class="addr"><span class="addr-text" title="203.0.113.7">203.0.113.7</span><button '),
+    );
+    assert.ok(!plain.includes('visually-hidden'));
+
+    const css = fs.readFileSync('static/admin.css', 'utf8');
+    assert.match(css, /td button\.copy-icon \{[^}]*display: none;/);
+    assert.match(css, /html\.js button\.copy-icon \{\s*display: inline-flex;/);
+    const js = fs.readFileSync('static/admin.js', 'utf8');
+    assert.ok(js.includes('navigator.clipboard.writeText(text)'));
+    assert.ok(js.includes("copyStatus.setAttribute('aria-live', 'polite')"));
+});
+
+test("a service's visitors: rows of one height, the name on one line beside its chip, the address with its copy button, down and up on two lines", async (t) => {
+    for (const upload of [false, true]) {
+        const counter = new TrafficCounter({ now: Date.now, upload });
+        const { R } = await busyApp(t, counter);
+        const page = (await get(R, '/admin/services/default').expect(200)).text;
+        assert.ok(page.includes('<table class="visitors even cards">'));
+        const rows = page.split('<tr data-ip="').slice(1);
+        assert.ok(rows.length >= 3);
+        for (const row of rows) {
+            const ip = row.slice(0, row.indexOf('"'));
+            // the address links to the visitor's page and is followed by its copy button
+            assert.match(
+                row,
+                new RegExp(
+                    `<td class="ip-cell" data-label="IP"><span class="addr"><a class="addr-text" href="/admin/visitor\\?service=default&amp;ip=[^"]+" title="${ip}">`,
+                ),
+            );
+            assert.ok(row.includes(`data-copy-text="${ip}" data-copy-quiet`), ip);
+            // the chip and the name are two neighbours of one line; an expiry note is the line under them
+            assert.match(
+                row,
+                /<td class="two who-cell" data-label="Who"><span class="stack"><span class="line"><span class="who"><span class="chip c-\w+" aria-hidden="true"><\/span><span class="who-name" title="[^"]*">/,
+            );
+            assert.ok(!/data-label="Who">[^]*?<br>/.test(row.slice(0, row.indexOf('data-label="Country"'))));
+            assert.equal(row.includes('<td class="two" data-label="Data"><span class="updown stacked">'), upload);
+            assert.equal(row.includes('<td data-label="Data"><span data-live='), !upload);
+        }
+        // the heading stays "Data"; the two directions are its second line
+        assert.equal(page.includes('<th scope="col">Data <span class="dir-key">'), upload);
+        assert.equal(page.includes('<th scope="col">Data</th>'), !upload);
+
+        // the visitor's own page shows the address with the same component
+        const visitor = (await get(R, `/admin/visitor?service=default&ip=${IPV4_ONE}`).expect(200)).text;
+        assert.ok(
+            visitor.includes(
+                `<dt>IP</dt><dd><span class="addr"><span class="addr-text" title="${IPV4_ONE}">${IPV4_ONE}</span><button type="button" class="js-only copy-icon" data-copy-text="${IPV4_ONE}"`,
+            ),
+        );
+    }
+    const css = fs.readFileSync('static/admin.css', 'utf8');
+    assert.match(css, /table\.visitors \.who \{[^}]*flex-wrap: nowrap;/);
+    assert.match(css, /table\.visitors \.who-name \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
+    assert.match(css, /th \.dir-key \{\s*display: block;/);
 });

@@ -414,7 +414,47 @@ export const who = (label: string, colour: Colour, extra?: string, href?: string
     const note = extra === undefined ? '' : h` <span class="muted">${extra}</span>`;
     const name = href === undefined ? h`${label}` : h`<a href="${href}">${label}</a>`;
     const title = chipTitle === undefined ? '' : h` title="${chipTitle}"`;
-    return h`<span class="who"><span class="chip c-${colour}"${title} aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
+    // the name is said in full by its title, for where a narrow column cuts it short
+    return h`<span class="who"><span class="chip c-${colour}"${title} aria-hidden="true"></span><span class="who-name" title="${label}">${name}</span>${note}</span>`;
+};
+
+// An IPv6 address in the room of a table cell: the /64 it is in, an ellipsis
+// and its last group ("2a02:c7c:4a1b:9e00:…:7f21"). The network tells
+// households apart and the last group the devices of one, which is as much as
+// a glance needs; the whole address is one hover or one copy away. IPv4, and
+// IPv6 that is short already, are returned whole.
+const SHORT_ENOUGH = 22;
+export const shortAddress = (ip: string): string => {
+    if (!ip.includes(':') || ip.length <= SHORT_ENOUGH) return ip;
+    const [head = '', tail] = ip.split('::');
+    const before = head === '' ? [] : head.split(':');
+    const after = tail === undefined || tail === '' ? [] : tail.split(':');
+    const groups =
+        tail === undefined
+            ? before
+            : [...before, ...new Array<string>(8 - before.length - after.length).fill('0'), ...after];
+    if (groups.length !== 8 || groups.some((group) => !/^[0-9a-f]{1,4}$/i.test(group))) return ip;
+    return `${groups.slice(0, 4).join(':')}:…:${groups[7] ?? ''}`;
+};
+
+const COPY_ICON = raw(
+    '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+);
+
+// An address wherever a table or a list shows one: shortened when it is long,
+// whole in its title and for a screen reader, a link when `href` says where
+// to, and after it a small button that copies the whole address. The button
+// needs the script, so it is hidden without it.
+export const address = ({ t }: I18n, ip: string, href?: string): Safe => {
+    const short = shortAddress(ip);
+    const text =
+        short === ip ? h`${ip}` : h`<span aria-hidden="true">${short}</span><span class="visually-hidden">${ip}</span>`;
+    const shown =
+        href === undefined
+            ? h`<span class="addr-text" title="${ip}">${text}</span>`
+            : h`<a class="addr-text" href="${href}" title="${ip}">${text}</a>`;
+    const label = `${t('visitor.copyIp')}: ${ip}`;
+    return h`<span class="addr">${shown}<button type="button" class="js-only copy-icon" data-copy-text="${ip}" data-copy-quiet aria-label="${label}" title="${label}">${COPY_ICON}</button></span>`;
 };
 
 export const WIDTH = 96;

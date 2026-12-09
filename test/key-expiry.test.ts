@@ -147,7 +147,7 @@ test('the fixed timeout of an entry is capped at its key expiry, and the admin p
     await visit(R, '/verify', IPV4_TWO, '/').expect(200);
     const page = (await R.admin.get('/admin/services/default').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.ok(page.includes('key ends in 2h'), 'the key expiry is shown');
-    assert.equal(page.match(/key ends in/g)?.length, 1, 'only the entry with an expiring key shows one');
+    assert.equal(page.match(/>key ends in/g)?.length, 1, 'only the entry with an expiring key shows one');
     assert.ok(page.includes('&lt;i&gt;Dave&lt;/i&gt;') && !page.includes('<i>Dave</i>'), 'escaped');
     assert.ok(page.includes('data-live="v|default|1.2.3.4|fixed">2h<'), 'the fixed timeout shows the cap, not 7d');
     assert.ok(page.includes('data-live="v|default|5.6.7.8|fixed">7d<'), 'the plain key keeps the policy timeout');
