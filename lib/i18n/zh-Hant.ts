@@ -285,6 +285,7 @@ export const zhHant: Messages = {
     'invites.linkWorksFor': '連結有效期',
     'invites.accessLasts': '存取時間長度',
     'invites.create': '建立邀請',
+    'invites.new.title': '為網站「{site}」建立邀請',
     'invites.hint': '建立邀請後，其連結和 QR 碼只顯示一次。',
     'invites.hintPublicUrl': '在設定檔中為此網站設定 {c}publicUrl{/c}，即可取得完整連結和 QR 碼。',
     'invites.hours': { other: '{count} 小時' },

@@ -347,6 +347,35 @@ export const loadResources = (css: string, js: string): void => {
 
 // ---- small pieces ----
 
+// One site's part of a page that lists every site: a card that folds away
+// under its title. It is a <details>, so it opens and closes without scripts;
+// the script only opens the one a link's fragment points into, and the Live
+// view leaves each as the reader has it. `state` is the little that is worth
+// seeing while it is closed. `level` is the heading the title is.
+export const fold = (options: {
+    id: string;
+    open: boolean;
+    title: Safe | string;
+    state?: Safe;
+    body: Safe;
+    level?: 2 | 3;
+    kind?: string;
+    site?: string;
+}): Safe => {
+    const { id, open, title, state, body, level = 2, kind = 'card', site } = options;
+    const heading = level === 2 ? h`<h2 class="fold-title">${title}</h2>` : h`<h3 class="fold-title">${title}</h3>`;
+    return h`<details class="fold ${kind}" id="${id}"${site === undefined ? '' : h` data-site="${site}"`}${open ? raw(' open') : ''}><summary>${heading}${state === undefined ? '' : h`<span class="fold-state">${state}</span>`}</summary><div class="fold-body">${body}</div></details>`;
+};
+
+// Which site a page was asked to show open: "?site=name", when that is one of
+// `names`. A page with one site has it open anyway.
+export const targetSite = (url: URL, names: readonly string[]): string | undefined => {
+    const asked = url.searchParams.get('site');
+    return asked !== null && names.includes(asked) ? asked : undefined;
+};
+export const foldOpen = (name: string, names: readonly string[], target: string | undefined): boolean =>
+    names.length === 1 || name === target;
+
 export const chip = (colour: Colour): Safe => h`<span class="chip c-${colour}" aria-hidden="true"></span>`;
 
 // A label with its colour chip. The label is always there as text; with

@@ -307,6 +307,7 @@ export const de: Messages = {
     'invites.linkWorksFor': 'Link gültig für',
     'invites.accessLasts': 'Zugang dauert',
     'invites.create': 'Einladung erstellen',
+    'invites.new.title': 'Einladung für die Website „{site}“ erstellen',
     'invites.hint': 'Nach dem Erstellen einer Einladung werden ihr Link und ein QR-Code einmalig angezeigt.',
     'invites.hintPublicUrl':
         'Für einen vollständigen Link mit QR-Code in der Konfigurationsdatei {c}publicUrl{/c} für diese Website setzen.',

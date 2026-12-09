@@ -308,6 +308,7 @@ export const ptPT: Messages = {
     'invites.linkWorksFor': 'A ligação funciona durante',
     'invites.accessLasts': 'O acesso dura',
     'invites.create': 'Criar convite',
+    'invites.new.title': 'Criar um convite para o site «{site}»',
     'invites.hint': 'Depois de criar um convite, a ligação e um código QR são mostrados uma única vez.',
     'invites.hintPublicUrl':
         'Defina {c}publicUrl{/c} para este site no ficheiro de configuração para obter uma ligação completa e um código QR.',

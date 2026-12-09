@@ -312,6 +312,8 @@ export const enGB = {
     'invites.linkWorksFor': 'Link works for',
     'invites.accessLasts': 'Access lasts',
     'invites.create': 'Create invite',
+    // the title of the form that makes one, and what the button is called for a screen reader
+    'invites.new.title': 'Create an invite for site "{site}"',
     'invites.hint': 'After you create an invite, its link and a QR code are shown once.',
     'invites.hintPublicUrl': 'Set {c}publicUrl{/c} for this site in the config file to get a full link and QR code.',
     'invites.hours': { one: '{count} hour', other: '{count} hours' },

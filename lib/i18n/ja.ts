@@ -294,6 +294,7 @@ export const ja: Messages = {
     'invites.linkWorksFor': 'リンクの有効期間',
     'invites.accessLasts': 'アクセスの期間',
     'invites.create': '招待を作成',
+    'invites.new.title': 'サイト「{site}」の招待を作成',
     'invites.hint': '招待を作成すると、リンクと QR コードが一度だけ表示されます。',
     'invites.hintPublicUrl':
         '完全なリンクと QR コードを表示するには、設定ファイルでこのサイトの {c}publicUrl{/c} を設定してください。',

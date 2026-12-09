@@ -335,6 +335,7 @@ export const pl: Messages = {
     'invites.linkWorksFor': 'Ważność linku',
     'invites.accessLasts': 'Czas dostępu',
     'invites.create': 'Utwórz zaproszenie',
+    'invites.new.title': 'Utwórz zaproszenie do witryny „{site}”',
     'invites.hint': 'Po utworzeniu zaproszenia jego link i kod QR są pokazywane jeden raz.',
     'invites.hintPublicUrl':
         'Ustaw {c}publicUrl{/c} dla tej witryny w pliku konfiguracyjnym, aby otrzymać pełny link i kod QR.',

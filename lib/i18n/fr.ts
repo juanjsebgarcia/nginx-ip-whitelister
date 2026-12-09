@@ -305,6 +305,7 @@ export const fr: Messages = {
     'invites.linkWorksFor': 'Lien valable pendant',
     'invites.accessLasts': "Durée de l'accès",
     'invites.create': "Créer l'invitation",
+    'invites.new.title': 'Créer une invitation pour le site « {site} »',
     'invites.hint': "Après la création d'une invitation, son lien et un code QR sont affichés une seule fois.",
     'invites.hintPublicUrl':
         'Définissez {c}publicUrl{/c} pour ce site dans le fichier de configuration pour obtenir un lien complet et un code QR.',

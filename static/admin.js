@@ -332,6 +332,61 @@ const copy = async (button, text, source) => {
     }
 };
 
+// ---- dialogs ----
+// A link marked data-dialog leads to a page with a form; beside it is a
+// <dialog> with the same form, which only this script can open. A plain click
+// opens the dialog instead of following the link. The browser keeps the
+// keyboard inside it, closes it on Escape and hands the focus back to the
+// link. "Cancel" in it is a link as well, for the page of the form: here it
+// closes the dialog, and so does a click outside the box.
+document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    const opener = target?.closest('a[data-dialog]');
+    if (opener) {
+        const dialog = document.getElementById(opener.getAttribute('data-dialog') ?? '');
+        if (dialog instanceof HTMLDialogElement && typeof dialog.showModal === 'function') {
+            event.preventDefault();
+            dialog.showModal();
+        }
+        return;
+    }
+    const open = target?.closest('dialog[open]');
+    if (!(open instanceof HTMLDialogElement)) return;
+    if (target?.closest('[data-dialog-close]')) {
+        event.preventDefault();
+        open.close();
+        return;
+    }
+    if (target === open) {
+        const box = open.getBoundingClientRect();
+        const inside =
+            event.clientX >= box.left &&
+            event.clientX <= box.right &&
+            event.clientY >= box.top &&
+            event.clientY <= box.bottom;
+        if (!inside) open.close();
+    }
+});
+
+// ---- the folded sections of a page (fold in lib/admin_html.ts) ----
+// A link may point at a section, or at something inside one (an invite's row):
+// that section is opened, so that the link leads somewhere to be seen.
+const openTarget = () => {
+    let target = null;
+    try {
+        target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+        // a fragment that cannot be read points at nothing
+    }
+    const box = target?.closest('details.fold');
+    if (!box || box.open) return;
+    box.open = true;
+    target.scrollIntoView();
+};
+openTarget();
+window.addEventListener('hashchange', openTarget);
+
 // ---- the menus of the header (theme, language) ----
 // Each is a <details> that opens and posts without this script. The script
 // keeps one open at a time, closes it on Escape (the keyboard goes back to its
@@ -811,6 +866,8 @@ const busy = () => {
     }
     const selection = getSelection();
     if (selection && !selection.isCollapsed && selection.anchorNode && main.contains(selection.anchorNode)) return true;
+    // a dialog is open: its form goes with the content it is in
+    if (main.querySelector('dialog[open]')) return true;
     // a link that is shown only once must stay where it is
     return main.querySelector('#invite-link') !== null;
 };

@@ -12,6 +12,7 @@ import {
     liveChoice,
     sendPage,
     sparkline,
+    targetSite,
     themeOf,
     chosenLocale,
     who,
@@ -32,7 +33,7 @@ import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { h } from '../lib/html.ts';
 import type { Safe } from '../lib/html.ts';
 import type { I18n } from '../lib/i18n.ts';
-import { hiddenFields, invitesPage, siteInvitesSection } from './admin_invites.ts';
+import { hiddenFields, inviteSites, invitesHref, invitesPage, siteInvitesSection } from './admin_invites.ts';
 import { lastRequest, setupPointer } from './admin_setup.ts';
 
 // The read-only admin pages. Each handler takes a snapshot of the live state
@@ -662,5 +663,10 @@ export const invitesRoute =
     (req, res) => {
         res.locals.logger.addMeta('ADMIN', 'INVITES');
         const frame = frameOf(ctx, req, res);
-        send(frame, 'invites', frame.i.t('nav.invites'), '/admin/invites', invitesPage(ctx, frame.i));
+        // "?site=name" opens that site's section; the page keeps that address
+        const target = targetSite(
+            res.locals.url,
+            inviteSites(ctx).map((site) => site.name),
+        );
+        send(frame, 'invites', frame.i.t('nav.invites'), invitesHref(target), invitesPage(ctx, frame.i, target));
     };

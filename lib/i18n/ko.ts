@@ -298,6 +298,7 @@ export const ko: Messages = {
     'invites.linkWorksFor': '링크 유효 기간',
     'invites.accessLasts': '접근 유지 기간',
     'invites.create': '초대 만들기',
+    'invites.new.title': '사이트 "{site}"의 초대 만들기',
     'invites.hint': '초대를 만들면 링크와 QR 코드가 한 번만 표시됩니다.',
     'invites.hintPublicUrl':
         '전체 링크와 QR 코드를 받으려면 설정 파일에서 이 사이트의 {c}publicUrl{/c} 값을 설정하세요.',

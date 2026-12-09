@@ -685,13 +685,15 @@ button:hover,
     background: var(--surface-2);
 }
 
-button.primary {
+button.primary,
+.button.primary {
     background: var(--accent);
     color: var(--on-accent);
     border-color: var(--accent);
 }
 
-button.primary:hover {
+button.primary:hover,
+.button.primary:hover {
     filter: brightness(0.94);
     background: var(--accent);
 }
@@ -1338,6 +1340,110 @@ td button {
     padding: 4px 12px;
 }
 
+/* ---- a site's part of a page, folded under its title ----
+   (fold in lib/admin_html.ts) A <details>: the title is its summary, with a
+   small arrow before it and, at the far end, what is worth knowing while it
+   is closed. */
+
+.fold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.fold > summary::before {
+    content: '';
+    flex: none;
+    width: 0;
+    height: 0;
+    border-left: 7px solid var(--muted);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+}
+
+.fold[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.fold > summary:hover .fold-title {
+    text-decoration: underline;
+}
+
+.fold-title {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fold-state {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.fold-body {
+    margin-top: 14px;
+}
+
+details[id],
+section[id] {
+    scroll-margin-top: 140px;
+}
+
+/* a word and its number: "Pending 2" */
+.tally {
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    white-space: nowrap;
+}
+
+.tally strong {
+    color: var(--text);
+}
+
+/* ---- a dialog: a small form over the page ----
+   Only the script opens one (static/admin.js); without scripts the button
+   beside it is a link to a page with the same form. */
+
+dialog.modal {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 20px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 40px rgb(0 0 0 / 35%);
+}
+
+:root[data-theme='contrast'] dialog.modal {
+    border-width: 2px;
+}
+
+dialog.modal::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+.modal h2 {
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
 /* ---- forms ---- */
 
 .invite-form {
@@ -1359,6 +1465,42 @@ td button {
 .invite-form input,
 .invite-form select {
     color: var(--text);
+}
+
+/* in a dialog and on its own page the form is a column, each field the full width */
+.modal .invite-form,
+.invite-page .invite-form {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 0;
+}
+
+.modal .invite-form :is(input, select),
+.invite-page .invite-form :is(input, select) {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.invite-page {
+    max-width: 440px;
+}
+
+.invite-form .invite-hint {
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.invite-new {
+    margin-bottom: 12px;
+}
+
+.card-head .invite-new {
+    margin: 0;
 }
 
 .linkbox {
@@ -2330,7 +2472,8 @@ p.ok {
 }
 
 :root[data-theme='rain'] .tip,
-:root[data-theme='rain'] button.primary {
+:root[data-theme='rain'] button.primary,
+:root[data-theme='rain'] .button.primary {
     text-shadow: none;
 }
 
@@ -2571,7 +2714,8 @@ p.ok {
     border-style: inset;
 }
 
-:root[data-theme='router'] button.primary {
+:root[data-theme='router'] button.primary,
+:root[data-theme='router'] .button.primary {
     font-weight: 700;
 }
 
@@ -2782,7 +2926,8 @@ p.ok {
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
 }
 
-:root[data-theme='console'] button.primary {
+:root[data-theme='console'] button.primary,
+:root[data-theme='console'] .button.primary {
     background: var(--accent);
     color: var(--on-accent);
     border-color: #1f4f88;
@@ -2791,7 +2936,8 @@ p.ok {
         0 1px 1px rgb(0 0 0 / 20%);
 }
 
-:root[data-theme='console'] button.primary:hover {
+:root[data-theme='console'] button.primary:hover,
+:root[data-theme='console'] .button.primary:hover {
     background: #2861a3;
     filter: none;
 }

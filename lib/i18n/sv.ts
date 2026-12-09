@@ -302,6 +302,7 @@ export const sv: Messages = {
     'invites.linkWorksFor': 'Länken fungerar i',
     'invites.accessLasts': 'Åtkomsten varar i',
     'invites.create': 'Skapa inbjudan',
+    'invites.new.title': 'Skapa en inbjudan till webbplatsen ”{site}”',
     'invites.hint': 'När du har skapat en inbjudan visas dess länk och en QR-kod en enda gång.',
     'invites.hintPublicUrl':
         'Ange {c}publicUrl{/c} för den här webbplatsen i konfigurationsfilen för att få en fullständig länk och QR-kod.',

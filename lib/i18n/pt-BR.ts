@@ -306,6 +306,7 @@ export const ptBR: Messages = {
     'invites.linkWorksFor': 'O link funciona por',
     'invites.accessLasts': 'O acesso dura',
     'invites.create': 'Criar convite',
+    'invites.new.title': 'Criar um convite para o site “{site}”',
     'invites.hint': 'Depois de criar um convite, o link e um QR code são mostrados uma única vez.',
     'invites.hintPublicUrl':
         'Defina {c}publicUrl{/c} para este site no arquivo de configuração para ter um link completo e um QR code.',

@@ -304,6 +304,7 @@ export const nb: Messages = {
     'invites.linkWorksFor': 'Lenken virker i',
     'invites.accessLasts': 'Tilgangen varer i',
     'invites.create': 'Opprett invitasjon',
+    'invites.new.title': 'Opprett en invitasjon til nettstedet «{site}»',
     'invites.hint': 'Når du har opprettet en invitasjon, vises lenken og en QR-kode én gang.',
     'invites.hintPublicUrl':
         'Angi {c}publicUrl{/c} for dette nettstedet i konfigurasjonsfilen for å få en fullstendig lenke og QR-kode.',

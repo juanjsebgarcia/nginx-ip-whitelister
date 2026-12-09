@@ -285,6 +285,7 @@ export const zhHans: Messages = {
     'invites.linkWorksFor': '链接有效期',
     'invites.accessLasts': '访问时长',
     'invites.create': '创建邀请',
+    'invites.new.title': '为站点“{site}”创建邀请',
     'invites.hint': '创建邀请后，其链接和二维码只显示一次。',
     'invites.hintPublicUrl': '在配置文件中为此站点设置 {c}publicUrl{/c}，即可得到完整链接和二维码。',
     'invites.hours': { other: '{count} 小时' },

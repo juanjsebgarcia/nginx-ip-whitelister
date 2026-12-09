@@ -317,6 +317,7 @@ export const fi: Messages = {
     'invites.linkWorksFor': 'Linkin voimassaolo',
     'invites.accessLasts': 'Pääsyn kesto',
     'invites.create': 'Luo kutsu',
+    'invites.new.title': 'Luo kutsu sivustolle ”{site}”',
     'invites.hint': 'Kun luot kutsun, sen linkki ja QR-koodi näytetään kerran.',
     'invites.hintPublicUrl':
         'Aseta tälle sivustolle asetustiedostossa {c}publicUrl{/c}, niin saat koko linkin ja QR-koodin.',

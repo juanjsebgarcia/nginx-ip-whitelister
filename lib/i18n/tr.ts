@@ -292,6 +292,7 @@ export const tr: Messages = {
     'invites.linkWorksFor': 'Bağlantının geçerlilik süresi',
     'invites.accessLasts': 'Erişim süresi',
     'invites.create': 'Davet oluştur',
+    'invites.new.title': '“{site}” sitesi için davet oluştur',
     'invites.hint': 'Bir davet oluşturduğunuzda bağlantısı ve QR kodu yalnızca bir kez gösterilir.',
     'invites.hintPublicUrl':
         'Tam bağlantı ve QR kodu almak için yapılandırma dosyasında bu siteye {c}publicUrl{/c} ayarını ekleyin.',

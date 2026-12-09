@@ -318,6 +318,7 @@ export const ru: Messages = {
     'invites.linkWorksFor': 'Ссылка действует',
     'invites.accessLasts': 'Доступ длится',
     'invites.create': 'Создать приглашение',
+    'invites.new.title': 'Создать приглашение для сайта «{site}»',
     'invites.hint': 'После создания приглашения его ссылка и QR-код показываются один раз.',
     'invites.hintPublicUrl':
         'Чтобы получить полную ссылку и QR-код, задайте {c}publicUrl{/c} для этого сайта в файле конфигурации.',

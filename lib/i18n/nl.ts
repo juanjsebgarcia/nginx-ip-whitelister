@@ -306,6 +306,7 @@ export const nl: Messages = {
     'invites.linkWorksFor': 'Link is geldig',
     'invites.accessLasts': 'Toegang duurt',
     'invites.create': 'Uitnodiging maken',
+    'invites.new.title': 'Uitnodiging maken voor site “{site}”',
     'invites.hint': 'Nadat je een uitnodiging hebt gemaakt, worden de link en een QR-code één keer getoond.',
     'invites.hintPublicUrl':
         'Stel {c}publicUrl{/c} voor deze site in het configuratiebestand in voor een volledige link en QR-code.',

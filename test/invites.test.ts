@@ -616,17 +616,157 @@ test('creating and revoking need the token, a POST, and the admin password', asy
         .expect(413);
 });
 
-test('the Invites page says next to each form that the link and QR code are shown once, and what a site without publicUrl misses', async (t) => {
+// One site's folded section of the Invites page.
+const sectionOf = (page: string, name: string): string =>
+    new RegExp(
+        `<details class="fold card invites" id="inv-${name}"[^]*?</table></div></div></details>|<details class="fold card invites" id="inv-${name}"[^]*?</p></div></details>`,
+    ).exec(page)?.[0] ?? '';
+
+test('the Invites page says with each form that the link and QR code are shown once, and what a site without publicUrl misses', async (t) => {
     const R = await startApp(t, { policy: sites() });
     const page = (await R.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;
-    const section = (name: string) =>
-        new RegExp(`<section class="card invites" aria-labelledby="inv-${name}">[^]*?</section>`).exec(page)?.[0] ?? '';
     const once = 'After you create an invite, its link and a QR code are shown once.';
     const hint = 'Set <code>publicUrl</code> for this site in the config file to get a full link and QR code.';
-    assert.ok(section('default').includes(`</form>\n<p class="note invite-hint">${once}</p>`));
-    assert.ok(section('plain').includes(`</form>\n<p class="note invite-hint">${once} ${hint}</p>`));
+    assert.ok(sectionOf(page, 'default').includes(`<p class="note invite-hint">${once}</p>`));
+    assert.ok(sectionOf(page, 'plain').includes(`<p class="note invite-hint">${once} ${hint}</p>`));
     // a site that cannot have invites has no form, so nothing to explain
-    assert.ok(!section('nokeys').includes('invite-hint'));
+    assert.ok(sectionOf(page, 'nokeys').includes('This site has no keys'));
+    assert.ok(!sectionOf(page, 'nokeys').includes('invite-hint') && !sectionOf(page, 'nokeys').includes('<form'));
+});
+
+test('the Invites page folds each site away under its name, with its live invites counted', async (t) => {
+    const { R, create, overview, revoke } = await rig(t);
+    await create({ label: 'Plumber' });
+    const used = await create({ label: 'Aunt' });
+    await redeem(R, used.token, GB_IP).expect(200);
+    await create({ site: 'plain', label: 'Guest' });
+    const page = await overview();
+    const opened = (html: string): string[] =>
+        [...html.matchAll(/<details class="fold card invites" id="inv-(\w+)" data-site="\w+" open>/g)].map(
+            (match) => match[1] ?? '',
+        );
+    // several sites: all closed, each summary with the site's name and what is live in it
+    assert.deepEqual(opened(page), []);
+    assert.equal(page.match(/<details class="fold card invites" id="inv-/g)?.length, 5);
+    assert.ok(
+        sectionOf(page, 'default').includes(
+            '<summary><h2 class="fold-title">Site "default"</h2><span class="fold-state"><span class="tally" data-count="pending">Pending <strong>1</strong></span><span class="tally" data-count="active">In use <strong>1</strong></span></span></summary>',
+        ),
+        sectionOf(page, 'default').slice(0, 500),
+    );
+    assert.match(
+        sectionOf(page, 'plain'),
+        /data-count="pending">Pending <strong>1<\/strong>[^]*?In use <strong>0<\/strong>/,
+    );
+    assert.match(sectionOf(page, 'totp'), /Pending <strong>0<\/strong>[^]*?<p class="note">No invites\.<\/p>/);
+    // a site without keys has nothing to count
+    assert.ok(!sectionOf(page, 'nokeys').includes('fold-state'));
+    // the list is inside its site's section
+    assert.ok(sectionOf(page, 'default').includes('>Plumber</td>') && !sectionOf(page, 'plain').includes('Plumber'));
+
+    // "?site=" opens that one, and the forms of the page come back to the same address
+    const get = async (where: string) => (await R.admin.get(where).set('authorization', ADMIN_AUTH).expect(200)).text;
+    const targeted = await get('/admin/invites?site=plain');
+    assert.deepEqual(opened(targeted), ['plain']);
+    assert.ok(targeted.includes('<input type="hidden" name="next" value="/admin/invites?site=plain" />'));
+    // a site that is not one of them opens nothing and is not echoed
+    const nonsense = await get('/admin/invites?site=%22%3E%3Cscript%3E');
+    assert.deepEqual(opened(nonsense), []);
+    assert.ok(nonsense.includes('<input type="hidden" name="next" value="/admin/invites" />'));
+
+    // after a revoke the page comes back with that site open
+    const id = only(inviteIds(sectionOf(page, 'plain')));
+    assert.ok(sectionOf(page, 'plain').includes('<input type="hidden" name="next" value="/admin/invites?site=plain">'));
+    const reply = await R.admin
+        .post('/admin/invites/revoke')
+        .set('authorization', ADMIN_AUTH)
+        .form({
+            token: /name="token" value="([\w-]+)"/.exec(page)?.[1] ?? '',
+            id,
+            next: '/admin/invites?site=plain',
+        });
+    assert.equal(reply.status, 303);
+    assert.equal(reply.headers.location, '/admin/invites?site=plain');
+    // without "next" a revoke still leads to its site
+    const second = only(inviteIds(sectionOf(await overview(), 'default')).slice(0, 1));
+    await revoke(second).expect(303);
+    // and the page that shows a new link leads back there too
+    const made = await create({ site: 'plain', label: 'Again' });
+    assert.ok(made.text.includes('<a href="/admin/invites?site=plain">Back to the invites</a>'));
+
+    // one site only: it is open without being asked for
+    const single = await startApp(t, { policy: sites({ default: CONFIG.default }) });
+    const alone = (await single.admin.get('/admin/invites').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(opened(alone), ['default']);
+});
+
+test('"Create invite" is a link to a page with the form, and a dialog with the same form for the script to open', async (t) => {
+    const { R, csrf } = await rig(t);
+    const token = await csrf();
+    const get = (where: string) => R.admin.get(where).set('authorization', ADMIN_AUTH);
+    const fields = ['name="label" required maxlength="64"', 'name="redeem"', 'name="access"', 'name="idle"'];
+    for (const where of ['/admin/invites', '/admin/sites/plain']) {
+        const page = (await get(where).expect(200)).text;
+        // the button is a link that works without scripts, named for its site
+        assert.ok(
+            page.includes(
+                '<a class="button primary create-invite" href="/admin/invites/new?site=plain" data-dialog="new-invite-plain" aria-label="Create an invite for site &quot;plain&quot;">Create invite</a>',
+            ),
+            where,
+        );
+        // the dialog is closed until the script opens it, has a name, and posts like the page does
+        const dialog =
+            /<dialog class="modal" id="new-invite-plain" aria-labelledby="new-invite-plain-title">[^]*?<\/dialog>/.exec(
+                page,
+            )?.[0] ?? '';
+        assert.ok(dialog.includes('<h2 id="new-invite-plain-title">Create an invite for site "plain"</h2>'), where);
+        assert.ok(!/<dialog[^>]*\sopen/.test(page), where);
+        assert.ok(dialog.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
+        assert.ok(dialog.includes(`<input type="hidden" name="token" value="${token}">`));
+        assert.ok(dialog.includes('<input type="hidden" name="site" value="plain">'));
+        for (const field of fields) assert.ok(dialog.includes(field), `${where} ${field}`);
+        assert.ok(dialog.includes('data-dialog-close>Cancel</a>'));
+        // the form is nowhere else on the page: one per site
+        assert.equal(page.split('name="site" value="plain"').length - 1, 1, where);
+    }
+    // a site's page has only its own
+    assert.ok(!(await get('/admin/sites/plain').expect(200)).text.includes('new-invite-default'));
+    assert.ok(!(await get('/admin/sites/nokeys').expect(200)).text.includes('create-invite'));
+
+    // the page of the form: the same fields, the same address, the same token
+    const alone = await get('/admin/invites/new?site=plain').expect(200);
+    assert.match(alone.text, /<h1><span class="h1-text">Create an invite for site "plain"<\/span><\/h1>/);
+    assert.ok(alone.text.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
+    assert.ok(alone.text.includes(`<input type="hidden" name="token" value="${token}">`));
+    for (const field of fields) assert.ok(alone.text.includes(field), field);
+    assert.ok(alone.text.includes('<a class="button" href="/admin/invites?site=plain" data-dialog-close>Cancel</a>'));
+    assert.ok(!alone.text.includes('<dialog class'));
+    assert.match(String(alone.headers['content-security-policy']), /default-src 'none'/);
+    // it makes nothing by being looked at, and exists only for a site that can have invites
+    assert.ok(!(await get('/admin/invites').expect(200)).text.includes('data-invite='));
+    await get('/admin/invites/new?site=nokeys').expect(400);
+    await get('/admin/invites/new?site=nope').expect(400);
+    await get('/admin/invites/new').expect(400);
+    await R.admin.get('/admin/invites/new?site=plain').expect(401);
+    const nasty = await get('/admin/invites/new?site=%3Cimg%20src%3Dx%3E').expect(400);
+    assert.ok(!nasty.text.includes('<img src=x>'));
+    // posting what the form holds makes the invite
+    const made = await R.admin
+        .post('/admin/invites/create')
+        .set('authorization', ADMIN_AUTH)
+        .form({ token, site: 'plain', label: 'Guest', redeem: '48h', access: '24h', idle: 'default' });
+    assert.equal(made.status, 200);
+    assert.match(made.text, /Invite created/);
+});
+
+test('the script opens the dialog from its link and leaves the Live view alone while one is open', () => {
+    const script = fs.readFileSync(new URL('../static/admin.js', import.meta.url), 'utf8');
+    assert.match(script, /closest\('a\[data-dialog\]'\)/);
+    assert.match(script, /dialog\.showModal\(\)/);
+    assert.match(script, /closest\('\[data-dialog-close\]'\)/);
+    assert.match(script, /main\.querySelector\('dialog\[open\]'\)\) return true/);
+    // a link's fragment opens the folded section it points into
+    assert.match(script, /closest\('details\.fold'\)/);
 });
 
 test('in the header modes invites are unavailable: the page says so and the routes refuse', async (t) => {

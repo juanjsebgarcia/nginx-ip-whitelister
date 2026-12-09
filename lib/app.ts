@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
-import { CREATE_ROUTE, REVOKE_ROUTE, adminInviteCreate, adminInviteRevoke } from '../middleware/admin_invites.ts';
+import {
+    CREATE_ROUTE,
+    NEW_ROUTE,
+    REVOKE_ROUTE,
+    adminInviteCreate,
+    adminInviteRevoke,
+    inviteNewPage,
+} from '../middleware/admin_invites.ts';
 import {
     activityPage,
     keysPage,
@@ -351,6 +358,7 @@ export const createApp = (
         admin.use(/^\/admin\/delete\/?$/, adminDelete(ctx));
         admin.use(new RegExp(`^${SETUP_ROUTE}/?$`), setupPage(ctx));
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
+        admin.use(new RegExp(`^${NEW_ROUTE}/?$`), inviteNewPage(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
         addFallbackHandlers(admin);

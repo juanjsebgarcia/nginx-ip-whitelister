@@ -301,6 +301,7 @@ export const da: Messages = {
     'invites.linkWorksFor': 'Linket virker i',
     'invites.accessLasts': 'Adgangen varer',
     'invites.create': 'Opret invitation',
+    'invites.new.title': 'Opret en invitation til webstedet ”{site}”',
     'invites.hint': 'Når du har oprettet en invitation, vises dens link og en QR-kode én gang.',
     'invites.hintPublicUrl':
         'Angiv {c}publicUrl{/c} for dette websted i konfigurationsfilen for at få et fuldt link og en QR-kode.',
