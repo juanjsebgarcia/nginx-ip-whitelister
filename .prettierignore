@@ -8,3 +8,5 @@ pinhole.example.json
 docker-compose.yaml
 # workflow files are edited by several people; leave their layout alone
 .github
+# what the test lab generates
+lab/.state

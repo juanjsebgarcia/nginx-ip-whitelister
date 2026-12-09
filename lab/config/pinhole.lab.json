@@ -1,0 +1,178 @@
+{
+  "services": {
+    "medianpm": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-medianpm-me-key-not-a-secret"
+        },
+        {
+          "label": "Mum",
+          "key": "lab-only-medianpm-mum-key-not-a-secret"
+        },
+        {
+          "label": "Restart",
+          "key": "lab-only-medianpm-restart-key-not-a-secret"
+        },
+        {
+          "label": "Spare",
+          "key": "lab-only-medianpm-spare-key-not-a-secret"
+        },
+        {
+          "label": "Stolen",
+          "key": "lab-only-medianpm-stolen-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://media-npm.lab.test",
+      "fixedTimeout": "3h",
+      "slidingTimeout": "30m"
+    },
+    "homenpm": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-homenpm-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://home-npm.lab.test",
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+    },
+    "shortnpm": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-shortnpm-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://short-npm.lab.test",
+      "fixedTimeout": "12s",
+      "slidingTimeout": "4s"
+    },
+    "geonpm": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-geonpm-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://geo-npm.lab.test",
+      "geoDeny": ["US"]
+    },
+    "medianginx": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-medianginx-me-key-not-a-secret"
+        },
+        {
+          "label": "Mum",
+          "key": "lab-only-medianginx-mum-key-not-a-secret"
+        },
+        {
+          "label": "Restart",
+          "key": "lab-only-medianginx-restart-key-not-a-secret"
+        },
+        {
+          "label": "Spare",
+          "key": "lab-only-medianginx-spare-key-not-a-secret"
+        },
+        {
+          "label": "Stolen",
+          "key": "lab-only-medianginx-stolen-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://media-nginx.lab.test",
+      "fixedTimeout": "3h",
+      "slidingTimeout": "30m"
+    },
+    "homenginx": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-homenginx-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://home-nginx.lab.test",
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+    },
+    "shortnginx": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-shortnginx-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://short-nginx.lab.test",
+      "fixedTimeout": "12s",
+      "slidingTimeout": "4s"
+    },
+    "geonginx": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-geonginx-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://geo-nginx.lab.test",
+      "geoDeny": ["US"]
+    },
+    "mediacaddy": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-mediacaddy-me-key-not-a-secret"
+        },
+        {
+          "label": "Mum",
+          "key": "lab-only-mediacaddy-mum-key-not-a-secret"
+        },
+        {
+          "label": "Restart",
+          "key": "lab-only-mediacaddy-restart-key-not-a-secret"
+        },
+        {
+          "label": "Spare",
+          "key": "lab-only-mediacaddy-spare-key-not-a-secret"
+        },
+        {
+          "label": "Stolen",
+          "key": "lab-only-mediacaddy-stolen-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://media-caddy.lab.test",
+      "fixedTimeout": "3h",
+      "slidingTimeout": "30m"
+    },
+    "homecaddy": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-homecaddy-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://home-caddy.lab.test",
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+    },
+    "shortcaddy": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-shortcaddy-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://short-caddy.lab.test",
+      "fixedTimeout": "12s",
+      "slidingTimeout": "4s"
+    },
+    "geocaddy": {
+      "keys": [
+        {
+          "label": "Me",
+          "key": "lab-only-geocaddy-me-key-not-a-secret"
+        }
+      ],
+      "publicUrl": "https://geo-caddy.lab.test",
+      "geoDeny": ["US"]
+    }
+  }
+}

@@ -1,0 +1,390 @@
+# The test lab: a home, a holiday let and the internet on one machine. See
+# docs/development.md ("Test lab"). Start it with `npm run lab:up`, never with
+# `docker compose up`: nginx, Caddy and Nginx Proxy Manager are configured from
+# what Nginx Pinhole's own Setup page says, which lab/lib/provision.ts fetches
+# and writes to lab/.state/ before they start.
+#
+# Who is where:
+#
+#   internet  203.0.113.0/24, 2001:db8:113::/64   the wire between the public addresses
+#     .10 npm      .11 nginx     .12 caddy        the home's proxies (port 443 "forwarded")
+#     .50 guest-router   also 2.125.160.216       the holiday let's one public address
+#     .66 outsider       also 81.2.69.142         a stranger
+#     .99 attacker       also .100-.239, 8.8.8.8, a Cloudflare address, a NAT64 address
+#   guest     192.168.50.0/24                     the holiday let's Wi-Fi, behind guest-router's NAT
+#     .10 phone    .20 tv
+#   lan       192.168.10.0/24                     the home network
+#     .10 npm      .11 nginx     .12 caddy        .100 lan-device
+#   backend   172.30.39.0/24                      the custom Docker network of the home server
+#     .10 npm      .11 nginx     .12 caddy        .20 nginx-pinhole   .30 jellyfin   .40 receiver
+#     .2  gate                                    the only way in from the host (see below)
+#
+# All four networks are internal: nothing in the lab has a route out of Docker.
+#
+# The subnets are documentation ranges, which exist nowhere. Nginx Pinhole
+# rightly does not count those as addresses on the internet (they pass the
+# country rules, and Check setup warns about them), so the people who must look
+# like the public also have a real-world address each: 2.125.160.216 and
+# 81.2.69.142 (United Kingdom in the bundled country database) and 8.8.8.8
+# (United States). These are extra addresses on the containers' own interfaces,
+# reachable only through a route inside each proxy's network namespace. No
+# packet for them ever leaves the Docker bridge.
+#
+# The host reaches the lab through one container, `gate`, which publishes a
+# few ports on 127.0.0.1 and passes them on. Every secret here is fake.
+name: pinhole-lab
+
+x-images:
+  node: &node node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+  tools: &tools nicolaka/netshoot:v0.17@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
+
+# Every container is capped so that a runaway one is killed on its own rather
+# than starving the Docker VM (which has brought the whole VM down under load).
+# Pinhole's cap also exercises its own behaviour under a tight memory limit.
+
+# A device: a Node container that idles, in which the lab runs lab/containers/agent.ts.
+x-device: &device
+  image: *node
+  init: true
+  mem_limit: 256m
+  pids_limit: 200
+  cap_add: [NET_ADMIN] # only to set its own route or addresses at start
+  volumes:
+    - ./containers:/lab:ro
+    - ./.state/certs:/certs:ro
+
+# Lives in a proxy's network namespace and adds the routes that make the
+# extra addresses (which are in no Docker subnet) reachable from it.
+# The proxy itself is left exactly as its image ships.
+x-routes: &routes
+  image: *tools
+  mem_limit: 64m
+  pids_limit: 64
+  cap_add: [NET_ADMIN]
+  entrypoint: ['sh', '-c']
+  command:
+    - |
+      dev=$$(ip -o -4 addr show | grep ' 203\.0\.113\.' | cut -d' ' -f2)
+      for ip in 2.125.160.216 81.2.69.142 8.8.8.8 173.245.48.66; do ip route add $$ip/32 dev $$dev; done
+      ip -6 route add 64:ff9b::808:808/128 dev $$dev
+      exec sleep infinity
+
+services:
+  # ---- the home server ----
+
+  # Built from the working tree with the real Dockerfile, and run as
+  # docker-compose.yaml says: unprivileged, read-only, no capabilities.
+  nginx-pinhole:
+    build: ..
+    hostname: nginx-pinhole
+    init: true
+    mem_limit: 256m
+    pids_limit: 256
+    user: '1000:1000'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    read_only: true
+    volumes:
+      - ./config/pinhole.lab.json:/config/pinhole.json:ro
+      - pinhole-state:/state
+    environment:
+      - TZ=Europe/London
+      - PORT=3000
+      - HOST=0.0.0.0
+      - LOG_LEVEL=debug
+      - CONFIG_FILE=/config/pinhole.json
+      - STATE_FILE=/state/state.db
+      - ADMIN_PORT=3001
+      - ADMIN_PASSWORD=lab-only-admin-password
+      - ALERT_WEBHOOK_URL=http://webhook:8080/hook?token=lab-only-webhook-token
+      - ALERT_NTFY_URL=http://ntfy:8080/lab-only-ntfy-topic
+      - ALERT_NTFY_TOKEN=tk_lab_only_fake_token
+      - TRAFFIC_SYSLOG_PORT=5514
+      - TRAFFIC_UPLOAD=true
+    networks:
+      backend:
+        ipv4_address: 172.30.39.20
+
+  # The protected service: a page, its assets and a few API calls.
+  jellyfin:
+    image: *node
+    init: true
+    mem_limit: 256m
+    pids_limit: 200
+    read_only: true
+    volumes:
+      - ./containers:/lab:ro
+    command: ['node', '/lab/upstream.ts']
+    networks:
+      backend:
+        ipv4_address: 172.30.39.30
+
+  # Stands in for ntfy and for a webhook target; keeps what it is sent.
+  receiver:
+    image: *node
+    init: true
+    mem_limit: 128m
+    pids_limit: 128
+    read_only: true
+    volumes:
+      - ./containers:/lab:ro
+    command: ['node', '/lab/receiver.ts']
+    networks:
+      backend:
+        ipv4_address: 172.30.39.40
+        aliases: [ntfy, webhook]
+
+  npm:
+    image: jc21/nginx-proxy-manager:2.17.1@sha256:04a9d0835560b9719ab577275f84fe1f713298a1c1e2bdefa034b87f10e062e1
+    depends_on: [nginx-pinhole, jellyfin]
+    mem_limit: 512m
+    pids_limit: 512
+    environment:
+      - INITIAL_ADMIN_EMAIL=admin@lab.test
+      - INITIAL_ADMIN_PASSWORD=lab-only-npm-password
+      # Nginx Proxy Manager downloads the Cloudflare and CloudFront ranges at
+      # start and trusts X-Real-IP from them. The lab stays off the internet,
+      # so it supplies a copy of that list instead (lab/config/ip_ranges.conf).
+      - IP_RANGES_FETCH_ENABLED=false
+    volumes:
+      - npm-data:/data
+      - npm-letsencrypt:/etc/letsencrypt
+      # http_top.conf, written by lab:up (not read-only: Nginx Proxy Manager changes its owner at start)
+      - ./.state/npm-custom:/data/nginx/custom
+      # a copy made by lab:up: Nginx Proxy Manager changes the file's owner at start
+      - ./.state/npm-include/ip_ranges.conf:/etc/nginx/conf.d/include/ip_ranges.conf
+    networks:
+      internet:
+        ipv4_address: 203.0.113.10
+        ipv6_address: 2001:db8:113::10
+      lan:
+        ipv4_address: 192.168.10.10
+      backend:
+        ipv4_address: 172.30.39.10
+  npm-routes:
+    <<: *routes
+    network_mode: service:npm
+
+  nginx:
+    image: nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    depends_on: [nginx-pinhole, jellyfin]
+    mem_limit: 256m
+    pids_limit: 256
+    command: ['nginx', '-c', '/etc/nginx/lab/nginx.conf', '-g', 'daemon off;']
+    volumes:
+      - ./.state/nginx:/etc/nginx/lab:ro
+      - ./.state/certs:/certs:ro
+    networks:
+      internet:
+        ipv4_address: 203.0.113.11
+        ipv6_address: 2001:db8:113::11
+      lan:
+        ipv4_address: 192.168.10.11
+      backend:
+        ipv4_address: 172.30.39.11
+  nginx-routes:
+    <<: *routes
+    network_mode: service:nginx
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on: [nginx-pinhole, jellyfin]
+    mem_limit: 256m
+    pids_limit: 256
+    volumes:
+      - ./.state/caddy:/etc/caddy:ro
+      - ./.state/certs:/certs:ro
+    networks:
+      internet:
+        ipv4_address: 203.0.113.12
+        ipv6_address: 2001:db8:113::12
+      lan:
+        ipv4_address: 192.168.10.12
+      backend:
+        ipv4_address: 172.30.39.12
+  caddy-routes:
+    <<: *routes
+    network_mode: service:caddy
+
+  # ---- the door to the host ----
+
+  # Every other network is internal, and Docker publishes no ports from those.
+  # This container alone is also on a network that can publish, and passes
+  # these ports on, byte for byte (lab/containers/gate.ts). It routes nothing.
+  gate:
+    image: *node
+    init: true
+    mem_limit: 128m
+    pids_limit: 128
+    read_only: true
+    depends_on: [nginx-pinhole, jellyfin, receiver]
+    volumes:
+      - ./containers:/lab:ro
+    command:
+      - node
+      - /lab/gate.ts
+      - 39481=npm:443
+      - 39482=npm:81 # Nginx Proxy Manager's own interface
+      - 39483=nginx:443
+      - 39484=caddy:443
+      - 39485=nginx-pinhole:3001 # admin panel
+      - 39486=receiver:8080
+      - 39487=jellyfin:8096 # only so the lab can read what reached it
+    ports:
+      - '127.0.0.1:39481-39487:39481-39487'
+    networks:
+      host-door:
+      backend:
+        ipv4_address: 172.30.39.2
+
+  # ---- the holiday let ----
+
+  # Its router: everything on the guest Wi-Fi leaves from 2.125.160.216.
+  guest-router:
+    image: *tools
+    mem_limit: 64m
+    pids_limit: 64
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        dev=$$(ip -o -4 addr show | grep ' 203\.0\.113\.' | cut -d' ' -f2)
+        ip addr add 2.125.160.216/32 dev $$dev
+        iptables -t nat -A POSTROUTING -s 192.168.50.0/24 ! -d 192.168.50.0/24 -j SNAT --to-source 2.125.160.216
+        exec sleep infinity
+    networks:
+      internet:
+        ipv4_address: 203.0.113.50
+      guest:
+        ipv4_address: 192.168.50.2
+
+  phone:
+    <<: *device
+    depends_on: [guest-router]
+    command: ['sh', '-c', 'ip route replace default via 192.168.50.2 && exec sleep infinity']
+    networks:
+      guest:
+        ipv4_address: 192.168.50.10
+
+  tv:
+    <<: *device
+    depends_on: [guest-router]
+    command: ['sh', '-c', 'ip route replace default via 192.168.50.2 && exec sleep infinity']
+    networks:
+      guest:
+        ipv4_address: 192.168.50.20
+
+  # ---- everyone else ----
+
+  outsider:
+    <<: *device
+    command: ['sh', '-c', 'ip addr add 81.2.69.142/32 dev eth0 && exec sleep infinity']
+    networks:
+      internet:
+        ipv4_address: 203.0.113.66
+        ipv6_address: 2001:db8:113::66
+
+  lan-device:
+    <<: *device
+    command: ['sleep', 'infinity']
+    networks:
+      lan:
+        ipv4_address: 192.168.10.100
+
+  # Extra source addresses: 140 more to be "someone else" from, 8.8.8.8 to be
+  # in the United States, one inside a range Nginx Proxy Manager trusts as a
+  # CDN (Cloudflare's 173.245.48.0/20), and the NAT64 form of 8.8.8.8.
+  attacker:
+    <<: *device
+    command:
+      - sh
+      - -c
+      - |
+        for n in $$(seq 100 239); do ip addr add 203.0.113.$$n/24 dev eth0; done
+        ip addr add 8.8.8.8/32 dev eth0
+        ip addr add 173.245.48.66/32 dev eth0
+        ip -6 addr add 64:ff9b::808:808/128 dev eth0
+        exec sleep infinity
+    networks:
+      internet:
+        ipv4_address: 203.0.113.99
+        ipv6_address: 2001:db8:113::99
+
+  # curl, openssl, tcpdump and friends in the attacker's network namespace, for
+  # poking by hand: `docker exec -it pinhole-lab-toolbox-1 zsh`.
+  toolbox:
+    image: *tools
+    mem_limit: 128m
+    pids_limit: 128
+    network_mode: service:attacker
+    volumes:
+      - ./.state/certs:/certs:ro
+    command: ['sleep', 'infinity']
+
+  # Makes the lab's certificate authority and the certificate the proxies use.
+  # Run once by `npm run lab:up`; not part of the running lab.
+  certs:
+    image: *tools
+    profiles: [setup]
+    mem_limit: 64m
+    pids_limit: 64
+    network_mode: none
+    working_dir: /certs
+    volumes:
+      - ./.state/certs:/certs
+    environment:
+      - LAB_SANS # the names to certify, set by lab/lib/provision.ts
+    entrypoint: ['sh', '-ec']
+    command:
+      - |
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
+          -subj '/CN=Pinhole lab CA (trust nothing signed by this)' -keyout ca.key -out ca.crt \
+          -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign'
+        openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+          -subj '/CN=lab.test' -keyout lab.key -out lab.csr
+        printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$$LAB_SANS" > ext.cnf
+        openssl x509 -req -in lab.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 \
+          -extfile ext.cnf -out lab.crt
+        chmod 644 ca.key lab.key
+
+volumes:
+  pinhole-state:
+  npm-data:
+  npm-letsencrypt:
+
+networks:
+  # `internet` and `guest` carry packets from addresses outside their own
+  # subnets (the real-world addresses above, and the guest Wi-Fi's traffic on
+  # its way through guest-router). Docker drops those on an internal bridge
+  # network, so these two are macvlan networks with no parent: Docker gives
+  # them a dummy interface of their own that leads nowhere, so they are just
+  # as internal, and their packets pass between containers untouched.
+  internet:
+    driver: macvlan
+    internal: true
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 203.0.113.0/24
+        - subnet: 2001:db8:113::/64
+  guest:
+    driver: macvlan
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.50.0/24
+  lan:
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.10.0/24
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.39.0/24
+  # the one network that is not internal: it exists so that `gate` can publish
+  # ports on 127.0.0.1, and nothing else is on it
+  host-door:

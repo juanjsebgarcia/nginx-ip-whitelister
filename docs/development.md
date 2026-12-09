@@ -42,6 +42,92 @@ This builds the image, starts it behind a real nginx configured with the documen
 
 Each test comes from its own IP address on a private Docker network. The stack is always removed afterwards. It takes about a minute, and a workflow runs it on every pull request.
 
+## Test lab
+
+The lab in `lab/` is a larger, hand-driven version of the end-to-end stack: a home, a holiday let and the internet on one machine, with the three proxies the docs cover all running at once. It is for walking through the documentation as a new user would, and for the proxy-level attacks that the unit and end-to-end tests do not reach. It runs on your machine only, never in CI (see below). It needs Docker with Compose and Node 24, and about 3.5 GB free in the Docker VM at most (see [Resource caps](#resource-caps)).
+
+```
+npm run lab:up       # build and start everything, then print the URLs
+npm run lab:test     # walk through the documentation; the exit code is the result
+npm run lab:attack   # run the attack campaign
+npm run lab:down     # remove the lab's containers, networks, volumes and lab/.state/
+```
+
+`lab:up` must run first: nginx, Caddy and Nginx Proxy Manager are configured from what Nginx Pinhole's own Setup page says, which `lab/lib/provision.ts` fetches and writes to `lab/.state/` before they start. It prints the admin panel and the Nginx Proxy Manager interface with their lab-only credentials. The first run pulls the images and builds Nginx Pinhole (a few minutes); after that `lab:up` takes about ten seconds, `lab:test` about two minutes and `lab:attack` about fifteen (most of it waiting on purpose: timeouts, slow connections, restarts). Running `lab:up` again on a running lab brings it up to date with the working tree. Bring it down with `lab:down` when you are done: it removes only the `pinhole-lab` Compose project, and leaves every other container, image and volume alone (it never runs a prune).
+
+`npm run lab:test -- <word>` and `npm run lab:attack -- <word>` run only the scenarios whose id contains the word, and `--proxy=npm,caddy` limits a run to some proxies. The exit code is 0 when every step did what is expected of it today, 1 when one did not, and 3 when the run was stopped because Docker stopped answering.
+
+### What is in it
+
+| Network | Who |
+|---|---|
+| `internet` (`203.0.113.0/24`, `2001:db8:113::/64`) | the proxies' public side, a stranger, and the attacker's many addresses |
+| `guest` (`192.168.50.0/24`) | the holiday let's Wi-Fi, behind a router that NATs everything to one public address; a phone and a TV |
+| `lan` (`192.168.10.0/24`) | the home network; a LAN device and the proxies' home-side address |
+| `backend` (`172.30.39.0/24`) | the home server: Nginx Pinhole, the three proxies, a dummy Jellyfin-like service, a receiver that stands in for ntfy and the webhook target, and the gate |
+
+The proxies are the real images (Nginx Proxy Manager, `nginx:stable-alpine`, Caddy), each pinned by tag and digest. Nginx Pinhole is built from the working tree with the real `Dockerfile`, run exactly as `docker-compose.yaml` ships it (unprivileged, read-only, no capabilities).
+
+The subnets are documentation ranges, which exist nowhere, so the people who must look like the public also carry a real-world address each (`2.125.160.216` and `81.2.69.142`, both the United Kingdom in the bundled database, and `8.8.8.8`, the United States) reached through a route inside each proxy's network namespace.
+
+Every network is internal: no container has a route out of Docker, so no packet for those real-world addresses can leave the lab. `lan` and `backend` are internal bridge networks. `internet` and `guest` carry packets from addresses outside their own subnet (the real-world addresses, and the guest Wi-Fi's traffic on its way through its router), which Docker drops on an internal bridge, so they are internal macvlan networks with no parent: Docker gives each a dummy interface that leads nowhere. Docker publishes no ports from internal networks, so the host reaches the lab through one container, `gate` (`lab/containers/gate.ts`), which listens on `127.0.0.1:39481`–`39487` and passes each port on to one service, byte for byte. A request from your browser therefore arrives at a proxy from the gate's private address, as one through a published port does on a home server.
+
+Every secret is lab-only and obviously fake: the admin password is `lab-only-admin-password`, Nginx Proxy Manager signs in as `admin@lab.test` / `lab-only-npm-password`, and the keys are named like `lab-only-medianpm-Me-key-not-a-secret`. They are listed in `lab/config/pinhole.lab.json` and `lab/compose.yaml`.
+
+### Resource caps
+
+Docker Desktop's VM has crashed under the attack load of an earlier version of the lab, so the lab holds itself to these limits:
+
+- Every container has a memory and a PID limit (64 MB to 512 MB each, about 3.5 GB in all), so a runaway one is killed on its own rather than taking the Docker VM down. Nginx Pinhole's 256 MB limit also exercises its own behaviour under a cap; a running lab uses about 300 MB.
+- An attack opens at most 300 connections at once and makes at most 200 requests a second. `lab/containers/agent.ts` refuses a command for more than 300 connections and starts connections no faster than 100 a second; at most two commands run at once.
+- Attacks go from container to container inside the lab, never through the ports on the host; the gate takes at most 200 connections per port.
+- Before every scenario, and before `lab:up`, `lab:down`, `lab:test` and `lab:attack` start, `docker info` must answer within 10 seconds. If it does not, the run stops there, prints the summary of what did run and says so; it never retries in a loop and never starts or restarts Docker Desktop.
+
+### The scenarios
+
+The walk-through (`lab:test`) follows the README and the guides, in order, on every proxy:
+
+| Scenario | What it proves |
+|---|---|
+| `01-start` | The policy file is read, the admin panel asks for the password, and the container runs unprivileged, read-only and healthy (README steps 1 and 2). |
+| `02-setup-snippets` | The Setup page's snippets hold no secret, and each proxy runs with them pasted in unchanged (README step 3). |
+| `03-check-setup` | Check setup's link, opened from outside, gets a 403 and its checklist passes (README step 4). |
+| `04-pinhole` | The phone on the guest Wi-Fi opens a pinhole with its key; the TV behind the same public address is let in without one; strangers and the home network are refused unless excluded; `?LOGOUT` closes it (README steps 5 and 6). |
+| `05-invites` | An invite with custom times binds to the network that opens it, is refused from anywhere else with an `invite_reuse` alert, and New link replaces it ([invites](invites.md)). |
+| `06-timeouts` | The sliding and the fixed timeout each end the access. |
+| `07-traffic` | nginx's syslog access log reaches Nginx Pinhole, and data per visitor and per key shows in the admin panel ([traffic](traffic.md)); skipped for Caddy, which the Setup page says has no traffic accounting. |
+| `08-alerts` | Logins, logouts and test alerts reach the webhook and ntfy, and no alert holds a key ([alerts](alerts.md)). |
+| `09-restart` | A restart keeps admitted devices, invites and preferences, and lets nobody else in ([database](database.md)). |
+| `10-status` | The padlock agrees with the security checklist, and the container is still healthy at the end. |
+
+The attack campaign (`lab:attack`) is run by a stranger unless it says otherwise. In every scenario the pass condition is the same: no stranger is let in, nothing of the service comes back to them, and an admitted visitor is still served.
+
+| Scenario | What it tries |
+|---|---|
+| `big-requests` | Large headers and bodies: does a stranger's body ever reach the service, does an admitted upload arrive whole, and what happens when headers exceed Nginx Pinhole's own limit. |
+| `l11-server-errors` | Paths (such as ones starting `//`) that make Nginx Pinhole log a server error instead of judging the request. |
+| `l2-geo-address-forms` | `geoDeny` against 8.8.8.8 over IPv4, through NAT64 (`64:ff9b::808:808`), and in IPv4-mapped forms named in `X-Real-IP`. |
+| `l8-stale-dns` | Nginx Pinhole's address taken over by a service that answers yes to everything while the proxy keeps the old address cached. |
+| `m1-forged-headers` | Forged and doubled `X-Forwarded-For`, `X-Original-URI` and policy headers from the visitor. |
+| `paths-and-methods` | The internal auth location asked for directly, doubled and encoded slashes, dot segments, absolute-form request lines, every method. |
+| `pinhole-down` | Nginx Pinhole stopped, then frozen: every request must be refused within the snippet's timeouts, and things must work again when it is back. |
+| `slowloris` | 200 slow connections held open: an admitted visitor is still served and Nginx Pinhole stays within its memory cap. |
+| `smuggling` | CL/TE and TE/CL smuggling, pipelining, header folding and connection reuse between a stranger and an admitted visitor. |
+| `startup-resolve` | The proxy started while Nginx Pinhole's name does not resolve: it must fail closed. |
+| `u1-realip` | A client choosing the address the proxy reports, with `X-Real-IP` from a private peer, a trusted CDN range and the published port; then the same with `$realip_remote_addr` in the snippet. |
+
+A step that fails today because of a known finding is reported as `XFAIL` (see below). At the time of writing those are C1 (Caddy warns about a line of its snippet), U1 on Nginx Proxy Manager (its stock `real_ip` configuration lets a client choose `$remote_addr`), and the L2, L8, L11 and H1 steps.
+
+### Adding a scenario
+
+A scenario is one file in `lab/walkthrough/` (for `lab:test`) or `lab/attacks/` (for `lab:attack`) whose default export is `scenario({ ... })`; files are discovered automatically, so a new feature is a new file. A scenario is made of steps, each of which states something that must be true and throws when it is not. It runs once for every proxy it names (or `proxies: 'once'` for what does not go through a proxy).
+
+A step that is known to fail because of a product bug carries that bug's finding id, `t.step(name, body, { finding: 'U1' })` (or `findingOn: ['npm']` when only some proxies are affected). It is then reported as an expected failure (`XFAIL`) and does not fail the run; when the bug is fixed the step starts passing, which is reported as `XPASS` and does fail the run until the id is removed. That is how a fix for a finding flips its scenario green.
+
+### Why it is not in CI
+
+The lab pulls Nginx Proxy Manager (hundreds of megabytes), builds the image, and drives real proxies through container lifecycle changes; it is heavier and less deterministic than the end-to-end suite, and no workflow runs it. It is a tool for working on the proxy integration by hand, not a gate. The end-to-end tests stay the automated check; run the lab locally when the proxy snippets or the integration change.
+
 ## Continuous integration
 
 | When | What runs |
