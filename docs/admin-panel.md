@@ -23,7 +23,7 @@ The password is sent with HTTP Basic authentication, which is only as private as
 | Page | Path | What it shows |
 |---|---|---|
 | Overview | `/admin/` | A network map, then a card per service. |
-| Services | `/admin/services` | Each service's visitors, with **Kick** and **Kick everyone**. |
+| Services | `/admin/services` | A table of the services: visitors now, keys, pending invites, the latest login and the proxy's latest request. Each service's own page, `/admin/services/<name>`, lists its visitors, with **Kick** and **Kick everyone**. |
 | Keys | `/admin/keys` | Every key of the config file, by label. |
 | Invites | `/admin/invites` | The [invites](invites.md) of every service, and **Create invite**. |
 | Setup | `/admin/setup` | The [proxy snippets](proxy-setup.md#the-setup-page) and **Check setup**. |

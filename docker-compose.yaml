@@ -13,7 +13,7 @@ services:
     volumes:
       - ./pinhole.json:/config/pinhole.json:ro # the policy file; see pinhole.example.json
       # where the whitelists are kept across restarts (the root filesystem is read-only);
-      # a bind mount would have to be writable by the user above, see the README
+      # a bind mount would have to be writable by the user above, see docs/installation.md
       - pinhole-state:/state
     # Port mapping is only needed if the reverse proxy cannot reach Nginx Pinhole over a
     # docker network (strongly recommended). Never publish these to the internet.

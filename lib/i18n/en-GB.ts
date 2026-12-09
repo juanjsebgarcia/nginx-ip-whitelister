@@ -390,7 +390,7 @@ export const enGB = {
     'invites.created.qrLabel': 'QR code of the invite link',
     'invites.created.qrCaption':
         "Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.",
-    // {max} is a few thousand
+    // {max} is 213
     'invites.created.qrRefused':
         'No QR code is shown: the link is longer than the {max} bytes that {product} can put in one. Copy the link instead.',
     'invites.created.noPublicUrl':
@@ -662,7 +662,7 @@ export const enGB = {
     'status.alerts.send': 'Send test alert',
     // {name} is "Webhook" or "ntfy"
     'status.alerts.sendTo': 'Send test alert to the {name} destination',
-    // {seconds} is 30
+    // {seconds} is 10
     'status.alerts.limited':
         'No test was sent: one went to {host} less than {seconds} seconds ago. Wait a moment and press the button again.',
     'status.alerts.testOk': 'Test alert sent to {host}: OK. It should have arrived by now.',
@@ -672,7 +672,7 @@ export const enGB = {
     'status.traffic': 'Traffic accounting',
     'status.traffic.udp': 'Listening on (UDP)',
     'status.traffic.upload': 'Upload counting',
-    'status.traffic.uploadOff': '(TRAFFIC_UPLOAD is not set)',
+    'status.traffic.uploadOff': '(TRAFFIC_UPLOAD is not on)',
     'status.traffic.accepted': 'Packets accepted',
     'status.traffic.ignored': 'Packets ignored',
     'status.traffic.note':

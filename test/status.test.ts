@@ -407,7 +407,7 @@ test('status: traffic accounting without upload counting says so', async (t) => 
     assert.match(page, /<dt>Listening on \(UDP\)<\/dt><dd>all interfaces, port 5514<\/dd>/);
     assert.match(
         page,
-        /<dt>Upload counting<\/dt><dd>off <span class="muted">\(TRAFFIC_UPLOAD is not set\)<\/span><\/dd>/,
+        /<dt>Upload counting<\/dt><dd>off <span class="muted">\(TRAFFIC_UPLOAD is not on\)<\/span><\/dd>/,
     );
     assert.match(page, /<dt>Packets accepted<\/dt><dd>0<\/dd>/);
 });

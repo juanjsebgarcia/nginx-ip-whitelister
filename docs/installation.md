@@ -110,6 +110,7 @@ docker pull ghcr.io/juanjsebgarcia/nginx-pinhole:latest
 | `latest` | The `master` branch |
 | `sha-<commit>` | One exact build |
 | `1.2.3`, `1.2`, `1` | Releases |
+| `1.2.3-rc.1` | One pre-release (also `-beta.N`, `-alpha.N`); it never moves `1.2`, `1` or `latest` |
 
 Images are built for `amd64` and `arm64` and run as an unprivileged user (65532). Each comes with SBOMs and signed attestations: see [Verifying the image](verifying-the-image.md).
 

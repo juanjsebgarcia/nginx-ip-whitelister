@@ -45,7 +45,7 @@ IP whitelisting is weak authentication. It is better than leaving a service open
    }
    ```
 
-   Service names are letters and digits only. Every setting is described in the project README. The file holds secrets; from the Unraid terminal:
+   Service names are letters and digits only. Every setting is described on the project's Configuration page (`docs/configuration.md`). The file holds secrets; from the Unraid terminal:
 
    ```
    chown -R nobody:users /mnt/user/appdata/nginx-pinhole
@@ -83,7 +83,7 @@ Containers on Unraid's default `bridge` cannot find each other by name. Moving N
 - **Alerts** to ntfy or a webhook for logins, lockouts and invites.
 - **Traffic accounting:** how much data each visitor and key uses, from nginx's access log. The Setup page shows the lines for NPM.
 
-Both are described in the README.
+Both are described in the project documentation (`docs/alerts.md` and `docs/traffic.md`).
 
 ## Troubleshooting
 

@@ -54,6 +54,7 @@ A login reads:
 ```
 Nginx Pinhole: login
 Mum logged in on jellyfin from 81.2.69.160 (GB)
+Access ends 2h after login, or after 5m without use.
 ```
 
 A login from a network or country the key has not been used from arrives with high priority, as do lockouts and a forwarded invite link.
