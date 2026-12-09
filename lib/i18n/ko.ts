@@ -100,6 +100,7 @@ export const ko: Messages = {
     'col.status': '상태',
     'col.created': '생성',
     'col.lastProxyRequest': '프록시의 마지막 요청',
+    'col.lastTraffic': '프록시의 마지막 트래픽 메시지',
     'data.down': '다운로드',
     'data.up': '업로드',
 
@@ -353,17 +354,30 @@ export const ko: Messages = {
     'setup.pointer': '이 사이트의 프록시에 붙여 넣을 텍스트와 "설정 확인" 버튼은 {a}설정 페이지{/a}에 있습니다.',
     'setup.intro':
         '사이트마다 리버스 프록시에 붙여 넣을 텍스트와, 프록시가 올바르게 연결되었는지 확인하는 "설정 확인" 버튼이 있습니다. 스니펫에는 키, 코드, 비밀번호가 들어 있지 않습니다. 사이트 이름, {product}의 주소, 포트, 제한 시간만 들어 있습니다.',
-    'setup.jump.label': '이 페이지의 사이트',
-    'setup.jump': '바로 가기:',
-    'setup.once.title': '모든 사이트에 한 번만',
-    'setup.once.body':
-        '트래픽 집계에는 이 줄이 프록시 호스트마다가 아니라 Nginx Proxy Manager 전체에 한 번 필요합니다. {file} 파일에 넣고({c}/data{/c} 볼륨 안에 있으며, 없으면 만드세요) Nginx Proxy Manager를 재시작하세요. 이 줄이 없으면 형식 이름을 알 수 없어 아래의 프록시 호스트가 거부됩니다.',
+    'setup.once.title': '필수 전역 트래픽 설정',
+    'setup.global.off':
+        '트래픽 집계가 꺼져 있습니다({c}TRAFFIC_SYSLOG_PORT{/c}가 설정되지 않음). 따라서 프록시에 전역 설정은 필요 없고, 아래 각 사이트의 텍스트만 있으면 됩니다.',
+    'setup.global.lead':
+        '트래픽 집계에는 프록시 호스트마다가 아니라 Nginx Proxy Manager 전체에 한 줄이 필요합니다. 이 줄이 없으면 형식 이름을 알 수 없어 아래의 프록시 호스트가 거부됩니다.',
+    'setup.global.step.file': '이 줄을 {file} 파일에 넣으세요({c}/data{/c} 볼륨 안에 있으며, 없으면 만드세요):',
+    'setup.global.step.restart': 'Nginx Proxy Manager를 재시작하세요.',
+    'setup.global.working': '트래픽 메시지가 도착하고 있습니다. {product} 시작 이후 수락된 수: {accepted}',
+    'setup.global.notSeen': '아직 확인되지 않음',
+    'setup.global.notSeenDetail':
+        '{product} 시작 이후 도착한 트래픽 메시지가 없습니다. 아래 줄이 들어가 있고 Nginx Proxy Manager를 재시작했는지, 각 프록시 호스트에 이 페이지의 텍스트가 들어 있는지, 프록시에서 UDP로 {address}에 닿을 수 있는지 확인하세요. 그런 다음 프록시를 통해 사이트를 여세요.',
+    'setup.global.ignored':
+        '도착했지만 무시된 메시지: {ignored}. 보낸 쪽이 허용되지 않았거나 nginx의 로그 줄이 아닙니다. {a}상태 페이지의 트래픽 집계{/a}를 참고하세요.',
     'setup.once.nginx':
         '일반 nginx는 같은 줄이 {c}http{/c} 블록에 필요합니다. 아래 각 사이트의 "일반 nginx" 텍스트에 포함되어 있습니다.',
     'setup.never': '없음',
     'setup.sinceStart': '{product} 시작 이후',
     'setup.lookedRight': '정상',
     'setup.lookedWrong': '문제 있음',
+    'setup.state.proxyOk': '프록시 요청 있음',
+    'setup.state.proxyNever': '프록시 요청 없음',
+    'setup.state.proxyWrong': '프록시 요청에 문제 있음',
+    'setup.state.traffic': '트래픽 수신 중',
+    'setup.state.noTraffic': '아직 트래픽 없음',
     'setup.check': '설정 확인',
     'setup.checkAgain': '다시 확인',
     'setup.checkFor': '사이트 {site} 설정 확인',
@@ -391,8 +405,13 @@ export const ko: Messages = {
     'setup.verdict.below': '무엇을 바꿔야 하는지는 아래에 각각 나와 있습니다.',
     'setup.paste': '프록시에 붙여 넣을 내용',
     'setup.upstreamExplicit': '이 스니펫에 쓰인 {product}의 주소 {address}의 출처는 {c}PROXY_UPSTREAM{/c}입니다.',
-    'setup.upstreamDefault':
-        '이 스니펫의 주소는 {address}입니다. {host} 부분은 프록시와 공유하는 Docker 네트워크에서 {product} 컨테이너의 이름이고(예시 compose 파일에서는 {hostname}), {port} 부분은 {c}PORT{/c} 값입니다. 프록시가 어떤 경로로 접속하는지 {product}에서는 알 수 없습니다. 다른 이름이나 주소를 쓴다면 붙여 넣는 텍스트에서 바꾸거나 {c}PROXY_UPSTREAM{/c}을 설정하세요(예: {example}). 그러면 이 스니펫에 반영됩니다.',
+    'setup.upstream.lead':
+        '이 스니펫은 {address} 주소로 {product}에 접속합니다. 프록시가 어떤 경로로 접속하는지 {product}에서는 알 수 없으므로 다음을 확인하세요:',
+    'setup.upstream.host':
+        '{host} 부분은 프록시와 공유하는 Docker 네트워크에서 {product} 컨테이너의 이름입니다(예시 compose 파일에서는 {hostname}).',
+    'setup.upstream.port': '{port} 부분은 {c}PORT{/c} 값입니다.',
+    'setup.upstream.change':
+        '프록시가 다른 이름이나 주소로 접속한다면 붙여 넣는 텍스트에서 바꾸거나 {c}PROXY_UPSTREAM{/c}을 설정하세요(예: {example}). 그러면 이 스니펫에 반영됩니다.',
     'setup.headerMode':
         '이 {product} 인스턴스는 정책을 요청 헤더에서 가져오므로, 프록시의 같은 {c}location = /__auth{/c} 블록 안에 {c}proxy_set_header x-nipw-...{/c} 줄도 필요합니다. 그 줄에는 키가 들어 있으므로 여기에 표시되지 않습니다.',
     'setup.npm.intro':

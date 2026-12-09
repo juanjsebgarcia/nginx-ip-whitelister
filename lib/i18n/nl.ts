@@ -95,6 +95,7 @@ export const nl: Messages = {
     'col.status': 'Status',
     'col.created': 'Gemaakt',
     'col.lastProxyRequest': 'Laatste verzoek van de proxy',
+    'col.lastTraffic': 'Laatste verkeersbericht van de proxy',
     'data.down': 'download',
     'data.up': 'upload',
 
@@ -364,17 +365,31 @@ export const nl: Messages = {
         'De tekst om in de proxy te plakken en de knop “Instellingen controleren” voor deze site staan op de {a}pagina Instellen{/a}.',
     'setup.intro':
         'Voor elke site: de tekst om in de reverse proxy te plakken, en een knop “Instellingen controleren” die aantoont of de proxy goed is aangesloten. De snippets bevatten geen sleutel, code of wachtwoord: alleen de naam van de site, het adres van {product}, poorten en time-outs.',
-    'setup.jump.label': 'Sites op deze pagina',
-    'setup.jump': 'Ga naar:',
-    'setup.once.title': 'Eenmalig, voor alle sites',
-    'setup.once.body':
-        'De verkeersmeting heeft deze regel één keer nodig voor heel Nginx Proxy Manager, niet per proxyhost. Zet hem in het bestand {file} (in het volume {c}/data{/c}; maak het bestand aan als het er niet is) en herstart daarna Nginx Proxy Manager. Zonder deze regel worden de proxyhosts hieronder geweigerd, omdat de formaatnaam onbekend is.',
+    'setup.once.title': 'Verplichte algemene instelling voor verkeer',
+    'setup.global.off':
+        'De verkeersmeting staat uit ({c}TRAFFIC_SYSLOG_PORT{/c} is niet ingesteld), dus de proxy heeft geen algemene instelling nodig: alleen de tekst van elke site hieronder.',
+    'setup.global.lead':
+        'De verkeersmeting heeft één regel nodig voor heel Nginx Proxy Manager, niet per proxyhost. Zonder deze regel worden de proxyhosts hieronder geweigerd, omdat de formaatnaam onbekend is.',
+    'setup.global.step.file':
+        'Zet deze regel in het bestand {file} (in het volume {c}/data{/c}; maak het bestand aan als het er niet is):',
+    'setup.global.step.restart': 'Herstart Nginx Proxy Manager.',
+    'setup.global.working': 'Er komen verkeersberichten binnen. Geaccepteerd sinds {product} is gestart: {accepted}.',
+    'setup.global.notSeen': 'Nog niet gezien',
+    'setup.global.notSeenDetail':
+        'Sinds {product} is gestart, is er geen verkeersbericht binnengekomen. Controleer of de regel hieronder is geplaatst en Nginx Proxy Manager is herstart, of elke proxyhost zijn tekst van deze pagina heeft en of de proxy {address} via UDP kan bereiken. Open daarna een site via de proxy.',
+    'setup.global.ignored':
+        'Berichten die binnenkwamen maar zijn genegeerd: {ignored}. De afzender is niet toegestaan, of het zijn geen logregels van nginx; zie {a}Verkeersmeting op de pagina Status{/a}.',
     'setup.once.nginx':
         'Alleen nginx heeft dezelfde regel nodig in het {c}http{/c}-blok; de tekst “Alleen nginx” van elke site hieronder bevat hem.',
     'setup.never': 'Nooit',
     'setup.sinceStart': 'sinds de start van {product}',
     'setup.lookedRight': 'Zag er goed uit',
     'setup.lookedWrong': 'Zag er fout uit',
+    'setup.state.proxyOk': 'Proxy vraagt',
+    'setup.state.proxyNever': 'Proxy heeft niet gevraagd',
+    'setup.state.proxyWrong': 'Proxyverzoek klopt niet',
+    'setup.state.traffic': 'Verkeer komt binnen',
+    'setup.state.noTraffic': 'Nog geen verkeer',
     'setup.check': 'Instellingen controleren',
     'setup.checkAgain': 'Opnieuw controleren',
     'setup.checkFor': 'Instellingen controleren voor site {site}',
@@ -403,8 +418,13 @@ export const nl: Messages = {
     'setup.verdict.below': 'Bij elk staat hieronder wat er moet veranderen.',
     'setup.paste': 'Wat je in de proxy plakt',
     'setup.upstreamExplicit': 'Het adres van {product} in deze snippets, {address}, komt uit {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'In deze snippets staat {address}: {host} is de naam van de container van {product} op het Docker-netwerk dat die met de proxy deelt ({hostname} in het voorbeeld-composebestand) en {port} is {c}PORT{/c}. {product} kan niet weten hoe jouw proxy het bereikt. Gaat dat via een andere naam of een ander adres, pas dat dan aan in de tekst die je plakt, of stel {c}PROXY_UPSTREAM{/c} in (bijvoorbeeld {example}); dan gebruiken deze snippets die waarde.',
+    'setup.upstream.lead':
+        'Deze snippets bereiken {product} op {address}. {product} kan niet weten hoe jouw proxy het bereikt, dus controleer dit:',
+    'setup.upstream.host':
+        '{host} is de naam van de container van {product} op het Docker-netwerk dat die met de proxy deelt ({hostname} in het voorbeeld-composebestand).',
+    'setup.upstream.port': '{port} is {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Bereikt de proxy het via een andere naam of een ander adres, pas dat dan aan in de tekst die je plakt, of stel {c}PROXY_UPSTREAM{/c} in (bijvoorbeeld {example}); dan gebruiken deze snippets die waarde.',
     'setup.headerMode':
         'Deze {product} haalt het beleid uit verzoekheaders, dus de proxy heeft ook zijn regels {c}proxy_set_header x-nipw-...{/c} nodig binnen hetzelfde blok {c}location = /__auth{/c}. Daarin staan je sleutels, dus ze worden hier nooit getoond.',
     'setup.npm.intro':

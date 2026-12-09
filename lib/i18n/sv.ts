@@ -92,6 +92,7 @@ export const sv: Messages = {
     'col.status': 'Status',
     'col.created': 'Skapad',
     'col.lastProxyRequest': 'Senaste anrop från proxyn',
+    'col.lastTraffic': 'Senaste trafikmeddelande från proxyn',
     'data.down': 'ned',
     'data.up': 'upp',
 
@@ -360,17 +361,31 @@ export const sv: Messages = {
         'Texten att klistra in i proxyn och knappen ”Kontrollera proxyn” för den här webbplatsen finns på {a}sidan Konfiguration{/a}.',
     'setup.intro':
         'För varje webbplats: texten att klistra in i den omvända proxyn och knappen ”Kontrollera proxyn”, som visar om proxyn är rätt kopplad. Kodavsnitten innehåller ingen nyckel, kod eller lösenord: bara webbplatsens namn, adressen till {product}, portar och tidsgränser.',
-    'setup.jump.label': 'Webbplatser på den här sidan',
-    'setup.jump': 'Hoppa till:',
-    'setup.once.title': 'En gång, för alla webbplatser',
-    'setup.once.body':
-        'Trafikräkningen behöver den här raden en gång för hela Nginx Proxy Manager, inte per proxyvärd. Lägg den i filen {file} (i volymen {c}/data{/c}; skapa filen om den inte finns) och starta sedan om Nginx Proxy Manager. Utan den avvisas proxyvärdarna nedan, eftersom formatnamnet är okänt.',
+    'setup.once.title': 'Obligatorisk global trafikinställning',
+    'setup.global.off':
+        'Trafikräkningen är av ({c}TRAFFIC_SYSLOG_PORT{/c} är inte angiven), så proxyn behöver ingen global inställning: bara texten för varje webbplats nedan.',
+    'setup.global.lead':
+        'Trafikräkningen behöver en rad för hela Nginx Proxy Manager, inte per proxyvärd. Utan den avvisas proxyvärdarna nedan, eftersom formatnamnet är okänt.',
+    'setup.global.step.file':
+        'Lägg den här raden i filen {file} (i volymen {c}/data{/c}; skapa filen om den inte finns):',
+    'setup.global.step.restart': 'Starta om Nginx Proxy Manager.',
+    'setup.global.working': 'Trafikmeddelanden kommer fram. Godkända sedan {product} startade: {accepted}.',
+    'setup.global.notSeen': 'Inte sett ännu',
+    'setup.global.notSeenDetail':
+        'Inget trafikmeddelande har kommit sedan {product} startade. Kontrollera att raden nedan är på plats och att Nginx Proxy Manager har startats om, att varje proxyvärd har sin text från den här sidan och att proxyn når {address} via UDP. Öppna sedan en webbplats genom proxyn.',
+    'setup.global.ignored':
+        'Meddelanden som kom fram men ignorerades: {ignored}. Avsändaren är inte tillåten, eller så är de inte loggrader från nginx; se {a}Trafikräkning på sidan Status{/a}.',
     'setup.once.nginx':
         'Vanlig nginx behöver samma rad i sitt {c}http{/c}-block; texten under ”Vanlig nginx” för varje webbplats nedan innehåller den.',
     'setup.never': 'Aldrig',
     'setup.sinceStart': 'sedan {product} startade',
     'setup.lookedRight': 'Såg rätt ut',
     'setup.lookedWrong': 'Såg fel ut',
+    'setup.state.proxyOk': 'Proxyn frågar',
+    'setup.state.proxyNever': 'Proxyn har inte frågat',
+    'setup.state.proxyWrong': 'Proxyns anrop ser fel ut',
+    'setup.state.traffic': 'Trafik kommer fram',
+    'setup.state.noTraffic': 'Ingen trafik ännu',
     'setup.check': 'Kontrollera proxyn',
     'setup.checkAgain': 'Kontrollera igen',
     'setup.checkFor': 'Kontrollera proxyn för webbplatsen {site}',
@@ -400,8 +415,13 @@ export const sv: Messages = {
     'setup.paste': 'Att klistra in i proxyn',
     'setup.upstreamExplicit':
         'Adressen till {product} i de här kodavsnitten, {address}, kommer från {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'Kodavsnitten anger {address}: {host} är namnet på containern med {product} i det Docker-nätverk som den delar med proxyn ({hostname} i exempelfilen för compose) och {port} är {c}PORT{/c}. {product} kan inte veta hur din proxy når den. Om det sker via ett annat namn eller en annan adress, ändra det i texten du klistrar in, eller ange {c}PROXY_UPSTREAM{/c} (till exempel {example}) så används det i kodavsnitten.',
+    'setup.upstream.lead':
+        'Kodavsnitten når {product} på {address}. {product} kan inte veta hur din proxy når den, så kontrollera detta:',
+    'setup.upstream.host':
+        '{host} är namnet på containern med {product} i det Docker-nätverk som den delar med proxyn ({hostname} i exempelfilen för compose).',
+    'setup.upstream.port': '{port} är {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Om proxyn når den via ett annat namn eller en annan adress, ändra det i texten du klistrar in, eller ange {c}PROXY_UPSTREAM{/c} (till exempel {example}) så används det i kodavsnitten.',
     'setup.headerMode':
         'Den här instansen av {product} hämtar sin policy från anropshuvuden, så proxyn behöver också sina {c}proxy_set_header x-nipw-...{/c}-rader i samma {c}location = /__auth{/c}-block. De innehåller dina nycklar och visas därför aldrig här.',
     'setup.npm.intro':

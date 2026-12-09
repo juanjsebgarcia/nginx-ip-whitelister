@@ -97,6 +97,7 @@ export const pl: Messages = {
     'col.status': 'Status',
     'col.created': 'Utworzono',
     'col.lastProxyRequest': 'Ostatnie żądanie z proxy',
+    'col.lastTraffic': 'Ostatni komunikat o ruchu z proxy',
     'data.down': 'wysłane',
     'data.up': 'odebrane',
 
@@ -393,17 +394,31 @@ export const pl: Messages = {
         'Tekst do wklejenia w proxy i przycisk „Sprawdź konfigurację” dla tej witryny są na {a}stronie Konfiguracja{/a}.',
     'setup.intro':
         'Dla każdej witryny: tekst do wklejenia w odwrotne proxy oraz przycisk „Sprawdź konfigurację”, który pokazuje, czy proxy jest podłączone poprawnie. Fragmenty nie zawierają żadnego klucza, kodu ani hasła: tylko nazwę witryny, adres {product}, porty i limity czasu.',
-    'setup.jump.label': 'Witryny na tej stronie',
-    'setup.jump': 'Przejdź do:',
-    'setup.once.title': 'Raz, dla wszystkich witryn',
-    'setup.once.body':
-        'Zliczanie ruchu wymaga tego wiersza raz dla całego Nginx Proxy Manager, a nie dla każdego hosta proxy. Umieść go w pliku {file} (w woluminie {c}/data{/c}; utwórz plik, jeśli go nie ma), a potem uruchom ponownie Nginx Proxy Manager. Bez niego hosty proxy poniżej są odrzucane, bo nazwa formatu jest nieznana.',
+    'setup.once.title': 'Obowiązkowa globalna konfiguracja ruchu',
+    'setup.global.off':
+        'Zliczanie ruchu jest wyłączone (nie ustawiono {c}TRAFFIC_SYSLOG_PORT{/c}), więc proxy nie potrzebuje żadnej globalnej konfiguracji: wystarczy tekst każdej witryny poniżej.',
+    'setup.global.lead':
+        'Zliczanie ruchu wymaga jednego wiersza dla całego Nginx Proxy Manager, a nie dla każdego hosta proxy. Bez niego hosty proxy poniżej są odrzucane, bo nazwa formatu jest nieznana.',
+    'setup.global.step.file':
+        'Umieść ten wiersz w pliku {file} (w woluminie {c}/data{/c}; utwórz plik, jeśli go nie ma):',
+    'setup.global.step.restart': 'Uruchom ponownie Nginx Proxy Manager.',
+    'setup.global.working': 'Komunikaty o ruchu docierają. Przyjęte od uruchomienia {product}: {accepted}.',
+    'setup.global.notSeen': 'Jeszcze nie widziano',
+    'setup.global.notSeenDetail':
+        'Od uruchomienia {product} nie dotarł żaden komunikat o ruchu. Sprawdź, czy wiersz poniżej jest na miejscu i czy Nginx Proxy Manager został uruchomiony ponownie, czy każdy host proxy ma swój tekst z tej strony i czy proxy może dotrzeć do {address} przez UDP. Potem otwórz witrynę przez proxy.',
+    'setup.global.ignored':
+        'Komunikaty, które dotarły, ale zostały pominięte: {ignored}. Ich nadawca nie jest dozwolony albo nie są to wiersze dziennika nginx; zobacz {a}Zliczanie ruchu na stronie Status{/a}.',
     'setup.once.nginx':
         'Zwykły nginx wymaga tego samego wiersza w bloku {c}http{/c}; tekst „Zwykły nginx” każdej witryny poniżej już go zawiera.',
     'setup.never': 'Nigdy',
     'setup.sinceStart': 'od uruchomienia {product}',
     'setup.lookedRight': 'Poprawne',
     'setup.lookedWrong': 'Błędne',
+    'setup.state.proxyOk': 'Proxy pyta',
+    'setup.state.proxyNever': 'Proxy nie pytało',
+    'setup.state.proxyWrong': 'Żądanie proxy błędne',
+    'setup.state.traffic': 'Ruch dociera',
+    'setup.state.noTraffic': 'Jeszcze brak ruchu',
     'setup.check': 'Sprawdź konfigurację',
     'setup.checkAgain': 'Sprawdź ponownie',
     'setup.checkFor': 'Sprawdź konfigurację witryny {site}',
@@ -444,8 +459,13 @@ export const pl: Messages = {
     'setup.verdict.below': 'Przy każdej pozycji napisano niżej, co zmienić.',
     'setup.paste': 'Co wkleić w proxy',
     'setup.upstreamExplicit': 'Adres {product} w tych fragmentach, {address}, pochodzi z {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'W tych fragmentach podano {address}: {host} to nazwa kontenera {product} w sieci Docker, którą dzieli on z proxy ({hostname} w przykładowym pliku compose), a {port} to {c}PORT{/c}. {product} nie może wiedzieć, jak proxy do niego dociera. Jeśli pod inną nazwą lub adresem, zmień to we wklejanym tekście albo ustaw {c}PROXY_UPSTREAM{/c} (na przykład {example}), a fragmenty będą z niego korzystać.',
+    'setup.upstream.lead':
+        'Te fragmenty łączą się z {product} pod adresem {address}. {product} nie może wiedzieć, jak proxy do niego dociera, więc sprawdź:',
+    'setup.upstream.host':
+        '{host} to nazwa kontenera {product} w sieci Docker, którą dzieli on z proxy ({hostname} w przykładowym pliku compose).',
+    'setup.upstream.port': '{port} to {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Jeśli proxy dociera pod inną nazwą lub adresem, zmień to we wklejanym tekście albo ustaw {c}PROXY_UPSTREAM{/c} (na przykład {example}), a fragmenty będą z niego korzystać.',
     'setup.headerMode':
         'Ten {product} bierze zasady z nagłówków żądania, więc proxy potrzebuje też wierszy {c}proxy_set_header x-nipw-...{/c} w tym samym bloku {c}location = /__auth{/c}. Zawierają one klucze, dlatego nigdy nie są tu pokazywane.',
     'setup.npm.intro':

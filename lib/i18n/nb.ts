@@ -95,6 +95,7 @@ export const nb: Messages = {
     'col.status': 'Status',
     'col.created': 'Opprettet',
     'col.lastProxyRequest': 'Siste forespørsel fra proxyen',
+    'col.lastTraffic': 'Siste trafikkmelding fra proxyen',
     'data.down': 'ned',
     'data.up': 'opp',
 
@@ -362,17 +363,31 @@ export const nb: Messages = {
         'Teksten som skal limes inn i proxyen, og knappen «Sjekk oppsett» for dette nettstedet finner du på {a}siden Oppsett{/a}.',
     'setup.intro':
         'For hvert nettsted: teksten som skal limes inn i den omvendte proxyen, og en «Sjekk oppsett»-knapp som viser om proxyen er riktig koblet. Kodesnuttene inneholder ingen nøkkel, kode eller passord: bare navnet på nettstedet, adressen til {product}, porter og tidsgrenser.',
-    'setup.jump.label': 'Nettsteder på denne siden',
-    'setup.jump': 'Gå til:',
-    'setup.once.title': 'Én gang, for alle nettsteder',
-    'setup.once.body':
-        'Trafikkmåling trenger denne linjen én gang for hele Nginx Proxy Manager, ikke per proxyvert. Legg den i filen {file} (i volumet {c}/data{/c}; opprett filen hvis den ikke finnes), og start deretter Nginx Proxy Manager på nytt. Uten den blir proxyvertene nedenfor avvist, fordi formatnavnet er ukjent.',
+    'setup.once.title': 'Obligatorisk globalt trafikkoppsett',
+    'setup.global.off':
+        'Trafikkmåling er av ({c}TRAFFIC_SYSLOG_PORT{/c} er ikke angitt), så proxyen trenger ikke noe globalt oppsett: bare teksten for hvert nettsted nedenfor.',
+    'setup.global.lead':
+        'Trafikkmåling trenger én linje for hele Nginx Proxy Manager, ikke per proxyvert. Uten den blir proxyvertene nedenfor avvist, fordi formatnavnet er ukjent.',
+    'setup.global.step.file':
+        'Legg denne linjen i filen {file} (i volumet {c}/data{/c}; opprett filen hvis den ikke finnes):',
+    'setup.global.step.restart': 'Start Nginx Proxy Manager på nytt.',
+    'setup.global.working': 'Trafikkmeldinger kommer fram. Godtatt siden {product} startet: {accepted}.',
+    'setup.global.notSeen': 'Ikke sett ennå',
+    'setup.global.notSeenDetail':
+        'Ingen trafikkmelding har kommet siden {product} startet. Sjekk at linjen nedenfor er på plass og at Nginx Proxy Manager er startet på nytt, at hver proxyvert har teksten sin fra denne siden, og at proxyen når {address} over UDP. Åpne deretter et nettsted gjennom proxyen.',
+    'setup.global.ignored':
+        'Meldinger som kom fram, men ble ignorert: {ignored}. Avsenderen er ikke tillatt, eller de er ikke logglinjer fra nginx; se {a}Trafikkmåling på siden Status{/a}.',
     'setup.once.nginx':
         'Ren nginx trenger den samme linjen i {c}http{/c}-blokken; teksten «Ren nginx» for hvert nettsted nedenfor inneholder den.',
     'setup.never': 'Aldri',
     'setup.sinceStart': 'siden {product} startet',
     'setup.lookedRight': 'Så riktig ut',
     'setup.lookedWrong': 'Så feil ut',
+    'setup.state.proxyOk': 'Proxyen spør',
+    'setup.state.proxyNever': 'Proxyen har ikke spurt',
+    'setup.state.proxyWrong': 'Proxyens forespørsel ser feil ut',
+    'setup.state.traffic': 'Trafikk kommer fram',
+    'setup.state.noTraffic': 'Ingen trafikk ennå',
     'setup.check': 'Sjekk oppsett',
     'setup.checkAgain': 'Sjekk på nytt',
     'setup.checkFor': 'Sjekk oppsettet for nettstedet {site}',
@@ -402,8 +417,13 @@ export const nb: Messages = {
     'setup.paste': 'Dette limes inn i proxyen',
     'setup.upstreamExplicit':
         'Adressen til {product} i disse kodesnuttene, {address}, kommer fra {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'Disse kodesnuttene bruker {address}: {host} er navnet på containeren til {product} i Docker-nettverket den deler med proxyen ({hostname} i eksempelfilen for compose), og {port} er {c}PORT{/c}. {product} kan ikke vite hvordan proxyen din når den. Hvis det skjer med et annet navn eller en annen adresse, endrer du det i teksten du limer inn, eller angir {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruker kodesnuttene den.',
+    'setup.upstream.lead':
+        'Disse kodesnuttene når {product} på {address}. {product} kan ikke vite hvordan proxyen din når den, så sjekk dette:',
+    'setup.upstream.host':
+        '{host} er navnet på containeren til {product} i Docker-nettverket den deler med proxyen ({hostname} i eksempelfilen for compose).',
+    'setup.upstream.port': '{port} er {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Hvis proxyen når den med et annet navn eller en annen adresse, endrer du det i teksten du limer inn, eller angir {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruker kodesnuttene den.',
     'setup.headerMode':
         'Denne installasjonen av {product} henter regelsettet fra forespørselsheadere, så proxyen trenger også linjene {c}proxy_set_header x-nipw-...{/c} i den samme {c}location = /__auth{/c}-blokken. De inneholder nøklene dine og vises derfor aldri her.',
     'setup.npm.intro':

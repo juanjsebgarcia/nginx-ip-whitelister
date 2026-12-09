@@ -215,6 +215,8 @@ export class TrafficCounter {
     readonly #labels = new Map<string, Map<string, Totals>>();
     // site -> traffic of addresses that have no whitelist entry
     readonly #unattributed = new Map<string, Totals>();
+    // site -> when its latest message was counted, since the process started
+    readonly #lastMessage = new Map<string, number>();
     #lastDebug = -Infinity;
     #ignored = 0;
     #accepted = 0;
@@ -298,6 +300,7 @@ export class TrafficCounter {
               ? ''
               : named;
         const nowMs = this.#now();
+        touch(this.#lastMessage, site, nowMs, this.#maxSites);
         const entry = this.#store.get(site)?.get(ip);
         if (!entry) {
             this.#onRecord?.(site, undefined, bytes, up ?? 0, undefined);
@@ -327,6 +330,13 @@ export class TrafficCounter {
     // label -> totals for one site, biggest first
     labelsOf(site: string): [string, Totals][] {
         return [...(this.#labels.get(site)?.entries() ?? [])].sort(([, a], [, b]) => b.bytes - a.bytes);
+    }
+
+    // When the latest message for a site was counted, whoever it was for:
+    // the sign that the proxy sends this site's access log here. Undefined
+    // when none has arrived since the process started.
+    lastMessageOf(site: string): number | undefined {
+        return this.#lastMessage.get(site);
     }
 
     // the site's traffic from addresses without an entry

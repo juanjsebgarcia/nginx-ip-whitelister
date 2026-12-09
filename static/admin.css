@@ -1377,6 +1377,7 @@ td button {
 }
 
 .fold-title {
+    flex: 1 1 8em;
     margin: 0;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1779,16 +1780,58 @@ p.ok {
     overflow-wrap: anywhere;
 }
 
-/* the Setup page: the way to each site's section */
-.jump {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin: 0 0 14px;
+/* the Setup page: a warning that is a sentence and a short list */
+.callout {
+    overflow-wrap: anywhere;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
 }
 
-.jump span {
-    color: var(--muted);
+.callout.warn {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+}
+
+.callout p {
+    margin: 0 0 6px;
+    font-weight: 600;
+}
+
+.callout ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.callout li + li {
+    margin-top: 4px;
+}
+
+/* whether the one global step is seen to work */
+.state-line {
+    margin: 0 0 12px;
+}
+
+.state-line p {
+    margin: 0;
+}
+
+.state-line.pending {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 14px;
+}
+
+.steps {
+    margin: 0 0 12px;
+    padding-left: 22px;
+}
+
+.steps li + li {
+    margin-top: 6px;
 }
 
 .setup-pointer p {
@@ -3130,6 +3173,7 @@ p.ok {
 
 :root[data-theme='teletext'] .sv-warning,
 :root[data-theme='teletext'] .st-ended,
+:root[data-theme='teletext'] .callout.warn,
 :root[data-theme='teletext'] p.warn {
     background: #ffff00;
     color: #000000;

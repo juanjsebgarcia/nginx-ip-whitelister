@@ -42,7 +42,9 @@ const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Ch
 // The section of one site on the Setup page.
 const sitePage = async (R: Started, site: string): Promise<string> => {
     const page = (await R.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200)).text;
-    const section = new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page)?.[0];
+    const section = new RegExp(
+        `<details class="fold card setup" id="setup-${site}"[^]*?</details></div></details>`,
+    ).exec(page)?.[0];
     assert.ok(section, `no section for ${site} on the Setup page`);
     return section;
 };
@@ -54,7 +56,7 @@ const startCheck = async (R: Started, site: string): Promise<{ link: string; tok
         .set('authorization', ADMIN_AUTH)
         .form({ token: await adminToken(R), site })
         .expect(303);
-    assert.equal(started.headers.location, `/admin/setup#setup-${site}`);
+    assert.equal(started.headers.location, `/admin/setup?site=${site}#setup-${site}`);
     const link =
         new RegExp(`<code id="probe-link-${site}"[^>]*>([^<]*)</code>`).exec(await sitePage(R, site))?.[1] ?? '';
     const token = /\/\?pinhole-probe=([\w-]{43})$/.exec(link)?.[1];

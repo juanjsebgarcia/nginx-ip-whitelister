@@ -16,6 +16,7 @@ import {
 } from '../lib/snippets.ts';
 import type { ProxyFacts } from '../lib/snippets.ts';
 import { parseInterval } from '../lib/time.ts';
+import { TrafficCounter } from '../lib/traffic.ts';
 import { ADMIN_AUTH, ADMIN_PASSWORD, IPV4_ONE, adminToken, startApp, visit } from './helpers.ts';
 
 const MUM_KEY = 'mum-key-0000000000000001';
@@ -29,7 +30,8 @@ const SITES = {
     default: { keys: [{ label: 'Mum', key: MUM_KEY }, PLAIN_KEY], totp: [TOTP] },
     films: { keys: [FILMS_KEY], publicUrl: 'https://films.example.com' },
 };
-const policy = () => filePolicyProvider(parseConfig(JSON.stringify({ sites: SITES }), parseInterval, parseRange).sites);
+const policy = (sites: Record<string, unknown> = SITES) =>
+    filePolicyProvider(parseConfig(JSON.stringify({ sites }), parseInterval, parseRange).sites);
 
 const README = fs.readFileSync('README.md', 'utf8');
 const PROXY_SETUP = fs.readFileSync('docs/proxy-setup.md', 'utf8');
@@ -231,7 +233,9 @@ test('the Setup page shows the generated snippets and the checker for every site
         wanted[`snippet-nginx-${site}`] = expected.nginx;
         wanted[`snippet-caddy-${site}`] = expected.caddy;
         // each site has its own section, with its own "Check setup" button
-        const section = new RegExp(`<section class="card setup" id="setup-${site}"[^]*?</section>`).exec(page.text);
+        const section = new RegExp(
+            `<details class="fold card setup" id="setup-${site}"[^]*?</details></div></details>`,
+        ).exec(page.text);
         assert.ok(section, `no section for ${site}`);
         assert.match(
             section[0],
@@ -256,9 +260,31 @@ test('the Setup page shows the generated snippets and the checker for every site
     for (const id of Object.keys(wanted)) {
         assert.ok(page.text.includes(`data-copy="${id}"`), `no copy button for ${id}`);
     }
-    // unset PROXY_UPSTREAM: the page says what "nginx-pinhole" is and how to change it
-    assert.match(page.text, /is the name of Nginx Pinhole's container on the Docker network/);
-    assert.match(page.text, /PROXY_UPSTREAM=http:\/\/192\.168\.1\.10:3000/);
+    // unset PROXY_UPSTREAM: the page says what "nginx-pinhole" is and how to change it,
+    // as one sentence and a list of three facts
+    const warning = /<div class="callout warn" data-upstream="default">[^]*?<\/div>/.exec(page.text)?.[0] ?? '';
+    assert.match(
+        warning,
+        /<p>These snippets reach Nginx Pinhole at <code>nginx-pinhole:3000<\/code>\. Nginx Pinhole cannot know how your proxy reaches it, so check this:<\/p>/,
+    );
+    assert.equal(warning.split('<li>').length - 1, 3);
+    assert.match(
+        warning,
+        /<li><code>nginx-pinhole<\/code> is the name of Nginx Pinhole's container on the Docker network it shares with the proxy \(<code>hostname: nginx-pinhole<\/code> in the example compose file\)\.<\/li>/,
+    );
+    assert.match(warning, /<li><code>3000<\/code> is <code>PORT<\/code>\.<\/li>/);
+    assert.match(
+        warning,
+        /<li>If the proxy reaches it by another name or address, change it in the text you paste, or set <code>PROXY_UPSTREAM<\/code> \(for example <code>PROXY_UPSTREAM=http:\/\/192\.168\.1\.10:3000<\/code>\) and these snippets will use it\.<\/li>/,
+    );
+    // the one step for the whole proxy: a title that says it must be done, and two steps
+    assert.match(page.text, /<h2 id="setup-once-title">Mandatory global traffic setup<\/h2>/);
+    assert.match(
+        page.text,
+        /<ol class="steps">\s*<li>Put this line in the file <code>[^<]*http_top\.conf<\/code> \(inside the <code>\/data<\/code> volume; create the file if it is not there\):/,
+    );
+    assert.match(page.text, /<li>Restart Nginx Proxy Manager\.<\/li>/);
+    assert.match(page.text, /Without it the proxy hosts below are refused, because the format name is unknown\./);
     for (const secret of SECRETS) assert.ok(!page.text.includes(secret), 'a secret is on the page');
     for (const text of Object.values(shown)) {
         assert.ok(!text.includes(token), 'the form token is in a snippet');
@@ -266,7 +292,7 @@ test('the Setup page shows the generated snippets and the checker for every site
     // a site's own page points here instead of repeating it all
     for (const site of ['default', 'films']) {
         const own = await R.admin.get(`/admin/sites/${site}`).set('authorization', ADMIN_AUTH).expect(200);
-        assert.ok(own.text.includes(`<a href="/admin/setup#setup-${site}">Setup page</a>`));
+        assert.ok(own.text.includes(`<a href="/admin/setup?site=${site}#setup-${site}">Setup page</a>`));
         assert.deepEqual(snippetsOn(own.text), {});
         assert.ok(!own.text.includes('action="/admin/setup-check"'));
     }
@@ -297,6 +323,84 @@ test('with PROXY_UPSTREAM set and traffic accounting off, the page uses the addr
     assert.ok(!page.text.includes("is the name of Nginx Pinhole's container"));
     assert.ok(!page.text.includes('http_top.conf'));
     assert.ok(!page.text.includes('pinhole_site'));
+    // no global step without traffic accounting: one line says so
+    assert.ok(!page.text.includes('Mandatory global traffic setup'));
+    assert.match(
+        page.text,
+        /<p class="note" id="setup-once" data-global="off">Traffic accounting is off \(<code>TRAFFIC_SYSLOG_PORT<\/code> is not set\), so the proxy needs no global setup/,
+    );
+    assert.ok(!/data-state="traffic-|data-last-traffic/.test(page.text));
+});
+
+test('the Setup page folds each site away, and shows whether the proxy asks and traffic arrives', async (t) => {
+    const clock = { ms: Date.UTC(2030, 0, 1, 12) };
+    const counter = new TrafficCounter({ now: () => clock.ms });
+    const facts: ProxyFacts = { upstream: null, port: 3000, trafficPort: 5514 };
+    const R = await startApp(t, { policy: policy(), proxy: facts, traffic: counter, now: () => clock.ms });
+    const get = async (where: string) => (await R.admin.get(where).set('authorization', ADMIN_AUTH).expect(200)).text;
+    const opened = (html: string): string[] =>
+        [...html.matchAll(/<details class="fold card setup" id="setup-(\w+)" data-site="\w+" open>/g)].map(
+            (match) => match[1] ?? '',
+        );
+    const summary = (html: string, site: string): string =>
+        new RegExp(`id="setup-${site}"[^>]*><summary>[^]*?</summary>`).exec(html)?.[0] ?? '';
+    const sites = Object.keys(SITES);
+
+    // nothing has happened yet: all closed, and nothing claimed
+    const before = await get('/admin/setup');
+    assert.deepEqual(opened(before), []);
+    assert.equal(before.split('<details class="fold card setup"').length - 1, sites.length);
+    assert.ok(!before.includes('class="jump"'));
+    for (const site of sites) {
+        assert.match(summary(before, site), new RegExp(`<h2 class="fold-title">Site ${site}`));
+        assert.match(summary(before, site), /data-state="proxy-never">Proxy has not asked</);
+        assert.match(summary(before, site), /data-state="traffic-none">No traffic yet</);
+    }
+    assert.match(
+        before,
+        /<div class="state-line pending" role="status" data-global="waiting"><p><span class="badge st-pending">Not seen yet<\/span> No traffic message has arrived since Nginx Pinhole started\. Check that the line below is in place and Nginx Proxy Manager was restarted, that each proxy host has its text from this page, and that the proxy can reach <code>nginx-pinhole:5514<\/code> over UDP\. Then open a site through the proxy\.<\/p><\/div>/,
+    );
+    assert.ok(!before.includes('data-global-ignored'));
+    assert.match(
+        before,
+        /<dt>Last traffic message from the proxy<\/dt><dd data-last-traffic><span class="badge st-pending">Never<\/span>/,
+    );
+
+    // "?site=" opens that one, and the page keeps that address for its menus
+    const targeted = await get('/admin/setup?site=films');
+    assert.deepEqual(opened(targeted), ['films']);
+    assert.ok(targeted.includes('name="next" value="/admin/setup?site=films"'));
+    assert.deepEqual(opened(await get('/admin/setup?site=%3Cb%3E')), []);
+
+    // the proxy asks about one site, and its log lines arrive: one accepted, one not
+    await visit(R, '/verify?films', '1.2.3.4', '/');
+    const line = (site: string) =>
+        `<190>Dec  8 19:45:42 pinhole: {"site":"${site}","ip":"1.2.3.4","bytes":1500,"status":200}`;
+    assert.equal(counter.ingest(line('films'), '172.18.0.2', null), 'recorded');
+    assert.equal(counter.ingest(line('films'), '8.8.8.8', null), 'rejected-source');
+    clock.ms += 60_000;
+    const after = await get('/admin/setup');
+    assert.match(summary(after, 'films'), /data-state="proxy-ok">Proxy asks</);
+    assert.match(summary(after, 'films'), /data-state="traffic-ok">Traffic arrives</);
+    assert.match(summary(after, 'default'), /data-state="proxy-never"/);
+    assert.match(summary(after, 'default'), /data-state="traffic-none"/);
+    assert.match(
+        after,
+        /<p class="ok state-line" role="status" data-global="ok"><span class="badge st-ok"><span aria-hidden="true">✓<\/span> OK<\/span> Traffic messages are arriving\. Accepted since Nginx Pinhole started: 1\.<\/p>/,
+    );
+    assert.match(
+        after,
+        /<p class="note" data-global-ignored>Messages that arrived but were ignored: 1\. Their sender is not allowed, or they are not log lines of nginx; see <a href="\/admin\/status#traffic-title">Traffic accounting on the Status page<\/a>\.<\/p>/,
+    );
+    assert.match(after, /id="setup-films"[^]*?<dd data-last-traffic><time datetime="2030-01-01T12:00:00\.000Z"/);
+    // an unset site name in a log line is the default site
+    counter.ingest(line(''), '172.18.0.2', null);
+    assert.match(summary(await get('/admin/setup'), 'default'), /data-state="traffic-ok"/);
+
+    // one site only: open without being asked
+    const single = await startApp(t, { policy: policy({ films: SITES.films }), proxy: facts });
+    const alone = (await single.admin.get('/admin/setup').set('authorization', ADMIN_AUTH).expect(200)).text;
+    assert.deepEqual(opened(alone), ['films']);
 });
 
 test('header modes: the page reminds of the policy headers and shows neither the secret nor a key', async (t) => {

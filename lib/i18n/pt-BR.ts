@@ -96,6 +96,7 @@ export const ptBR: Messages = {
     'col.status': 'Status',
     'col.created': 'Criado',
     'col.lastProxyRequest': 'Última requisição do proxy',
+    'col.lastTraffic': 'Última mensagem de tráfego do proxy',
     'data.down': 'download',
     'data.up': 'upload',
 
@@ -364,17 +365,31 @@ export const ptBR: Messages = {
         'O texto para colar no proxy e o botão “Verificar configuração” deste site estão na {a}página Configuração{/a}.',
     'setup.intro':
         'Para cada site: o texto para colar no proxy reverso e um botão “Verificar configuração” que comprova se o proxy está ligado corretamente. Os trechos não contêm chave, código nem senha: só o nome do site, o endereço do {product}, portas e tempos limite.',
-    'setup.jump.label': 'Sites nesta página',
-    'setup.jump': 'Ir para:',
-    'setup.once.title': 'Uma vez, para todos os sites',
-    'setup.once.body':
-        'A contabilização de tráfego precisa desta linha uma única vez para todo o Nginx Proxy Manager, e não por proxy host. Coloque-a no arquivo {file} (dentro do volume {c}/data{/c}; crie o arquivo se ele não existir) e reinicie o Nginx Proxy Manager. Sem ela, os proxy hosts abaixo são recusados, porque o nome do formato é desconhecido.',
+    'setup.once.title': 'Configuração global obrigatória de tráfego',
+    'setup.global.off':
+        'A contabilização de tráfego está desligada ({c}TRAFFIC_SYSLOG_PORT{/c} não está definido), então o proxy não precisa de nenhuma configuração global: apenas do texto de cada site abaixo.',
+    'setup.global.lead':
+        'A contabilização de tráfego precisa de uma linha para todo o Nginx Proxy Manager, e não por proxy host. Sem ela, os proxy hosts abaixo são recusados, porque o nome do formato é desconhecido.',
+    'setup.global.step.file':
+        'Coloque esta linha no arquivo {file} (dentro do volume {c}/data{/c}; crie o arquivo se ele não existir):',
+    'setup.global.step.restart': 'Reinicie o Nginx Proxy Manager.',
+    'setup.global.working': 'Mensagens de tráfego estão chegando. Aceitas desde que o {product} iniciou: {accepted}.',
+    'setup.global.notSeen': 'Ainda não visto',
+    'setup.global.notSeenDetail':
+        'Nenhuma mensagem de tráfego chegou desde que o {product} iniciou. Verifique se a linha abaixo está no lugar e se o Nginx Proxy Manager foi reiniciado, se cada proxy host tem o seu texto desta página e se o proxy consegue alcançar {address} por UDP. Depois abra um site através do proxy.',
+    'setup.global.ignored':
+        'Mensagens que chegaram mas foram ignoradas: {ignored}. O remetente não é permitido, ou não são linhas de log do nginx; veja {a}Contabilização de tráfego na página Status{/a}.',
     'setup.once.nginx':
         'O nginx puro precisa da mesma linha no bloco {c}http{/c}; o texto “nginx puro” de cada site, mais abaixo, já a inclui.',
     'setup.never': 'Nunca',
     'setup.sinceStart': 'desde que o {product} foi iniciado',
     'setup.lookedRight': 'Parecia certo',
     'setup.lookedWrong': 'Parecia errado',
+    'setup.state.proxyOk': 'O proxy pergunta',
+    'setup.state.proxyNever': 'O proxy não perguntou',
+    'setup.state.proxyWrong': 'Requisição do proxy incorreta',
+    'setup.state.traffic': 'Tráfego chegando',
+    'setup.state.noTraffic': 'Ainda sem tráfego',
     'setup.check': 'Verificar configuração',
     'setup.checkAgain': 'Verificar novamente',
     'setup.checkFor': 'Verificar a configuração do site {site}',
@@ -404,8 +419,13 @@ export const ptBR: Messages = {
     'setup.verdict.below': 'Cada um diz abaixo o que mudar.',
     'setup.paste': 'O que colar no proxy',
     'setup.upstreamExplicit': 'O endereço do {product} nestes trechos, {address}, vem de {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'Estes trechos dizem {address}: {host} é o nome do contêiner do {product} na rede Docker que ele compartilha com o proxy ({hostname} no arquivo compose de exemplo) e {port} é {c}PORT{/c}. O {product} não tem como saber de que forma o seu proxy o alcança. Se for por outro nome ou endereço, mude isso no texto que você colar, ou defina {c}PROXY_UPSTREAM{/c} (por exemplo {example}) e estes trechos passarão a usá-lo.',
+    'setup.upstream.lead':
+        'Estes trechos alcançam o {product} em {address}. O {product} não tem como saber de que forma o seu proxy o alcança, então verifique:',
+    'setup.upstream.host':
+        '{host} é o nome do contêiner do {product} na rede Docker que ele compartilha com o proxy ({hostname} no arquivo compose de exemplo).',
+    'setup.upstream.port': '{port} é {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Se o proxy o alcançar por outro nome ou endereço, mude isso no texto que você colar, ou defina {c}PROXY_UPSTREAM{/c} (por exemplo {example}) e estes trechos passarão a usá-lo.',
     'setup.headerMode':
         'Este {product} recebe a política pelos cabeçalhos da requisição, então o proxy também precisa das linhas {c}proxy_set_header x-nipw-...{/c} dele dentro do mesmo bloco {c}location = /__auth{/c}. Elas contêm as suas chaves, por isso nunca são mostradas aqui.',
     'setup.npm.intro': 'Edite o proxy host, abra a aba {b}Advanced{/b} e cole isto em “Custom Nginx Configuration”:',

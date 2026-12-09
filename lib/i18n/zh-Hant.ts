@@ -92,6 +92,7 @@ export const zhHant: Messages = {
     'col.status': '狀態',
     'col.created': '建立時間',
     'col.lastProxyRequest': '代理伺服器的最近請求',
+    'col.lastTraffic': '代理伺服器的最近流量訊息',
     'data.down': '下行',
     'data.up': '上行',
 
@@ -335,16 +336,29 @@ export const zhHant: Messages = {
     'setup.pointer': '此網站要貼到代理伺服器的文字和「檢查設定」按鈕在{a}設定頁{/a}上。',
     'setup.intro':
         '每個網站都有：要貼到反向代理的文字，以及用來驗證代理伺服器是否正確接上的「檢查設定」按鈕。設定片段中不含金鑰、驗證碼或密碼：只有網站名稱、{product} 的位址、連接埠和逾時時間。',
-    'setup.jump.label': '本頁的網站',
-    'setup.jump': '跳至：',
-    'setup.once.title': '只需一次，適用於所有網站',
-    'setup.once.body':
-        '流量統計需要這一行，整個 Nginx Proxy Manager 只加一次，而不是每個代理主機各加一次。請把它寫入檔案 {file}（位於 {c}/data{/c} 磁碟區內；檔案不存在就新建），然後重新啟動 Nginx Proxy Manager。少了它，下面的代理主機會被拒絕，因為格式名稱未知。',
+    'setup.once.title': '必要的全域流量設定',
+    'setup.global.off':
+        '流量統計已關閉（未設定 {c}TRAFFIC_SYSLOG_PORT{/c}），因此代理伺服器不需要全域設定，只需要下面各網站的文字。',
+    'setup.global.lead':
+        '流量統計需要一行設定，整個 Nginx Proxy Manager 只加一次，而不是每個代理主機各加一次。少了它，下面的代理主機會被拒絕，因為格式名稱未知。',
+    'setup.global.step.file': '把這一行寫入檔案 {file}（位於 {c}/data{/c} 磁碟區內；檔案不存在就新建）：',
+    'setup.global.step.restart': '重新啟動 Nginx Proxy Manager。',
+    'setup.global.working': '流量訊息正在送達。自 {product} 啟動以來已接受：{accepted}。',
+    'setup.global.notSeen': '尚未看到',
+    'setup.global.notSeenDetail':
+        '自 {product} 啟動以來，還沒有流量訊息送達。請確認下面這一行已寫入且 Nginx Proxy Manager 已重新啟動、每個代理主機都有本頁提供的文字，而且代理伺服器能透過 UDP 連到 {address}。然後透過代理伺服器開啟一個網站。',
+    'setup.global.ignored':
+        '已送達但被忽略的訊息：{ignored}。寄件端不在允許之列，或者不是 nginx 的記錄行；請參閱{a}狀態頁面的流量統計{/a}。',
     'setup.once.nginx': '原生 nginx 需要在 {c}http{/c} 區塊中加入同一行；下面各網站的「原生 nginx」文字已包含它。',
     'setup.never': '從未',
     'setup.sinceStart': '自 {product} 啟動以來',
     'setup.lookedRight': '看起來正常',
     'setup.lookedWrong': '看起來有問題',
+    'setup.state.proxyOk': '代理伺服器有請求',
+    'setup.state.proxyNever': '代理伺服器尚未請求',
+    'setup.state.proxyWrong': '代理伺服器的請求有問題',
+    'setup.state.traffic': '流量已送達',
+    'setup.state.noTraffic': '尚無流量',
     'setup.check': '檢查設定',
     'setup.checkAgain': '再次檢查',
     'setup.checkFor': '檢查網站 {site} 的設定',
@@ -369,8 +383,13 @@ export const zhHant: Messages = {
     'setup.verdict.below': '下面逐項說明需要修改什麼。',
     'setup.paste': '要貼到代理伺服器的內容',
     'setup.upstreamExplicit': '這些設定片段中 {product} 的位址 {address} 來自 {c}PROXY_UPSTREAM{/c}。',
-    'setup.upstreamDefault':
-        '這些設定片段使用 {address}：{host} 是 {product} 容器在它與代理伺服器共用的 Docker 網路上的名稱（範例 compose 檔中為 {hostname}），{port} 即 {c}PORT{/c}。{product} 無法得知您的代理伺服器如何連到它。如果用的是其他名稱或位址，請在貼上的文字中修改，或者設定 {c}PROXY_UPSTREAM{/c}（例如 {example}），這些設定片段就會使用它。',
+    'setup.upstream.lead':
+        '這些設定片段透過 {address} 連到 {product}。{product} 無法得知您的代理伺服器如何連到它，因此請確認：',
+    'setup.upstream.host':
+        '{host} 是 {product} 容器在它與代理伺服器共用的 Docker 網路上的名稱（範例 compose 檔中為 {hostname}）。',
+    'setup.upstream.port': '{port} 即 {c}PORT{/c}。',
+    'setup.upstream.change':
+        '如果代理伺服器用的是其他名稱或位址，請在貼上的文字中修改，或者設定 {c}PROXY_UPSTREAM{/c}（例如 {example}），這些設定片段就會使用它。',
     'setup.headerMode':
         '此 {product} 從請求標頭讀取原則，因此代理伺服器還需要在同一個 {c}location = /__auth{/c} 區塊中加入對應的 {c}proxy_set_header x-nipw-...{/c} 行。這些行包含您的金鑰，所以絕不在此顯示。',
     'setup.npm.intro': '編輯代理主機，開啟 {b}Advanced{/b} 分頁，將以下內容貼到「Custom Nginx Configuration」中：',

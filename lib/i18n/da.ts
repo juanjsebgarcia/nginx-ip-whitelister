@@ -92,6 +92,7 @@ export const da: Messages = {
     'col.status': 'Status',
     'col.created': 'Oprettet',
     'col.lastProxyRequest': 'Seneste anmodning fra proxyen',
+    'col.lastTraffic': 'Seneste trafikmeddelelse fra proxyen',
     'data.down': 'ned',
     'data.up': 'op',
 
@@ -359,17 +360,31 @@ export const da: Messages = {
         'Teksten, der skal indsættes i proxyen, og knappen ”Tjek opsætning” for dette websted findes på {a}siden Opsætning{/a}.',
     'setup.intro':
         'For hvert websted: teksten, der skal indsættes i reverse proxyen, og knappen ”Tjek opsætning”, som viser, om proxyen er koblet rigtigt til. Kodestykkerne indeholder ingen nøgle, kode eller adgangskode: kun webstedets navn, adressen på {product}, porte og timeouts.',
-    'setup.jump.label': 'Websteder på denne side',
-    'setup.jump': 'Gå til:',
-    'setup.once.title': 'Én gang, for alle websteder',
-    'setup.once.body':
-        'Trafiktællingen kræver denne linje én gang for hele Nginx Proxy Manager, ikke pr. proxyvært. Læg den i filen {file} (i {c}/data{/c}-volumen; opret filen, hvis den ikke findes), og genstart derefter Nginx Proxy Manager. Uden den afvises proxyværterne nedenfor, fordi formatnavnet er ukendt.',
+    'setup.once.title': 'Obligatorisk global trafikopsætning',
+    'setup.global.off':
+        'Trafiktællingen er slået fra ({c}TRAFFIC_SYSLOG_PORT{/c} er ikke angivet), så proxyen behøver ingen global opsætning: kun teksten til hvert websted nedenfor.',
+    'setup.global.lead':
+        'Trafiktællingen kræver én linje for hele Nginx Proxy Manager, ikke pr. proxyvært. Uden den afvises proxyværterne nedenfor, fordi formatnavnet er ukendt.',
+    'setup.global.step.file':
+        'Læg denne linje i filen {file} (i {c}/data{/c}-volumen; opret filen, hvis den ikke findes):',
+    'setup.global.step.restart': 'Genstart Nginx Proxy Manager.',
+    'setup.global.working': 'Trafikmeddelelser kommer frem. Accepteret, siden {product} startede: {accepted}.',
+    'setup.global.notSeen': 'Ikke set endnu',
+    'setup.global.notSeenDetail':
+        'Der er ikke kommet nogen trafikmeddelelse, siden {product} startede. Kontrollér, at linjen nedenfor er på plads, og at Nginx Proxy Manager er genstartet, at hver proxyvært har sin tekst fra denne side, og at proxyen kan nå {address} via UDP. Åbn derefter et websted gennem proxyen.',
+    'setup.global.ignored':
+        'Meddelelser, der kom frem, men blev ignoreret: {ignored}. Afsenderen er ikke tilladt, eller det er ikke loglinjer fra nginx; se {a}Trafiktælling på siden Status{/a}.',
     'setup.once.nginx':
         'Almindelig nginx kræver samme linje i sin {c}http{/c}-blok; teksten under ”Almindelig nginx” for hvert websted nedenfor indeholder den.',
     'setup.never': 'Aldrig',
     'setup.sinceStart': 'siden {product} startede',
     'setup.lookedRight': 'Så rigtigt ud',
     'setup.lookedWrong': 'Så forkert ud',
+    'setup.state.proxyOk': 'Proxyen spørger',
+    'setup.state.proxyNever': 'Proxyen har ikke spurgt',
+    'setup.state.proxyWrong': 'Proxyens anmodning ser forkert ud',
+    'setup.state.traffic': 'Trafik kommer frem',
+    'setup.state.noTraffic': 'Ingen trafik endnu',
     'setup.check': 'Tjek opsætning',
     'setup.checkAgain': 'Tjek igen',
     'setup.checkFor': 'Tjek opsætning for webstedet {site}',
@@ -398,8 +413,13 @@ export const da: Messages = {
     'setup.verdict.below': 'Ved hvert punkt står der nedenfor, hvad der skal ændres.',
     'setup.paste': 'Det, der skal indsættes i proxyen',
     'setup.upstreamExplicit': 'Adressen på {product} i disse kodestykker, {address}, kommer fra {c}PROXY_UPSTREAM{/c}.',
-    'setup.upstreamDefault':
-        'Disse kodestykker angiver {address}: {host} er navnet på containeren med {product} på det Docker-netværk, den deler med proxyen ({hostname} i eksempelfilen til compose), og {port} er {c}PORT{/c}. {product} kan ikke vide, hvordan din proxy når den. Hvis det sker via et andet navn eller en anden adresse, så ret det i teksten, du indsætter, eller angiv {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruger kodestykkerne den.',
+    'setup.upstream.lead':
+        'Disse kodestykker når {product} på {address}. {product} kan ikke vide, hvordan din proxy når den, så kontrollér dette:',
+    'setup.upstream.host':
+        '{host} er navnet på containeren med {product} på det Docker-netværk, den deler med proxyen ({hostname} i eksempelfilen til compose).',
+    'setup.upstream.port': '{port} er {c}PORT{/c}.',
+    'setup.upstream.change':
+        'Hvis proxyen når den via et andet navn eller en anden adresse, så ret det i teksten, du indsætter, eller angiv {c}PROXY_UPSTREAM{/c} (for eksempel {example}), så bruger kodestykkerne den.',
     'setup.headerMode':
         'Denne {product} henter sit regelsæt fra anmodningsheadere, så proxyen skal også have sine {c}proxy_set_header x-nipw-...{/c}-linjer i den samme {c}location = /__auth{/c}-blok. De indeholder dine nøgler og vises derfor aldrig her.',
     'setup.npm.intro':

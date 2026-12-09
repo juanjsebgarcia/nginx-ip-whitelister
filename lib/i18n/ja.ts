@@ -94,6 +94,7 @@ export const ja: Messages = {
     'col.status': 'ステータス',
     'col.created': '作成',
     'col.lastProxyRequest': 'プロキシからの最新リクエスト',
+    'col.lastTraffic': 'プロキシからの最新トラフィックメッセージ',
     'data.down': '下り',
     'data.up': '上り',
 
@@ -351,17 +352,31 @@ export const ja: Messages = {
         'このサイトのプロキシに貼り付けるテキストと「セットアップを確認」ボタンは、{a}セットアップページ{/a}にあります。',
     'setup.intro':
         'サイトごとに、リバースプロキシに貼り付けるテキストと、プロキシが正しく接続されているかを確かめる「セットアップを確認」ボタンがあります。スニペットにキー、コード、パスワードは含まれません。含まれるのはサイト名、{product} のアドレス、ポート、タイムアウトだけです。',
-    'setup.jump.label': 'このページのサイト',
-    'setup.jump': '移動:',
-    'setup.once.title': '全サイト共通（一度だけ）',
-    'setup.once.body':
-        'トラフィック集計には、この行がプロキシホストごとではなく、Nginx Proxy Manager 全体で一度だけ必要です。ファイル {file}（{c}/data{/c} ボリューム内。なければ作成してください）に記述し、Nginx Proxy Manager を再起動してください。この行がないと、フォーマット名が不明なため、以下のプロキシホストは拒否されます。',
+    'setup.once.title': '必須: トラフィック集計の全体設定',
+    'setup.global.off':
+        'トラフィック集計はオフです（{c}TRAFFIC_SYSLOG_PORT{/c} が未設定）。そのためプロキシ全体の設定は不要で、以下の各サイトのテキストだけで足ります。',
+    'setup.global.lead':
+        'トラフィック集計には、プロキシホストごとではなく、Nginx Proxy Manager 全体で一度だけ 1 行が必要です。この行がないと、フォーマット名が不明なため、以下のプロキシホストは拒否されます。',
+    'setup.global.step.file':
+        'この行をファイル {file} に記述します（{c}/data{/c} ボリューム内。なければ作成してください）:',
+    'setup.global.step.restart': 'Nginx Proxy Manager を再起動します。',
+    'setup.global.working': 'トラフィックのメッセージが届いています。{product} の起動以降に受理した数: {accepted}',
+    'setup.global.notSeen': '未確認',
+    'setup.global.notSeenDetail':
+        '{product} の起動以降、トラフィックのメッセージは届いていません。下の行が記述されていて Nginx Proxy Manager を再起動済みであること、各プロキシホストにこのページのテキストが入っていること、プロキシから {address} へ UDP で到達できることを確認してください。そのうえで、プロキシ経由でサイトを開いてください。',
+    'setup.global.ignored':
+        '届いたものの無視されたメッセージ: {ignored}。送信元が許可されていないか、nginx のログ行ではありません。{a}ステータスページのトラフィック集計{/a}をご覧ください。',
     'setup.once.nginx':
         'nginx 単体では、同じ行を {c}http{/c} ブロックに記述します。以下の各サイトの「nginx 単体」のテキストには含まれています。',
     'setup.never': 'まだなし',
     'setup.sinceStart': '{product} の起動以降',
     'setup.lookedRight': '正常',
     'setup.lookedWrong': '問題あり',
+    'setup.state.proxyOk': 'プロキシから問い合わせあり',
+    'setup.state.proxyNever': 'プロキシから問い合わせなし',
+    'setup.state.proxyWrong': 'プロキシのリクエストに問題あり',
+    'setup.state.traffic': 'トラフィック受信中',
+    'setup.state.noTraffic': 'トラフィック未受信',
     'setup.check': 'セットアップを確認',
     'setup.checkAgain': '再確認',
     'setup.checkFor': 'サイト {site} のセットアップを確認',
@@ -390,8 +405,13 @@ export const ja: Messages = {
     'setup.paste': 'プロキシに貼り付ける内容',
     'setup.upstreamExplicit':
         'これらのスニペット内の {product} のアドレス {address} は、{c}PROXY_UPSTREAM{/c} に由来します。',
-    'setup.upstreamDefault':
-        'これらのスニペットでは {address} としています。{host} は、{product} がプロキシと共有する Docker ネットワーク上のコンテナ名（サンプルの compose ファイルでは {hostname}）、{port} は {c}PORT{/c} です。プロキシがどのように {product} に到達するかを、{product} は知ることができません。別の名前やアドレスを使う場合は、貼り付けるテキストを書き換えるか、{c}PROXY_UPSTREAM{/c}（例: {example}）を設定してください。設定するとスニペットに反映されます。',
+    'setup.upstream.lead':
+        'これらのスニペットは {address} で {product} に接続します。プロキシがどのように到達するかを {product} は知ることができないため、次の点を確認してください:',
+    'setup.upstream.host':
+        '{host} は、{product} がプロキシと共有する Docker ネットワーク上のコンテナ名です（サンプルの compose ファイルでは {hostname}）。',
+    'setup.upstream.port': '{port} は {c}PORT{/c} です。',
+    'setup.upstream.change':
+        'プロキシが別の名前やアドレスで到達する場合は、貼り付けるテキストを書き換えるか、{c}PROXY_UPSTREAM{/c}（例: {example}）を設定してください。設定するとスニペットに反映されます。',
     'setup.headerMode':
         'この {product} はポリシーをリクエストヘッダーから受け取るため、プロキシには同じ {c}location = /__auth{/c} ブロック内に {c}proxy_set_header x-nipw-...{/c} の行も必要です。これらにはキーが含まれるため、ここには表示されません。',
     'setup.npm.intro':
