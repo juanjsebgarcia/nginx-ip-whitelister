@@ -11,6 +11,7 @@ import { parseInterval } from '../lib/time.ts';
 const root = new URL('../', import.meta.url);
 const template = fs.readFileSync(new URL('unraid/nginx-pinhole.xml', root), 'utf8');
 const readme = fs.readFileSync(new URL('README.md', root), 'utf8');
+const configuration = fs.readFileSync(new URL('docs/configuration.md', root), 'utf8');
 const exampleConfig = fs.readFileSync(new URL('pinhole.example.json', root), 'utf8');
 
 interface Entry {
@@ -61,10 +62,27 @@ test('the template has entries, each with the attributes Unraid writes', () => {
     }
 });
 
-test('every variable of the template is documented in the README', () => {
-    for (const name of Object.keys(variables())) {
-        assert.ok(readme.includes(`| \`${name}\` |`), `${name} is not in the README's table of variables`);
+test('every variable of the template is documented in the table of variables', () => {
+    // "Environment variables" in docs/configuration.md, up to the next heading
+    const start = configuration.indexOf('\n### Environment variables\n');
+    assert.ok(start >= 0, 'docs/configuration.md has no "Environment variables" section');
+    const table = configuration.slice(start, configuration.indexOf('\n### ', start + 1));
+    const names = Object.keys(variables());
+    assert.ok(names.length >= 5);
+    for (const name of names) {
+        assert.ok(table.includes(`\n| \`${name}\` |`), `${name} is not in the table of variables`);
     }
+    // and the README says where that table is
+    assert.ok(readme.includes('](docs/configuration.md)'));
+});
+
+test('the README and the installation page give the command that fetches this template', () => {
+    const installation = fs.readFileSync(new URL('docs/installation.md', root), 'utf8');
+    const command =
+        'wget -O /boot/config/plugins/dockerMan/templates-user/my-nginx-pinhole.xml \\\n' +
+        '  https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/nginx-pinhole.xml\n';
+    assert.ok(readme.includes(command));
+    assert.ok(installation.includes(command));
 });
 
 test('secrets have no default and are masked', () => {

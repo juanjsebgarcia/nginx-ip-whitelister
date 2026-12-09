@@ -4,7 +4,7 @@ import { entryExpired } from './expiry.ts';
 import { MAX_LABEL_LENGTH, NON_PRINTABLE } from './policy.ts';
 import type { Clock } from './time.ts';
 
-// Invites: one-off links for guests (see "Invites" in the README). An invite
+// Invites: one-off links for guests (see docs/invites.md). An invite
 // is made on the admin page and its token is shown once. The first network to
 // open the link is let in for the time the invite says, and the invite is
 // then bound to that network's IP: opened from anywhere else it is refused.

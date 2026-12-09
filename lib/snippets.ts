@@ -1,7 +1,7 @@
 // The text a reverse proxy needs, per site: what the admin pages offer to copy
-// and what the README shows. Both come from here (test/snippets.test.ts checks
-// that the README holds exactly what these functions return), so the two
-// cannot drift apart.
+// and what the README, docs/proxy-setup.md and docs/traffic.md show. All come
+// from here (test/snippets.test.ts checks that those pages hold exactly what
+// these functions return), so they cannot drift apart.
 //
 // Nothing in a snippet is a secret: a snippet holds a site name, Nginx Pinhole's address
 // as the proxy reaches it, ports and timeouts. Policy headers (the header
