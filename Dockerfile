@@ -16,7 +16,7 @@ FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd3
 COPY --from=build /opt/nginx-pinhole /opt/nginx-pinhole
 # World-writable, so that a named volume mounted here (it copies this
 # directory's owner and mode) is writable whatever `user:` the container runs
-# as. A bind mount does not copy it: see the README.
+# as. A bind mount does not copy it: see docs/installation.md.
 COPY --from=build --chown=65532:65532 --chmod=777 /state /state
 WORKDIR /opt/nginx-pinhole
 # The commit the image is built from, for the admin Status page:
