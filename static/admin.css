@@ -2957,28 +2957,6 @@ p.ok {
     outline-color: var(--focus);
 }
 
-/* the power lamp: a green light in a dark socket, always on */
-:root[data-theme='console'] .deco-head {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 4px;
-}
-
-:root[data-theme='console'] .deco-clock {
-    display: none;
-}
-
-:root[data-theme='console'] .deco-head::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #3ddc68;
-    box-shadow:
-        0 0 0 2px var(--slot),
-        0 0 7px 2px rgb(61 220 104 / 55%);
-}
-
 /* the slab that holds the content */
 :root[data-theme='console'] main {
     width: min(1100px, calc(100% - 32px));
