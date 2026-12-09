@@ -2449,6 +2449,12 @@ p.ok {
         align-items: flex-end;
     }
 
+    /* the second line stays one line, so that every card is as tall as the
+       next; the label beside it wraps instead */
+    table.even td.two .line.detail {
+        white-space: nowrap;
+    }
+
     /* a key's expiry: the badge, the date and the time, each on its own line */
     table.even td.three {
         min-height: 86px;
