@@ -275,7 +275,6 @@ export const zhHant: Messages = {
     'keys.expiresSoon': '即將過期',
     'keys.valid': '有效',
     'keys.since': '於 {when}',
-    'keys.inTime': '{time}後（{when}）',
     'keys.until': '至 {when}',
 
     // ---- invites ----

@@ -292,7 +292,6 @@ export const es: Messages = {
     'keys.expiresSoon': 'Caduca pronto',
     'keys.valid': 'Válida',
     'keys.since': 'desde {when}',
-    'keys.inTime': 'en {time} ({when})',
     'keys.until': 'hasta {when}',
 
     // ---- invites ----

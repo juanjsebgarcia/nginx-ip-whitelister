@@ -283,7 +283,6 @@ export const ja: Messages = {
     'keys.expiresSoon': 'まもなく期限切れ',
     'keys.valid': '有効',
     'keys.since': '{when} から',
-    'keys.inTime': 'あと{time}（{when}）',
     'keys.until': '{when} まで',
 
     // ---- invites ----

@@ -281,7 +281,6 @@ export const tr: Messages = {
     'keys.expiresSoon': 'Süresi yakında doluyor',
     'keys.valid': 'Geçerli',
     'keys.since': 'şu zamandan beri: {when}',
-    'keys.inTime': '{time} sonra ({when})',
     'keys.until': 'şu zamana kadar: {when}',
 
     // ---- invites ----

@@ -289,7 +289,6 @@ export const sv: Messages = {
     'keys.expiresSoon': 'Går snart ut',
     'keys.valid': 'Giltig',
     'keys.since': 'sedan {when}',
-    'keys.inTime': 'om {time} ({when})',
     'keys.until': 'till {when}',
 
     // ---- invites ----

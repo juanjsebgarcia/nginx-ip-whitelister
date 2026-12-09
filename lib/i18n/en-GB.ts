@@ -299,9 +299,8 @@ export const enGB = {
     'keys.expired': 'Expired',
     'keys.expiresSoon': 'Expires soon',
     'keys.valid': 'Valid',
-    // after the three badges above; {when} is a date and time, {time} a length of time
+    // after the badges above; {when} is a date (the time of day goes on a line under it)
     'keys.since': 'since {when}',
-    'keys.inTime': 'in {time} ({when})',
     'keys.until': 'until {when}',
 
     // ---- invites ----

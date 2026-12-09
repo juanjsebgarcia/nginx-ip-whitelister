@@ -293,7 +293,6 @@ export const fr: Messages = {
     'keys.expiresSoon': 'Expire bientôt',
     'keys.valid': 'Valide',
     'keys.since': 'depuis le {when}',
-    'keys.inTime': 'dans {time} ({when})',
     'keys.until': "jusqu'au {when}",
 
     // ---- invites ----

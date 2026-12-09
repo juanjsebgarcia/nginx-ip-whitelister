@@ -305,7 +305,6 @@ export const fi: Messages = {
     'keys.expiresSoon': 'Vanhenee pian',
     'keys.valid': 'Voimassa',
     'keys.since': 'alkaen {when}',
-    'keys.inTime': 'jäljellä {time} ({when})',
     'keys.until': 'päättyy {when}',
 
     // ---- invites ----

@@ -351,10 +351,12 @@ export const chip = (colour: Colour): Safe => h`<span class="chip c-${colour}" a
 
 // A label with its colour chip. The label is always there as text; with
 // `href` it is a link to where the key or invite of that name is listed.
-export const who = (label: string, colour: Colour, extra?: string, href?: string): Safe => {
+// `chipTitle` names the colour for whoever points at the chip.
+export const who = (label: string, colour: Colour, extra?: string, href?: string, chipTitle?: string): Safe => {
     const note = extra === undefined ? '' : h` <span class="muted">${extra}</span>`;
     const name = href === undefined ? h`${label}` : h`<a href="${href}">${label}</a>`;
-    return h`<span class="who"><span class="chip c-${colour}" aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
+    const title = chipTitle === undefined ? '' : h` title="${chipTitle}"`;
+    return h`<span class="who"><span class="chip c-${colour}"${title} aria-hidden="true"></span><span class="who-name">${name}</span>${note}</span>`;
 };
 
 export const WIDTH = 96;
@@ -415,9 +417,10 @@ export const arrow = (way: 'down' | 'up'): Safe =>
 export const direction = ({ t }: I18n, way: 'down' | 'up'): Safe =>
     h`${arrow(way)}<span class="visually-hidden">${t(`data.${way}`)} </span>`;
 
-// Two amounts side by side: down, then up.
-export const downUp = (i: I18n, down: Safe, up: Safe): Safe =>
-    h`<span class="updown"><span class="dir down">${direction(i, 'down')}${down}</span> <span class="dir up">${direction(i, 'up')}${up}</span></span>`;
+// Two amounts: down, then up. Side by side, or `stacked`, up under down,
+// where a table has no width to spare.
+export const downUp = (i: I18n, down: Safe, up: Safe, stacked = false): Safe =>
+    h`<span class="updown${stacked ? ' stacked' : ''}"><span class="dir down">${direction(i, 'down')}${down}</span> <span class="dir up">${direction(i, 'up')}${up}</span></span>`;
 
 // What goes after "Data" in a column heading when both directions are shown.
 export const directionKey = ({ t }: I18n): Safe =>

@@ -290,7 +290,6 @@ export const it: Messages = {
     'keys.expiresSoon': 'Scade a breve',
     'keys.valid': 'Valida',
     'keys.since': 'dal {when}',
-    'keys.inTime': 'tra {time} ({when})',
     'keys.until': 'fino al {when}',
 
     // ---- invites ----

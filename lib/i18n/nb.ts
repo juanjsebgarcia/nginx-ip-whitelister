@@ -292,7 +292,6 @@ export const nb: Messages = {
     'keys.expiresSoon': 'Utløper snart',
     'keys.valid': 'Gyldig',
     'keys.since': 'siden {when}',
-    'keys.inTime': 'om {time} ({when})',
     'keys.until': 'til {when}',
 
     // ---- invites ----

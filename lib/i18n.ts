@@ -197,6 +197,9 @@ export interface I18n {
     // the date and the time to the second, or to the minute
     dateTime: (ms: number) => string;
     dateMinute: (ms: number) => string;
+    // the two halves of that, for where the time goes on a line under the date
+    date: (ms: number) => string;
+    minute: (ms: number) => string;
     // the time of day for today, the date and time for anything older
     stamp: (ms: number, nowMs: number) => string;
     // "a, b and c"
@@ -224,6 +227,8 @@ const build = (locale: Locale): I18n => {
     const clockFormat = new Intl.DateTimeFormat(locale, { ...time, second: '2-digit' });
     const secondFormat = new Intl.DateTimeFormat(locale, { ...date, ...time, second: '2-digit' });
     const minuteFormat = new Intl.DateTimeFormat(locale, { ...date, ...time });
+    const dateFormat = new Intl.DateTimeFormat(locale, date);
+    const timeFormat = new Intl.DateTimeFormat(locale, time);
     const lists = new Intl.ListFormat(locale, { type: 'conjunction' });
 
     const template = (key: Key, values: Values | undefined): string => {
@@ -297,6 +302,8 @@ const build = (locale: Locale): I18n => {
         clock: (ms) => clockFormat.format(ms),
         dateTime: (ms) => secondFormat.format(ms),
         dateMinute: (ms) => minuteFormat.format(ms),
+        date: (ms) => dateFormat.format(ms),
+        minute: (ms) => timeFormat.format(ms),
         stamp: (ms, nowMs) => (sameDay(ms, nowMs) ? clockFormat.format(ms) : minuteFormat.format(ms)),
         list: (items) => lists.format(items),
         who: (label) => {

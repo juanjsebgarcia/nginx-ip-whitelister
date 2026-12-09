@@ -287,7 +287,6 @@ export const ko: Messages = {
     'keys.expiresSoon': '곧 만료',
     'keys.valid': '유효',
     'keys.since': '{when}부터',
-    'keys.inTime': '{time} 후({when})',
     'keys.until': '{when}까지',
 
     // ---- invites ----

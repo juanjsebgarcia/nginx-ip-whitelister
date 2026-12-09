@@ -324,7 +324,6 @@ export const pl: Messages = {
     'keys.expiresSoon': 'Wkrótce wygaśnie',
     'keys.valid': 'Ważny',
     'keys.since': 'od {when}',
-    'keys.inTime': 'za {time} ({when})',
     'keys.until': 'do {when}',
 
     // ---- invites ----

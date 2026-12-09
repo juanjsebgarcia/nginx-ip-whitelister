@@ -307,7 +307,6 @@ export const ru: Messages = {
     'keys.expiresSoon': 'Скоро истечёт',
     'keys.valid': 'Действует',
     'keys.since': 'с {when}',
-    'keys.inTime': 'через {time} ({when})',
     'keys.until': 'до {when}',
 
     // ---- invites ----

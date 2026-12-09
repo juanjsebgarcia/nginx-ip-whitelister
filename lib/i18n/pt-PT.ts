@@ -296,7 +296,6 @@ export const ptPT: Messages = {
     'keys.expiresSoon': 'Expira em breve',
     'keys.valid': 'Válida',
     'keys.since': 'desde {when}',
-    'keys.inTime': 'daqui a {time} ({when})',
     'keys.until': 'até {when}',
 
     // ---- invites ----

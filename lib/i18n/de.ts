@@ -295,7 +295,6 @@ export const de: Messages = {
     'keys.expiresSoon': 'Läuft bald ab',
     'keys.valid': 'Gültig',
     'keys.since': 'seit {when}',
-    'keys.inTime': 'in {time} ({when})',
     'keys.until': 'bis {when}',
 
     // ---- invites ----

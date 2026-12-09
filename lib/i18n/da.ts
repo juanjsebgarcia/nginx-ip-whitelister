@@ -289,7 +289,6 @@ export const da: Messages = {
     'keys.expiresSoon': 'Udløber snart',
     'keys.valid': 'Gyldig',
     'keys.since': 'siden {when}',
-    'keys.inTime': 'om {time} ({when})',
     'keys.until': 'indtil {when}',
 
     // ---- invites ----

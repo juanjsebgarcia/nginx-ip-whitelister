@@ -294,7 +294,6 @@ export const nl: Messages = {
     'keys.expiresSoon': 'Verloopt binnenkort',
     'keys.valid': 'Geldig',
     'keys.since': 'sinds {when}',
-    'keys.inTime': 'over {time} ({when})',
     'keys.until': 'tot {when}',
 
     // ---- invites ----

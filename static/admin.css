@@ -1186,6 +1186,13 @@ figcaption {
     white-space: nowrap;
 }
 
+/* up under down, where a table has no width for the two side by side */
+.updown.stacked {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 1px;
+}
+
 .dir-key {
     color: var(--muted);
     font-weight: normal;
@@ -2213,8 +2220,19 @@ p.ok {
         align-items: center;
     }
 
-    table.cards .stack {
+    table.cards .stack,
+    table.cards .updown.stacked {
         align-items: flex-end;
+    }
+
+    /* a key's expiry: the badge, the date and the time, each on its own line */
+    table.even td.three {
+        min-height: 86px;
+        align-items: center;
+    }
+
+    table.cards td.three .line .detail {
+        display: block;
     }
 
     td button,
