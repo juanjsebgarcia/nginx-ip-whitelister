@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createAlerter } from '../lib/alerts.ts';
 import type { DeliveryRequest } from '../lib/alerts.ts';
 import { parseRange } from '../lib/cidr.ts';
-import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, hashToken } from '../lib/invites.ts';
+import { KEEP_AFTER_END_MS, MAX_LIVE_INVITES, customTime, hashToken } from '../lib/invites.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
 import {
@@ -1014,4 +1014,250 @@ test('publicUrl must be an absolute https URL without a query, fragment or crede
         assert.throws(() => parse(bad), /"publicUrl" must be/, JSON.stringify(bad));
     }
     assert.equal(parse(undefined), undefined, 'optional');
+});
+
+// ---- custom times ----
+
+test('customTime takes whole numbers of minutes, hours or days within the bounds of its field', () => {
+    assert.deepEqual(customTime('redeem', '5', 'm'), { ms: 5 * MINUTE });
+    assert.deepEqual(customTime('redeem', '30', 'd'), { ms: 30 * DAY });
+    assert.deepEqual(customTime('access', '90', 'd'), { ms: 90 * DAY });
+    assert.deepEqual(customTime('access', '36', 'h'), { ms: 36 * HOUR });
+    assert.deepEqual(customTime('idle', '1', 'm'), { ms: MINUTE });
+    assert.deepEqual(customTime('idle', ' 720 ', 'h'), { ms: 30 * DAY }, 'spaces around the number are nothing');
+    for (const [field, amount, unit] of [
+        ['redeem', '4', 'm'],
+        ['redeem', '31', 'd'],
+        ['redeem', '721', 'h'],
+        ['access', '4', 'm'],
+        ['access', '91', 'd'],
+        ['idle', '0', 'm'],
+        ['idle', '31', 'd'],
+        ['idle', '999999999', 'd'],
+    ] as const) {
+        assert.deepEqual(customTime(field, amount, unit), { error: 'range' }, `${field} ${amount}${unit}`);
+    }
+    for (const amount of ['', ' ', '1.5', '1,5', '-3', '+3', '1e3', '0x10', 'ten', '१२', '1 0', '1234567890']) {
+        assert.deepEqual(customTime('access', amount, 'h'), { error: 'whole' }, JSON.stringify(amount));
+    }
+    for (const unit of ['', 's', 'w', 'H', 'toString', '__proto__', 'constructor']) {
+        assert.deepEqual(customTime('access', '3', unit), { error: 'unit' }, JSON.stringify(unit));
+    }
+});
+
+test('each of the three times offers "Custom…", with a number and a unit under it that say what they are for', async (t) => {
+    const { R } = await rig(t);
+    const { text } = await R.admin
+        .get('/admin/invites/new?service=default')
+        .set('authorization', ADMIN_AUTH)
+        .expect(200);
+    for (const [field, name] of [
+        ['redeem', 'Link works for'],
+        ['access', 'Access lasts'],
+        ['idle', 'Idle timeout'],
+    ] as const) {
+        const select = new RegExp(`<select name="${field}" data-custom-time>(.*?)</select>`, 's').exec(text)?.[1] ?? '';
+        assert.match(select, /<option value="custom">Custom…<\/option>$/, `${field}: last of the choices`);
+        const row = new RegExp(`<div class="custom-time" data-custom-for="${field}">(.*?)</div>`, 's').exec(text)?.[1];
+        assert.ok(row !== undefined, `${field}: a row under the choice`);
+        assert.match(row, new RegExp(`<input type="number" name="${field}_amount" min="1" [^>]*step="1"`));
+        assert.ok(row.includes(`aria-label="${name}: custom amount"`));
+        assert.ok(row.includes(`<select name="${field}_unit" aria-label="${name}: unit">`));
+        assert.match(
+            row,
+            /<option value="m">minutes<\/option><option value="h" selected>hours<\/option><option value="d">days<\/option>/,
+        );
+        assert.ok(row.includes('<span class="note custom-hint">used when Custom is chosen</span>'));
+    }
+    // without the script the rows are always there; with it the hint goes and a row is shown when asked for
+    assert.ok(!text.includes('hidden>'), 'no row is hidden by the server');
+    const css = fs.readFileSync(new URL('../static/admin.css', import.meta.url), 'utf8');
+    assert.match(css, /html\.js \.invite-form \.custom-hint \{\s*display: none;/);
+});
+
+test('a custom time is used, in each of the three places and in each unit', async (t) => {
+    const { R, create, clock } = await rig(t);
+    // the link works for 10 minutes
+    const short = await create({ redeem: 'custom', redeem_amount: '10', redeem_unit: 'm', label: 'short window' });
+    assert.equal(short.status, 200);
+    clock.now += 9 * MINUTE;
+    await redeem(R, short.token, IPV4_ONE).expect(200);
+    const late = await create({ redeem: 'custom', redeem_amount: '10', redeem_unit: 'm', label: 'late' });
+    clock.now += 11 * MINUTE;
+    await redeem(R, late.token, IPV4_TWO).expect(403);
+
+    // access lasts 36 hours, and the page says so
+    const day = await create({ access: 'custom', access_amount: '36', access_unit: 'h', idle: 'none', label: 'x36' });
+    assert.equal(day.status, 200);
+    assert.ok(day.text.includes('36 hours'));
+    await redeem(R, day.token, IPV4_US).expect(200);
+    clock.now += 35 * HOUR;
+    await plain(R, IPV4_US).expect(200);
+    clock.now += 2 * HOUR;
+    await plain(R, IPV4_US).expect(403);
+
+    // access of 2 days, in days; idle for 3 minutes ends it
+    const idle = await create({
+        access: 'custom',
+        access_amount: '2',
+        access_unit: 'd',
+        idle: 'custom',
+        idle_amount: '3',
+        idle_unit: 'm',
+        label: 'three idle',
+    });
+    assert.equal(idle.status, 200);
+    assert.ok(idle.text.includes('2 days'));
+    await redeem(R, idle.token, GB_IP).expect(200);
+    clock.now += 2 * MINUTE;
+    await plain(R, GB_IP).expect(200);
+    clock.now += 4 * MINUTE;
+    await plain(R, GB_IP).expect(403);
+});
+
+test('the custom fields are read only when the choice says custom', async (t) => {
+    const { R, create, clock } = await rig(t);
+    // what a browser without scripts sends: every field, whatever is in it
+    const { status, token } = await create({
+        redeem: '1h',
+        redeem_amount: 'rubbish',
+        redeem_unit: 'x',
+        access: '4h',
+        access_amount: '99999',
+        access_unit: 'd',
+        idle: '1h',
+        idle_amount: '-1',
+        idle_unit: 'm',
+    });
+    assert.equal(status, 200);
+    await redeem(R, token, IPV4_ONE).expect(200);
+    clock.now += 50 * MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += 61 * MINUTE;
+    // idle for over an hour: the choice counted, not the fields
+    await plain(R, IPV4_ONE).expect(403);
+});
+
+test('a wrong custom time shows the form again with what was entered and what is wrong', async (t) => {
+    const { create, overview } = await rig(t);
+    const whole = /: enter the custom time as a whole number, without decimals\.$/;
+    const cases: [Record<string, string>, RegExp][] = [
+        [
+            { redeem: 'custom', redeem_amount: '1.5', redeem_unit: 'h' },
+            /^Link works for: enter the custom time as a whole/,
+        ],
+        [{ redeem: 'custom', redeem_amount: '', redeem_unit: 'h' }, whole],
+        [{ redeem: 'custom' }, whole],
+        [
+            { redeem: 'custom', redeem_amount: '4', redeem_unit: 'm' },
+            /^Link works for: a custom time must be between 5 minutes and 30 days\.$/,
+        ],
+        [{ redeem: 'custom', redeem_amount: '31', redeem_unit: 'd' }, /between 5 minutes and 30 days/],
+        [
+            { access: 'custom', access_amount: '4', access_unit: 'm' },
+            /^Access lasts: a custom time must be between 5 minutes and 90 days\.$/,
+        ],
+        [{ access: 'custom', access_amount: '91', access_unit: 'd' }, /between 5 minutes and 90 days/],
+        [
+            { access: 'custom', access_amount: '-2', access_unit: 'd' },
+            /^Access lasts: enter the custom time as a whole/,
+        ],
+        [
+            { idle: 'custom', idle_amount: '0', idle_unit: 'm' },
+            /^Idle timeout: a custom time must be between 1 minute and 30 days\.$/,
+        ],
+        [{ idle: 'custom', idle_amount: '31', idle_unit: 'd', access: '14d' }, /between 1 minute and 30 days/],
+        [{ idle: 'custom', idle_amount: '2', idle_unit: 'w' }, /^Choose one of the offered times\.$/],
+        // an idle timeout longer than the access
+        [
+            { idle: 'custom', idle_amount: '25', idle_unit: 'h', access: '24h' },
+            /^The idle timeout \(25 hours\) cannot be longer than the access lasts \(24 hours\)\.$/,
+        ],
+        [
+            {
+                idle: 'custom',
+                idle_amount: '2',
+                idle_unit: 'h',
+                access: 'custom',
+                access_amount: '90',
+                access_unit: 'm',
+            },
+            /^The idle timeout \(2 hours\) cannot be longer than the access lasts \(90 minutes\)\.$/,
+        ],
+    ];
+    for (const [fields, message] of cases) {
+        const { status, text } = await create({ label: 'Aunt <May>', ...fields });
+        assert.equal(status, 400, JSON.stringify(fields));
+        const error = /<p class="error form-error" role="alert">([^<]*)<\/p>/.exec(text)?.[1] ?? '';
+        assert.match(error, message, JSON.stringify(fields));
+        // the form again, as it was filled in
+        assert.ok(text.includes('<form method="post" action="/admin/invites/create" class="invite-form">'));
+        assert.ok(text.includes('value="Aunt &lt;May&gt;"'), 'the label is kept, escaped');
+        for (const [name, value] of Object.entries(fields)) {
+            if (name.endsWith('_amount')) {
+                assert.match(text, new RegExp(`name="${name}"[^>]* value="${value}"`), `${name} keeps ${value}`);
+            } else if (!name.endsWith('_unit')) {
+                const select =
+                    new RegExp(`<select name="${name}" data-custom-time>(.*?)</select>`, 's').exec(text)?.[1] ?? '';
+                assert.ok(select.includes(`<option value="${value}" selected>`), `${name} keeps ${value}`);
+            }
+        }
+        assert.ok(!text.includes('<code id="invite-link">'));
+    }
+    assert.ok(!(await overview()).includes('Aunt'), 'nothing was made');
+    // an idle timeout as long as the access is fine, and so is an offered one that is longer, as before
+    assert.equal((await create({ idle: 'custom', idle_amount: '24', idle_unit: 'h', access: '24h' })).status, 200);
+    assert.equal((await create({ idle: '12h', access: '4h' })).status, 200);
+});
+
+test('a wrong label shows the form again too, with the times that were chosen', async (t) => {
+    const { create } = await rig(t);
+    const { status, text } = await create({
+        label: '',
+        access: '3d',
+        idle: 'custom',
+        idle_amount: '20',
+        idle_unit: 'm',
+    });
+    assert.equal(status, 400);
+    assert.match(text, /<p class="error form-error" role="alert">[^<]+<\/p>/);
+    assert.ok(text.includes('<option value="3d" selected>'));
+    assert.match(text, /name="idle_amount"[^>]* value="20"/);
+    assert.ok(text.includes('<option value="m" selected>'));
+});
+
+test('the dialog can ask whether the form is in order: nothing is made, and a wrong one comes back', async (t) => {
+    const { create, overview } = await rig(t);
+    const fine = await create({ check: '1', label: 'only asking' });
+    assert.equal(fine.status, 204);
+    assert.equal(fine.text, '');
+    assert.ok(!(await overview()).includes('only asking'));
+    const wrong = await create({ check: '1', access: 'custom', access_amount: '1', access_unit: 'm' });
+    assert.equal(wrong.status, 400);
+    assert.match(wrong.text, /class="error form-error"/);
+    // the script: a custom row is shown when chosen, and the form of a dialog is checked first
+    const js = fs.readFileSync(new URL('../static/admin.js', import.meta.url), 'utf8');
+    assert.match(js, /body\.set\('check', '1'\)/);
+    assert.match(js, /row\.hidden = !on/);
+});
+
+test('a custom time survives a restart as it was entered', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const { token } = await first.create({
+        access: 'custom',
+        access_amount: '45',
+        access_unit: 'm',
+        idle: 'custom',
+        idle_amount: '7',
+        idle_unit: 'm',
+    });
+    first.R.app.persistence.flush();
+    const second = await rig(t, { stateFile: file, clock });
+    await redeem(second.R, token, IPV4_ONE).expect(200);
+    clock.now += 6 * MINUTE;
+    await plain(second.R, IPV4_ONE).expect(200);
+    clock.now += 8 * MINUTE;
+    await plain(second.R, IPV4_ONE).expect(403);
 });

@@ -654,7 +654,7 @@ h2 {
 
 button,
 select,
-input[type='text'],
+input:is([type='text'], [type='number']),
 .button {
     font: inherit;
     color: var(--text);
@@ -667,7 +667,7 @@ input[type='text'],
 
 :root[data-theme='contrast'] button,
 :root[data-theme='contrast'] select,
-:root[data-theme='contrast'] input[type='text'],
+:root[data-theme='contrast'] input:is([type='text'], [type='number']),
 :root[data-theme='contrast'] .button {
     border-width: 2px;
 }
@@ -1646,6 +1646,37 @@ dialog.modal::backdrop {
 
 .invite-form .invite-hint {
     margin: 0;
+}
+
+.invite-form .form-error {
+    margin: 0;
+}
+
+/* a custom time: a number and its unit, in a row under the choice it belongs to */
+.invite-form .custom-time {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 6px 8px;
+    align-items: center;
+}
+
+.invite-form .custom-time[hidden] {
+    display: none;
+}
+
+.invite-form .custom-time :is(input, select) {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.invite-form .custom-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+/* with the script the row is there only while "Custom…" is chosen, which says it all */
+html.js .invite-form .custom-hint {
+    display: none;
 }
 
 .form-actions {
@@ -2967,7 +2998,7 @@ p.ok {
 }
 
 :root[data-theme='router'] select,
-:root[data-theme='router'] input[type='text'] {
+:root[data-theme='router'] input:is([type='text'], [type='number']) {
     background: #ffffff;
     border: 2px inset #f2f2f2;
     min-height: 28px;
@@ -3170,7 +3201,7 @@ p.ok {
 }
 
 :root[data-theme='console'] select,
-:root[data-theme='console'] input[type='text'] {
+:root[data-theme='console'] input:is([type='text'], [type='number']) {
     background: #f1f1ef;
     border-color: #6f706d;
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
@@ -3369,7 +3400,7 @@ p.ok {
     :root[data-theme='router'] button:not(.dot, .menu-item),
     :root[data-theme='router'] .button,
     :root[data-theme='router'] select,
-    :root[data-theme='router'] input[type='text'] {
+    :root[data-theme='router'] input:is([type='text'], [type='number']) {
         min-height: 40px;
     }
 

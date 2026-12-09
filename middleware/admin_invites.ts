@@ -20,19 +20,24 @@ import { DEFAULT_LOCALE, i18n } from '../lib/i18n.ts';
 import type { I18n } from '../lib/i18n.ts';
 import {
     ACCESS_DURATIONS,
+    CUSTOM,
+    CUSTOM_BOUNDS,
     DEFAULT_ACCESS_DURATION,
     DEFAULT_IDLE,
     DEFAULT_REDEEM_WINDOW,
+    DEFAULT_UNIT,
     IDLE_TIMEOUTS,
     MAX_LIVE_INVITES,
     REDEEM_WINDOWS,
+    TIME_UNITS,
     checkLabel,
+    customTime,
     inviteEntry,
     inviteStatus,
     isLive,
     removeInviteEntry,
 } from '../lib/invites.ts';
-import type { Choice, Invite } from '../lib/invites.ts';
+import type { Choice, Invite, TimeField } from '../lib/invites.ts';
 import { MAX_LABEL_LENGTH } from '../lib/policy.ts';
 import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
 
@@ -58,11 +63,77 @@ const choiceText = ({ t }: I18n, value: string): string => {
     return value === 'none' ? t('invites.idleNone') : t('invites.idleDefault');
 };
 
-const options = (i: I18n, choices: readonly Choice<unknown>[], selected: string): Safe[] =>
-    choices.map(
-        (c) =>
-            h`<option value="${c.value}"${c.value === selected ? raw(' selected') : ''}>${choiceText(i, c.value)}</option>`,
-    );
+const selectedMark = (on: boolean): Safe | '' => (on ? raw(' selected') : '');
+
+const options = (i: I18n, choices: readonly Choice<unknown>[], selected: string): Safe[] => [
+    ...choices.map(
+        (c) => h`<option value="${c.value}"${selectedMark(c.value === selected)}>${choiceText(i, c.value)}</option>`,
+    ),
+    h`<option value="${CUSTOM}"${selectedMark(selected === CUSTOM)}>${i.t('invites.custom')}</option>`,
+];
+
+const MINUTE_MS = TIME_UNITS.m;
+const HOUR_MS = TIME_UNITS.h;
+const DAY_MS = TIME_UNITS.d;
+
+// A length of time in the largest unit that says it in a whole number:
+// "3 days", "36 hours", "90 minutes".
+export const durationText = ({ t }: I18n, ms: number): string => {
+    if (ms % DAY_MS === 0) return t('invites.days', { count: ms / DAY_MS });
+    if (ms % HOUR_MS === 0) return t('invites.hours', { count: ms / HOUR_MS });
+    return t('invites.minutes', { count: Math.round(ms / MINUTE_MS) });
+};
+
+// What the form holds: empty and at its defaults when it is first shown, what
+// was entered when it comes back with something to put right.
+export interface FormValues {
+    label: string;
+    redeem: string;
+    redeemAmount: string;
+    redeemUnit: string;
+    access: string;
+    accessAmount: string;
+    accessUnit: string;
+    idle: string;
+    idleAmount: string;
+    idleUnit: string;
+}
+
+const EMPTY_FORM: FormValues = {
+    label: '',
+    redeem: DEFAULT_REDEEM_WINDOW,
+    redeemAmount: '',
+    redeemUnit: DEFAULT_UNIT,
+    access: DEFAULT_ACCESS_DURATION,
+    accessAmount: '',
+    accessUnit: DEFAULT_UNIT,
+    idle: DEFAULT_IDLE,
+    idleAmount: '',
+    idleUnit: DEFAULT_UNIT,
+};
+
+const UNIT_KEYS = { m: 'invites.unit.minutes', h: 'invites.unit.hours', d: 'invites.unit.days' } as const;
+const fieldLabel = ({ t }: I18n, field: TimeField): string =>
+    t(field === 'redeem' ? 'invites.linkWorksFor' : field === 'access' ? 'invites.accessLasts' : 'common.idleTimeout');
+
+// One of the three times: the offered choices and "Custom…", and under them a
+// number and its unit for the custom one. Without scripts the two are always
+// there, with a note on when they count; the script shows them only while
+// "Custom…" is chosen (static/admin.js). The server reads them only then.
+const timeField = (
+    i: I18n,
+    field: TimeField,
+    choices: readonly Choice<unknown>[],
+    selected: string,
+    amount: string,
+    unit: string,
+): Safe => {
+    const { t } = i;
+    const name = fieldLabel(i, field);
+    const { min, max } = CUSTOM_BOUNDS[field];
+    return h`<label>${name} <select name="${field}" data-custom-time>${options(i, choices, selected)}</select></label>
+<div class="custom-time" data-custom-for="${field}"><input type="number" name="${field}_amount" min="1" max="${max / MINUTE_MS}" step="1" inputmode="numeric" value="${amount}" data-min-ms="${min}" data-max-ms="${max}" aria-label="${t('invites.customAmount', { field: name })}"> <select name="${field}_unit" aria-label="${t('invites.customUnit', { field: name })}">${(['m', 'h', 'd'] as const).map((u) => h`<option value="${u}"${selectedMark(u === unit)}>${t(UNIT_KEYS[u])}</option>`)}</select> <span class="note custom-hint">${t('invites.customHint')}</span></div>`;
+};
 
 // the token field of every form, then the rest
 export const hiddenFields = (ctx: AdminContext, fields: Record<string, string>): Safe[] =>
@@ -110,14 +181,22 @@ const dialogId = (site: string): string => `new-invite-${site}`;
 // page of its own (NEW_ROUTE), and in a dialog on the pages that list invites;
 // both post to CREATE_ROUTE with the token of the forms. `cancel` is where
 // "Cancel" leads; in a dialog the script closes the dialog instead.
-const inviteForm = (ctx: AdminContext, i: I18n, name: string, cancel: string): Safe => {
+const inviteForm = (
+    ctx: AdminContext,
+    i: I18n,
+    name: string,
+    cancel: string,
+    values: FormValues = EMPTY_FORM,
+    error?: string,
+): Safe => {
     const { t } = i;
     return h`<form method="post" action="${CREATE_ROUTE}" class="invite-form">
 ${hiddenFields(ctx, { site: name })}
-<label>${t('col.label')} <input type="text" name="label" required maxlength="64" placeholder="${t('invites.placeholder')}"></label>
-<label>${t('invites.linkWorksFor')} <select name="redeem">${options(i, REDEEM_WINDOWS, DEFAULT_REDEEM_WINDOW)}</select></label>
-<label>${t('invites.accessLasts')} <select name="access">${options(i, ACCESS_DURATIONS, DEFAULT_ACCESS_DURATION)}</select></label>
-<label>${t('common.idleTimeout')} <select name="idle">${options(i, IDLE_TIMEOUTS, DEFAULT_IDLE)}</select></label>
+${error === undefined ? '' : h`<p class="error form-error" role="alert">${error}</p>`}
+<label>${t('col.label')} <input type="text" name="label" required maxlength="64" placeholder="${t('invites.placeholder')}" value="${values.label}"></label>
+${timeField(i, 'redeem', REDEEM_WINDOWS, values.redeem, values.redeemAmount, values.redeemUnit)}
+${timeField(i, 'access', ACCESS_DURATIONS, values.access, values.accessAmount, values.accessUnit)}
+${timeField(i, 'idle', IDLE_TIMEOUTS, values.idle, values.idleAmount, values.idleUnit)}
 <p class="note invite-hint">${t('invites.hint')}${ctx.policyProvider.lookup?.(name)?.publicUrl === undefined ? h` ${i.h('invites.hintPublicUrl')}` : ''}</p>
 <div class="form-actions"><button type="submit" class="create primary">${t('invites.create')}</button> <a class="button" href="${cancel}" data-dialog-close>${t('status.reset.cancel')}</a></div>
 </form>`;
@@ -283,6 +362,71 @@ const guard = async (call: Call): Promise<URLSearchParams | null> => {
 const choice = <T>(choices: readonly Choice<T>[], given: string | null): Choice<T> | undefined =>
     choices.find((c) => c.value === given);
 
+// What the form sent, as it was sent: to show it again beside what is wrong with it.
+const formValues = (form: URLSearchParams): FormValues => {
+    const field = (name: string, fallback: string): string => form.get(name) ?? fallback;
+    return {
+        label: field('label', ''),
+        redeem: field('redeem', DEFAULT_REDEEM_WINDOW),
+        redeemAmount: field('redeem_amount', ''),
+        redeemUnit: field('redeem_unit', DEFAULT_UNIT),
+        access: field('access', DEFAULT_ACCESS_DURATION),
+        accessAmount: field('access_amount', ''),
+        accessUnit: field('access_unit', DEFAULT_UNIT),
+        idle: field('idle', DEFAULT_IDLE),
+        idleAmount: field('idle_amount', ''),
+        idleUnit: field('idle_unit', DEFAULT_UNIT),
+    };
+};
+
+// One of the three times of the form: an offered choice, or a custom one, whose
+// number and unit are read only when the choice says "custom". The client is
+// not trusted with any of it. What is wrong comes back as a message to word.
+type Wording = (i: I18n) => string;
+const timeOf = <T>(
+    form: URLSearchParams,
+    field: TimeField,
+    choices: readonly Choice<T>[],
+): { meaning: T | number; custom: boolean } | { error: Wording } => {
+    const given = form.get(field);
+    if (given !== CUSTOM) {
+        const offered = choice(choices, given);
+        return offered ? { meaning: offered.meaning, custom: false } : { error: (say) => say.t('invites.error.times') };
+    }
+    const custom = customTime(field, form.get(`${field}_amount`) ?? '', form.get(`${field}_unit`) ?? '');
+    if ('ms' in custom) return { meaning: custom.ms, custom: true };
+    const { min, max } = CUSTOM_BOUNDS[field];
+    switch (custom.error) {
+        case 'whole':
+            return { error: (say) => say.t('invites.error.customWhole', { field: fieldLabel(say, field) }) };
+        case 'unit':
+            return { error: (say) => say.t('invites.error.times') };
+        case 'range':
+            return {
+                error: (say) =>
+                    say.t('invites.error.customRange', {
+                        field: fieldLabel(say, field),
+                        min: durationText(say, min),
+                        max: durationText(say, max),
+                    }),
+            };
+    }
+};
+
+// The form again, with what was entered and what is wrong with it. The log
+// line is in English, as every log line is.
+const formAgain = (call: Call, site: string, form: URLSearchParams, message: Wording): void => {
+    const { ctx, i } = call;
+    call.res.locals.logger.warn(message(i18n(DEFAULT_LOCALE)));
+    page(
+        call,
+        400,
+        i.t('invites.create'),
+        h`<section class="card invites invite-page">${inviteForm(ctx, i, site, invitesHref(site), formValues(form), message(i))}</section>`,
+        i.h('invites.new.title', { site }),
+    );
+};
+
 export const adminInviteCreate =
     (ctx: AdminContext): AppHandler =>
     async (req, res) => {
@@ -304,18 +448,45 @@ export const adminInviteCreate =
         const checked = checkLabel(form.get('label') ?? '');
         if ('error' in checked) {
             const { error } = checked;
-            refuse(call, 400, (say) =>
+            formAgain(call, site, form, (say) =>
                 error === 'long'
                     ? say.t('invites.error.labelLong', { max: MAX_LABEL_LENGTH })
                     : say.t(error === 'required' ? 'invites.error.labelRequired' : 'invites.error.labelControl'),
             );
             return;
         }
-        const redeem = choice(REDEEM_WINDOWS, form.get('redeem'));
-        const access = choice(ACCESS_DURATIONS, form.get('access'));
-        const idle = choice(IDLE_TIMEOUTS, form.get('idle'));
-        if (!redeem || !access || !idle) {
-            refuse(call, 400, (say) => say.t('invites.error.times'));
+        const redeem = timeOf(form, 'redeem', REDEEM_WINDOWS);
+        const access = timeOf(form, 'access', ACCESS_DURATIONS);
+        const idle = timeOf(form, 'idle', IDLE_TIMEOUTS);
+        const wrong = [redeem, access, idle].find((time) => 'error' in time);
+        if (wrong && 'error' in wrong) {
+            formAgain(call, site, form, wrong.error);
+            return;
+        }
+        if ('error' in redeem || 'error' in access || 'error' in idle) return;
+        // An idle timeout longer than the access can never end anything: a custom
+        // one that is, is a slip of the hand, so it is sent back. The offered
+        // choices stay as they were, whatever they are paired with.
+        const idleMs = idle.meaning;
+        const accessMs = access.meaning;
+        // an offered choice is called what the form calls it ("24 hours", not "1 day")
+        const accessText = (say: I18n): string =>
+            access.custom ? durationText(say, accessMs) : choiceText(say, form.get('access') ?? '');
+        if (idle.custom && typeof idleMs === 'number' && idleMs > accessMs) {
+            formAgain(call, site, form, (say) =>
+                say.t('invites.error.idleLonger', {
+                    idle: durationText(say, idleMs),
+                    access: accessText(say),
+                }),
+            );
+            return;
+        }
+        // The script of the dialog asks first whether the form is in order, so
+        // that it can show what is wrong without leaving the dialog. It is: say
+        // so, and make nothing.
+        if (form.get('check') === '1') {
+            res.statusCode = 204;
+            res.end();
             return;
         }
         invites.purge();
@@ -328,8 +499,8 @@ export const adminInviteCreate =
             site,
             label: checked.label,
             redeemMs: redeem.meaning,
-            accessMs: access.meaning,
-            idle: idle.meaning,
+            accessMs,
+            idle: idleMs,
         });
         // the token is on its way to the page and nowhere else; hide it in any line of this request
         logger.addScrubString(token);
@@ -354,7 +525,7 @@ export const adminInviteCreate =
             call,
             200,
             t('invites.created.title'),
-            h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: choiceText(i, access.value) })}</p>
+            h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration: accessText(i) })}</p>
 <p class="warn">${i.h('invites.created.once')}</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}

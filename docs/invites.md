@@ -12,9 +12,11 @@ On the **Invites** page, open the service and press **Create invite**; a service
 
 | Setting | Choices | Default |
 |---|---|---|
-| Link works for | How long the link can be opened for the first time: 1h, 24h, 48h, 7d | 48h |
-| Access lasts | How long access lasts once open, whatever the guest does: 4h, 24h, 3d, 7d, 14d | 24h |
-| Idle timeout | The service's own, 1h, 12h, or none | service default |
+| Link works for | How long the link can be opened for the first time: 1h, 24h, 48h, 7d, or **Custom…** (5 minutes to 30 days) | 48h |
+| Access lasts | How long access lasts once open, whatever the guest does: 4h, 24h, 3d, 7d, 14d, or **Custom…** (5 minutes to 90 days) | 24h |
+| Idle timeout | The service's own, 1h, 12h, none, or **Custom…** (1 minute to 30 days, and no longer than the access lasts) | service default |
+
+**Custom…** takes a whole number of minutes, hours or days. A custom time outside its limits is not accepted: the form comes back with what you entered and says what to change. Without scripts the number and unit fields are always shown under each choice, and count only when that choice says Custom.
 
 The label follows the same rules as a key label: 1 to 64 printable characters. It is shown in the admin panel, logs and alerts.
 
