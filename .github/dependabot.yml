@@ -8,7 +8,18 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # The Dockerfile pins its base images as tag@sha256:digest. Dependabot
+  # proposes the new digest when a tag is pushed again, which is how the base
+  # images' security fixes arrive: checked daily, so that a fix is not left
+  # waiting for a week, and in one pull request for both images, because they
+  # are rebuilt for the same Debian and Node.js updates.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    groups:
+      base-images:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(deps)"

@@ -1,0 +1,116 @@
+name: Scan the published image
+
+# The scan in docker.yml only runs when an image is built. Vulnerabilities are
+# found in an image long after that, so this looks at the image people are
+# actually pulling, :latest, once a week with the vulnerability database of
+# the day. A failed run is what tells the owner: GitHub sends its usual
+# "workflow failed" notification.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # 06:00 UTC every Monday
+  workflow_dispatch:
+
+concurrency:
+  group: scan-published
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Grype fails the scan when the image has a vulnerability of this severity
+  # or worse that already has a fix: one of negligible, low, medium, high or
+  # critical. Anything less is still listed under Security > Code scanning.
+  # docker.yml has the same setting for the scan of each build: change both
+  # together.
+  SCAN_FAIL_ON: critical
+
+jobs:
+  # :latest is resolved once, to digests, and the scans below are given those
+  # digests: both platforms are then of the same build even if a new image is
+  # published meanwhile, and the log says exactly what was scanned.
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.find.outputs.image }}
+      amd64: ${{ steps.find.outputs.amd64 }}
+      arm64: ${{ steps.find.outputs.arm64 }}
+    steps:
+      - name: Find what :latest points to
+        id: find
+        run: |
+          set -euo pipefail
+          # a registry path has to be lower case, whatever the owner's name is
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+          index="$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}')"
+          if ! printf '%s' "$index" | grep --quiet --extended-regexp --line-regexp 'sha256:[0-9a-f]{64}'; then
+            echo "::error::could not resolve $image:latest, got '$index'"
+            exit 1
+          fi
+          manifests="$(docker buildx imagetools inspect --raw "$image@$index")"
+
+          {
+            echo "### Scanned image"
+            echo
+            echo "\`$image:latest\` is \`$index\`"
+            echo
+            echo "| Platform | Digest | Commit | Built |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for arch in amd64 arm64; do
+            digest="$(jq --raw-output --arg arch "$arch" \
+              '.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest' <<< "$manifests")"
+            if ! printf '%s' "$digest" | grep --quiet --extended-regexp --line-regexp 'sha256:[0-9a-f]{64}'; then
+              echo "::error::expected one linux/$arch image in $image@$index, found '$digest'"
+              exit 1
+            fi
+            echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+            # The labels say which commit the image was built from and when,
+            # so that an image that is older than expected shows here.
+            config="$(docker buildx imagetools inspect "$image@$digest" --format '{{json .Image}}')"
+            commit="$(jq --raw-output '.config.Labels["org.opencontainers.image.revision"] // "unknown"' <<< "$config")"
+            built="$(jq --raw-output '.config.Labels["org.opencontainers.image.created"] // .created // "unknown"' <<< "$config")"
+            echo "linux/$arch: $image@$digest (commit $commit, built $built)"
+            echo "| linux/$arch | \`$digest\` | \`$commit\` | $built |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "index: $image@$index"
+
+  # Grype reads each platform's image straight from the registry (the image
+  # is public, so no login). The SBOM attested at build time would give the
+  # same package list, but fetching and unwrapping the attestation is more
+  # that can break than reading the image itself.
+  scan:
+    needs: resolve
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # list the findings under Security > Code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      # only-fixed leaves out what no update can cure yet, as in docker.yml.
+      - name: Scan linux/${{ matrix.arch }} with Grype
+        uses: anchore/scan-action@v7
+        with:
+          image: registry:${{ needs.resolve.outputs.image }}@${{ needs.resolve.outputs[matrix.arch] }}
+          fail-build: true
+          severity-cutoff: ${{ env.SCAN_FAIL_ON }}
+          only-fixed: true
+          output-format: sarif
+          output-file: grype-published-${{ matrix.arch }}.sarif
+          cache-db: true
+
+      # Also when the scan failed, which is when the findings matter most.
+      # The category keeps these results apart from the ones docker.yml
+      # uploads for each build (grype-amd64 and grype-arm64).
+      - name: Send the findings to code scanning
+        if: ${{ !cancelled() && hashFiles(format('grype-published-{0}.sarif', matrix.arch)) != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: grype-published-${{ matrix.arch }}.sarif
+          category: grype-published-${{ matrix.arch }}
