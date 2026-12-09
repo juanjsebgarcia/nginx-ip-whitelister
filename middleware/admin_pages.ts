@@ -154,14 +154,14 @@ ${
     snapshot.trafficOn
         ? stat(
               t('stat.dataToday'),
-              liveData(i, snapshot, liveId.site(site.name, 'data-today'), liveId.site(site.name, 'up-today')),
+              liveData(i, snapshot, liveId.site(site.name, 'data-today'), liveId.site(site.name, 'up-today'), true),
           )
         : stat(t('stat.requestsToday'), live(values, liveId.site(site.name, 'requests-today')))
 }
 ${stat(t('stat.pendingInvites'), snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : h`${t('stat.notAvailable')}`)}
 ${stat(t('stat.latestLogin'), latestLogin(i, site, snapshot.now))}
 </dl>
-${charts(i, snapshot, site)}
+<div class="card-charts">${charts(i, snapshot, site)}</div>
 </article>`;
 };
 

@@ -912,3 +912,25 @@ test('the pages of the services were under /admin/sites: the old addresses redir
         assert.ok(opened('films', asSite), `${page}?site=films`);
     }
 });
+
+test("the Overview's cards: down and up on two lines, and the charts in a row of their own so they start level", async (t) => {
+    const css = fs.readFileSync('static/admin.css', 'utf8');
+    // the three rows of a card are the grid's own, shared by the cards of a line
+    assert.match(css, /\.site-card \{[^}]*grid-row: span 3;[^}]*grid-template-rows: subgrid;/);
+    for (const upload of [false, true]) {
+        const counter = new TrafficCounter({ now: Date.now, upload });
+        const { R } = await busyApp(t, counter);
+        const page = (await get(R, '/admin/').expect(200)).text;
+        const cards = page.split('<article class="card site-card">').slice(1);
+        assert.ok(cards.length >= 3);
+        for (const card of cards) {
+            // name, figures, charts: exactly the three children the rows are for
+            assert.match(
+                card,
+                /^\s*<h2>[^]*?<\/h2>\s*<dl class="stats">[^]*?<\/dl>\s*<div class="card-charts">[^]*?<\/div>\s*<\/article>/,
+            );
+            assert.equal(card.includes('<span class="updown stacked">'), upload);
+            assert.ok(!card.includes('<span class="updown">'));
+        }
+    }
+});

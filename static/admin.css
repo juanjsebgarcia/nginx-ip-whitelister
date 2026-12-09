@@ -1011,6 +1011,21 @@ code {
     margin: 0;
 }
 
+/* A card of the Overview is three rows (name, figures, charts) that it takes
+   from the grid it sits in, so the cards of one line share them: the charts
+   start level however many lines the figures above them need. */
+.site-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-content: start;
+}
+
+.site-card > * {
+    min-width: 0;
+}
+
 .site-card h2 a {
     text-decoration: none;
 }

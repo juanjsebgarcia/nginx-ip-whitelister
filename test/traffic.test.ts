@@ -485,7 +485,7 @@ test('upload on: every page shows down and up apart, with arrows and words', asy
     assert.match(visitor, downThenUp(mumDown, mumUp));
 
     const overview = (await adminGet(R, '/admin/')).text;
-    assert.match(overview, /<dt>Data today<\/dt><dd><span class="updown">/);
+    assert.match(overview, /<dt>Data today<\/dt><dd><span class="updown stacked">/);
     assert.match(overview, downThenUp('s\\|films\\|data-today">1\\.2 GB', 's\\|films\\|up-today">34\\.0 MB'));
     assert.ok(overview.includes('data-chart="c|films|bytes"') && overview.includes('data-chart="c|films|up"'));
 
