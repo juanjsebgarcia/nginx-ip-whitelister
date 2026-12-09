@@ -1289,6 +1289,29 @@ th {
     white-space: nowrap;
 }
 
+/* A table whose rows are all one height: a row with one line in each cell is
+   as tall as a row with two. A cell that may hold two lines is marked "two"
+   and keeps them in a "stack", one under the other. */
+table.even td {
+    height: 64px;
+}
+
+.stack {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.stack .line {
+    display: block;
+}
+
+.stack .sub {
+    color: var(--muted);
+    font-size: 13px;
+}
+
 td.actions form {
     margin: 0;
 }
@@ -2172,6 +2195,21 @@ p.ok {
 
     table.cards td.actions {
         justify-content: flex-end;
+    }
+
+    /* stacked, each row of a card is its own line; the ones that may hold two
+       lines are always two lines tall, so that the cards match */
+    table.even td {
+        height: auto;
+    }
+
+    table.even td.two {
+        min-height: 60px;
+        align-items: center;
+    }
+
+    table.cards .stack {
+        align-items: flex-end;
     }
 
     td button,

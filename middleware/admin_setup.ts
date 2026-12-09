@@ -34,18 +34,32 @@ export const setupHref = (site: string): string => `${SETUP_ROUTE}#${sectionId(s
 const siteHref = (name: string): string => `/admin/sites/${encodeURIComponent(name)}`;
 
 // When the proxy last asked Nginx Pinhole about the site, and whether that request
-// looked as the README says it should.
-export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number): Safe => {
+// looked as the README says it should. `stacked` is for a table cell: the
+// same words on two lines, always two, so that every row is as tall as the next.
+export const lastRequest = (ctx: AdminContext, i: I18n, site: string, nowMs: number, stacked = false): Safe => {
     const { t } = i;
     const last = ctx.probes.lastRequest(site);
+    const lines = (first: Safe, second: Safe): Safe =>
+        stacked
+            ? h`<span class="line">${first}</span><span class="line detail">${second}</span>`
+            : h`${first} <span class="detail">${second}</span>`;
     if (!last) {
-        return h`<span class="badge st-pending">${t('setup.never')}</span> <span class="detail">${t('setup.sinceStart')}</span>`;
+        return lines(h`<span class="badge st-pending">${t('setup.never')}</span>`, h`${t('setup.sinceStart')}`);
     }
     const problems = requestProblems(last, i);
-    const when = h`<time datetime="${isoTime(last.at)}" title="${i.dateTime(last.at)}">${i.stamp(last.at, nowMs)}</time> <span class="detail">(${i.ago(last.at, nowMs)})</span>`;
+    const when = h`<time datetime="${isoTime(last.at)}" title="${i.dateTime(last.at)}">${i.stamp(last.at, nowMs)}</time>`;
+    const ago = h`(${i.ago(last.at, nowMs)})`;
+    if (stacked) {
+        return problems.length === 0
+            ? lines(h`${when} <span class="badge st-ok">${t('setup.lookedRight')}</span>`, ago)
+            : lines(
+                  h`${when} <span class="badge sv-alert">${t('setup.lookedWrong')}</span>`,
+                  h`${ago} ${problems.join('; ')}`,
+              );
+    }
     return problems.length === 0
-        ? h`${when} <span class="badge st-ok">${t('setup.lookedRight')}</span>`
-        : h`${when} <span class="badge sv-alert">${t('setup.lookedWrong')}</span> <span class="detail">${problems.join('; ')}</span>`;
+        ? h`${when} <span class="detail">${ago}</span> <span class="badge st-ok">${t('setup.lookedRight')}</span>`
+        : h`${when} <span class="detail">${ago}</span> <span class="badge sv-alert">${t('setup.lookedWrong')}</span> <span class="detail">${problems.join('; ')}</span>`;
 };
 
 const BADGES: Readonly<Record<CheckState, string>> = {

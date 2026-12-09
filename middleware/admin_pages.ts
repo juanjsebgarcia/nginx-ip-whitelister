@@ -214,7 +214,7 @@ export const sitesPage =
             h`${
                 snapshot.sites.length === 0
                     ? h`<p class="note card">${t('sites.empty')}</p>`
-                    : h`<div class="table-wrap"><table class="cards">
+                    : h`<div class="table-wrap"><table class="sites even cards">
 <thead><tr>${columns.map((column) => h`<th scope="col">${column}</th>`)}</tr></thead>
 <tbody>${snapshot.sites.map(
                           (site) => h`<tr>
@@ -222,8 +222,8 @@ export const sitesPage =
 <td data-label="${columns[1]}">${live(values, liveId.site(site.name, 'visitors'))}</td>
 <td data-label="${columns[2]}">${site.policy ? site.keys.length : t('common.unknown')}</td>
 <td data-label="${columns[3]}">${snapshot.invitesAvailable ? live(values, liveId.site(site.name, 'pending')) : '-'}</td>
-<td data-label="${columns[4]}">${latestLogin(i, site, snapshot.now)}</td>
-<td data-label="${columns[5]}">${lastRequest(ctx, i, site.name, snapshot.now)}</td>
+<td class="two" data-label="${columns[4]}"><span class="stack">${latestLogin(i, site, snapshot.now)}</span></td>
+<td class="two" data-label="${columns[5]}"><span class="stack">${lastRequest(ctx, i, site.name, snapshot.now, true)}</span></td>
 </tr>`,
                       )}</tbody></table></div>`
             }`,
