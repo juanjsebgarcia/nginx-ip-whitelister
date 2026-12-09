@@ -554,6 +554,12 @@ export const nb: Messages = {
     'status.state.lastFlush': 'Trafikk sist lagret',
     'status.state.rows': 'Rader per tabell',
     'status.state.oldest': 'Eldste trafikkdata',
+    'status.state.preferences': 'Lagrede valg',
+    'status.state.preferences.browser': 'lagres av hver nettleser (STATE_FILE er ikke satt)',
+    'status.state.preferences.unset': 'ikke valgt',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Språk: {name}',
+    'status.state.preferences.live': 'Direkte: {state}',
     'status.reset.button': 'Nullstill trafikkdata',
     'status.reset.note':
         'Sletter trafikkhistorikken og totalene etter en ekstra bekreftelse. Hvem som er sluppet inn, og invitasjonene beholdes.',

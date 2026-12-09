@@ -722,14 +722,38 @@ const IDLE_MS = 15000;
 const toggle = document.querySelector('[data-live-toggle]');
 const dot = document.querySelector('[data-live-dot]');
 
-const stored = (() => {
+// Where the switch is remembered. With a state database the page names the
+// address to post a change to and says how the switch stands (data-live-stored:
+// "on", "off", or nothing when it was never chosen), and it is the same in
+// every browser. Without one, this browser remembers it.
+const liveRoute = toggle?.getAttribute('data-live-route') ?? null;
+const liveStored = toggle?.getAttribute('data-live-stored') ?? '';
+const storedHere = (() => {
     try {
         return localStorage.getItem(LIVE_KEY) === '1';
     } catch {
         return false;
     }
 })();
-let live = stored;
+const remember = (on) => {
+    if (liveRoute === null) {
+        try {
+            localStorage.setItem(LIVE_KEY, on ? '1' : '0');
+        } catch {
+            // the choice is just not remembered
+        }
+        return;
+    }
+    // a POST with the token of the forms, to this server; the page is not reloaded
+    void fetch(liveRoute, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: new URLSearchParams({ token: toggle?.getAttribute('data-token') ?? '', live: on ? 'on' : 'off' }),
+    }).catch(() => {
+        // offline or signed out: the switch works for this page all the same
+    });
+};
+let live = liveRoute !== null && liveStored !== '' ? liveStored === 'on' : storedHere;
 let timer = 0;
 let dotTimer = 0;
 
@@ -866,13 +890,11 @@ if (document.body.hasAttribute('data-rev') && toggle instanceof HTMLInputElement
     toggle.parentElement.hidden = false;
     dot.hidden = false;
     toggle.checked = live;
+    // what this browser remembered from before there was a state database is taken along
+    if (liveRoute !== null && liveStored === '' && live) remember(true);
     toggle.addEventListener('change', () => {
         live = toggle.checked;
-        try {
-            localStorage.setItem(LIVE_KEY, live ? '1' : '0');
-        } catch {
-            // the choice is just not remembered
-        }
+        remember(live);
         schedule();
         if (live) void tick();
     });

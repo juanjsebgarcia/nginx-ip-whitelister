@@ -555,6 +555,12 @@ export const it: Messages = {
     'status.state.lastFlush': 'Ultimo salvataggio del traffico',
     'status.state.rows': 'Righe per tabella',
     'status.state.oldest': 'Dati di traffico più vecchi',
+    'status.state.preferences': 'Scelte ricordate',
+    'status.state.preferences.browser': 'conservate da ciascun browser (STATE_FILE non è impostato)',
+    'status.state.preferences.unset': 'non scelto',
+    'status.state.preferences.theme': 'Tema: {name}',
+    'status.state.preferences.language': 'Lingua: {name}',
+    'status.state.preferences.live': 'In diretta: {state}',
     'status.reset.button': 'Azzera i dati di traffico',
     'status.reset.note':
         'Elimina la cronologia del traffico e i totali, dopo una conferma. Chi è ammesso e gli inviti restano.',

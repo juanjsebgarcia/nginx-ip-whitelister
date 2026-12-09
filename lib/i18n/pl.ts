@@ -619,6 +619,12 @@ export const pl: Messages = {
     'status.state.lastFlush': 'Ostatni zapis ruchu',
     'status.state.rows': 'Wiersze w tabelach',
     'status.state.oldest': 'Najstarsze dane o ruchu',
+    'status.state.preferences': 'Zapamiętane wybory',
+    'status.state.preferences.browser': 'przechowywane przez każdą przeglądarkę (STATE_FILE nie jest ustawiony)',
+    'status.state.preferences.unset': 'nie wybrano',
+    'status.state.preferences.theme': 'Motyw: {name}',
+    'status.state.preferences.language': 'Język: {name}',
+    'status.state.preferences.live': 'Na żywo: {state}',
     'status.reset.button': 'Wyzeruj dane o ruchu',
     'status.reset.note':
         'Usuwa historię ruchu i sumy, po dodatkowym potwierdzeniu. Lista wpuszczonych i zaproszenia zostają.',

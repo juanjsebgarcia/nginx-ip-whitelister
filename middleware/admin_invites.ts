@@ -166,7 +166,7 @@ const callOf = (ctx: AdminContext, req: IncomingMessage, res: AppResponse): Call
     ctx,
     req,
     res,
-    i: languageOf(req, ctx.defaultLanguage),
+    i: languageOf(req, ctx),
 });
 
 const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: Safe) => {
@@ -176,7 +176,7 @@ const page = ({ ctx, req, res, i }: Call, status: number, title: string, body: S
         here: '/admin/invites',
         body,
         csrfToken: ctx.csrfToken,
-        theme: themeOf(req, ctx.defaultTheme),
+        theme: themeOf(req, ctx),
         i,
         status,
     });

@@ -558,6 +558,12 @@ export const fr: Messages = {
     'status.state.lastFlush': 'Dernier enregistrement du trafic',
     'status.state.rows': 'Lignes par table',
     'status.state.oldest': 'Données de trafic les plus anciennes',
+    'status.state.preferences': 'Choix mémorisés',
+    'status.state.preferences.browser': "conservés par chaque navigateur (STATE_FILE n'est pas défini)",
+    'status.state.preferences.unset': 'non choisi',
+    'status.state.preferences.theme': 'Thème : {name}',
+    'status.state.preferences.language': 'Langue : {name}',
+    'status.state.preferences.live': 'En direct : {state}',
     'status.reset.button': 'Réinitialiser les données de trafic',
     'status.reset.note':
         "Supprime l'historique du trafic et les totaux, après une confirmation. Les personnes autorisées et les invitations sont conservées.",
