@@ -7,7 +7,7 @@ import { Throttle } from './throttle.ts';
 import type { Clock } from './time.ts';
 import { formatTimestamp, humanInterval } from './time.ts';
 
-// Notifications for security-relevant events (see "Alerts" in the README).
+// Notifications for security-relevant events (see docs/alerts.md).
 // Nothing here ever sees or sends an access key: callers hand over the key only
 // so that "has this key been used from here before" can be answered, and it is
 // kept as a hash.
