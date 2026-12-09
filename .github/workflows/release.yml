@@ -75,12 +75,16 @@ jobs:
 
   # A tag pushed with the workflow's own token does not start docker.yml, so
   # the image job is called directly. The caller's permissions cap the called
-  # workflow's, so this job grants exactly what docker.yml's jobs ask for.
+  # workflow's, so this job grants the sum of what docker.yml's jobs ask for;
+  # each of those jobs still only takes its own share.
   image:
     needs: release
     permissions:
-      contents: read
-      packages: write
+      contents: write # release-assets: attach the SBOMs to the release
+      packages: write # image: push the image and its attestations
+      id-token: write # image: sign the attestations
+      attestations: write # image: store the attestations
+      security-events: write # scan: code scanning results
     uses: ./.github/workflows/docker.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
