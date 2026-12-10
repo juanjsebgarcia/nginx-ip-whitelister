@@ -41,6 +41,8 @@ export interface Scenario {
     title: string;
     // default: every proxy. 'once' is for what does not go through a proxy at all.
     proxies?: readonly Proxy[] | 'once';
+    // run only when named on the command line (a long one, such as the soak test)
+    optIn?: boolean;
     run: (t: Tools) => Promise<void>;
 }
 
@@ -144,7 +146,7 @@ export const loadScenarios = async (folder: string): Promise<Scenario[]> => {
 };
 
 export interface RunOptions {
-    // run only scenarios whose id contains one of these
+    // run only scenarios whose id contains one of these; none: every scenario but the opt-in ones
     only: string[];
     proxies: readonly Proxy[];
 }
@@ -153,8 +155,8 @@ export interface RunOptions {
 // returns the exit code: 0 unless a step failed, or passed when it is recorded
 // as a known finding.
 export const runAll = async (scenarios: Scenario[], options: RunOptions): Promise<number> => {
-    const chosen = scenarios.filter(
-        (candidate) => options.only.length === 0 || options.only.some((word) => candidate.id.includes(word)),
+    const chosen = scenarios.filter((candidate) =>
+        options.only.length === 0 ? candidate.optIn !== true : options.only.some((word) => candidate.id.includes(word)),
     );
     if (chosen.length === 0) {
         say(`No scenario matches ${options.only.join(', ')}. There are: ${scenarios.map((s) => s.id).join(', ')}`);

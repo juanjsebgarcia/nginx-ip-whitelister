@@ -2,9 +2,11 @@
 //
 //   node /lab/agent.ts '<one JSON command>'
 //
-// and it prints one JSON result. Four commands:
+// and it prints one JSON result. Five commands:
 //
 //   get     one HTTPS request, as a well-behaved client makes it
+//   mix     many visitors at once, each a short chain of requests from its own
+//           address, at a steady rate: the soak test's load
 //   browse  load a page and everything it refers to, as a browser does
 //   raw     write chosen bytes to a socket, with chosen pauses, and report every
 //           byte that comes back: the request smuggling and slowloris tool
@@ -111,7 +113,23 @@ interface StreamCommand extends Target {
     listenMs: number;
 }
 
-type Command = GetCommand | BrowseCommand | BurstCommand | RawCommand | StreamCommand;
+// The soak test's load, compact enough to fit in one command-line argument:
+// `chains` are run side by side, at most `concurrency` requests in flight and
+// at most `perSecond` started each second; the requests of one chain run one
+// after the other, and each chain starts at its turn in the round. A request is [target, from, path, expected status], the
+// first three as indexes into the lists. Every request is a fresh connection,
+// so the number of open connections never exceeds `concurrency`.
+interface MixCommand {
+    do: 'mix';
+    targets: { connect: string; name: string }[];
+    froms: string[];
+    paths: string[];
+    chains: [number, number, number, number][][];
+    perSecond: number;
+    concurrency: number;
+}
+
+type Command = GetCommand | BrowseCommand | BurstCommand | RawCommand | StreamCommand | MixCommand;
 
 interface Response {
     status: number; // 0: no HTTP answer
@@ -467,6 +485,92 @@ const stream = async (command: StreamCommand) => {
     return { startedAt, endedAt: Date.now(), streams };
 };
 
+// ---- the soak test's load ----
+
+// a soak round of at most a minute at the most this command may start
+const MAX_MIX_REQUESTS = MAX_PER_SECOND * 60;
+
+const mix = async (command: MixCommand) => {
+    const total = command.chains.reduce((sum, chain) => sum + chain.length, 0);
+    if (command.perSecond < 1 || command.perSecond > MAX_PER_SECOND) {
+        throw new Error(`refusing ${command.perSecond} requests a second: the cap is ${MAX_PER_SECOND}`);
+    }
+    capped(command.concurrency);
+    if (total > MAX_MIX_REQUESTS) throw new Error(`refusing ${total} requests in one command`);
+    const started = Date.now();
+    const gap = 1000 / command.perSecond;
+    let nextAt = started;
+    let inFlight = 0;
+    const waiting: (() => void)[] = [];
+    // a request starts no sooner than `gap` after the one before it, and only
+    // when fewer than `concurrency` are in flight
+    const slot = async (): Promise<void> => {
+        const at = Math.max(nextAt, Date.now());
+        nextAt = at + gap;
+        if (at > Date.now()) await sleep(at - Date.now());
+        if (inFlight >= command.concurrency) await new Promise<void>((resolve) => waiting.push(resolve));
+        inFlight++;
+    };
+    const release = (): void => {
+        inFlight--;
+        waiting.shift()?.();
+    };
+    const byStatus: Record<string, number> = {};
+    const unexpected: Record<string, number> = {};
+    const examples: string[] = [];
+    let leakedToRefused = 0;
+    let slowest = 0;
+    const times: number[] = [];
+    // each chain starts when the requests before it would have been sent at
+    // the steady rate, so the chains are spread over the whole round
+    const runChain = async (chain: [number, number, number, number][], offsetMs: number): Promise<void> => {
+        await sleep(offsetMs);
+        for (const [t, f, p, expected] of chain) {
+            const target = command.targets[t];
+            const from = command.froms[f];
+            const path = command.paths[p];
+            if (target === undefined || from === undefined || path === undefined) throw new Error('bad mix plan');
+            await slot();
+            const at = Date.now();
+            const seen = await request({ ...target, from }, path, { timeoutMs: 15_000 });
+            release();
+            const ms = Date.now() - at;
+            times.push(ms);
+            slowest = Math.max(slowest, ms);
+            const status = String(seen.status || 'error');
+            byStatus[status] = (byStatus[status] ?? 0) + 1;
+            if (seen.status !== expected) {
+                const key = `${expected}->${status}`;
+                unexpected[key] = (unexpected[key] ?? 0) + 1;
+                if (examples.length < 5) {
+                    examples.push(`${from} ${target.name}${path.slice(0, 12)}: ${status} ${seen.error ?? ''}`.trim());
+                }
+            }
+            if (expected !== 200 && seen.body.includes('LAB-JELLYFIN')) leakedToRefused++;
+        }
+    };
+    let before = 0;
+    await Promise.all(
+        command.chains.map((chain) => {
+            const offset = before * gap;
+            before += chain.length;
+            return runChain(chain, offset);
+        }),
+    );
+    times.sort((a, b) => a - b);
+    return {
+        requests: times.length,
+        seconds: (Date.now() - started) / 1000,
+        byStatus,
+        unexpected,
+        examples,
+        leakedToRefused,
+        p50Ms: times[Math.floor(times.length / 2)] ?? 0,
+        p99Ms: times[Math.floor(times.length * 0.99)] ?? 0,
+        slowestMs: slowest,
+    };
+};
+
 const command = JSON.parse(process.argv[2] ?? '{}') as Command;
 const result =
     command.do === 'get'
@@ -477,5 +581,7 @@ const result =
             ? await burst(command)
             : command.do === 'stream'
               ? await stream(command)
-              : await raw(command);
+              : command.do === 'mix'
+                ? await mix(command)
+                : await raw(command);
 process.stdout.write(JSON.stringify(result));
