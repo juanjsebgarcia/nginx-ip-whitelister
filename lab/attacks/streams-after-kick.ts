@@ -15,19 +15,10 @@
 // expected failures; if a proxy ever cuts a stream when access ends, they
 // pass, which the run reports as XPASS.
 import { kickAll } from '../lib/admin.ts';
-import { expectRawRefused, pinholeAnswers, request } from '../lib/attack.ts';
-import {
-    streams,
-    raw,
-    statusLines,
-    visit,
-    type Device,
-    type StreamKind,
-    type StreamSeen,
-    type Streams,
-} from '../lib/devices.ts';
+import { clockOffset, expectRawRefused, pinholeAnswers, request } from '../lib/attack.ts';
+import { streams, raw, statusLines, visit, type StreamKind, type StreamSeen, type Streams } from '../lib/devices.ts';
 import { expect, scenario, type Tools } from '../lib/scenario.ts';
-import { inContainer, keyOf, serviceOf, sleep, type Kind, type Proxy } from '../lib/stack.ts';
+import { keyOf, serviceOf, sleep, type Kind, type Proxy } from '../lib/stack.ts';
 
 const KINDS: readonly StreamKind[] = ['ws', 'sse', 'blob'];
 const NAMES: Readonly<Record<StreamKind, string>> = {
@@ -41,15 +32,6 @@ const WATCH_MS = 60_000;
 const GRACE_MS = 2_000;
 // the short service's timeouts (lab/config/pinhole.lab.json)
 const SHORT_SLIDING_MS = 4_000;
-
-// The device's clock (the Docker VM's) less this machine's, so that a moment
-// taken here can be set against the arrival times the device reports.
-const clockOffset = async (device: Device): Promise<{ offset: number; within: number }> => {
-    const before = Date.now();
-    const done = await inContainer(device, ['node', '-e', 'process.stdout.write(String(Date.now()))']);
-    const after = Date.now();
-    return { offset: Number(done.stdout) - (before + after) / 2, within: Math.ceil((after - before) / 2) };
-};
 
 interface Session {
     seen: Streams;

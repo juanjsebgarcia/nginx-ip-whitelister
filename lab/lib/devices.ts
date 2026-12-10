@@ -219,3 +219,122 @@ export const upstreamRequests = async (): Promise<Reached[]> =>
 export const forgetUpstreamRequests = async (): Promise<void> => {
     await fetch(`${UPSTREAM_URL}/__lab/requests`, { method: 'DELETE' });
 };
+
+// ---- HTTP/2 (lab/containers/h2.ts) ----
+
+export interface H2Planned {
+    // ms after the connection is up
+    at: number;
+    path: string;
+    authority?: string;
+    method?: string;
+    headers?: Record<string, string>;
+    // an event stream: keep reading it this long
+    holdMs?: number;
+    // repeat every `every` ms until `until`
+    every?: number;
+    until?: number;
+    tag?: string;
+}
+
+export interface H2Stream {
+    tag: string;
+    path: string;
+    authority: string;
+    sentAt: number;
+    status: number;
+    answeredAt?: number;
+    marker: boolean;
+    bytes: number;
+    arrivals: number[];
+    endedAt?: number;
+    upstreamHost?: string;
+    error?: string;
+    rstCode?: number;
+}
+
+export interface H2Session {
+    connectedAt: number;
+    alpn?: string | false | null;
+    goaway?: { code: number; at: number; lastStreamId: number };
+    closedAt?: number;
+    error?: string;
+    streams: H2Stream[];
+}
+
+export interface H2Where extends Where {
+    // h2c with prior knowledge on port 80, instead of TLS on 443
+    plain?: boolean;
+}
+
+const h2 = async <T>(device: Device, command: Record<string, unknown>): Promise<T> => {
+    const done = await inContainer(device, ['node', '/lab/h2.ts', JSON.stringify(command)]);
+    if (done.code !== 0 || done.stdout === '') {
+        throw new Error(`the HTTP/2 client in ${device} failed: ${done.stderr || `exit code ${done.code}`}`);
+    }
+    return JSON.parse(done.stdout) as T;
+};
+
+// One HTTP/2 connection (node:http2) and a timed plan of streams on it.
+export const h2Session = (device: Device, where: H2Where, plan: H2Planned[], listenMs = 3000): Promise<H2Session> =>
+    h2<H2Session>(device, {
+        do: 'session',
+        ...target(device, where),
+        ...(where.plain === true ? { tls: false } : {}),
+        plan,
+        listenMs,
+    });
+
+export type H2Field = [string, string];
+
+export interface H2FrameRequest {
+    fields: H2Field[];
+    // this many 1 kB cookie fields after the pseudo-headers
+    cookieKb?: number;
+    afterMs?: number;
+    tag?: string;
+}
+
+export interface H2FrameStream {
+    id: number;
+    tag: string;
+    // 0: no answer; -1: an answer the lab could not read
+    status: number;
+    marker: boolean;
+    bytes: number;
+    rstCode?: number;
+    ended: boolean;
+    upstreamHost?: string;
+    body: string;
+}
+
+export interface H2Frames {
+    connected: boolean;
+    alpn?: string | false | null;
+    // after `Upgrade: h2c`: the status line of the answer, and whether it was 101
+    upgradeAnswer?: string;
+    upgraded: boolean;
+    // what came back instead of HTTP/2
+    notHttp2?: string;
+    goaway?: { code: number; lastStreamId: number; debug: string };
+    closedByPeer: boolean;
+    streams: H2FrameStream[];
+    error?: string;
+}
+
+// HTTP/2 frame by frame, header fields exactly as given; with `upgrade`, first
+// an HTTP/1.1 `Upgrade: h2c` request for that path.
+export const h2Frames = (
+    device: Device,
+    where: H2Where & { upgrade?: { path: string; extraHeaders?: string[] } },
+    requests: H2FrameRequest[],
+    listenMs = 3000,
+): Promise<H2Frames> =>
+    h2<H2Frames>(device, {
+        do: 'frames',
+        ...target(device, where),
+        ...(where.plain === true ? { tls: false } : {}),
+        ...(where.upgrade === undefined ? {} : { upgrade: where.upgrade }),
+        requests,
+        listenMs,
+    });

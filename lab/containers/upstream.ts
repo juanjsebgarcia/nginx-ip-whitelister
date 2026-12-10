@@ -15,6 +15,7 @@
 // download one chunk at a time.
 import { createHash } from 'node:crypto';
 import http from 'node:http';
+import http2 from 'node:http2';
 import type { Duplex } from 'node:stream';
 
 // every body the service sends carries this word; a refusal must never contain it
@@ -243,11 +244,42 @@ const server = http.createServer((req, res) => {
     });
     req.on('error', () => undefined);
 });
+// HTTP/2 without TLS, reached only by an `Upgrade: h2c` (below). Its streams
+// are remembered and answered like any other request.
+const h2c = http2.createServer((req, res) => {
+    const seen = record(req as unknown as http.IncomingMessage);
+    req.on('data', (chunk: Buffer) => {
+        seen.bodyBytes += chunk.length;
+    });
+    req.on('end', () => {
+        answer(req as unknown as http.IncomingMessage, res as unknown as http.ServerResponse, seen);
+    });
+    req.on('error', () => undefined);
+});
+h2c.on('sessionError', () => undefined);
+
 server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
     record(req);
     const path = (req.url ?? '/').split('?')[0];
     if (path === '/socket') {
         webSocket(req, socket, head);
+        return;
+    }
+    // Some services take an upgrade to HTTP/2 without TLS (h2c): Go's h2c
+    // handler, Jetty, Tomcat, Netty. Jellyfin and Immich do not, but a proxy
+    // that passes the upgrade on turns such a service's connection into a
+    // tunnel, so the lab's service takes it, on any path, to see what the
+    // proxies make of that. The upgrade request itself goes unanswered (a real
+    // server answers it on stream 1); everything after it is HTTP/2.
+    if ((req.headers.upgrade ?? '').toLowerCase() === 'h2c') {
+        socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: h2c\r\n\r\n');
+        if (head.length > 0) socket.unshift(head);
+        const stop = setTimeout(() => socket.destroy(), STREAM_MAX_MS);
+        socket.on('close', () => {
+            clearTimeout(stop);
+        });
+        socket.on('error', () => undefined);
+        h2c.emit('connection', socket);
         return;
     }
     socket.end(`HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);

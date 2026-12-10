@@ -99,6 +99,11 @@ const nginxConf = async (): Promise<string> => {
         servers.push(`  server {
     listen 443 ssl;
     listen [::]:443 ssl;
+    # the same service on plain HTTP too, as a home that also serves it
+    # unencrypted (on the home network, say) has it; with \`http2 on\` in the
+    # http block, this port also takes HTTP/2 without TLS (h2c)
+    listen 80;
+    listen [::]:80;
     server_name ${hostOf('nginx', kind)} ${localhostOf('nginx', kind)};
     ssl_certificate /certs/lab.crt;
     ssl_certificate_key /certs/lab.key;
@@ -129,6 +134,10 @@ events {}
 http {
   access_log /dev/stdout;
 
+  # HTTP/2 on every server, as a guide that turns it on has it: over TLS it is
+  # offered by ALPN, and on a plain port nginx takes it with prior knowledge
+  http2 on;
+
   # ---- from Nginx Pinhole's Setup page, "Plain nginx", the http block part ----
 ${indent(http, '  ')}
   # ---- end ----
@@ -143,6 +152,8 @@ ${indent(http, '  ')}
   server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
+    listen 80 default_server;
+    listen [::]:80 default_server;
     ssl_certificate /certs/lab.crt;
     ssl_certificate_key /certs/lab.key;
     return 421;
@@ -168,6 +179,14 @@ ${indent(snippet, '\t')}
 
 	# passes WebSockets on and flushes event streams by itself
 	reverse_proxy ${UPSTREAM_HOST}:${UPSTREAM_PORT}
+}
+
+# the same service on plain HTTP too, as a home that also serves it
+# unencrypted has it
+http://${hostOf('caddy', kind)} {
+${indent(snippet, '\t')}
+
+	reverse_proxy ${UPSTREAM_HOST}:${UPSTREAM_PORT}
 }`);
     }
     return `# Written by \`npm run lab:up\` from Nginx Pinhole's Setup page. Do not edit: edit
@@ -176,6 +195,12 @@ ${indent(snippet, '\t')}
 	admin off
 	auto_https disable_redirects
 	skip_install_trust
+	# Over TLS Caddy offers HTTP/2 and HTTP/3 by default. HTTP/2 without TLS
+	# (h2c) it takes only when told to, as here for the plain HTTP sites, so
+	# that the lab can check the forward authentication holds on it too.
+	servers :80 {
+		protocols h1 h2c
+	}
 }
 
 ${sites.join('\n\n')}
