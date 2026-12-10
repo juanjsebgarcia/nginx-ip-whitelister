@@ -1,0 +1,6 @@
+# Nginx Pinhole with its state on the 1 MB volume of faults/state-tool.yaml,
+# for the full-disk steps of lab/attacks/damaged-state.ts.
+services:
+  nginx-pinhole:
+    volumes:
+      - pinhole-small:/state
