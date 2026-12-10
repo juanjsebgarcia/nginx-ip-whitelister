@@ -6,10 +6,9 @@
 // the visitor has been kicked between the two, and after the sliding timeout
 // has passed with the connection held open?
 //
-// (True streaming connections — a WebSocket upgrade, Server-Sent Events, a
-// chunked download in flight — are a single HTTP request that the auth
-// subrequest cannot revisit once it has begun; see BATTLE_REPORT.md. The lab's
-// dummy service speaks none of them, so that case is documented, not run here.)
+// (True streaming connections, a WebSocket upgrade, Server-Sent Events, a
+// chunked download in flight, are each a single HTTP request that the auth
+// subrequest cannot revisit once it has begun: streams-after-kick.ts.)
 import { kickAll } from '../lib/admin.ts';
 import { pinholeAnswers } from '../lib/attack.ts';
 import { request } from '../lib/attack.ts';

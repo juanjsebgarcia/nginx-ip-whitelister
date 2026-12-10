@@ -2,18 +2,21 @@
 //
 //   node /lab/agent.ts '<one JSON command>'
 //
-// and it prints one JSON result. Three commands:
+// and it prints one JSON result. Four commands:
 //
 //   get     one HTTPS request, as a well-behaved client makes it
 //   browse  load a page and everything it refers to, as a browser does
 //   raw     write chosen bytes to a socket, with chosen pauses, and report every
 //           byte that comes back: the request smuggling and slowloris tool
+//   stream  hold a WebSocket, an event stream and a slow download open, and
+//           report when each piece of data arrived
 //
 // The proxies are addressed by IP (`connect`) with the public name as TLS
 // server name and Host header, so no container needs DNS for the lab's made-up
 // names. The lab's own certificate authority is trusted, and nothing else is:
 // a certificate problem fails the request. Runs in node:24-alpine, so it uses
 // nothing but the standard library.
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
@@ -99,7 +102,16 @@ interface RawCommand {
     connections?: number;
 }
 
-type Command = GetCommand | BrowseCommand | BurstCommand | RawCommand;
+type StreamKind = 'ws' | 'sse' | 'blob';
+
+interface StreamCommand extends Target {
+    do: 'stream';
+    kinds: StreamKind[];
+    // how long to hold them all open, from the start
+    listenMs: number;
+}
+
+type Command = GetCommand | BrowseCommand | BurstCommand | RawCommand | StreamCommand;
 
 interface Response {
     status: number; // 0: no HTTP answer
@@ -309,6 +321,152 @@ const raw = async (command: RawCommand) => {
     };
 };
 
+// ---- streams ----
+
+interface StreamResult {
+    kind: StreamKind;
+    // the status line of the answer, '' when none came
+    status: string;
+    // when the request was sent, and when the answer's head arrived (ms since the epoch)
+    sentAt?: number;
+    openedAt?: number;
+    // when each piece of data arrived: a WebSocket echo, an event, a chunk of the download
+    arrivals: number[];
+    // for the download, the bytes of each piece (a buffering proxy passes several chunks at once)
+    sizes: number[];
+    // when the peer closed the connection, if it did before the end
+    closedAt?: number;
+    error?: string;
+}
+
+const STREAM_PATHS: Readonly<Record<StreamKind, string>> = {
+    ws: '/socket',
+    sse: '/events',
+    blob: '/blob?every=1000&chunks=600',
+};
+
+// One stream on its own TLS connection, held until `until`. HTTP/1.1, as a
+// browser speaks it for a WebSocket. A WebSocket client sends a message every
+// second and counts the echoes; the others only listen.
+const streamOnce = (command: StreamCommand, kind: StreamKind, until: number): Promise<StreamResult> =>
+    new Promise((resolve) => {
+        const result: StreamResult = { kind, status: '', arrivals: [], sizes: [] };
+        let head = '';
+        let body = Buffer.alloc(0);
+        let finished = false;
+        let ticker: NodeJS.Timeout | undefined;
+        const socket = tls.connect({
+            host: command.connect,
+            port: command.port ?? 443,
+            servername: command.name,
+            ca,
+            ALPNProtocols: ['http/1.1'],
+            ...(command.from === undefined ? {} : { localAddress: command.from }),
+        });
+        const finish = (): void => {
+            if (finished) return;
+            finished = true;
+            clearInterval(ticker);
+            clearTimeout(stop);
+            socket.destroy();
+            resolve(result);
+        };
+        const stop = setTimeout(finish, Math.max(until - Date.now(), 0));
+        socket.on('secureConnect', () => {
+            const lines = [
+                `GET ${STREAM_PATHS[kind]} HTTP/1.1`,
+                `Host: ${command.name}`,
+                'User-Agent: pinhole-lab-agent',
+            ];
+            if (kind === 'ws') {
+                lines.push(
+                    'Upgrade: websocket',
+                    'Connection: Upgrade',
+                    `Sec-WebSocket-Key: ${randomBytes(16).toString('base64')}`,
+                    'Sec-WebSocket-Version: 13',
+                );
+            } else lines.push(kind === 'sse' ? 'Accept: text/event-stream' : 'Accept: */*');
+            socket.write(`${lines.join('\r\n')}\r\n\r\n`);
+            result.sentAt = Date.now();
+        });
+        // a masked text frame, as a client must send it
+        const sendMessage = (n: number): void => {
+            const payload = Buffer.from(`ping ${n}`);
+            const mask = randomBytes(4);
+            const masked = Buffer.from(payload.map((byte, i) => byte ^ (mask[i % 4] ?? 0)));
+            socket.write(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, masked]));
+        };
+        let events = 0;
+        let flowing = false;
+        const onBody = (data: Buffer): void => {
+            const at = Date.now();
+            if (kind === 'blob') {
+                result.arrivals.push(at);
+                result.sizes.push(data.length);
+                return;
+            }
+            body = Buffer.concat([body, data]);
+            if (kind === 'sse') {
+                // one arrival per complete event
+                const complete = body.toString('latin1').split('\n\n').length - 1;
+                for (; events < complete; events++) result.arrivals.push(at);
+                return;
+            }
+            // WebSocket frames from the server: unmasked, short
+            while (body.length >= 2) {
+                let length = (body[1] ?? 0) & 0x7f;
+                let start = 2;
+                if (length === 126) {
+                    if (body.length < 4) return;
+                    length = body.readUInt16BE(2);
+                    start = 4;
+                }
+                if (body.length < start + length) return;
+                const opcode = (body[0] ?? 0) & 0x0f;
+                if (opcode === 0x1) result.arrivals.push(at);
+                body = body.subarray(start + length);
+            }
+        };
+        socket.on('data', (data: Buffer) => {
+            if (result.openedAt !== undefined) {
+                if (flowing) onBody(data);
+                return;
+            }
+            head += data.toString('latin1');
+            const end = head.indexOf('\r\n\r\n');
+            if (end < 0) return;
+            result.status = head.slice(0, head.indexOf('\r\n'));
+            result.openedAt = Date.now();
+            const rest = Buffer.from(head.slice(end + 4), 'latin1');
+            if (kind === 'ws' && result.status.includes(' 101 ')) {
+                let n = 0;
+                sendMessage(n++);
+                ticker = setInterval(() => {
+                    sendMessage(n++);
+                }, 1000);
+            }
+            // a refusal is the whole answer; nothing after it is a stream
+            flowing = / (101|200) /.test(result.status);
+            if (flowing && rest.length > 0) onBody(rest);
+        });
+        socket.on('error', (error: Error) => {
+            result.error = error.message;
+            if (!finished) result.closedAt = Date.now();
+            finish();
+        });
+        socket.on('close', () => {
+            if (!finished) result.closedAt = Date.now();
+            finish();
+        });
+    });
+
+const stream = async (command: StreamCommand) => {
+    const startedAt = Date.now();
+    const until = startedAt + Math.min(command.listenMs, 180_000);
+    const streams = await Promise.all(command.kinds.map((kind) => streamOnce(command, kind, until)));
+    return { startedAt, endedAt: Date.now(), streams };
+};
+
 const command = JSON.parse(process.argv[2] ?? '{}') as Command;
 const result =
     command.do === 'get'
@@ -317,5 +475,7 @@ const result =
           ? await browse(command)
           : command.do === 'burst'
             ? await burst(command)
-            : await raw(command);
+            : command.do === 'stream'
+              ? await stream(command)
+              : await raw(command);
 process.stdout.write(JSON.stringify(result));

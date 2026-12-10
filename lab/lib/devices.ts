@@ -142,6 +142,31 @@ export const rawMany = (
     listenMs = 3000,
 ): Promise<RawMany> => agent<RawMany>(device, { do: 'raw', ...target(device, where), pieces, listenMs, connections });
 
+export type StreamKind = 'ws' | 'sse' | 'blob';
+
+export interface StreamSeen {
+    kind: StreamKind;
+    status: string;
+    sentAt?: number;
+    openedAt?: number;
+    arrivals: number[];
+    sizes: number[];
+    closedAt?: number;
+    error?: string;
+}
+
+export interface Streams {
+    startedAt: number;
+    endedAt: number;
+    streams: StreamSeen[];
+}
+
+// A WebSocket (/socket), an event stream (/events) and a slow download
+// (/blob?every=1000), each on its own connection, held open for `listenMs`.
+// Times are the device's clock, which is the Docker VM's.
+export const streams = (device: Device, where: Where, kinds: StreamKind[], listenMs: number): Promise<Streams> =>
+    agent<Streams>(device, { do: 'stream', ...target(device, where), kinds, listenMs });
+
 // Chosen bytes straight at an address and port, without TLS: for Nginx
 // Pinhole's own port, from wherever that is reachable.
 export const rawPlain = (

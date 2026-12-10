@@ -107,8 +107,14 @@ const nginxConf = async (): Promise<string> => {
 ${indent(parts.server, '    ')}
     # ---- end ----
 
+    # as Jellyfin's own guide for nginx has it: WebSockets passed on, and
+    # streams not held back in nginx's buffers
     location / {
       proxy_set_header Host $host;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_buffering off;
       proxy_pass http://${UPSTREAM_HOST}:${UPSTREAM_PORT};
     }
   }`);
@@ -126,6 +132,12 @@ http {
   # ---- from Nginx Pinhole's Setup page, "Plain nginx", the http block part ----
 ${indent(http, '  ')}
   # ---- end ----
+
+  # "Connection: upgrade" only for a request that asks for an upgrade
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+  }
 
   # any other name gets nothing
   server {
@@ -154,6 +166,7 @@ const caddyfile = async (): Promise<string> => {
 ${indent(snippet, '\t')}
 	# ---- end ----
 
+	# passes WebSockets on and flushes event streams by itself
 	reverse_proxy ${UPSTREAM_HOST}:${UPSTREAM_PORT}
 }`);
     }
@@ -273,6 +286,7 @@ const provisionNpm = async (): Promise<void> => {
                       ssl_forced: true,
                       http2_support: true,
                       block_exploits: false,
+                      // "Websockets Support" in its interface, as a Jellyfin proxy host needs
                       allow_websocket_upgrade: true,
                       advanced_config: advanced,
                   });

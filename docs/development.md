@@ -53,7 +53,7 @@ npm run lab:attack   # run the attack campaign
 npm run lab:down     # remove the lab's containers, networks, volumes and lab/.state/
 ```
 
-`lab:up` must run first: nginx, Caddy and Nginx Proxy Manager are configured from what Nginx Pinhole's own Setup page says, which `lab/lib/provision.ts` fetches and writes to `lab/.state/` before they start. It prints the admin panel and the Nginx Proxy Manager interface with their lab-only credentials. The first run pulls the images and builds Nginx Pinhole (a few minutes); after that `lab:up` takes about ten seconds, `lab:test` about two minutes and `lab:attack` about fifteen (most of it waiting on purpose: timeouts, slow connections, restarts). Running `lab:up` again on a running lab brings it up to date with the working tree. Bring it down with `lab:down` when you are done: it removes only the `pinhole-lab` Compose project, and leaves every other container, image and volume alone (it never runs a prune).
+`lab:up` must run first: nginx, Caddy and Nginx Proxy Manager are configured from what Nginx Pinhole's own Setup page says, which `lab/lib/provision.ts` fetches and writes to `lab/.state/` before they start. It prints the admin panel and the Nginx Proxy Manager interface with their lab-only credentials. The first run pulls the images and builds Nginx Pinhole (a few minutes); after that `lab:up` takes about ten seconds, `lab:test` about two minutes and `lab:attack` about twenty-five (most of it waiting on purpose: timeouts, slow connections, restarts). Running `lab:up` again on a running lab brings it up to date with the working tree. Bring it down with `lab:down` when you are done: it removes only the `pinhole-lab` Compose project, and leaves every other container, image and volume alone (it never runs a prune).
 
 `npm run lab:test -- <word>` and `npm run lab:attack -- <word>` run only the scenarios whose id contains the word, and `--proxy=npm,caddy` limits a run to some proxies. The exit code is 0 when every step did what is expected of it today, 1 when one did not, and 3 when the run was stopped because Docker stopped answering.
 
@@ -117,10 +117,11 @@ The attack campaign (`lab:attack`) is run by a stranger unless it says otherwise
 | `slowloris` | 200 slow connections held open: an admitted visitor is still served and Nginx Pinhole stays within its memory cap. |
 | `smuggling` | CL/TE and TE/CL smuggling, pipelining, header folding and connection reuse between a stranger and an admitted visitor. |
 | `startup-resolve` | The proxy started while Nginx Pinhole's name does not resolve: it must fail closed. |
+| `streams-after-kick` | A WebSocket, an event stream and a slow download, opened while admitted, after a kick, after the fixed timeout and after the sliding timeout: anything new must be refused at once. That the open streams go on flowing (watched for 60 s) is finding S1, a limitation of checking once per request. |
 | `syslog-spoof` | Forged and malformed traffic syslog datagrams from a foothold on the home network (run once): Nginx Pinhole must stay up and admit nobody on the strength of a datagram. The traffic figures are forgeable by anyone who can reach the port, and are for information only. |
 | `u1-realip` | A client choosing the address the proxy reports, with `X-Real-IP` from a private peer, a trusted CDN range and the published port; then the same with `$realip_remote_addr` in the snippet. |
 
-A step that fails today because of a known finding is reported as `XFAIL` (see below). At the time of writing those are C1 (Caddy warns about a line of its snippet), U1 on Nginx Proxy Manager (its stock `real_ip` configuration lets a client choose `$remote_addr`), and the L2, L8, L11 and H1 steps.
+A step that fails today because of a known finding is reported as `XFAIL` (see below). At the time of writing those are C1 (Caddy warns about a line of its snippet), U1 on Nginx Proxy Manager (its stock `real_ip` configuration lets a client choose `$remote_addr`), the L2, L8, L11 and H1 steps, and S1 (a stream opened while admitted outlives the access).
 
 ### Adding a scenario
 
