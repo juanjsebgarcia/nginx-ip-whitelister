@@ -1,0 +1,6 @@
+# Nginx Pinhole with its state volume mounted read-only, for
+# lab/attacks/damaged-state.ts.
+services:
+  nginx-pinhole:
+    volumes:
+      - pinhole-state:/state:ro

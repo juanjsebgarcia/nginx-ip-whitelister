@@ -1,0 +1,14 @@
+# Nginx Pinhole with libfaketime preloaded, for lab/attacks/clock-jumps.ts.
+# Only the wall clock (what Date.now() reads) is moved, by the offset written
+# in lab/.state/faketime/offset; the monotonic clock that Node's timers run on
+# is left alone, as it is when a real system clock is stepped. The library is
+# Debian 13's (the image's base), fetched once by lab/lib/faults.ts.
+services:
+  nginx-pinhole:
+    volumes:
+      - ./.state/faketime:/faketime:ro
+    environment:
+      - LD_PRELOAD=/faketime/libfaketime.so.1
+      - FAKETIME_TIMESTAMP_FILE=/faketime/offset
+      - FAKETIME_NO_CACHE=1
+      - FAKETIME_DONT_FAKE_MONOTONIC=1

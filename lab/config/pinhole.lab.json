@@ -35,7 +35,8 @@
         }
       ],
       "publicUrl": "https://home-npm.lab.test",
-      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"],
+      "keyIsolation": false
     },
     "shortnpm": {
       "keys": [
@@ -93,7 +94,8 @@
         }
       ],
       "publicUrl": "https://home-nginx.lab.test",
-      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"],
+      "keyIsolation": false
     },
     "shortnginx": {
       "keys": [
@@ -151,7 +153,8 @@
         }
       ],
       "publicUrl": "https://home-caddy.lab.test",
-      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"]
+      "ipExclude": ["192.168.10.0/24", "10.99.0.0/16"],
+      "keyIsolation": false
     },
     "shortcaddy": {
       "keys": [

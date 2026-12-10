@@ -1,0 +1,32 @@
+# Added to lab/compose.yaml (`-f compose.yaml -f faults/state-tool.yaml`) by
+# the crash, damage and clock scenarios (lab/lib/faults.ts); never part of the
+# running lab otherwise.
+#
+# `state-tool` is a hand on the state volume from outside Nginx Pinhole, whose
+# image has no shell: it reads the database (lab/containers/state-tool.ts),
+# copies it aside and back, damages it, holds a write lock on it, and fills
+# the small disk. It runs as Nginx Pinhole's own user and has no network.
+#
+# `pinhole-small` is a 1 MB tmpfs volume: a full disk that can be filled in a
+# moment, that costs the Docker VM nothing, and that goes when the lab does.
+services:
+  state-tool:
+    image: node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+    init: true
+    user: '1000:1000'
+    mem_limit: 128m
+    pids_limit: 64
+    read_only: true
+    network_mode: none
+    volumes:
+      - ./containers:/lab:ro
+      - pinhole-state:/state
+      - pinhole-small:/small
+    command: ['sleep', 'infinity']
+
+volumes:
+  pinhole-small:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1m,uid=1000,gid=1000,mode=0700

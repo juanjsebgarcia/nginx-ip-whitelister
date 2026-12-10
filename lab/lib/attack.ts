@@ -7,6 +7,7 @@ import {
     leaked,
     statusLines,
     upstreamRequests,
+    type Device,
     type RawSeen,
     type Reached,
     type Seen,
@@ -79,6 +80,17 @@ export const reachedDuring = async (attempt: () => Promise<void>): Promise<Reach
 
 export const describeReached = (reached: Reached[]): string =>
     reached.map((one) => `${one.method} ${one.url}`).join(', ');
+
+// ---- the devices' clock ----
+
+// The device's clock (the Docker VM's) less this machine's, so that a moment
+// taken here can be set against the times the device reports.
+export const clockOffset = async (device: Device): Promise<{ offset: number; within: number }> => {
+    const before = Date.now();
+    const done = await inContainer(device, ['node', '-e', 'process.stdout.write(String(Date.now()))']);
+    const after = Date.now();
+    return { offset: Number(done.stdout) - (before + after) / 2, within: Math.ceil((after - before) / 2) };
+};
 
 // ---- Nginx Pinhole's log ----
 

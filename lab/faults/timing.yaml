@@ -1,0 +1,78 @@
+# Added to lab/compose.yaml (`-f compose.yaml -f faults/timing.yaml`) by the
+# timing scenarios (lab/lib/timing.ts); never part of the running lab otherwise.
+#
+# `timer` times requests one after another from its own seat, so that nothing
+# else the lab does shares its process (lab/containers/timer.ts). It sits on
+# the backend network, as a foothold next to Nginx Pinhole would, and on the
+# internet network, as a stranger would. `timer-routes`, in its network
+# namespace, gives it the addresses it needs to be many visitors:
+#
+#   172.30.39.80-.249   on the backend network: one admin login lockout
+#                       bucket each (the admin login counts failures by the
+#                       connecting address, and the backend network is an
+#                       internal bridge, which drops any source outside its
+#                       subnet)
+#   2001:db8:77::/48    a local route, so it can connect from any address in
+#                       it: each /64 is a fresh lockout bucket at the proxies.
+#                       The proxy's route back is added, and taken away, by
+#                       the scenario, in that proxy's own `-routes` container.
+#
+# `pinhole-headers` is a second Nginx Pinhole, the image lab:up built, run in
+# header mode (HEADER_SECRET), which the main one cannot be at the same time
+# as file mode. Nothing but `timer` talks to it; it keeps no state.
+services:
+  timer:
+    image: node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+    init: true
+    mem_limit: 128m
+    pids_limit: 64
+    read_only: true
+    # with the local route below, lets it connect from any address in the /48
+    sysctls:
+      net.ipv6.ip_nonlocal_bind: 1
+    volumes:
+      - ./containers:/lab:ro
+      - ./.state/certs:/certs:ro
+    command: ['sleep', 'infinity']
+    networks:
+      backend:
+        ipv4_address: 172.30.39.70
+      internet:
+        ipv4_address: 203.0.113.70
+        ipv6_address: 2001:db8:113::70
+
+  timer-routes:
+    image: nicolaka/netshoot:v0.17@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
+    mem_limit: 64m
+    pids_limit: 64
+    cap_add: [NET_ADMIN]
+    network_mode: service:timer
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        dev=$$(ip -o -4 addr show | grep ' 172\.30\.39\.70/' | cut -d' ' -f2)
+        for n in $$(seq 80 249); do ip addr add 172.30.39.$$n/32 dev $$dev; done
+        ip -6 route add local 2001:db8:77::/48 dev lo
+        touch /tmp/ready
+        exec sleep infinity
+
+  pinhole-headers:
+    image: pinhole-lab-nginx-pinhole
+    pull_policy: never
+    hostname: pinhole-headers
+    init: true
+    mem_limit: 192m
+    pids_limit: 128
+    user: '1000:1000'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    read_only: true
+    environment:
+      - TZ=Europe/London
+      - PORT=3000
+      - HOST=0.0.0.0
+      - LOG_LEVEL=debug
+      - HEADER_SECRET=labonlyheadersecret
+    networks:
+      backend:
+        ipv4_address: 172.30.39.71

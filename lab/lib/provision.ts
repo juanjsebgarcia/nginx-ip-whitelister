@@ -99,6 +99,11 @@ const nginxConf = async (): Promise<string> => {
         servers.push(`  server {
     listen 443 ssl;
     listen [::]:443 ssl;
+    # the same service on plain HTTP too, as a home that also serves it
+    # unencrypted (on the home network, say) has it; with \`http2 on\` in the
+    # http block, this port also takes HTTP/2 without TLS (h2c)
+    listen 80;
+    listen [::]:80;
     server_name ${hostOf('nginx', kind)} ${localhostOf('nginx', kind)};
     ssl_certificate /certs/lab.crt;
     ssl_certificate_key /certs/lab.key;
@@ -107,8 +112,14 @@ const nginxConf = async (): Promise<string> => {
 ${indent(parts.server, '    ')}
     # ---- end ----
 
+    # as Jellyfin's own guide for nginx has it: WebSockets passed on, and
+    # streams not held back in nginx's buffers
     location / {
       proxy_set_header Host $host;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_buffering off;
       proxy_pass http://${UPSTREAM_HOST}:${UPSTREAM_PORT};
     }
   }`);
@@ -123,14 +134,26 @@ events {}
 http {
   access_log /dev/stdout;
 
+  # HTTP/2 on every server, as a guide that turns it on has it: over TLS it is
+  # offered by ALPN, and on a plain port nginx takes it with prior knowledge
+  http2 on;
+
   # ---- from Nginx Pinhole's Setup page, "Plain nginx", the http block part ----
 ${indent(http, '  ')}
   # ---- end ----
+
+  # "Connection: upgrade" only for a request that asks for an upgrade
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+  }
 
   # any other name gets nothing
   server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
+    listen 80 default_server;
+    listen [::]:80 default_server;
     ssl_certificate /certs/lab.crt;
     ssl_certificate_key /certs/lab.key;
     return 421;
@@ -154,6 +177,15 @@ const caddyfile = async (): Promise<string> => {
 ${indent(snippet, '\t')}
 	# ---- end ----
 
+	# passes WebSockets on and flushes event streams by itself
+	reverse_proxy ${UPSTREAM_HOST}:${UPSTREAM_PORT}
+}
+
+# the same service on plain HTTP too, as a home that also serves it
+# unencrypted has it
+http://${hostOf('caddy', kind)} {
+${indent(snippet, '\t')}
+
 	reverse_proxy ${UPSTREAM_HOST}:${UPSTREAM_PORT}
 }`);
     }
@@ -163,6 +195,12 @@ ${indent(snippet, '\t')}
 	admin off
 	auto_https disable_redirects
 	skip_install_trust
+	# Over TLS Caddy offers HTTP/2 and HTTP/3 by default. HTTP/2 without TLS
+	# (h2c) it takes only when told to, as here for the plain HTTP sites, so
+	# that the lab can check the forward authentication holds on it too.
+	servers :80 {
+		protocols h1 h2c
+	}
 }
 
 ${sites.join('\n\n')}
@@ -273,6 +311,7 @@ const provisionNpm = async (): Promise<void> => {
                       ssl_forced: true,
                       http2_support: true,
                       block_exploits: false,
+                      // "Websockets Support" in its interface, as a Jellyfin proxy host needs
                       allow_websocket_upgrade: true,
                       advanced_config: advanced,
                   });
