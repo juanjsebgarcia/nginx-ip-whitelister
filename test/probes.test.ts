@@ -254,7 +254,7 @@ test('checklist: a correctly wired proxy passes everything', () => {
 test('checklist: every X-Forwarded-For mistake has its own row and fix', () => {
     const missing = seen({ forwarded: { kind: 'missing' } });
     assert.equal(missing('forwarded').state, 'fail');
-    assert.match(missing('forwarded').detail, /proxy_set_header X-Forwarded-For \$remote_addr;/);
+    assert.match(missing('forwarded').detail, /proxy_set_header X-Forwarded-For \$realip_remote_addr;/);
     assert.ok(!missing.ids.includes('visitor-address'));
 
     const many = seen({ forwarded: { kind: 'many', shown: '1.2.3.4, 172.18.0.9', count: 2 } });
@@ -274,7 +274,7 @@ test('checklist: every X-Forwarded-For mistake has its own row and fix', () => {
     assert.equal(proxy('visitor-address').state, 'fail');
     assert.match(
         proxy('visitor-address').detail,
-        /^X-Forwarded-For was 172\.18\.0\.5, which is your proxy's own address: use "proxy_set_header X-Forwarded-For \$remote_addr;"/,
+        /^X-Forwarded-For was 172\.18\.0\.5, which is your proxy's own address: use "proxy_set_header X-Forwarded-For \$realip_remote_addr;"/,
     );
 
     const home = seen({ forwarded: { kind: 'ip', ip: '192.168.1.20', isPrivate: true, country: '' } });
@@ -772,4 +772,41 @@ test('without admin pages there is no checker: the parameter is an ordinary wron
     for (let i = 0; i < 10; i++) await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${'A'.repeat(43)}`).expect(403);
     await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(403);
     await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+});
+
+test('checklist: real_ip settings that change the address are a warning that names both', () => {
+    const rows = seen({ realIpAddress: '81.2.69.200' });
+    assert.equal(rows('real-ip').state, 'warn');
+    assert.match(rows('real-ip').title, /real_ip changes the visitor's address/);
+    assert.match(rows('real-ip').detail, /^The connection came from 81\.2\.69\.160, .* into 81\.2\.69\.200, /);
+    assert.match(rows('real-ip').detail, /Behind a CDN/);
+    // without the second header, or when the two agree, there is no row
+    assert.ok(!seen({}).ids.includes('real-ip'));
+});
+
+test('Check setup compares X-Forwarded-For with the $remote_addr the snippet also passes', async (t) => {
+    const R = await startApp(t, { policy: policy() });
+    const check = async (headers: Record<string, string | string[]>) => {
+        const { uri } = await startCheck(R, 'default');
+        const call = visit(R, '/verify', IPV4_US, uri);
+        for (const [name, value] of Object.entries(headers)) call.set(name, value);
+        await call.expect(403);
+        return checksOf(await sitePage(R, 'default'));
+    };
+    // what NPM's stock real_ip settings make of a client's X-Real-IP
+    assert.equal((await check({ 'x-pinhole-remote-addr': IPV4_ONE }))['real-ip'], 'warn');
+    // the same address, in another spelling, is the same address
+    assert.equal((await check({ 'x-pinhole-remote-addr': `::ffff:${IPV4_US}` }))['real-ip'], undefined);
+    assert.equal((await check({ 'x-pinhole-remote-addr': IPV4_US }))['real-ip'], undefined);
+    // an old snippet, a value that is no address, or two lines: nothing to compare
+    assert.equal((await check({}))['real-ip'], undefined);
+    assert.equal((await check({ 'x-pinhole-remote-addr': 'nonsense' }))['real-ip'], undefined);
+    assert.equal((await check({ 'x-pinhole-remote-addr': [IPV4_ONE, IPV4_ONE] }))['real-ip'], undefined);
+    // and it decides nothing: the visitor named in it is not admitted
+    await R.get('/verify')
+        .set('x-forwarded-for', IPV4_US)
+        .set('x-pinhole-remote-addr', IPV4_ONE)
+        .set('x-original-uri', `/?${MUM_KEY}`)
+        .expect(200);
+    await visit(R, '/verify', IPV4_ONE, '/').expect(403);
 });

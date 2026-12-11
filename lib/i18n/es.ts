@@ -504,25 +504,28 @@ export const es: Messages = {
         'Cambia el final de la línea proxy_pass por {fix}. Tal como está, este host proxy comparte las claves y la lista blanca del otro servicio, o se rechaza.',
     'probe.forwarded.missing.title': 'Falta X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'El proxy no dijo quién es el visitante, así que {product} rechaza todas las peticiones. Añade "proxy_set_header X-Forwarded-For $remote_addr;" dentro del bloque "location = /__auth".',
+        'El proxy no dijo quién es el visitante, así que {product} rechaza todas las peticiones. Añade "proxy_set_header X-Forwarded-For $realip_remote_addr;" dentro del bloque "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For contenía {count} dirección',
         'X-Forwarded-For contenía {count} direcciones',
     ),
     'probe.forwarded.many.detail':
-        'Era "{shown}". {product} necesita exactamente una dirección y rechaza una lista. Usa "proxy_set_header X-Forwarded-For $remote_addr;", no $proxy_add_x_forwarded_for, que añade la dirección a lo que haya enviado el visitante.',
+        'Era "{shown}". {product} necesita exactamente una dirección y rechaza una lista. Usa "proxy_set_header X-Forwarded-For $realip_remote_addr;", no $proxy_add_x_forwarded_for, que añade la dirección a lo que haya enviado el visitante.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For no era una dirección IP',
-    'probe.forwarded.invalid.detail': 'Era "{shown}". Usa "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail': 'Era "{shown}". Usa "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For era una única dirección válida',
     'probe.address.proxy.title': 'La dirección era la del propio proxy, no la de un visitante',
     'probe.address.proxy.detail':
-        'X-Forwarded-For era {ip}, que es la dirección de tu propio proxy: usa "proxy_set_header X-Forwarded-For $remote_addr;". Si ya dice eso, el enlace se abrió desde la máquina en la que funciona el proxy: ábrelo desde un teléfono con datos móviles.',
+        'X-Forwarded-For era {ip}, que es la dirección de tu propio proxy: usa "proxy_set_header X-Forwarded-For $realip_remote_addr;". Si ya dice eso, el enlace se abrió desde la máquina en la que funciona el proxy: ábrelo desde un teléfono con datos móviles.',
     'probe.address.private.title': 'La dirección era privada',
     'probe.address.private.detail':
         'X-Forwarded-For era {ip}, que no es una dirección de internet. Si el enlace se abrió desde la red doméstica, repite la comprobación desde un teléfono con datos móviles (Wi-Fi desactivado). Si se abrió desde fuera, algo situado delante del proxy (un router que reescribe direcciones, el reenvío de puertos de Docker, otro proxy o una CDN) oculta a los visitantes: todos compartirían esta única dirección y un solo inicio de sesión daría acceso a todos. Haz primero que el proxy vea la dirección real (nginx: el módulo real_ip).',
     'probe.address.public.title': 'La dirección era pública',
     'probe.address.public.detail': '{ip}. Debería ser la dirección del teléfono, no la de tu casa.',
     'probe.address.countryUnknown': 'país desconocido',
+    'probe.realip.title': 'real_ip cambia la dirección del visitante',
+    'probe.realip.detail':
+        'La conexión llegó desde {peer}, y la configuración real_ip de nginx la convierte en {claimed}, una dirección tomada de una cabecera de la petición. {product} admite según la dirección de la conexión, así que nadie puede elegir la suya con esa cabecera. Si el proxy está detrás de una CDN, todos los visitantes llegan desde la CDN y comparten sus direcciones: configura real_ip solo para esa CDN, como describe «Behind a CDN» en la documentación de configuración del proxy. Si no, no hace falta cambiar nada.',
     'probe.headers.needed.title': 'Llegaron cabeceras de política',
     'probe.headers.needed.detail': plural(
         '{count} cabecera x-nipw-* llegó con la petición, como requiere este modo. {product} no puede saber desde aquí si la puso el proxy o el visitante.',

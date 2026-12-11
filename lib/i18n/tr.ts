@@ -487,23 +487,26 @@ export const tr: Messages = {
         'proxy_pass satırının sonunu şöyle değiştirin: {fix}. Bu haliyle bu proxy host, diğer servisin anahtarlarını ve beyaz listesini paylaşır ya da reddedilir.',
     'probe.forwarded.missing.title': 'X-Forwarded-For yok',
     'probe.forwarded.missing.detail':
-        'Proxy ziyaretçinin kim olduğunu bildirmedi, bu yüzden {product} her isteği reddeder. "location = /__auth" bloğunun içine "proxy_set_header X-Forwarded-For $remote_addr;" satırını ekleyin.',
+        'Proxy ziyaretçinin kim olduğunu bildirmedi, bu yüzden {product} her isteği reddeder. "location = /__auth" bloğunun içine "proxy_set_header X-Forwarded-For $realip_remote_addr;" satırını ekleyin.',
     'probe.forwarded.many.title': plural('X-Forwarded-For içinde {count} adres vardı'),
     'probe.forwarded.many.detail':
-        'Değeri "{shown}" idi. {product} tam olarak bir adres ister ve listeyi reddeder. Ziyaretçinin gönderdiğinin üzerine ekleme yapan $proxy_add_x_forwarded_for yerine "proxy_set_header X-Forwarded-For $remote_addr;" kullanın.',
+        'Değeri "{shown}" idi. {product} tam olarak bir adres ister ve listeyi reddeder. Ziyaretçinin gönderdiğinin üzerine ekleme yapan $proxy_add_x_forwarded_for yerine "proxy_set_header X-Forwarded-For $realip_remote_addr;" kullanın.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For bir IP adresi değildi',
     'probe.forwarded.invalid.detail':
-        'Değeri "{shown}" idi. "proxy_set_header X-Forwarded-For $remote_addr;" kullanın.',
+        'Değeri "{shown}" idi. "proxy_set_header X-Forwarded-For $realip_remote_addr;" kullanın.',
     'probe.forwarded.one.title': 'X-Forwarded-For tek bir geçerli adresti',
     'probe.address.proxy.title': 'Adres bir ziyaretçinin değil, proxy’nin kendisinindi',
     'probe.address.proxy.detail':
-        'X-Forwarded-For değeri {ip} idi; bu, proxy’nizin kendi adresidir: "proxy_set_header X-Forwarded-For $remote_addr;" kullanın. Zaten böyle yazıyorsa bağlantı proxy’nin çalıştığı makineden açılmıştır: bunun yerine mobil veri kullanan bir telefondan açın.',
+        'X-Forwarded-For değeri {ip} idi; bu, proxy’nizin kendi adresidir: "proxy_set_header X-Forwarded-For $realip_remote_addr;" kullanın. Zaten böyle yazıyorsa bağlantı proxy’nin çalıştığı makineden açılmıştır: bunun yerine mobil veri kullanan bir telefondan açın.',
     'probe.address.private.title': 'Adres özel bir adresti',
     'probe.address.private.detail':
         'X-Forwarded-For değeri {ip} idi; bu, internetteki bir adres değildir. Bağlantı ev ağından açıldıysa denetimi mobil veri kullanan bir telefondan (Wi-Fi kapalı) yeniden çalıştırın. Dışarıdan açıldıysa proxy’nin önündeki bir şey (adresleri yeniden yazan bir yönlendirici, Docker’ın bağlantı noktası yönlendirmesi, başka bir proxy veya bir CDN) ziyaretçileri gizliyor: hepsi bu tek adresi paylaşır ve tek bir giriş hepsini içeri alır. Önce proxy’nin gerçek adresi görmesini sağlayın (nginx: real_ip modülü).',
     'probe.address.public.title': 'Adres genel bir adresti',
     'probe.address.public.detail': '{ip}. Bu, evinizin değil telefonun adresi olmalıdır.',
     'probe.address.countryUnknown': 'ülke bilinmiyor',
+    'probe.realip.title': 'real_ip ziyaretçinin adresini değiştiriyor',
+    'probe.realip.detail':
+        "Bağlantı {peer} adresinden geldi ve nginx'in real_ip ayarları bunu bir istek başlığından alınan {claimed} adresine çeviriyor. {product} bağlantının adresine göre içeri alır, bu yüzden kimse o başlıkla kendi adresini seçemez. Proxy bir CDN'in arkasındaysa tüm ziyaretçiler CDN'den gelir ve onun adreslerini paylaşır: real_ip'yi yalnızca o CDN için, proxy kurulum belgelerindeki \"Behind a CDN\" bölümünün anlattığı gibi ayarlayın. Aksi halde hiçbir şeyi değiştirmeniz gerekmez.",
     'probe.headers.needed.title': 'İlke başlıkları geldi',
     'probe.headers.needed.detail': plural(
         'Bu kipin gerektirdiği gibi, istekle birlikte {count} x-nipw-* başlığı geldi. {product}, bunları proxy’nin mi ziyaretçinin mi eklediğini buradan anlayamaz.',

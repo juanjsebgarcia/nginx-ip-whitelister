@@ -8,8 +8,8 @@
 # reachable from nginx through host routes that the "netfix" sidecar adds
 # inside nginx's network namespace; they exist only on this private bridge
 # network. This keeps nginx exactly as documented: it sees the real TCP peer
-# address as $remote_addr and nothing trusts a header for it (no realip module,
-# so there is nothing to misconfigure and nothing the tests could weaken).
+# address as $realip_remote_addr and nothing trusts a header for it (no real_ip
+# settings, so there is nothing to misconfigure and nothing the tests could weaken).
 name: pinhole-e2e
 
 services:

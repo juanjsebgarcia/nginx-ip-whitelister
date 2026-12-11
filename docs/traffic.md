@@ -12,6 +12,7 @@ It is optional, and off unless `TRAFFIC_SYSLOG_PORT` is set.
 |---|---|---|
 | `access_log syslog:` | 1.7.1 | [Logging to syslog](https://nginx.org/en/docs/syslog.html) |
 | `nohostname` | 1.9.7 | [Logging to syslog](https://nginx.org/en/docs/syslog.html) |
+| `$realip_remote_addr` (the `realip` module) | 1.9.7 | [`ngx_http_realip_module`](https://nginx.org/en/docs/http/ngx_http_realip_module.html#variables) |
 | `escape=json` in `log_format` | 1.11.8 | [`log_format`](https://nginx.org/en/docs/http/ngx_http_log_module.html#log_format) |
 
 So nginx 1.11.8 or newer, released in 2016. Any current nginx qualifies.
@@ -42,7 +43,7 @@ The admin panel's Setup page shows these lines for each service, with the right 
 
 ```nginx
 # http level, once
-log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';
+log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$realip_remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';
 
 # in each protected server or location: the name after /verify? (or default)
 set $pinhole_site jellyfin;
@@ -55,7 +56,7 @@ access_log syslog:server=nginx-pinhole:5514,tag=pinhole,nohostname pinhole_traff
 |---|---|---|---|
 | `log_format pinhole_traffic escape=json '{...}';` | The `http` block, once for all services | Defines a log line as a small JSON document. `pinhole_traffic` is just the format's name; the last word of the `access_log` line must match it. `escape=json` makes nginx escape the values so a hostile one cannot break the document. | nginx refuses to load: the `access_log` line names an unknown format. |
 | `"site":"$pinhole_site"` | Inside the format | Which service the request belongs to. | Traffic is counted for `default`. |
-| `"ip":"$remote_addr"` | Inside the format | The visitor's address. Pinhole matches it to the admitted address, and through that to the key. | Traffic cannot be matched to a visitor and shows as "(unattributed)". |
+| `"ip":"$realip_remote_addr"` | Inside the format | The visitor's address: the address of the connection, as in the `auth_request` snippet ([why](proxy-setup.md#use-realip_remote_addr)). Pinhole matches it to the admitted address, and through that to the key. | Traffic cannot be matched to a visitor and shows as "(unattributed)". |
 | `"bytes":$bytes_sent` | Inside the format | Bytes nginx sent to the visitor, headers included: the "down" figure. | No data figures. |
 | `"up":$request_length` | Inside the format | Bytes nginx read from the visitor: the "up" figure. Read only with `TRAFFIC_UPLOAD=true`. | No upload figures. Everything else works. |
 | `"status":$status` | Inside the format | The HTTP status of the response. Carried in the line; Pinhole does not use it for the figures. | |
@@ -72,7 +73,7 @@ This follows Nginx Proxy Manager's [advanced configuration](https://nginxproxyma
 ### Notes
 
 - `site` is the name after `/verify?`. For plain `/verify` write `default`. A block that forgets its `set` logs an empty name, which is counted for `default`.
-- `ip` must be `$remote_addr`, the same address you pass in `X-Forwarded-For`.
+- `ip` must be the same variable you pass in `X-Forwarded-For`: `$realip_remote_addr`, or `$remote_addr` once `real_ip` is set up for a CDN as in [Behind a CDN](proxy-setup.md#behind-a-cdn). With a log format from an earlier version that says `$remote_addr`, copy it again from the Setup page.
 - An `access_log` here is added to any other the block already has.
 - `"up":$request_length` is harmless with `TRAFFIC_UPLOAD` off. An older format without it keeps working and counts as download only.
 - Nginx looks up the name in `server=` when it loads its configuration and refuses to start if it cannot find it. Use Pinhole's IP address if the name may not resolve at that moment.

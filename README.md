@@ -91,7 +91,10 @@ location = /__auth {
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
-  proxy_set_header X-Forwarded-For $remote_addr;
+  # the address of the connection itself, whatever real_ip settings say
+  proxy_set_header X-Forwarded-For $realip_remote_addr;
+  # only read by Check setup, to warn when real_ip changes the address
+  proxy_set_header X-Pinhole-Remote-Addr $remote_addr;
 
   # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
@@ -102,7 +105,7 @@ location = /__auth {
 }
 ```
 
-From this moment the service answers 403 to everyone who is not on the list. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
+If the service is reached through a CDN such as Cloudflare, read [Behind a CDN](docs/proxy-setup.md#behind-a-cdn) first. From this moment the service answers 403 to everyone who is not on the list. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
 
 ### 4. Press Check setup
 

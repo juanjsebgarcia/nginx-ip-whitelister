@@ -502,26 +502,29 @@ export const nl: Messages = {
         'Wijzig het einde van de proxy_pass-regel in {fix}. Zoals het nu is, deelt deze proxyhost de sleutels en whitelist van de andere dienst, of wordt hij geweigerd.',
     'probe.forwarded.missing.title': 'Geen X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'De proxy zei niet wie de bezoeker is, dus {product} weigert elk verzoek. Voeg "proxy_set_header X-Forwarded-For $remote_addr;" toe binnen het blok "location = /__auth".',
+        'De proxy zei niet wie de bezoeker is, dus {product} weigert elk verzoek. Voeg "proxy_set_header X-Forwarded-For $realip_remote_addr;" toe binnen het blok "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For bevatte {count} adres',
         other: 'X-Forwarded-For bevatte {count} adressen',
     },
     'probe.forwarded.many.detail':
-        'De waarde was "{shown}". {product} heeft precies één adres nodig en weigert een lijst. Gebruik "proxy_set_header X-Forwarded-For $remote_addr;", niet $proxy_add_x_forwarded_for, dat aanvult wat de bezoeker al stuurde.',
+        'De waarde was "{shown}". {product} heeft precies één adres nodig en weigert een lijst. Gebruik "proxy_set_header X-Forwarded-For $realip_remote_addr;", niet $proxy_add_x_forwarded_for, dat aanvult wat de bezoeker al stuurde.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For was geen IP-adres',
     'probe.forwarded.invalid.detail':
-        'De waarde was "{shown}". Gebruik "proxy_set_header X-Forwarded-For $remote_addr;".',
+        'De waarde was "{shown}". Gebruik "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For was één geldig adres',
     'probe.address.proxy.title': 'Het adres was de proxy zelf, geen bezoeker',
     'probe.address.proxy.detail':
-        'X-Forwarded-For was {ip}, het eigen adres van je proxy: gebruik "proxy_set_header X-Forwarded-For $remote_addr;". Staat dat er al, dan is de link geopend op de machine waarop de proxy draait: open hem in plaats daarvan op een telefoon met mobiele data.',
+        'X-Forwarded-For was {ip}, het eigen adres van je proxy: gebruik "proxy_set_header X-Forwarded-For $realip_remote_addr;". Staat dat er al, dan is de link geopend op de machine waarop de proxy draait: open hem in plaats daarvan op een telefoon met mobiele data.',
     'probe.address.private.title': 'Het adres was een privéadres',
     'probe.address.private.detail':
         'X-Forwarded-For was {ip}, en dat is geen adres op internet. Is de link vanuit het thuisnetwerk geopend, voer de controle dan opnieuw uit vanaf een telefoon met mobiele data (Wi-Fi uit). Is hij van buitenaf geopend, dan verbergt iets vóór de proxy (een router die adressen herschrijft, de port forwarding van Docker, een andere proxy of een CDN) de bezoekers: ze zouden allemaal dit ene adres delen, en één aanmelding zou hen allemaal toelaten. Zorg eerst dat de proxy het echte adres ziet (nginx: de module real_ip).',
     'probe.address.public.title': 'Het adres was een openbaar adres',
     'probe.address.public.detail': '{ip}. Dit hoort het adres van de telefoon te zijn, niet dat van je huis.',
     'probe.address.countryUnknown': 'land onbekend',
+    'probe.realip.title': 'real_ip verandert het adres van de bezoeker',
+    'probe.realip.detail':
+        'De verbinding kwam van {peer}, en de real_ip-instellingen van nginx maken daar {claimed} van, een adres uit een header van het verzoek. {product} laat binnen op het adres van de verbinding, dus niemand kan met die header zijn eigen adres kiezen. Staat de proxy achter een CDN, dan komen alle bezoekers via het CDN en delen ze de adressen daarvan: stel real_ip alleen voor dat CDN in, zoals "Behind a CDN" in de documentatie over de proxy-instellingen beschrijft. Anders hoeft er niets te veranderen.',
     'probe.headers.needed.title': 'Beleidsheaders zijn aangekomen',
     'probe.headers.needed.detail': {
         one: '{count} x-nipw-*-header kwam met het verzoek mee, zoals deze modus vereist. {product} kan van hieruit niet zien of de proxy of de bezoeker hem heeft ingesteld.',

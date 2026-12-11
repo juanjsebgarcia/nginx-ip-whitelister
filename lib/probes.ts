@@ -5,6 +5,7 @@ import type { CountryLookup } from './geo.ts';
 import type { I18n } from './i18n.ts';
 import { normaliseIP } from './ip.ts';
 import { isPrivateIP } from './private_ip.ts';
+import { PEER_ADDRESS_HEADER } from './snippets.ts';
 import type { Clock } from './time.ts';
 
 // The setup checker of the admin pages. "Check setup" on a site's page makes a
@@ -42,6 +43,10 @@ export interface Observation {
     forwarded: Forwarded;
     // X-Forwarded-For is the address the request came from: the proxy's own
     fromProxyItself: boolean;
+    // nginx's $remote_addr, when the snippet passes it on and it is another
+    // address than X-Forwarded-For: real_ip settings replace the connection's
+    // address with one a request header names (lib/snippets.ts)
+    realIpAddress?: string;
     hasOriginalUri: boolean;
     // what followed /verify? (cut short); '' for plain /verify
     requestedName: string;
@@ -129,12 +134,18 @@ export const observe = (req: IncomingMessage, requested: string, deps: ObserveDe
         forwarded = { kind: 'ip', ip: one, isPrivate, country };
     }
 
+    const peerLines = req.headersDistinct[PEER_ADDRESS_HEADER] ?? [];
+    const remoteAddr = peerLines.length === 1 ? normaliseIP(peerLines[0]) : null;
+    const realIpAddress =
+        forwarded.kind === 'ip' && remoteAddr !== null && remoteAddr !== forwarded.ip ? remoteAddr : undefined;
+
     const nameOk = SITE_NAME.test(requested);
     const requestedSite = nameOk ? siteOf(deps.canonicalName?.(requested) ?? requested) : null;
     return {
         at: deps.now(),
         forwarded,
         fromProxyItself: forwarded.kind === 'ip' && forwarded.ip === normaliseIP(req.socket.remoteAddress),
+        ...(realIpAddress === undefined ? {} : { realIpAddress }),
         hasOriginalUri: (req.headersDistinct['x-original-uri']?.[0] ?? '') !== '',
         requestedName: cut(requested),
         requestedSite,
@@ -355,6 +366,14 @@ const forwardedChecks = ({ t }: I18n, observation: Observation): Check[] => {
             detail: t('probe.address.public.detail', {
                 ip: `${forwarded.ip} (${forwarded.country || t('probe.address.countryUnknown')})`,
             }),
+        });
+    }
+    if (observation.realIpAddress !== undefined) {
+        checks.push({
+            id: 'real-ip',
+            state: 'warn',
+            title: t('probe.realip.title'),
+            detail: t('probe.realip.detail', { peer: forwarded.ip, claimed: observation.realIpAddress }),
         });
     }
     return checks;

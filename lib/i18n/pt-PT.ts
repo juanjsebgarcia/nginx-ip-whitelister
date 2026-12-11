@@ -506,25 +506,28 @@ export const ptPT: Messages = {
         'Altere o fim da linha proxy_pass para {fix}. Tal como está, este proxy host partilha as chaves e a lista de permissões do outro serviço, ou é recusado.',
     'probe.forwarded.missing.title': 'Sem X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'O proxy não disse quem é o visitante, pelo que o {product} recusa todos os pedidos. Acrescente "proxy_set_header X-Forwarded-For $remote_addr;" dentro do bloco "location = /__auth".',
+        'O proxy não disse quem é o visitante, pelo que o {product} recusa todos os pedidos. Acrescente "proxy_set_header X-Forwarded-For $realip_remote_addr;" dentro do bloco "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For continha {count} endereço',
         'X-Forwarded-For continha {count} endereços',
     ),
     'probe.forwarded.many.detail':
-        'Era "{shown}". O {product} precisa de exatamente um endereço e recusa uma lista. Use "proxy_set_header X-Forwarded-For $remote_addr;", e não $proxy_add_x_forwarded_for, que acrescenta ao que o visitante tiver enviado.',
+        'Era "{shown}". O {product} precisa de exatamente um endereço e recusa uma lista. Use "proxy_set_header X-Forwarded-For $realip_remote_addr;", e não $proxy_add_x_forwarded_for, que acrescenta ao que o visitante tiver enviado.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For não era um endereço IP',
-    'probe.forwarded.invalid.detail': 'Era "{shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail': 'Era "{shown}". Use "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For era um único endereço válido',
     'probe.address.proxy.title': 'O endereço era o do próprio proxy, não o de um visitante',
     'probe.address.proxy.detail':
-        'X-Forwarded-For era {ip}, que é o endereço do seu próprio proxy: use "proxy_set_header X-Forwarded-For $remote_addr;". Se já é isso que lá está, a ligação foi aberta na máquina onde o proxy corre: abra-a antes num telemóvel com dados móveis.',
+        'X-Forwarded-For era {ip}, que é o endereço do seu próprio proxy: use "proxy_set_header X-Forwarded-For $realip_remote_addr;". Se já é isso que lá está, a ligação foi aberta na máquina onde o proxy corre: abra-a antes num telemóvel com dados móveis.',
     'probe.address.private.title': 'O endereço era privado',
     'probe.address.private.detail':
         'X-Forwarded-For era {ip}, que não é um endereço da internet. Se a ligação foi aberta a partir da rede doméstica, repita a verificação num telemóvel com dados móveis (Wi-Fi desligado). Se foi aberta de fora, algo à frente do proxy (um router que reescreve endereços, o reencaminhamento de portas do Docker, outro proxy ou uma CDN) esconde os visitantes: todos partilhariam este único endereço, e um só início de sessão autorizaria todos. Primeiro, faça com que o proxy veja o endereço real (nginx: o módulo real_ip).',
     'probe.address.public.title': 'O endereço era público',
     'probe.address.public.detail': '{ip}. Deve ser o endereço do telemóvel, não o da sua casa.',
     'probe.address.countryUnknown': 'país desconhecido',
+    'probe.realip.title': 'real_ip altera o endereço do visitante',
+    'probe.realip.detail':
+        'A ligação veio de {peer}, e as definições real_ip do nginx transformam-na em {claimed}, um endereço tirado de um cabeçalho do pedido. {product} admite pelo endereço da ligação, por isso ninguém consegue escolher o seu com esse cabeçalho. Se o proxy estiver atrás de uma CDN, todos os visitantes chegam pela CDN e partilham os endereços dela: configure o real_ip apenas para essa CDN, como descreve "Behind a CDN" na documentação de configuração do proxy. Caso contrário, não é preciso alterar nada.',
     'probe.headers.needed.title': 'Os cabeçalhos de política chegaram',
     'probe.headers.needed.detail': plural(
         '{count} cabeçalho x-nipw-* veio com o pedido, como este modo exige. Daqui, o {product} não consegue saber se foi o proxy ou o visitante a defini-lo.',

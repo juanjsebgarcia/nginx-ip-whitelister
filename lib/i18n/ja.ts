@@ -485,23 +485,26 @@ export const ja: Messages = {
         'proxy_pass 行の末尾を {fix} に変更してください。このままでは、このプロキシホストは別のサービスのキーとホワイトリストを共有するか、拒否されます。',
     'probe.forwarded.missing.title': 'X-Forwarded-For がありません',
     'probe.forwarded.missing.detail':
-        'プロキシが訪問者が誰かを伝えなかったため、{product} はすべてのリクエストを拒否します。"location = /__auth" ブロック内に "proxy_set_header X-Forwarded-For $remote_addr;" を追加してください。',
+        'プロキシが訪問者が誰かを伝えなかったため、{product} はすべてのリクエストを拒否します。"location = /__auth" ブロック内に "proxy_set_header X-Forwarded-For $realip_remote_addr;" を追加してください。',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For にアドレスが{count}個ありました' },
     'probe.forwarded.many.detail':
-        '値は "{shown}" でした。{product} にはアドレスがちょうど1つ必要で、リストは拒否します。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。$proxy_add_x_forwarded_for は訪問者が送った値に追記するため、使わないでください。',
+        '値は "{shown}" でした。{product} にはアドレスがちょうど1つ必要で、リストは拒否します。"proxy_set_header X-Forwarded-For $realip_remote_addr;" を使ってください。$proxy_add_x_forwarded_for は訪問者が送った値に追記するため、使わないでください。',
     'probe.forwarded.invalid.title': 'X-Forwarded-For が IP アドレスではありませんでした',
     'probe.forwarded.invalid.detail':
-        '値は "{shown}" でした。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。',
+        '値は "{shown}" でした。"proxy_set_header X-Forwarded-For $realip_remote_addr;" を使ってください。',
     'probe.forwarded.one.title': 'X-Forwarded-For は有効なアドレス1つでした',
     'probe.address.proxy.title': 'アドレスは訪問者ではなく、プロキシ自身のものでした',
     'probe.address.proxy.detail':
-        'X-Forwarded-For は {ip} で、これはプロキシ自身のアドレスです。"proxy_set_header X-Forwarded-For $remote_addr;" を使ってください。すでにそうなっている場合は、プロキシが動作しているマシンからリンクが開かれています。モバイルデータ通信のスマートフォンから開いてください。',
+        'X-Forwarded-For は {ip} で、これはプロキシ自身のアドレスです。"proxy_set_header X-Forwarded-For $realip_remote_addr;" を使ってください。すでにそうなっている場合は、プロキシが動作しているマシンからリンクが開かれています。モバイルデータ通信のスマートフォンから開いてください。',
     'probe.address.private.title': 'アドレスはプライベートアドレスでした',
     'probe.address.private.detail':
         'X-Forwarded-For は {ip} で、これはインターネット上のアドレスではありません。リンクを自宅のネットワークから開いた場合は、モバイルデータ通信（Wi-Fi オフ）のスマートフォンからもう一度確認を実行してください。外部から開いた場合は、プロキシの手前にある何か（アドレスを書き換えるルーター、Docker のポート転送、別のプロキシ、CDN）が訪問者を隠しています。全員がこの1つのアドレスを共有することになり、1回のログインで全員が許可されてしまいます。まず、プロキシが実際のアドレスを確認できるようにしてください（nginx: real_ip モジュール）。',
     'probe.address.public.title': 'アドレスはパブリックアドレスでした',
     'probe.address.public.detail': '{ip}。自宅ではなく、スマートフォンのアドレスのはずです。',
     'probe.address.countryUnknown': '国不明',
+    'probe.realip.title': 'real_ip が訪問者のアドレスを書き換えています',
+    'probe.realip.detail':
+        '接続は {peer} から来ましたが、nginx の real_ip 設定がそれをリクエストヘッダーから取った {claimed} に書き換えています。{product} は接続のアドレスで許可するので、そのヘッダーで誰かが自分のアドレスを選ぶことはできません。プロキシが CDN の後ろにある場合、訪問者は全員 CDN から来てそのアドレスを共有します。プロキシ設定のドキュメントの「Behind a CDN」に従い、その CDN だけに real_ip を設定してください。そうでなければ変更は不要です。',
     'probe.headers.needed.title': 'ポリシーヘッダーが届きました',
     'probe.headers.needed.detail': {
         other: 'このモードに必要なとおり、x-nipw-* ヘッダーが{count}個リクエストに含まれていました。設定したのがプロキシか訪問者かは、{product} からは判別できません。',
