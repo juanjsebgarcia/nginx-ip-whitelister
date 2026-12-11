@@ -10,6 +10,11 @@ name: Release
 #               notes since the previous tag of either kind
 #
 # Bump the version in an ordinary PR first. Started by hand from the Actions tab.
+#
+# The check job runs the version checks and the tests with a read-only token.
+# The release job, which alone can push the tag, waits for approval in the
+# `release` environment (Settings > Environments > release > Required
+# reviewers) and then tags exactly the commit that was tested.
 
 on:
   workflow_dispatch:
@@ -22,23 +27,37 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
+      sha: ${{ steps.version.outputs.sha }}
       tag: ${{ steps.version.outputs.tag }}
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      notes-start: ${{ steps.version.outputs.notes-start }}
+      notes-first: ${{ steps.version.outputs.notes-first }}
     steps:
-      - uses: actions/checkout@v4
+      # The workflow file itself comes from the branch it was started on.
+      # The release environment's branch rule is what enforces master; this
+      # only says so early and plainly.
+      - name: Refuse to run from anywhere but master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Start the release from master, not $GITHUB_REF."
+          exit 1
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: master
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Read and check the version
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read-only here: gh release view
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
@@ -88,6 +107,7 @@ jobs:
           if [ -n "$notes_start" ]; then notes_first=""; fi
 
           {
+            echo "sha=$(git rev-parse HEAD)"
             echo "tag=$tag"
             echo "prerelease=$prerelease"
             echo "notes-start=$notes_start"
@@ -95,19 +115,37 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Releasing $tag from $(git rev-parse HEAD) (pre-release: $prerelease, notes since: ${notes_start:-the beginning})"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
 
+  # Waits for a reviewer when the release environment requires one. Nothing
+  # from npm runs here: the token that can push tags never meets a dependency.
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # push the tag and create the release
+    outputs:
+      tag: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
       - name: Tag and create the release
         env:
-          TAG: ${{ steps.version.outputs.tag }}
-          PRERELEASE: ${{ steps.version.outputs.prerelease }}
-          NOTES_START: ${{ steps.version.outputs.notes-start }}
-          NOTES_FIRST: ${{ steps.version.outputs.notes-first }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.check.outputs.tag }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+          NOTES_START: ${{ needs.check.outputs.notes-start }}
+          NOTES_FIRST: ${{ needs.check.outputs.notes-first }}
         run: |
           set -euo pipefail
           options=(--verify-tag --title "$TAG")
