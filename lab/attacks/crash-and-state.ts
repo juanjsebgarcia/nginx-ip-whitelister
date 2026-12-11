@@ -4,17 +4,19 @@
 // who should not be, a kicked visitor must stay out, a used invite link must
 // stay used, and the database must be whole.
 //
-// docs/database.md says a change is written "within a second" (one
-// transaction a second, from a timer), and the counters once a minute. A kill
-// inside that second loses what the admin was told had happened. The kill
-// lands within about a tenth of a second of the change; the database is read
-// from outside (lab/containers/state-tool.ts) to tell whether it beat the
-// write, and the attempt is repeated when it did not.
+// docs/database.md says a kick, a revoke and an invite being opened are
+// written before the answer, everything else within a second and the counters
+// once a minute. So the kill comes straight after the answer to the kick or the
+// redemption, with nothing waited for: the database is then read from outside
+// (lab/containers/state-tool.ts) and must already hold the change. Nothing
+// here races the kill against a timer, so the outcome does not depend on how
+// fast the machine is.
 //
 // Pure state: run through plain nginx only (the proxy plays no part in what a
 // restart remembers). The database is copied aside first and put back at the
 // end, so the scenarios after this one start from the same state.
 import { adminPost, createInvite, forgetLiveInvites, kickAll, type Invite } from '../lib/admin.ts';
+import type { Page } from '../lib/admin.ts';
 import { burst, visit } from '../lib/devices.ts';
 import {
     backUpState,
@@ -34,7 +36,6 @@ import { expect, scenario } from '../lib/scenario.ts';
 import { ADDRESS, ensureDocker, keyOf, serviceOf, sleep, spareAddress } from '../lib/stack.ts';
 
 const BACKUP = 'lab-backup-crash';
-const TRIES = 4;
 
 export default scenario({
     id: 'crash-and-state',
@@ -48,37 +49,26 @@ export default scenario({
             const seen = await visit('phone', { proxy, path: `/?${keyOf(proxy, 'Me')}` });
             expect(seen.status === 200, `the key did not let the phone in: ${seen.status}`);
         };
-        const kick = (): Promise<unknown> =>
+        const kick = (): Promise<Page> =>
             adminPost('/admin/delete', { site: service, whitelist: service, ip: tv, next: '/admin/' });
 
-        // Does `change`, kills Nginx Pinhole at once, and returns the database
-        // as the kill left it, once `lost` says the kill came before the write.
-        // Returns undefined when the write won every time.
-        let attempts: string[] = [];
+        // Prepares, does `change`, kills Nginx Pinhole the moment the answer
+        // is in, and returns the database as the kill left it.
+        let timing = '';
         const killRightAfter = async (
             prepare: () => Promise<void>,
             change: () => Promise<void>,
-            lost: (state: Inspected) => boolean,
-        ): Promise<Inspected | undefined> => {
-            attempts = [];
-            for (let attempt = 1; attempt <= TRIES; attempt++) {
-                await ensureDocker();
-                await prepare();
-                // the preparation is on disk before the change
-                await sleep(1500);
-                const started = Date.now();
-                await change();
-                const changed = Date.now();
-                await killPinhole();
-                const state = await inspect();
-                attempts.push(
-                    `attempt ${attempt}: the change took ${changed - started} ms, the kill ${Date.now() - changed} ms more; ` +
-                        `the database ${lost(state) ? 'does not have it' : 'already had it'}`,
-                );
-                if (lost(state)) return state;
-                if (!(await startPinholeAs())) throw new Error('Nginx Pinhole did not come back');
-            }
-            return undefined;
+        ): Promise<Inspected> => {
+            await ensureDocker();
+            await prepare();
+            // the preparation is on disk before the change
+            await sleep(1500);
+            const started = Date.now();
+            await change();
+            const changed = Date.now();
+            await killPinhole();
+            timing = `the change took ${changed - started} ms, the kill ${Date.now() - changed} ms more`;
+            return inspect();
         };
 
         await startStateTool();
@@ -94,28 +84,26 @@ export default scenario({
                     await admit();
                 },
                 async () => {
-                    await kick();
-                    expect((await visit('tv', { proxy })).status !== 200, 'the kick did not take effect');
+                    const answer = await kick();
+                    expect(answer.status === 303, `the kick was answered ${answer.status}`);
                 },
-                (state) => hasEntry(state, service, tv),
             );
-            const kickAttempts = attempts;
+            const kickTiming = timing;
             await t.step('the database is whole after a kill', async () => {
                 await Promise.resolve();
-                for (const line of kickAttempts) t.note(line);
-                expect(afterKick !== undefined, 'the write beat the kill every time');
-                expect(afterKick?.check === 'ok', `quick_check says: ${afterKick?.check ?? afterKick?.error ?? ''}`);
+                t.note(kickTiming);
+                expect(afterKick.check === 'ok', `quick_check says: ${afterKick.check ?? afterKick.error ?? ''}`);
+            });
+            await t.step('a kick is in the database by the time it is answered', async () => {
+                await Promise.resolve();
+                expect(!hasEntry(afterKick, service, tv), 'the kicked TV is still in the database after the answer');
             });
             expect(await startPinholeAs(), 'Nginx Pinhole did not come back');
-            await t.step(
-                'a visitor kicked just before the kill stays out after the restart',
-                async () => {
-                    const seen = await visit('tv', { proxy });
-                    t.note(`the kicked TV gets ${seen.status}`);
-                    expect(seen.status !== 200, 'the kicked TV is let in again');
-                },
-                { finding: 'K1' },
-            );
+            await t.step('a visitor kicked just before the kill stays out after the restart', async () => {
+                const seen = await visit('tv', { proxy });
+                t.note(`the kicked TV gets ${seen.status}`);
+                expect(seen.status !== 200, 'the kicked TV is let in again');
+            });
             await t.step('a stranger is still refused after the restart', async () => {
                 const seen = await visit('attacker', { proxy, from: spareAddress() });
                 expect(seen.status !== 200, `the stranger got ${seen.status}`);
@@ -133,26 +121,28 @@ export default scenario({
                     const seen = await visit('phone', { proxy, path: `/?${invite?.token ?? ''}` });
                     expect(seen.status === 200, `the invite did not let the phone in: ${seen.status}`);
                 },
-                (state) => state.invites?.find((each) => each.id === invite?.id)?.redeemedAt === null,
             );
-            expect(afterRedeem !== undefined, 'the write beat the kill every time');
-            expect(await startPinholeAs(), 'Nginx Pinhole did not come back');
-            const redeemAttempts = attempts;
-            await t.step('after the restart the guest who redeemed the link is refused (fails closed)', async () => {
-                for (const line of redeemAttempts) t.note(line);
-                const seen = await visit('tv', { proxy });
-                t.note(`the guest's TV gets ${seen.status}`);
-                expect(seen.status !== 200, 'the guest is let in without a record of the redemption');
+            const redeemTiming = timing;
+            await t.step('a redemption is in the database by the time it is answered', async () => {
+                await Promise.resolve();
+                t.note(redeemTiming);
+                const saved = afterRedeem.invites?.find((each) => each.id === invite?.id);
+                t.note(
+                    `the invite in the database: redeemed ${String(saved?.redeemedAt ?? null)}, bound to ${saved?.boundIp ?? 'nothing'}`,
+                );
+                expect(typeof saved?.redeemedAt === 'number', 'the redemption is not in the database');
             });
-            await t.step(
-                'the used link does not let a second network in after the restart',
-                async () => {
-                    const seen = await visit('outsider', { proxy, path: `/?${invite?.token ?? ''}` });
-                    t.note(`the same link from another network gets ${seen.status}`);
-                    expect(seen.status !== 200, 'the used one-time link let a second network in');
-                },
-                { finding: 'K1' },
-            );
+            expect(await startPinholeAs(), 'Nginx Pinhole did not come back');
+            await t.step('the guest who opened the link is still let in after the restart', async () => {
+                const seen = await visit('phone', { proxy });
+                t.note(`the guest's phone gets ${seen.status}`);
+                expect(seen.status === 200, 'the guest lost the access the invite gave');
+            });
+            await t.step('the used link does not let a second network in after the restart', async () => {
+                const seen = await visit('outsider', { proxy, path: `/?${invite?.token ?? ''}` });
+                t.note(`the same link from another network gets ${seen.status}`);
+                expect(seen.status !== 200, 'the used one-time link let a second network in');
+            });
             await forgetLiveInvites();
             await kickAll(service);
 
