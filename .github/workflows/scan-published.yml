@@ -100,7 +100,7 @@ jobs:
     steps:
       # only-fixed leaves out what no update can cure yet, as in docker.yml.
       - name: Scan linux/${{ matrix.arch }} with Grype
-        uses: anchore/scan-action@v7
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: registry:${{ needs.resolve.outputs.image }}@${{ needs.resolve.outputs[matrix.arch] }}
           fail-build: true
@@ -117,7 +117,7 @@ jobs:
         if: >-
           !cancelled() && github.event_name != 'pull_request' &&
           hashFiles(format('grype-published-{0}.sarif', matrix.arch)) != ''
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: grype-published-${{ matrix.arch }}.sarif
           category: grype-published-${{ matrix.arch }}

@@ -4,29 +4,37 @@ name: Refresh GeoIP database
 # month. This fetches it, checks it, and merges it through a pull request so
 # there is a record of every refresh. It then starts the image build, because
 # a merge made with the workflow's own token does not trigger other workflows.
+#
+# The work is split in two jobs so that the downloaded file, npm ci and the
+# tests only ever run with a read-only token. The job that can push, merge
+# and start the image build runs no third-party code, and only once every
+# check has passed.
 
 on:
   schedule:
     - cron: '17 5 3 * *' # 05:17 UTC on the 3rd of each month
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+permissions: {}
 
 concurrency:
   group: geoip-refresh
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  check:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.fetch.outputs.changed }}
+      month: ${{ steps.fetch.outputs.month }}
+      sha256: ${{ steps.fetch.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -41,31 +49,175 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # the file in use now, for the comparison below
+          cp dbip-country-lite.mmdb "$RUNNER_TEMP/previous.mmdb"
           curl --fail --silent --show-error --location --max-time 120 \
             --output db.mmdb.gz \
             "https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz"
           gunzip --force db.mmdb.gz
           mv db.mmdb dbip-country-lite.mmdb
           echo "$month" > dbip-country-lite.version
-          echo "month=$month" >> "$GITHUB_OUTPUT"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "month=$month"
+            echo "sha256=$(sha256sum dbip-country-lite.mmdb | cut -d ' ' -f 1)"
+            echo "changed=true"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Check the new database and run the tests
+      - name: Install dependencies
+        if: steps.fetch.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+
+      # Nothing is merged unless the new file looks like a country database,
+      # is newer than the current one, and mostly agrees with it.
+      - name: Check the new database against the current one
         if: steps.fetch.outputs.changed == 'true'
         run: |
           set -euo pipefail
           size="$(stat --format=%s dbip-country-lite.mmdb)"
           if [ "$size" -lt 4000000 ] || [ "$size" -gt 40000000 ]; then
-            echo "Unexpected database size: $size bytes" >&2
+            echo "::error::Unexpected database size: $size bytes"
             exit 1
           fi
-          npm ci --ignore-scripts
-          npm test
+          node --input-type=module - "$RUNNER_TEMP/previous.mmdb" dbip-country-lite.mmdb <<'EOF'
+          import { readFileSync } from 'node:fs';
+          import { Reader } from 'mmdb-lib';
+
+          const [previousPath, candidatePath] = process.argv.slice(2);
+          const previous = new Reader(readFileSync(previousPath));
+          const candidate = new Reader(readFileSync(candidatePath));
+          const country = (reader, ip) => {
+              const code = reader.get(ip)?.country?.iso_code;
+              return typeof code === 'string' ? code : undefined;
+          };
+          const problems = [];
+          const day = 86_400_000;
+
+          // the file is what it says it is, and newer than the one it replaces
+          const meta = candidate.metadata;
+          if (meta.ipVersion !== 6) problems.push(`ipVersion is ${meta.ipVersion}, expected 6`);
+          if (!/country/i.test(meta.databaseType)) problems.push(`databaseType is '${meta.databaseType}'`);
+          const built = meta.buildEpoch.getTime();
+          if (built <= previous.metadata.buildEpoch.getTime()) {
+              problems.push(`built ${meta.buildEpoch.toISOString()}, not after the current file`);
+          }
+          if (built > Date.now() + day || built < Date.now() - 62 * day) {
+              problems.push(`built ${meta.buildEpoch.toISOString()}, too far from today`);
+          }
+          const nodes = meta.nodeCount / previous.metadata.nodeCount;
+          if (nodes < 0.8 || nodes > 1.25) {
+              problems.push(`${meta.nodeCount} nodes against ${previous.metadata.nodeCount} now`);
+          }
+
+          // Addresses whose country has not changed in years. Anycast services
+          // are placed in different countries from month to month, so for
+          // those any country will do.
+          const known = {
+              '8.8.8.8': 'US', // Google DNS
+              '81.2.69.142': 'GB',
+              '193.0.6.139': 'NL', // RIPE NCC
+              '202.12.29.205': 'AU', // APNIC
+              '200.160.2.3': 'BR', // NIC.br
+              '133.242.0.3': 'JP',
+              '210.112.0.1': 'KR',
+              '1.1.1.1': undefined, // Cloudflare DNS, anycast
+              '9.9.9.9': undefined, // Quad9, anycast
+              '2001:4860:4860::8888': undefined, // Google DNS over IPv6, anycast
+              '2606:4700:4700::1111': undefined, // Cloudflare DNS over IPv6, anycast
+          };
+          for (const [ip, wanted] of Object.entries(known)) {
+              const got = country(candidate, ip);
+              console.log(`${ip}: ${got ?? 'no country'}`);
+              if (got === undefined) problems.push(`${ip} has no country`);
+              else if (wanted !== undefined && got !== wanted) problems.push(`${ip} is ${got}, expected ${wanted}`);
+          }
+
+          // The first address of every public IPv4 /16, looked up in both
+          // files: how much of the address space has a country, how many
+          // countries there are, and how much moved. Five months of real
+          // changes moved about 1%.
+          let previousFound = 0;
+          let candidateFound = 0;
+          let moved = 0;
+          const previousCountries = new Set();
+          const candidateCountries = new Set();
+          for (let a = 1; a < 224; a++) {
+              for (let b = 0; b < 256; b++) {
+                  const ip = `${a}.${b}.0.1`;
+                  const before = country(previous, ip);
+                  const after = country(candidate, ip);
+                  if (before !== undefined) {
+                      previousFound++;
+                      previousCountries.add(before);
+                  }
+                  if (after !== undefined) {
+                      candidateFound++;
+                      candidateCountries.add(after);
+                  }
+                  if (before !== undefined && after !== undefined && before !== after) moved++;
+              }
+          }
+          const found = candidateFound / previousFound;
+          if (found < 0.95 || found > 1.05) {
+              problems.push(`${candidateFound} /16 samples have a country against ${previousFound} now`);
+          }
+          if (candidateCountries.size < 170 || candidateCountries.size < previousCountries.size - 10) {
+              problems.push(`${candidateCountries.size} countries against ${previousCountries.size} now`);
+          }
+          if (moved / previousFound > 0.05) problems.push(`${moved} of ${previousFound} /16 samples changed country`);
+
+          console.log(`built ${meta.buildEpoch.toISOString()}, ${meta.nodeCount} nodes (now ${previous.metadata.nodeCount})`);
+          console.log(
+              `/16 samples with a country: ${candidateFound} (now ${previousFound}), ` +
+                  `countries: ${candidateCountries.size} (now ${previousCountries.size}), changed country: ${moved}`,
+          );
+          for (const problem of problems) console.log(`::error::${problem}`);
+          if (problems.length > 0) process.exit(1);
+          EOF
+
+      - name: Run the tests against the new database
+        if: steps.fetch.outputs.changed == 'true'
+        run: npm test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.fetch.outputs.changed == 'true'
+        with:
+          name: geoip-database
+          path: dbip-country-lite.mmdb
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the refresh branch and merge it
+      pull-requests: write # open the pull request
+      actions: write # start the image build
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: geoip-database
+          path: ${{ runner.temp }}/geoip
+
+      # exactly the file that the check job passed
+      - name: Put the checked database in place
+        env:
+          MONTH: ${{ needs.check.outputs.month }}
+          SHA256: ${{ needs.check.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          echo "$SHA256  $RUNNER_TEMP/geoip/dbip-country-lite.mmdb" | sha256sum --check --strict
+          mv "$RUNNER_TEMP/geoip/dbip-country-lite.mmdb" dbip-country-lite.mmdb
+          echo "$MONTH" > dbip-country-lite.version
 
       - name: Open and merge the pull request
-        if: steps.fetch.outputs.changed == 'true'
         env:
-          MONTH: ${{ steps.fetch.outputs.month }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MONTH: ${{ needs.check.outputs.month }}
+          BASE: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           branch="geoip/${MONTH}"
@@ -76,12 +228,14 @@ jobs:
           git commit --message "chore(geoip): refresh DB-IP country database to ${MONTH}"
           git push --force origin "$branch"
           gh pr create \
-            --base "${{ github.event.repository.default_branch }}" \
+            --base "$BASE" \
             --head "$branch" \
             --title "chore(geoip): refresh DB-IP country database to ${MONTH}" \
-            --body "Monthly refresh of the bundled DB-IP lite country database. The size check and the test suite passed against the new file before this was opened."
+            --body "Monthly refresh of the bundled DB-IP lite country database. Before this was opened the new file passed the size check, the comparison with the current file (known addresses, share of the address space with a country, number of countries, how much moved) and the test suite."
           gh pr merge "$branch" --squash --delete-branch
 
       - name: Build and publish the image
-        if: steps.fetch.outputs.changed == 'true'
-        run: gh workflow run docker.yml --ref "${{ github.event.repository.default_branch }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: gh workflow run docker.yml --ref "$BASE"
