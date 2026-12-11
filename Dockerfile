@@ -8,7 +8,9 @@ COPY LICENSE index.ts healthcheck.ts dbip-country-lite.mmdb dbip-country-lite.ve
 COPY lib ./lib
 COPY middleware ./middleware
 COPY static ./static
-RUN npm ci --omit=dev
+# No dependency needs an install script (none declares one in package-lock.json),
+# so none is allowed to run.
+RUN npm ci --omit=dev --ignore-scripts
 # the directory for STATE_FILE: it is made here because the final image has no shell
 RUN mkdir /state
 

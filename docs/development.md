@@ -147,12 +147,21 @@ The lab pulls Nginx Proxy Manager (hundreds of megabytes), builds the image, and
 
 | When | What runs |
 |---|---|
-| Every pull request | The checks, the end-to-end tests, an image build, a smoke test of that image, and a Grype scan of its SBOM. |
+| Every pull request | The checks on Node 24 and Node 26, the end-to-end tests, an image build, a smoke test of that image, and a Grype scan of its SBOM. |
 | Merge to `master` | The checks and the end-to-end tests, then `latest` and `sha-<commit>` are built for both platforms and published with their SBOMs and signed attestations, and their SBOMs are scanned with Grype. The smoke test runs on pull requests only. |
-| A release | The version tags are published the same way, and the SBOMs are attached to the release. |
-| 3rd of each month | The GeoIP database is refreshed and a new image published. |
+| A release | After approval in the `release` environment, the version tags are published the same way, and the SBOMs are attached to the release. |
+| 3rd of each month | The GeoIP database is refreshed and a new image published, once the new file has passed the checks described below. |
 | Every Monday | The published `latest` image is scanned again with Grype. |
 | Daily | Dependabot checks the digest-pinned base images in the `Dockerfile` and opens a pull request when one is rebuilt. |
+| Weekly | Dependabot checks the npm packages and the GitHub Actions. |
+
+Every action in the workflows is pinned to a full commit SHA, with its version in a comment (`uses: actions/checkout@<sha> # v4.4.0`). A tag can be moved to other code; a commit cannot. Dependabot updates the SHA and the comment together. Pin any new action the same way, to the commit of an exact release tag: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`.
+
+Dependencies are always installed with `npm ci --ignore-scripts`, in the workflows and in the `Dockerfile`: no package this project uses needs an install script, so none gets to run one. A new dependency that does need one should be questioned before the flag is dropped.
+
+Each workflow starts with a read-only token, and a job is given more only for what it does itself. The jobs that run `npm ci` and the tests never hold a token that can write. `actions/checkout` is told not to keep its token in the checkout (`persist-credentials: false`) wherever nothing is pushed afterwards.
+
+The monthly GeoIP refresh runs in two jobs. The first downloads the new file and, with a read-only token, checks it before anything else happens: its size, that it is a country database built after the current one, that a set of long-stable addresses (8.8.8.8 is in the US, RIPE's address in the Netherlands, and so on) still have their countries, and, sampling the first address of every IPv4 /16 in both files, that about as much of the address space has a country, that about as many countries appear, and that no more than 5% of the samples changed country. Then the tests run against it. Only when all of that passes does the second job, which can push, open the pull request, merge it and start the image build; it takes the very file that was checked (its SHA-256 is compared).
 
 The scan fails a run on a critical vulnerability that has a fix. The threshold is `SCAN_FAIL_ON`, set at the top of both `.github/workflows/docker.yml` and `.github/workflows/scan-published.yml`: change both together. See [Verifying the image](verifying-the-image.md).
 
@@ -164,7 +173,11 @@ Bump `version` in `package.json` in a normal pull request and merge it. Then run
 gh workflow run release.yml -R juanjsebgarcia/nginx-pinhole
 ```
 
-It releases whatever version `master` says: it runs the tests, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. The image's SBOMs are then attached to the release. It refuses to run if that version is already tagged or released. `latest` is not touched by a release.
+It releases whatever version `master` says: it runs the tests, waits for approval, tags `vX.Y.Z`, writes the release notes from the merged pull requests, and publishes the `X.Y.Z`, `X.Y` and `X` image tags. The image's SBOMs are then attached to the release. It refuses to run if that version is already tagged or released, or when started from a branch other than `master`. `latest` is not touched by a release.
+
+The approval is the `release` environment: the job that pushes the tag waits there until a required reviewer approves it under the run's "Review deployments" button. The tests run before that, in a job that cannot write to the repository, and the commit they passed on is the one that is tagged. A `vX.Y.Z` tag pushed by hand, rather than made by this workflow, also has to be approved in the same environment before its image is published.
+
+The environment is set up once, by the repository owner, under Settings > Environments > `release`: "Required reviewers" (the owner), and under "Deployment branches and tags" only `master` and tags matching `v*`. Until that is done GitHub creates the environment on first use with no rules, and releases run without waiting.
 
 ### Pre-releases
 
