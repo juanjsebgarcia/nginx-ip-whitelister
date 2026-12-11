@@ -544,7 +544,7 @@ export const pl: Messages = {
         'Zmień koniec wiersza proxy_pass na {fix}. W obecnym stanie ten host proxy korzysta z kluczy i białej listy innej usługi albo jest odrzucany.',
     'probe.forwarded.missing.title': 'Brak X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Proxy nie podało, kim jest odwiedzający, więc {product} odrzuca każde żądanie. Dodaj "proxy_set_header X-Forwarded-For $remote_addr;" w bloku "location = /__auth".',
+        'Proxy nie podało, kim jest odwiedzający, więc {product} odrzuca każde żądanie. Dodaj "proxy_set_header X-Forwarded-For $realip_remote_addr;" w bloku "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For zawierał {count} adres',
         'X-Forwarded-For zawierał {count} adresy',
@@ -552,19 +552,23 @@ export const pl: Messages = {
         'X-Forwarded-For zawierał {count} adresu',
     ),
     'probe.forwarded.many.detail':
-        'Wartość: "{shown}". {product} potrzebuje dokładnie jednego adresu i odrzuca listę. Użyj "proxy_set_header X-Forwarded-For $remote_addr;", a nie $proxy_add_x_forwarded_for, które dopisuje adres do tego, co przysłał odwiedzający.',
+        'Wartość: "{shown}". {product} potrzebuje dokładnie jednego adresu i odrzuca listę. Użyj "proxy_set_header X-Forwarded-For $realip_remote_addr;", a nie $proxy_add_x_forwarded_for, które dopisuje adres do tego, co przysłał odwiedzający.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For nie był adresem IP',
-    'probe.forwarded.invalid.detail': 'Wartość: "{shown}". Użyj "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail':
+        'Wartość: "{shown}". Użyj "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For zawierał jeden poprawny adres',
     'probe.address.proxy.title': 'Adres należał do samego proxy, a nie do odwiedzającego',
     'probe.address.proxy.detail':
-        'X-Forwarded-For miał wartość {ip}, czyli własny adres proxy: użyj "proxy_set_header X-Forwarded-For $remote_addr;". Jeśli już tak jest, link otwarto z maszyny, na której działa proxy: otwórz go z telefonu korzystającego z danych komórkowych.',
+        'X-Forwarded-For miał wartość {ip}, czyli własny adres proxy: użyj "proxy_set_header X-Forwarded-For $realip_remote_addr;". Jeśli już tak jest, link otwarto z maszyny, na której działa proxy: otwórz go z telefonu korzystającego z danych komórkowych.',
     'probe.address.private.title': 'Adres był prywatny',
     'probe.address.private.detail':
         'X-Forwarded-For miał wartość {ip}, a to nie jest adres w internecie. Jeśli link otwarto z sieci domowej, uruchom sprawdzanie ponownie z telefonu korzystającego z danych komórkowych (bez Wi-Fi). Jeśli otwarto go z zewnątrz, coś przed proxy (router przepisujący adresy, przekierowanie portów Docker, inne proxy albo CDN) ukrywa odwiedzających: wszyscy mieliby ten jeden adres i jedno logowanie wpuściłoby ich wszystkich. Najpierw spraw, by proxy widziało prawdziwy adres (nginx: moduł real_ip).',
     'probe.address.public.title': 'Adres był publiczny',
     'probe.address.public.detail': '{ip}. To powinien być adres telefonu, a nie sieci domowej.',
     'probe.address.countryUnknown': 'kraj nieznany',
+    'probe.realip.title': 'real_ip zmienia adres odwiedzającego',
+    'probe.realip.detail':
+        'Połączenie przyszło z {peer}, a ustawienia real_ip w nginx zamieniają je na {claimed}, adres wzięty z nagłówka żądania. {product} wpuszcza według adresu połączenia, więc nikt nie może wybrać sobie adresu tym nagłówkiem. Jeśli proxy stoi za CDN, wszyscy odwiedzający przychodzą z CDN i dzielą jego adresy: skonfiguruj real_ip tylko dla tego CDN, jak opisuje „Behind a CDN” w dokumentacji konfiguracji proxy. W przeciwnym razie nic nie trzeba zmieniać.',
     'probe.headers.needed.title': 'Nagłówki zasad dotarły',
     'probe.headers.needed.detail': plural(
         'Z żądaniem przyszedł {count} nagłówek x-nipw-*, tak jak wymaga ten tryb. {product} nie może stąd stwierdzić, czy ustawiło go proxy, czy odwiedzający.',

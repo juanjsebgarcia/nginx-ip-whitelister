@@ -70,6 +70,20 @@ const checked = (site: string): string => {
     return site;
 };
 
+// The visitor's address is `$realip_remote_addr`, the address of the TCP
+// connection, never `$remote_addr`: the real_ip module replaces $remote_addr
+// with what a request header says whenever the connection comes from an
+// address listed in `set_real_ip_from`. Nginx Proxy Manager's own nginx.conf
+// lists every private range and the Cloudflare and CloudFront ranges, with
+// `real_ip_header X-Real-IP`, so there a LAN device, anything that reaches
+// nginx through Docker's port forwarding, or anything sent through one of
+// those CDNs could name any address it liked. $realip_remote_addr is the
+// address before real_ip (nginx 1.9.7 and later; without the module it is
+// unknown and nginx refuses the configuration). Behind a CDN, see "Behind a
+// CDN" in docs/proxy-setup.md. $remote_addr is passed as well only so that
+// Check setup can say when the two differ (lib/probes.ts); nothing else reads it.
+export const PEER_ADDRESS_HEADER = 'x-pinhole-remote-addr';
+
 // The lines for one nginx `server` block (in Nginx Proxy Manager: the proxy
 // host's "Advanced" tab). `explicit` says that the address is the operator's
 // own (PROXY_UPSTREAM) rather than the compose example's, so there is nothing
@@ -88,7 +102,10 @@ location = /__auth {
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
-  proxy_set_header X-Forwarded-For $remote_addr;
+  # the address of the connection itself, whatever real_ip settings say
+  proxy_set_header X-Forwarded-For $realip_remote_addr;
+  # only read by Check setup, to warn when real_ip changes the address
+  proxy_set_header X-Pinhole-Remote-Addr $remote_addr;
 
   # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
@@ -101,7 +118,7 @@ location = /__auth {
 
 // Traffic accounting, once for the whole of nginx: `http` level only. "up" is
 // only read with TRAFFIC_UPLOAD and is harmless without it, so it is always there.
-export const NGINX_LOG_FORMAT = `log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';`;
+export const NGINX_LOG_FORMAT = `log_format pinhole_traffic escape=json '{"site":"$pinhole_site","ip":"$realip_remote_addr","bytes":$bytes_sent,"up":$request_length,"status":$status}';`;
 
 // Traffic accounting, per protected `server` block (or proxy host).
 export const nginxTrafficLines = (site: string, upstream: string, trafficPort: number): string =>

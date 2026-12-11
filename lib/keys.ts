@@ -1,10 +1,38 @@
 import crypto from 'node:crypto';
+import type { AccessKey } from './policy.ts';
 
 // What identifies a key once it has been used to log in: whitelist entries
 // keep this and never the key itself, so that nothing that is written to disk
 // can be used as a key. Keys are meant to be long and random (see the README),
 // which is what makes a plain hash enough.
 export const hashKey = (key: string): string => crypto.createHash('sha256').update(key, 'utf8').digest('hex');
+
+// ---- comparing a presented key with the configured ones ----
+// Every configured key is compared, whether or not an earlier one matched,
+// and each comparison is of two SHA-256 digests with timingSafeEqual: how long
+// it takes says nothing about how much of a guess was right, or which key it
+// was close to. A configured key is hashed once, the first time it is needed
+// (lib/app.ts asks for every key of the config file at start-up); the keys of
+// the header modes come with each request, so they are hashed per request.
+
+const digests = new WeakMap<AccessKey, Buffer>();
+const digestOf = (text: string): Buffer => crypto.createHash('sha256').update(text, 'utf8').digest();
+
+export const keyDigest = (accessKey: AccessKey): Buffer => {
+    let digest = digests.get(accessKey);
+    if (digest === undefined) {
+        digest = digestOf(accessKey.key);
+        digests.set(accessKey, digest);
+    }
+    return digest;
+};
+
+// The positions of every key in `keys` that equals `presented`, in order.
+export const matchingKeys = (keys: readonly AccessKey[], presented: string): number[] => {
+    const wanted = digestOf(presented);
+    const equal = keys.map((accessKey) => crypto.timingSafeEqual(keyDigest(accessKey), wanted));
+    return equal.flatMap((same, index) => (same ? [index] : []));
+};
 
 // never show enough of a key to help someone guess the rest
 export const keyHint = (key: string): string =>

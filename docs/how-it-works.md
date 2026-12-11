@@ -68,7 +68,7 @@ One side effect on a shared network: in a holiday let, another guest who guesses
 
 The first rule that applies decides.
 
-1. No valid `X-Forwarded-For`, a malformed service name, or no policy for the service: **refused**.
+1. `X-Forwarded-For` or `X-Original-URI` in more than one header line, an `h2c` upgrade (an `HTTP2-Settings` header, or `h2c` in `Upgrade`), no valid `X-Forwarded-For`, a malformed service name, no policy for the service, or an `X-Original-URI` that cannot be read as a URL: **refused**.
 2. The IP is in `ipExclude`: **allowed**.
 3. `geoAllow` is set and the IP is public and not from one of those countries, or its country is unknown: **refused**.
 4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
@@ -81,6 +81,10 @@ The first rule that applies decides.
 11. The key in the URL is not one of the service's keys, or has expired: **refused**.
 12. `keyIsolation` is on and another IP is using that key: **refused**.
 13. Otherwise the IP is added to the list and **allowed**.
+
+Addresses are compared in one canonical form, so every way of writing an IPv6 address is the same address, and an IPv4-mapped address (`::ffff:1.2.3.4`) is the IPv4 address. For the country rules, an IPv6 address that carries an IPv4 one (NAT64 `64:ff9b::/96`, 6to4 `2002::/16`, Teredo `2001::/32`) is placed by that IPv4 address.
+
+An `h2c` upgrade is refused because, once a proxy has passed it on, the connection becomes a tunnel straight to the service that the proxy never checks again. No browser asks for one; WebSocket upgrades are not affected.
 
 If Pinhole is down, or answers anything other than 200, the proxy refuses the request.
 

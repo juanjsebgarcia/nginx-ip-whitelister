@@ -50,6 +50,7 @@ import { verifyKey } from '../middleware/verify_key.ts';
 import { verifyLockout } from '../middleware/verify_lockout.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
 import { verifyProbe } from '../middleware/verify_probe.ts';
+import { verifyProxyHeaders } from '../middleware/verify_proxy_headers.ts';
 import { verifySelectWhitelist } from '../middleware/verify_select_whitelist.ts';
 import { verifyTOTP } from '../middleware/verify_totp.ts';
 import { noAlerts } from './alerts.ts';
@@ -65,7 +66,7 @@ import { DEFAULT_PROXY_FACTS } from './snippets.ts';
 import type { ProxyFacts } from './snippets.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
-import { KeyHasher } from './keys.ts';
+import { KeyHasher, keyDigest } from './keys.ts';
 import { Store } from './store.ts';
 import { readGeoipMonth } from './status.ts';
 import type { StatusInfo } from './status.ts';
@@ -133,6 +134,8 @@ export const createApp = (
     // caller starts the saving. A database that cannot be used throws, so the
     // app does not start.
     const keyHasher = new KeyHasher();
+    // the digests the presented keys are compared with, made once now
+    for (const site of policyProvider.siteNames ?? []) policyProvider.lookup?.(site)?.accessKeys.forEach(keyDigest);
     // Invites need to know their sites in advance, which only the config file does.
     const invites = policyProvider.lookup ? new InviteStore(now) : undefined;
     const persistence = new Store({
@@ -270,6 +273,7 @@ export const createApp = (
         },
         // only records what the proxy sent; see the file for what it must never do
         ...(probes ? [verifyProbe(now, probes, policyProvider, countryOf)] : []),
+        verifyProxyHeaders,
         verifyForwardedIP,
         verifyGetPolicy(policyProvider),
 

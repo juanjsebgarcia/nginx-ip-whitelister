@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { parseIP } from './ip.ts';
 
 // IP ranges on top of net.BlockList. BlockList treats IPv4 and IPv4-mapped IPv6
 // addresses alike (an IPv4 address matches `::/0`), so the address family is
@@ -41,25 +42,12 @@ export const parseRange = (notation: unknown): IPRange => {
     };
 };
 
-// Expands any IPv6 text form (`::` shortcuts, embedded IPv4) to its eight
-// 16-bit groups, as numbers. Throws on anything that is not an IPv6 address.
+// The eight 16-bit groups of an IPv6 address, as numbers. Throws on anything
+// that is not an IPv6 address.
 const ipv6Groups = (ip: string): number[] => {
-    if (net.isIP(ip) !== 6 || ip.includes('%')) throw new Error(`"${ip}" is not an IPv6 address`);
-    let text = ip;
-    // an embedded IPv4 tail (::ffff:1.2.3.4) stands for two groups
-    const lastColon = text.lastIndexOf(':');
-    const tail = text.slice(lastColon + 1);
-    if (tail.includes('.')) {
-        const [a = 0, b = 0, c = 0, d = 0] = tail.split('.').map(Number);
-        text = text.slice(0, lastColon + 1) + ((a << 8) | b).toString(16) + ':' + ((c << 8) | d).toString(16);
-    }
-    const halves = text.split('::');
-    const head = halves[0] ? halves[0].split(':') : [];
-    const rest = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-    const groups =
-        halves.length === 2 ? [...head, ...new Array<string>(8 - head.length - rest.length).fill('0'), ...rest] : head;
-    if (groups.length !== 8) throw new Error(`"${ip}" is not an IPv6 address`);
-    return groups.map((group) => parseInt(group, 16));
+    const bytes = net.isIP(ip) === 6 ? parseIP(ip) : null;
+    if (bytes === null) throw new Error(`"${ip}" is not an IPv6 address`);
+    return Array.from({ length: 8 }, (_, index) => ((bytes[index * 2] ?? 0) << 8) | (bytes[index * 2 + 1] ?? 0));
 };
 
 // A stable key for the /64 an IPv6 address belongs to: the same string for

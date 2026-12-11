@@ -455,22 +455,26 @@ export const zhHant: Messages = {
         '請將 proxy_pass 一行的結尾改為 {fix}。照現在這樣，此代理主機會共用另一個服務的金鑰和白名單，或者被拒絕。',
     'probe.forwarded.missing.title': '缺少 X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        '代理伺服器沒有說明訪客是誰，因此 {product} 拒絕所有請求。請在 "location = /__auth" 區塊中加入 "proxy_set_header X-Forwarded-For $remote_addr;"。',
+        '代理伺服器沒有說明訪客是誰，因此 {product} 拒絕所有請求。請在 "location = /__auth" 區塊中加入 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For 中有 {count} 個位址' },
     'probe.forwarded.many.detail':
-        '內容為 "{shown}"。{product} 需要恰好一個位址，不接受清單。請使用 "proxy_set_header X-Forwarded-For $remote_addr;"，不要用 $proxy_add_x_forwarded_for，它會附加在訪客傳來的內容之後。',
+        '內容為 "{shown}"。{product} 需要恰好一個位址，不接受清單。請使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"，不要用 $proxy_add_x_forwarded_for，它會附加在訪客傳來的內容之後。',
     'probe.forwarded.invalid.title': 'X-Forwarded-For 不是 IP 位址',
-    'probe.forwarded.invalid.detail': '內容為 "{shown}"。請使用 "proxy_set_header X-Forwarded-For $remote_addr;"。',
+    'probe.forwarded.invalid.detail':
+        '內容為 "{shown}"。請使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。',
     'probe.forwarded.one.title': 'X-Forwarded-For 是一個有效位址',
     'probe.address.proxy.title': '該位址是代理伺服器本身，而不是訪客',
     'probe.address.proxy.detail':
-        'X-Forwarded-For 為 {ip}，這是代理伺服器自己的位址：請使用 "proxy_set_header X-Forwarded-For $remote_addr;"。如果已經這樣寫了，表示連結是在執行代理伺服器的機器上開啟的：請改用使用行動數據的手機開啟。',
+        'X-Forwarded-For 為 {ip}，這是代理伺服器自己的位址：請使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已經這樣寫了，表示連結是在執行代理伺服器的機器上開啟的：請改用使用行動數據的手機開啟。',
     'probe.address.private.title': '該位址是私人位址',
     'probe.address.private.detail':
         'X-Forwarded-For 為 {ip}，這不是網際網路上的位址。如果連結是在家用網路內開啟的，請用使用行動數據（關閉 Wi-Fi）的手機重新檢查。如果是從外部開啟的，表示代理伺服器前面有東西（改寫位址的路由器、Docker 的連接埠轉送、另一個代理伺服器或 CDN）隱藏了訪客：所有訪客會共用這一個位址，一人登入就會放行所有人。請先讓代理伺服器看到真實位址（nginx：real_ip 模組）。',
     'probe.address.public.title': '該位址是公用位址',
     'probe.address.public.detail': '{ip}。它應該是手機的位址，而不是您家的位址。',
     'probe.address.countryUnknown': '國家未知',
+    'probe.realip.title': 'real_ip 改寫了訪客位址',
+    'probe.realip.detail':
+        '連線來自 {peer}，而 nginx 的 real_ip 設定把它改寫成 {claimed}，這是從請求標頭取得的位址。{product} 依連線的位址放行，所以沒有人能用這個標頭選擇自己的位址。如果代理伺服器位於 CDN 之後，所有訪客都從 CDN 過來並共用它的位址：請依代理伺服器設定文件中「Behind a CDN」一節所述，只為該 CDN 設定 real_ip。否則不需要變更。',
     'probe.headers.needed.title': '原則標頭已收到',
     'probe.headers.needed.detail': {
         other: '請求帶有 {count} 個 x-nipw-* 標頭，符合此模式的要求。{product} 無法從這裡判斷它們是代理伺服器還是訪客設定的。',

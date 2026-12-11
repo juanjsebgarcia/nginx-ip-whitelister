@@ -505,25 +505,28 @@ export const ptBR: Messages = {
         'Mude o final da linha proxy_pass para {fix}. Do jeito que está, este proxy host compartilha as chaves e a lista de permissões do outro serviço, ou é recusado.',
     'probe.forwarded.missing.title': 'Sem X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'O proxy não disse quem é o visitante, então o {product} recusa todas as requisições. Adicione "proxy_set_header X-Forwarded-For $remote_addr;" dentro do bloco "location = /__auth".',
+        'O proxy não disse quem é o visitante, então o {product} recusa todas as requisições. Adicione "proxy_set_header X-Forwarded-For $realip_remote_addr;" dentro do bloco "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For continha {count} endereço',
         'X-Forwarded-For continha {count} endereços',
     ),
     'probe.forwarded.many.detail':
-        'Era "{shown}". O {product} precisa de exatamente um endereço e recusa uma lista. Use "proxy_set_header X-Forwarded-For $remote_addr;", e não $proxy_add_x_forwarded_for, que acrescenta ao que o visitante tiver enviado.',
+        'Era "{shown}". O {product} precisa de exatamente um endereço e recusa uma lista. Use "proxy_set_header X-Forwarded-For $realip_remote_addr;", e não $proxy_add_x_forwarded_for, que acrescenta ao que o visitante tiver enviado.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For não era um endereço IP',
-    'probe.forwarded.invalid.detail': 'Era "{shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail': 'Era "{shown}". Use "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For era um único endereço válido',
     'probe.address.proxy.title': 'O endereço era do próprio proxy, não de um visitante',
     'probe.address.proxy.detail':
-        'X-Forwarded-For era {ip}, que é o endereço do seu próprio proxy: use "proxy_set_header X-Forwarded-For $remote_addr;". Se já está assim, o link foi aberto na máquina em que o proxy roda: abra-o em um celular com dados móveis.',
+        'X-Forwarded-For era {ip}, que é o endereço do seu próprio proxy: use "proxy_set_header X-Forwarded-For $realip_remote_addr;". Se já está assim, o link foi aberto na máquina em que o proxy roda: abra-o em um celular com dados móveis.',
     'probe.address.private.title': 'O endereço era privado',
     'probe.address.private.detail':
         'X-Forwarded-For era {ip}, que não é um endereço da internet. Se o link foi aberto a partir da rede doméstica, rode a verificação de novo em um celular com dados móveis (Wi-Fi desligado). Se foi aberto de fora, algo na frente do proxy (um roteador que reescreve endereços, o encaminhamento de portas do Docker, outro proxy ou uma CDN) esconde os visitantes: todos compartilhariam este único endereço, e um só login liberaria todos eles. Primeiro faça o proxy enxergar o endereço real (nginx: o módulo real_ip).',
     'probe.address.public.title': 'O endereço era público',
     'probe.address.public.detail': '{ip}. Deve ser o endereço do celular, não o da sua casa.',
     'probe.address.countryUnknown': 'país desconhecido',
+    'probe.realip.title': 'real_ip muda o endereço do visitante',
+    'probe.realip.detail':
+        'A conexão veio de {peer}, e as configurações real_ip do nginx a transformam em {claimed}, um endereço tirado de um cabeçalho da requisição. {product} admite pelo endereço da conexão, então ninguém consegue escolher o próprio com esse cabeçalho. Se o proxy estiver atrás de uma CDN, todos os visitantes chegam pela CDN e compartilham os endereços dela: configure o real_ip só para essa CDN, como descreve "Behind a CDN" na documentação de configuração do proxy. Caso contrário, não é preciso mudar nada.',
     'probe.headers.needed.title': 'Os cabeçalhos de política chegaram',
     'probe.headers.needed.detail': plural(
         '{count} cabeçalho x-nipw-* veio com a requisição, como este modo exige. Daqui o {product} não tem como saber se quem o definiu foi o proxy ou o visitante.',

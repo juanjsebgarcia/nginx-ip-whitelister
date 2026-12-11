@@ -514,26 +514,29 @@ export const fi: Messages = {
         'Muuta proxy_pass-rivin lopuksi {fix}. Nykyisellään tämä Proxy Host -kohde jakaa toisen palvelun avaimet ja sallittujen listan, tai se hylätään.',
     'probe.forwarded.missing.title': 'Ei X-Forwarded-For-otsaketta',
     'probe.forwarded.missing.detail':
-        'Välityspalvelin ei kertonut, kuka kävijä on, joten {product} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $remote_addr;" lohkoon "location = /__auth".',
+        'Välityspalvelin ei kertonut, kuka kävijä on, joten {product} hylkää jokaisen pyynnön. Lisää "proxy_set_header X-Forwarded-For $realip_remote_addr;" lohkoon "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For sisälsi {count} osoitteen',
         other: 'X-Forwarded-For sisälsi {count} osoitetta',
     },
     'probe.forwarded.many.detail':
-        'Arvo oli "{shown}". {product} tarvitsee täsmälleen yhden osoitteen ja hylkää listan. Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;", älä muuttujaa $proxy_add_x_forwarded_for, joka lisää osoitteen kävijän lähettämän arvon perään.',
+        'Arvo oli "{shown}". {product} tarvitsee täsmälleen yhden osoitteen ja hylkää listan. Käytä riviä "proxy_set_header X-Forwarded-For $realip_remote_addr;", älä muuttujaa $proxy_add_x_forwarded_for, joka lisää osoitteen kävijän lähettämän arvon perään.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For ei ollut IP-osoite',
     'probe.forwarded.invalid.detail':
-        'Arvo oli "{shown}". Käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;".',
+        'Arvo oli "{shown}". Käytä riviä "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For oli yksi kelvollinen osoite',
     'probe.address.proxy.title': 'Osoite oli välityspalvelin itse, ei kävijä',
     'probe.address.proxy.detail':
-        'X-Forwarded-For oli {ip}, joka on välityspalvelimesi oma osoite: käytä riviä "proxy_set_header X-Forwarded-For $remote_addr;". Jos se on jo käytössä, linkki avattiin koneelta, jolla välityspalvelin toimii: avaa se sen sijaan puhelimella mobiilidatan kautta.',
+        'X-Forwarded-For oli {ip}, joka on välityspalvelimesi oma osoite: käytä riviä "proxy_set_header X-Forwarded-For $realip_remote_addr;". Jos se on jo käytössä, linkki avattiin koneelta, jolla välityspalvelin toimii: avaa se sen sijaan puhelimella mobiilidatan kautta.',
     'probe.address.private.title': 'Osoite oli yksityinen',
     'probe.address.private.detail':
         'X-Forwarded-For oli {ip}, joka ei ole internetin osoite. Jos linkki avattiin kotiverkosta, aja tarkistus uudelleen puhelimella mobiilidatan kautta (Wi-Fi pois päältä). Jos se avattiin ulkopuolelta, jokin välityspalvelimen edessä (osoitteita uudelleenkirjoittava reititin, Docker-porttiohjaus, toinen välityspalvelin tai CDN) piilottaa kävijät: he kaikki jakaisivat tämän yhden osoitteen, ja yksi kirjautuminen päästäisi heidät kaikki sisään. Huolehdi ensin siitä, että välityspalvelin näkee oikean osoitteen (nginx: real_ip-moduuli).',
     'probe.address.public.title': 'Osoite oli julkinen',
     'probe.address.public.detail': '{ip}. Sen pitäisi olla puhelimen osoite, ei kotisi.',
     'probe.address.countryUnknown': 'maa tuntematon',
+    'probe.realip.title': 'real_ip muuttaa vierailijan osoitteen',
+    'probe.realip.detail':
+        'Yhteys tuli osoitteesta {peer}, ja nginxin real_ip-asetukset muuttavat sen osoitteeksi {claimed}, joka on otettu pyynnön otsakkeesta. {product} päästää sisään yhteyden osoitteen perusteella, joten kukaan ei voi valita osoitettaan sillä otsakkeella. Jos välityspalvelin on CDN:n takana, kaikki vierailijat tulevat CDN:stä ja jakavat sen osoitteet: määritä real_ip vain sille CDN:lle, kuten välityspalvelimen asetusohjeiden kohta "Behind a CDN" kertoo. Muuten mitään ei tarvitse muuttaa.',
     'probe.headers.needed.title': 'Käytäntöotsakkeet saapuivat',
     'probe.headers.needed.detail': {
         one: 'Pyynnön mukana tuli {count} x-nipw-*-otsake, kuten tämä tila vaatii. {product} ei pysty täältä päättelemään, asettiko sen välityspalvelin vai kävijä.',

@@ -455,22 +455,26 @@ export const zhHans: Messages = {
         '请将 proxy_pass 一行的末尾改为 {fix}。照现在这样，此代理主机会共用另一个服务的密钥和白名单，或者被拒绝。',
     'probe.forwarded.missing.title': '缺少 X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        '代理没有说明访客是谁，因此 {product} 拒绝所有请求。请在 "location = /__auth" 块中加入 "proxy_set_header X-Forwarded-For $remote_addr;"。',
+        '代理没有说明访客是谁，因此 {product} 拒绝所有请求。请在 "location = /__auth" 块中加入 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For 中有 {count} 个地址' },
     'probe.forwarded.many.detail':
-        '内容为 "{shown}"。{product} 需要恰好一个地址，不接受列表。请使用 "proxy_set_header X-Forwarded-For $remote_addr;"，不要用 $proxy_add_x_forwarded_for，它会追加在访客发来的内容之后。',
+        '内容为 "{shown}"。{product} 需要恰好一个地址，不接受列表。请使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"，不要用 $proxy_add_x_forwarded_for，它会追加在访客发来的内容之后。',
     'probe.forwarded.invalid.title': 'X-Forwarded-For 不是 IP 地址',
-    'probe.forwarded.invalid.detail': '内容为 "{shown}"。请使用 "proxy_set_header X-Forwarded-For $remote_addr;"。',
+    'probe.forwarded.invalid.detail':
+        '内容为 "{shown}"。请使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。',
     'probe.forwarded.one.title': 'X-Forwarded-For 是一个有效地址',
     'probe.address.proxy.title': '该地址是代理自身，而不是访客',
     'probe.address.proxy.detail':
-        'X-Forwarded-For 为 {ip}，这是代理自己的地址：请使用 "proxy_set_header X-Forwarded-For $remote_addr;"。如果已经这样写了，说明链接是在运行代理的机器上打开的：请改用使用移动数据的手机打开。',
+        'X-Forwarded-For 为 {ip}，这是代理自己的地址：请使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已经这样写了，说明链接是在运行代理的机器上打开的：请改用使用移动数据的手机打开。',
     'probe.address.private.title': '该地址是私有地址',
     'probe.address.private.detail':
         'X-Forwarded-For 为 {ip}，这不是互联网上的地址。如果链接是在家庭网络内打开的，请用使用移动数据（关闭 Wi-Fi）的手机重新检查。如果是从外部打开的，说明代理前面有东西（改写地址的路由器、Docker 的端口转发、另一个代理或 CDN）隐藏了访客：所有访客会共用这一个地址，一人登录就会放行所有人。请先让代理看到真实地址（nginx：real_ip 模块）。',
     'probe.address.public.title': '该地址是公网地址',
     'probe.address.public.detail': '{ip}。它应该是手机的地址，而不是您家的地址。',
     'probe.address.countryUnknown': '国家未知',
+    'probe.realip.title': 'real_ip 改写了访客地址',
+    'probe.realip.detail':
+        '连接来自 {peer}，而 nginx 的 real_ip 设置把它改写成了 {claimed}，这是从请求头中取的地址。{product} 按连接的地址放行，所以没人能用这个请求头选择自己的地址。如果代理位于 CDN 之后，所有访客都从 CDN 过来并共用它的地址：请按代理设置文档中“Behind a CDN”一节所述，只为该 CDN 设置 real_ip。否则无需更改。',
     'probe.headers.needed.title': '策略请求头已收到',
     'probe.headers.needed.detail': {
         other: '请求带有 {count} 个 x-nipw-* 请求头，符合此模式的要求。{product} 无法从这里判断它们是代理还是访客设置的。',

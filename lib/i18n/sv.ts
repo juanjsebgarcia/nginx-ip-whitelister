@@ -500,25 +500,29 @@ export const sv: Messages = {
         'Ändra slutet av proxy_pass-raden till {fix}. Som det är nu delar den här proxyvärden den andra tjänstens nycklar och vitlista, eller nekas.',
     'probe.forwarded.missing.title': 'Ingen X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Proxyn angav inte vem besökaren är, så {product} nekar varje anrop. Lägg till "proxy_set_header X-Forwarded-For $remote_addr;" i blocket "location = /__auth".',
+        'Proxyn angav inte vem besökaren är, så {product} nekar varje anrop. Lägg till "proxy_set_header X-Forwarded-For $realip_remote_addr;" i blocket "location = /__auth".',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For innehöll {count} adress',
         other: 'X-Forwarded-For innehöll {count} adresser',
     },
     'probe.forwarded.many.detail':
-        'Värdet var "{shown}". {product} behöver exakt en adress och nekar en lista. Använd "proxy_set_header X-Forwarded-For $remote_addr;", inte $proxy_add_x_forwarded_for, som lägger till adressen efter det som besökaren skickade.',
+        'Värdet var "{shown}". {product} behöver exakt en adress och nekar en lista. Använd "proxy_set_header X-Forwarded-For $realip_remote_addr;", inte $proxy_add_x_forwarded_for, som lägger till adressen efter det som besökaren skickade.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For var inte en IP-adress',
-    'probe.forwarded.invalid.detail': 'Värdet var "{shown}". Använd "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail':
+        'Värdet var "{shown}". Använd "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For var en enda giltig adress',
     'probe.address.proxy.title': 'Adressen var proxyn själv, inte en besökare',
     'probe.address.proxy.detail':
-        'X-Forwarded-For var {ip}, som är proxyns egen adress: använd "proxy_set_header X-Forwarded-For $remote_addr;". Om det redan står så öppnades länken från den maskin som proxyn körs på: öppna den i stället från en telefon med mobildata.',
+        'X-Forwarded-For var {ip}, som är proxyns egen adress: använd "proxy_set_header X-Forwarded-For $realip_remote_addr;". Om det redan står så öppnades länken från den maskin som proxyn körs på: öppna den i stället från en telefon med mobildata.',
     'probe.address.private.title': 'Adressen var privat',
     'probe.address.private.detail':
         'X-Forwarded-For var {ip}, som inte är en adress på internet. Om länken öppnades från hemnätverket, kör kontrollen igen från en telefon med mobildata (Wi-Fi avstängt). Om den öppnades utifrån döljer något framför proxyn (en router som skriver om adresser, portvidarebefordran i Docker, en annan proxy eller ett CDN) besökarna: de skulle alla dela den här enda adressen, och en inloggning skulle släppa in dem alla. Se först till att proxyn ser den verkliga adressen (nginx: modulen real_ip).',
     'probe.address.public.title': 'Adressen var publik',
     'probe.address.public.detail': '{ip}. Det ska vara telefonens adress, inte ditt hems.',
     'probe.address.countryUnknown': 'okänt land',
+    'probe.realip.title': 'real_ip ändrar besökarens adress',
+    'probe.realip.detail':
+        'Anslutningen kom från {peer}, och nginx real_ip-inställningar gör om den till {claimed}, en adress tagen från en header i begäran. {product} släpper in efter anslutningens adress, så ingen kan välja sin egen med den headern. Om proxyn står bakom ett CDN kommer alla besökare från CDN:et och delar dess adresser: ställ in real_ip bara för det CDN:et, som "Behind a CDN" i dokumentationen om proxyinställningar beskriver. Annars behöver inget ändras.',
     'probe.headers.needed.title': 'Policyhuvuden kom fram',
     'probe.headers.needed.detail': {
         one: '{count} x-nipw-*-huvud följde med anropet, som det här läget kräver. {product} kan inte avgöra härifrån om det var proxyn eller besökaren som satte det.',

@@ -502,25 +502,28 @@ export const it: Messages = {
         "Cambia la fine della riga proxy_pass in {fix}. Così com'è, questo proxy host condivide le chiavi e la whitelist dell'altro servizio, oppure viene rifiutato.",
     'probe.forwarded.missing.title': 'Nessun X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Il proxy non ha indicato chi è il visitatore, quindi {product} rifiuta ogni richiesta. Aggiungi "proxy_set_header X-Forwarded-For $remote_addr;" nel blocco "location = /__auth".',
+        'Il proxy non ha indicato chi è il visitatore, quindi {product} rifiuta ogni richiesta. Aggiungi "proxy_set_header X-Forwarded-For $realip_remote_addr;" nel blocco "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For conteneva {count} indirizzo',
         'X-Forwarded-For conteneva {count} indirizzi',
     ),
     'probe.forwarded.many.detail':
-        'Era "{shown}". A {product} serve esattamente un indirizzo e rifiuta un elenco. Usa "proxy_set_header X-Forwarded-For $remote_addr;", non $proxy_add_x_forwarded_for, che aggiunge l\'indirizzo a ciò che ha inviato il visitatore.',
+        'Era "{shown}". A {product} serve esattamente un indirizzo e rifiuta un elenco. Usa "proxy_set_header X-Forwarded-For $realip_remote_addr;", non $proxy_add_x_forwarded_for, che aggiunge l\'indirizzo a ciò che ha inviato il visitatore.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For non era un indirizzo IP',
-    'probe.forwarded.invalid.detail': 'Era "{shown}". Usa "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail': 'Era "{shown}". Usa "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For conteneva un solo indirizzo valido',
     'probe.address.proxy.title': "L'indirizzo era quello del proxy, non di un visitatore",
     'probe.address.proxy.detail':
-        'X-Forwarded-For era {ip}, che è l\'indirizzo del tuo stesso proxy: usa "proxy_set_header X-Forwarded-For $remote_addr;". Se è già così, il link è stato aperto dalla macchina su cui gira il proxy: aprilo invece da un telefono con la rete dati mobile.',
+        'X-Forwarded-For era {ip}, che è l\'indirizzo del tuo stesso proxy: usa "proxy_set_header X-Forwarded-For $realip_remote_addr;". Se è già così, il link è stato aperto dalla macchina su cui gira il proxy: aprilo invece da un telefono con la rete dati mobile.',
     'probe.address.private.title': "L'indirizzo era privato",
     'probe.address.private.detail':
         "X-Forwarded-For era {ip}, che non è un indirizzo su Internet. Se il link è stato aperto dalla rete di casa, ripeti la verifica da un telefono con la rete dati mobile (Wi-Fi spento). Se è stato aperto da fuori, qualcosa davanti al proxy (un router che riscrive gli indirizzi, l'inoltro delle porte di Docker, un altro proxy o una CDN) nasconde i visitatori: condividerebbero tutti questo unico indirizzo e un solo login li farebbe ammettere tutti. Fai prima in modo che il proxy veda l'indirizzo reale (nginx: il modulo real_ip).",
     'probe.address.public.title': "L'indirizzo era pubblico",
     'probe.address.public.detail': "{ip}. Dovrebbe essere l'indirizzo del telefono, non quello di casa tua.",
     'probe.address.countryUnknown': 'paese sconosciuto',
+    'probe.realip.title': "real_ip cambia l'indirizzo del visitatore",
+    'probe.realip.detail':
+        "La connessione arrivava da {peer}, e le impostazioni real_ip di nginx la trasformano in {claimed}, un indirizzo preso da un'intestazione della richiesta. {product} ammette in base all'indirizzo della connessione, quindi nessuno può scegliere il proprio con quell'intestazione. Se il proxy è dietro una CDN, tutti i visitatori arrivano dalla CDN e ne condividono gli indirizzi: configura real_ip solo per quella CDN, come descrive \"Behind a CDN\" nella documentazione sulla configurazione del proxy. Altrimenti non serve cambiare nulla.",
     'probe.headers.needed.title': 'Le intestazioni della policy sono arrivate',
     'probe.headers.needed.detail': plural(
         "Con la richiesta è arrivata {count} intestazione x-nipw-*, come richiede questa modalità. Da qui {product} non può sapere se l'ha impostata il proxy o il visitatore.",

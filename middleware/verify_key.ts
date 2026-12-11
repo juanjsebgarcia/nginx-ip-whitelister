@@ -2,6 +2,7 @@ import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { entryExpired } from '../lib/expiry.ts';
 import { recordWrongSecret } from '../lib/guesses.ts';
+import { matchingKeys } from '../lib/keys.ts';
 import type { KeyHasher } from '../lib/keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Throttle } from '../lib/throttle.ts';
@@ -17,12 +18,14 @@ export const verifyKey =
             return;
         }
         const nowMs = now();
+        // every configured key that equals the one presented (lib/keys.ts)
+        const matches = visitorKey ? matchingKeys(policy.accessKeys, visitorKey) : [];
         // an expired key never matches
-        const locatedKey = visitorKey
-            ? policy.accessKeys.findIndex(
-                  ({ key, expiresAt }) => key === visitorKey && (expiresAt === undefined || nowMs < expiresAt),
-              )
-            : -1;
+        const locatedKey =
+            matches.find((index) => {
+                const expiresAt = policy.accessKeys[index]?.expiresAt;
+                return expiresAt === undefined || nowMs < expiresAt;
+            }) ?? -1;
         if (locatedKey !== -1) {
             const keyHash = hasher.hash(visitorKey);
             res.locals.keyHash = keyHash;
@@ -64,9 +67,9 @@ export const verifyKey =
         // alerts: only an attempt that presented a key counts, not a plain visit
         if (visitorKey) recordWrongSecret(guesses, res);
         res.statusCode = 403;
-        const expired = visitorKey
-            ? policy.accessKeys.find(({ key, expiresAt }) => key === visitorKey && expiresAt !== undefined)
-            : undefined;
+        const expired = matches
+            .map((index) => policy.accessKeys[index])
+            .find((accessKey) => accessKey?.expiresAt !== undefined);
         if (expired?.label !== undefined) {
             // the label is logged, never the key
             logger.addMeta('key_label', expired.label, true);

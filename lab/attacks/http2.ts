@@ -28,8 +28,10 @@
 //
 // The dummy service takes an `Upgrade: h2c` as some services do (see
 // lab/containers/upstream.ts). Every proxy passes the upgrade on once the
-// request has been checked, and from then on the connection is a tunnel to
-// the service that no proxy looks into: finding G1.
+// request has been checked, and from then on the connection would be a tunnel
+// to the service that no proxy looks into, so Nginx Pinhole refuses the
+// request that asks for it (nginx passes on its HTTP2-Settings header, Caddy
+// its Upgrade header).
 import { kickAll } from '../lib/admin.ts';
 import { clockOffset, describeReached, pinholeAnswers, reachedDuring } from '../lib/attack.ts';
 import {
@@ -519,10 +521,11 @@ export default scenario({
             );
         }
 
-        // An admitted visitor's `Upgrade: h2c` is checked, then passed on; the
-        // service switches to HTTP/2 and the connection becomes a tunnel that
-        // no proxy looks into. Every stream in it after the kick, for any path
-        // and any name, reaches the service unchecked.
+        // An admitted visitor's `Upgrade: h2c`, if it were let through, would be
+        // passed on; the service would switch to HTTP/2 and the connection
+        // become a tunnel that no proxy looks into, so every stream in it after
+        // a kick, for any path and any name, would reach the service unchecked.
+        // Nginx Pinhole refuses the upgrade request itself.
         const tunnel = async (port: string, where: { plain?: boolean }): Promise<void> => {
             await login(proxy, 'media');
             const scheme = where.plain === true ? 'http' : 'https';
@@ -551,6 +554,7 @@ export default scenario({
             });
             if (seen === undefined) throw new Error('no answer');
             t.note(`${port}: the upgrade was answered ${seen.upgradeAnswer ?? 'not at all'}`);
+            expect(!(seen.upgradeAnswer ?? '').includes(' 101'), `${port}: the service switched to HTTP/2`);
             for (const line of describeFrames(seen.streams)) t.note(line);
             const fresh = await visit('tv', { proxy, path: '/echo' });
             t.note(`a new connection from the same network after the kick: ${fresh.status}`);
@@ -565,7 +569,6 @@ export default scenario({
         await t.step(
             'Upgrade: h2c on port 443 by an admitted visitor: nothing reaches the service through it after a kick',
             () => tunnel('port 443', {}),
-            { finding: 'G1' },
         );
         if (plainNote !== undefined) {
             t.skip(
@@ -576,7 +579,6 @@ export default scenario({
             await t.step(
                 'Upgrade: h2c on port 80 by an admitted visitor: nothing reaches the service through it after a kick',
                 () => tunnel('port 80', { plain: true }),
-                { finding: 'G1' },
             );
         }
 

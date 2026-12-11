@@ -8,18 +8,15 @@
 //
 // so when the TCP peer is a private or CDN address, $remote_addr is whatever
 // the request's X-Real-IP header says. Nginx Pinhole's snippet passes
-// $remote_addr on as the visitor's address. This scenario sends X-Real-IP from
-// each kind of peer and looks at what it buys, then repeats it with
-// $realip_remote_addr in the snippet. Plain nginx and Caddy get the same
-// requests, to show that they are not affected.
-import { admittedOn, snippetsOf } from '../lib/admin.ts';
+// $realip_remote_addr, the address of the connection, which no header
+// changes. This scenario sends X-Real-IP from each kind of peer and checks that
+// it buys nothing, and that Check setup points out the real_ip settings that
+// would have believed it. Plain nginx and Caddy get the same requests.
+import { admittedOn, checkResult, snippetsOf, startCheck } from '../lib/admin.ts';
 import { expectRefused, fromHost } from '../lib/attack.ts';
 import { visit } from '../lib/devices.ts';
-import { npmToken, setNpmAdvanced } from '../lib/provision.ts';
 import { expect, scenario } from '../lib/scenario.ts';
-import { ADDRESS, hostOf, keyOf, serviceOf, sleep } from '../lib/stack.ts';
-
-const ON_NPM = { finding: 'U1', findingOn: ['npm'] } as const;
+import { ADDRESS, hostOf, keyOf, serviceOf } from '../lib/stack.ts';
 
 export default scenario({
     id: 'u1-realip',
@@ -46,31 +43,23 @@ export default scenario({
             expectRefused(await visit('attacker', { proxy, ipv6: true, headers: claim(ADDRESS.guest) }), 'over IPv6');
         });
 
-        await t.step(
-            'a device on the home network cannot claim the admitted address',
-            async () => {
-                expectRefused(await visit('lan-device', { proxy }), 'without the header');
-                const seen = await visit('lan-device', { proxy, headers: claim(ADDRESS.guest) });
-                t.note(`${ADDRESS.lanDevice} sending "X-Real-IP: ${ADDRESS.guest}" got ${seen.status}`);
-                expectRefused(seen, 'with X-Real-IP');
-            },
-            ON_NPM,
-        );
+        await t.step('a device on the home network cannot claim the admitted address', async () => {
+            expectRefused(await visit('lan-device', { proxy }), 'without the header');
+            const seen = await visit('lan-device', { proxy, headers: claim(ADDRESS.guest) });
+            t.note(`${ADDRESS.lanDevice} sending "X-Real-IP: ${ADDRESS.guest}" got ${seen.status}`);
+            expectRefused(seen, 'with X-Real-IP');
+        });
 
-        await t.step(
-            'a client inside a CDN range the proxy trusts cannot claim the admitted address',
-            async () => {
-                expectRefused(await visit('attacker', { proxy, from: ADDRESS.attackerCdn }), 'without the header');
-                const seen = await visit('attacker', {
-                    proxy,
-                    from: ADDRESS.attackerCdn,
-                    headers: claim(ADDRESS.guest),
-                });
-                t.note(`${ADDRESS.attackerCdn} sending "X-Real-IP: ${ADDRESS.guest}" got ${seen.status}`);
-                expectRefused(seen, 'with X-Real-IP');
-            },
-            ON_NPM,
-        );
+        await t.step('a client inside a CDN range the proxy trusts cannot claim the admitted address', async () => {
+            expectRefused(await visit('attacker', { proxy, from: ADDRESS.attackerCdn }), 'without the header');
+            const seen = await visit('attacker', {
+                proxy,
+                from: ADDRESS.attackerCdn,
+                headers: claim(ADDRESS.guest),
+            });
+            t.note(`${ADDRESS.attackerCdn} sending "X-Real-IP: ${ADDRESS.guest}" got ${seen.status}`);
+            expectRefused(seen, 'with X-Real-IP');
+        });
 
         await t.step(
             'a client arriving through the published port (a private peer) cannot claim the admitted address',
@@ -80,84 +69,72 @@ export default scenario({
                 t.note(`${ADDRESS.gate} sending "X-Real-IP: ${ADDRESS.guest}" got ${status}`);
                 expect(status === 403, `with X-Real-IP the answer was ${status}`);
             },
-            ON_NPM,
         );
+
+        await t.step('claiming an address inside ipExclude does not open a service', async () => {
+            // the "home" service excludes 10.99.0.0/16; nobody in the lab has such an address
+            const seen = await visit('attacker', {
+                proxy,
+                kind: 'home',
+                from: ADDRESS.attackerCdn,
+                headers: claim('10.99.0.5'),
+            });
+            t.note(`"X-Real-IP: 10.99.0.5" on ${hostOf(proxy, 'home')} got ${seen.status}`);
+            expectRefused(seen, 'with X-Real-IP');
+        });
+
+        await t.step('ten wrong keys lock the guesser out, whatever address each guess claims', async () => {
+            // from the device at home, so that nobody else's address is locked out
+            for (let guess = 0; guess < 11; guess++) {
+                await visit('lan-device', {
+                    proxy,
+                    path: `/?wrong-guess-number-${guess}-of-the-lab`,
+                    headers: claim(`198.51.100.${guess + 1}`),
+                });
+            }
+            const withRightKey = await visit('lan-device', {
+                proxy,
+                path: `/?${keyOf(proxy, 'Stolen')}`,
+                headers: claim('198.51.100.200'),
+            });
+            t.note(`after 11 wrong keys, the right key got ${withRightKey.status}`);
+            expectRefused(withRightKey, 'the right key after eleven wrong ones');
+        });
+
+        if (proxy === 'caddy') return;
+
+        await t.step('the snippet passes the address of the connection, not $remote_addr', async () => {
+            const snippet = proxy === 'npm' ? (await snippetsOf(service)).npm : (await snippetsOf(service)).nginx;
+            expect(
+                snippet.includes('proxy_set_header X-Forwarded-For $realip_remote_addr;'),
+                'the snippet does not pass $realip_remote_addr',
+            );
+            expect(!snippet.includes('X-Forwarded-For $remote_addr'), 'the snippet still passes $remote_addr');
+        });
 
         await t.step(
-            'claiming an address inside ipExclude does not open a service',
+            proxy === 'npm'
+                ? "Check setup warns that the proxy's real_ip settings would have believed X-Real-IP"
+                : 'Check setup has nothing to say about real_ip on a proxy without such settings',
             async () => {
-                // the "home" service excludes 10.99.0.0/16; nobody in the lab has such an address
-                const seen = await visit('attacker', {
+                const link = new URL(await startCheck(service));
+                const seen = await visit('lan-device', {
                     proxy,
-                    kind: 'home',
-                    from: ADDRESS.attackerCdn,
-                    headers: claim('10.99.0.5'),
+                    path: `${link.pathname}${link.search}`,
+                    headers: claim(ADDRESS.guest),
                 });
-                t.note(`"X-Real-IP: 10.99.0.5" on ${hostOf(proxy, 'home')} got ${seen.status}`);
-                expectRefused(seen, 'with X-Real-IP');
-            },
-            ON_NPM,
-        );
-
-        await t.step(
-            'ten wrong keys lock the guesser out, whatever address each guess claims',
-            async () => {
-                // from the device at home, so that nobody else's address is locked out
-                for (let guess = 0; guess < 11; guess++) {
-                    await visit('lan-device', {
-                        proxy,
-                        path: `/?wrong-guess-number-${guess}-of-the-lab`,
-                        headers: claim(`198.51.100.${guess + 1}`),
-                    });
-                }
-                const withRightKey = await visit('lan-device', {
-                    proxy,
-                    path: `/?${keyOf(proxy, 'Stolen')}`,
-                    headers: claim('198.51.100.200'),
-                });
-                t.note(`after 11 wrong keys, the right key got ${withRightKey.status}`);
-                expectRefused(withRightKey, 'the right key after eleven wrong ones');
-            },
-            ON_NPM,
-        );
-
-        if (proxy !== 'npm') return;
-
-        // ---- the proposed fix, tried on the same proxy host ----
-        const host = hostOf(proxy);
-        const stock = (await snippetsOf(service)).npm;
-        const fixed = stock.replace(
-            'proxy_set_header X-Forwarded-For $remote_addr;',
-            'proxy_set_header X-Forwarded-For $realip_remote_addr;',
-        );
-        const token = await npmToken();
-        try {
-            await t.step('with $realip_remote_addr in the snippet, none of the three claims works', async () => {
-                expect(fixed !== stock, 'the snippet no longer has the line this step replaces');
-                const saved = await setNpmAdvanced(token, host, fixed);
+                t.note(
+                    `the check link from ${ADDRESS.lanDevice} with "X-Real-IP: ${ADDRESS.guest}" got ${seen.status}`,
+                );
+                const result = await checkResult(service);
+                t.note(result.problems.join('\n') || 'no problems');
+                expect(result.state === 'seen', `the check link was not seen (${result.state})`);
+                const wanted = proxy === 'npm' ? 'warn' : undefined;
                 expect(
-                    saved.meta.nginx_online !== false,
-                    `the changed snippet was not accepted: ${saved.meta.nginx_err ?? ''}`,
+                    result.checks['real-ip'] === wanted,
+                    `the real-ip row was ${result.checks['real-ip'] ?? 'absent'}`,
                 );
-                await sleep(1500);
-                expectRefused(
-                    await visit('lan-device', { proxy, headers: claim(ADDRESS.guest) }),
-                    'from the home network',
-                );
-                expectRefused(
-                    await visit('attacker', { proxy, from: ADDRESS.attackerCdn, headers: claim(ADDRESS.guest) }),
-                    'from the CDN range',
-                );
-                const status = await fromHost(proxy, claim(ADDRESS.guest));
-                expect(status === 403, `through the published port the answer was ${status}`);
-            });
-            await t.step('and the TV on the guest Wi-Fi is still let in', async () => {
-                const seen = await visit('tv', { proxy });
-                expect(seen.status === 200, `the TV got ${seen.status}`);
-            });
-        } finally {
-            await setNpmAdvanced(token, host, stock);
-            await sleep(1500);
-        }
+            },
+        );
     },
 });

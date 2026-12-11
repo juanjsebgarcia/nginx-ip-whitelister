@@ -483,22 +483,26 @@ export const ko: Messages = {
         'proxy_pass 줄의 끝을 다음과 같이 바꾸세요: {fix}. 지금 상태로는 이 프록시 호스트가 다른 서비스의 키와 화이트리스트를 함께 쓰거나 거부됩니다.',
     'probe.forwarded.missing.title': 'X-Forwarded-For 없음',
     'probe.forwarded.missing.detail':
-        '프록시가 방문자가 누구인지 알려 주지 않아 {product}에서 모든 요청이 거부됩니다. "location = /__auth" 블록 안에 "proxy_set_header X-Forwarded-For $remote_addr;"를 추가하세요.',
+        '프록시가 방문자가 누구인지 알려 주지 않아 {product}에서 모든 요청이 거부됩니다. "location = /__auth" 블록 안에 "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 추가하세요.',
     'probe.forwarded.many.title': { other: 'X-Forwarded-For에 주소가 {count}개 있었습니다' },
     'probe.forwarded.many.detail':
-        '값: "{shown}". {product}에는 주소가 정확히 하나만 필요하며 목록은 거부됩니다. "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요. $proxy_add_x_forwarded_for는 방문자가 보낸 값에 덧붙이므로 쓰면 안 됩니다.',
+        '값: "{shown}". {product}에는 주소가 정확히 하나만 필요하며 목록은 거부됩니다. "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 사용하세요. $proxy_add_x_forwarded_for는 방문자가 보낸 값에 덧붙이므로 쓰면 안 됩니다.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For가 IP 주소가 아니었습니다',
-    'probe.forwarded.invalid.detail': '값: "{shown}". "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요.',
+    'probe.forwarded.invalid.detail':
+        '값: "{shown}". "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 사용하세요.',
     'probe.forwarded.one.title': 'X-Forwarded-For는 유효한 주소 하나였습니다',
     'probe.address.proxy.title': '주소가 방문자가 아니라 프록시 자신이었습니다',
     'probe.address.proxy.detail':
-        'X-Forwarded-For 값({ip})이 프록시 자신의 주소였습니다. "proxy_set_header X-Forwarded-For $remote_addr;"를 사용하세요. 이미 그렇게 되어 있다면 프록시가 실행되는 기기에서 링크를 연 것입니다. 모바일 데이터를 쓰는 휴대폰에서 여세요.',
+        'X-Forwarded-For 값({ip})이 프록시 자신의 주소였습니다. "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 사용하세요. 이미 그렇게 되어 있다면 프록시가 실행되는 기기에서 링크를 연 것입니다. 모바일 데이터를 쓰는 휴대폰에서 여세요.',
     'probe.address.private.title': '주소가 사설 주소였습니다',
     'probe.address.private.detail':
         'X-Forwarded-For 값({ip})이 인터넷상의 주소가 아닙니다. 집 네트워크에서 링크를 열었다면 모바일 데이터를 쓰는 휴대폰(Wi-Fi 끔)에서 확인을 다시 실행하세요. 밖에서 열었다면 프록시 앞의 무언가(주소를 바꿔 쓰는 공유기, Docker의 포트 포워딩, 다른 프록시 또는 CDN)가 방문자를 가리고 있습니다. 모든 방문자가 이 주소 하나를 함께 쓰게 되어 한 번의 로그인으로 모두가 허용됩니다. 먼저 프록시가 실제 주소를 볼 수 있게 하세요(nginx: real_ip 모듈).',
     'probe.address.public.title': '주소가 공인 주소였습니다',
     'probe.address.public.detail': '{ip}. 집 주소가 아니라 휴대폰의 주소여야 합니다.',
     'probe.address.countryUnknown': '국가 알 수 없음',
+    'probe.realip.title': 'real_ip가 방문자 주소를 바꾸고 있습니다',
+    'probe.realip.detail':
+        '연결은 {peer}에서 왔지만 nginx의 real_ip 설정이 이를 요청 헤더에서 가져온 {claimed}(으)로 바꿉니다. {product}은(는) 연결의 주소로 허용하므로, 누구도 그 헤더로 자기 주소를 고를 수 없습니다. 프록시가 CDN 뒤에 있다면 모든 방문자가 CDN에서 와서 그 주소를 함께 씁니다. 프록시 설정 문서의 "Behind a CDN"에 설명된 대로 그 CDN에만 real_ip를 설정하세요. 그렇지 않다면 바꿀 것은 없습니다.',
     'probe.headers.needed.title': '정책 헤더 도착함',
     'probe.headers.needed.detail': {
         other: '이 모드에 필요한 대로 x-nipw-* 헤더 {count}개가 요청과 함께 왔습니다. 프록시가 설정했는지 방문자가 설정했는지는 {product}에서 알 수 없습니다.',

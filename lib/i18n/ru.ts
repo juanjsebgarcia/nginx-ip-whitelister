@@ -519,27 +519,30 @@ export const ru: Messages = {
         'Измените конец строки proxy_pass на {fix}. Сейчас этот прокси-хост пользуется ключами и белым списком другого сервиса либо получает отказ.',
     'probe.forwarded.missing.title': 'Нет X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Прокси не сообщил, кто посетитель, поэтому {product} отклоняет все запросы. Добавьте "proxy_set_header X-Forwarded-For $remote_addr;" в блок "location = /__auth".',
+        'Прокси не сообщил, кто посетитель, поэтому {product} отклоняет все запросы. Добавьте "proxy_set_header X-Forwarded-For $realip_remote_addr;" в блок "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'В X-Forwarded-For был {count} адрес',
         'В X-Forwarded-For было {count} адреса',
         'В X-Forwarded-For было {count} адресов',
     ),
     'probe.forwarded.many.detail':
-        'Значение было "{shown}". {product} нужен ровно один адрес, список он отклоняет. Используйте "proxy_set_header X-Forwarded-For $remote_addr;", а не $proxy_add_x_forwarded_for, который дописывает адрес к тому, что прислал посетитель.',
+        'Значение было "{shown}". {product} нужен ровно один адрес, список он отклоняет. Используйте "proxy_set_header X-Forwarded-For $realip_remote_addr;", а не $proxy_add_x_forwarded_for, который дописывает адрес к тому, что прислал посетитель.',
     'probe.forwarded.invalid.title': 'В X-Forwarded-For был не IP-адрес',
     'probe.forwarded.invalid.detail':
-        'Значение было "{shown}". Используйте "proxy_set_header X-Forwarded-For $remote_addr;".',
+        'Значение было "{shown}". Используйте "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'В X-Forwarded-For был один корректный адрес',
     'probe.address.proxy.title': 'Это был адрес самого прокси, а не посетителя',
     'probe.address.proxy.detail':
-        'В X-Forwarded-For был {ip}, а это собственный адрес вашего прокси: используйте "proxy_set_header X-Forwarded-For $remote_addr;". Если так уже и написано, значит, ссылку открыли с машины, на которой работает прокси: откройте её с телефона через мобильный интернет.',
+        'В X-Forwarded-For был {ip}, а это собственный адрес вашего прокси: используйте "proxy_set_header X-Forwarded-For $realip_remote_addr;". Если так уже и написано, значит, ссылку открыли с машины, на которой работает прокси: откройте её с телефона через мобильный интернет.',
     'probe.address.private.title': 'Адрес был частным',
     'probe.address.private.detail':
         'В X-Forwarded-For был {ip}, а это не адрес в интернете. Если ссылку открыли из домашней сети, повторите проверку с телефона через мобильный интернет (без Wi-Fi). Если её открыли извне, значит, что-то перед прокси (маршрутизатор, подменяющий адреса, проброс портов Docker, другой прокси или CDN) скрывает посетителей: у всех был бы этот один адрес, и один вход впустил бы всех. Сначала сделайте так, чтобы прокси видел настоящий адрес (в nginx это модуль real_ip).',
     'probe.address.public.title': 'Адрес был публичным',
     'probe.address.public.detail': '{ip}. Это должен быть адрес телефона, а не вашей домашней сети.',
     'probe.address.countryUnknown': 'страна неизвестна',
+    'probe.realip.title': 'real_ip подменяет адрес посетителя',
+    'probe.realip.detail':
+        'Соединение пришло с {peer}, а настройки real_ip в nginx превращают его в {claimed} — адрес из заголовка запроса. {product} пропускает по адресу соединения, поэтому выбрать себе адрес этим заголовком никто не может. Если прокси стоит за CDN, все посетители приходят с CDN и делят его адреса: настройте real_ip только для этого CDN, как описано в разделе «Behind a CDN» документации по настройке прокси. Иначе ничего менять не нужно.',
     'probe.headers.needed.title': 'Заголовки политики получены',
     'probe.headers.needed.detail': plural(
         'С запросом пришёл {count} заголовок x-nipw-*, как и нужно в этом режиме. Отсюда {product} не может определить, кто его задал: прокси или посетитель.',

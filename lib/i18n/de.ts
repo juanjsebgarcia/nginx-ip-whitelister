@@ -507,26 +507,29 @@ export const de: Messages = {
         'Das Ende der proxy_pass-Zeile in {fix} ändern. So wie es ist, teilt dieser Proxy-Host Schlüssel und Whitelist des anderen Dienstes oder wird abgelehnt.',
     'probe.forwarded.missing.title': 'Kein X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Der Proxy hat nicht gesagt, wer der Besucher ist, daher lehnt {product} jede Anfrage ab. "proxy_set_header X-Forwarded-For $remote_addr;" im Block "location = /__auth" ergänzen.',
+        'Der Proxy hat nicht gesagt, wer der Besucher ist, daher lehnt {product} jede Anfrage ab. "proxy_set_header X-Forwarded-For $realip_remote_addr;" im Block "location = /__auth" ergänzen.',
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For enthielt {count} Adresse',
         other: 'X-Forwarded-For enthielt {count} Adressen',
     },
     'probe.forwarded.many.detail':
-        'Der Wert war "{shown}". {product} braucht genau eine Adresse und lehnt eine Liste ab. "proxy_set_header X-Forwarded-For $remote_addr;" verwenden, nicht $proxy_add_x_forwarded_for, das an das anhängt, was der Besucher gesendet hat.',
+        'Der Wert war "{shown}". {product} braucht genau eine Adresse und lehnt eine Liste ab. "proxy_set_header X-Forwarded-For $realip_remote_addr;" verwenden, nicht $proxy_add_x_forwarded_for, das an das anhängt, was der Besucher gesendet hat.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For war keine IP-Adresse',
     'probe.forwarded.invalid.detail':
-        'Der Wert war "{shown}". "proxy_set_header X-Forwarded-For $remote_addr;" verwenden.',
+        'Der Wert war "{shown}". "proxy_set_header X-Forwarded-For $realip_remote_addr;" verwenden.',
     'probe.forwarded.one.title': 'X-Forwarded-For war genau eine gültige Adresse',
     'probe.address.proxy.title': 'Die Adresse war der Proxy selbst, kein Besucher',
     'probe.address.proxy.detail':
-        'X-Forwarded-For war {ip}, die eigene Adresse des Proxys: "proxy_set_header X-Forwarded-For $remote_addr;" verwenden. Steht das dort bereits, wurde der Link auf dem Rechner geöffnet, auf dem der Proxy läuft: stattdessen auf einem Telefon mit mobilen Daten öffnen.',
+        'X-Forwarded-For war {ip}, die eigene Adresse des Proxys: "proxy_set_header X-Forwarded-For $realip_remote_addr;" verwenden. Steht das dort bereits, wurde der Link auf dem Rechner geöffnet, auf dem der Proxy läuft: stattdessen auf einem Telefon mit mobilen Daten öffnen.',
     'probe.address.private.title': 'Die Adresse war eine private',
     'probe.address.private.detail':
         'X-Forwarded-For war {ip}, also keine Adresse im Internet. Wurde der Link aus dem Heimnetz geöffnet, die Prüfung von einem Telefon mit mobilen Daten (Wi-Fi aus) wiederholen. Wurde er von außen geöffnet, verbirgt etwas vor dem Proxy (ein Router, der Adressen umschreibt, die Portweiterleitung von Docker, ein weiterer Proxy oder ein CDN) die Besucher: Sie würden sich alle diese eine Adresse teilen, und eine einzige Anmeldung würde alle zulassen. Zuerst dafür sorgen, dass der Proxy die echte Adresse sieht (nginx: das Modul real_ip).',
     'probe.address.public.title': 'Die Adresse war eine öffentliche',
     'probe.address.public.detail': '{ip}. Das sollte die Adresse des Telefons sein, nicht die des eigenen Anschlusses.',
     'probe.address.countryUnknown': 'Land unbekannt',
+    'probe.realip.title': 'real_ip ändert die Adresse des Besuchers',
+    'probe.realip.detail':
+        'Die Verbindung kam von {peer}, und die real_ip-Einstellungen von nginx machen daraus {claimed}, eine Adresse aus einem Header der Anfrage. {product} lässt nach der Adresse der Verbindung ein, also kann niemand mit diesem Header seine Adresse wählen. Steht der Proxy hinter einem CDN, kommen alle Besucher vom CDN und teilen sich dessen Adressen: real_ip nur für dieses CDN einrichten, wie es „Behind a CDN“ in der Dokumentation zur Proxy-Einrichtung beschreibt. Sonst ist nichts zu ändern.',
     'probe.headers.needed.title': 'Richtlinien-Header sind angekommen',
     'probe.headers.needed.detail': {
         one: '{count} x-nipw-*-Header kam mit der Anfrage, wie dieser Modus es braucht. {product} kann von hier aus nicht erkennen, ob der Proxy oder der Besucher ihn gesetzt hat.',

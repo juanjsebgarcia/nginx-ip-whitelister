@@ -502,26 +502,29 @@ export const fr: Messages = {
         "Remplacez la fin de la ligne proxy_pass par {fix}. En l'état, cet hôte proxy partage les clés et la liste blanche de l'autre service, ou est refusé.",
     'probe.forwarded.missing.title': 'Pas de X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'Le proxy n\'a pas indiqué qui est le visiteur : {product} refuse donc toutes les requêtes. Ajoutez "proxy_set_header X-Forwarded-For $remote_addr;" dans le bloc "location = /__auth".',
+        'Le proxy n\'a pas indiqué qui est le visiteur : {product} refuse donc toutes les requêtes. Ajoutez "proxy_set_header X-Forwarded-For $realip_remote_addr;" dans le bloc "location = /__auth".',
     'probe.forwarded.many.title': plural(
         'X-Forwarded-For contenait {count} adresse',
         'X-Forwarded-For contenait {count} adresses',
     ),
     'probe.forwarded.many.detail':
-        'Sa valeur était "{shown}". {product} a besoin d\'une seule adresse et refuse une liste. Utilisez "proxy_set_header X-Forwarded-For $remote_addr;", et non $proxy_add_x_forwarded_for, qui ajoute l\'adresse à ce que le visiteur a envoyé.',
+        'Sa valeur était "{shown}". {product} a besoin d\'une seule adresse et refuse une liste. Utilisez "proxy_set_header X-Forwarded-For $realip_remote_addr;", et non $proxy_add_x_forwarded_for, qui ajoute l\'adresse à ce que le visiteur a envoyé.',
     'probe.forwarded.invalid.title': "X-Forwarded-For n'était pas une adresse IP",
     'probe.forwarded.invalid.detail':
-        'Sa valeur était "{shown}". Utilisez "proxy_set_header X-Forwarded-For $remote_addr;".',
+        'Sa valeur était "{shown}". Utilisez "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For contenait une seule adresse valide',
     'probe.address.proxy.title': "L'adresse était celle du proxy, pas celle d'un visiteur",
     'probe.address.proxy.detail':
-        'X-Forwarded-For valait {ip}, qui est l\'adresse de votre proxy lui-même : utilisez "proxy_set_header X-Forwarded-For $remote_addr;". Si c\'est déjà le cas, le lien a été ouvert depuis la machine où tourne le proxy : ouvrez-le plutôt depuis un téléphone en données mobiles.',
+        'X-Forwarded-For valait {ip}, qui est l\'adresse de votre proxy lui-même : utilisez "proxy_set_header X-Forwarded-For $realip_remote_addr;". Si c\'est déjà le cas, le lien a été ouvert depuis la machine où tourne le proxy : ouvrez-le plutôt depuis un téléphone en données mobiles.',
     'probe.address.private.title': "L'adresse était une adresse privée",
     'probe.address.private.detail':
         "X-Forwarded-For valait {ip}, qui n'est pas une adresse sur Internet. Si le lien a été ouvert depuis le réseau domestique, relancez la vérification depuis un téléphone en données mobiles (Wi-Fi désactivé). S'il a été ouvert de l'extérieur, quelque chose devant le proxy (un routeur qui réécrit les adresses, la redirection de ports de Docker, un autre proxy ou un CDN) masque les visiteurs : ils partageraient tous cette même adresse, et une seule connexion les autoriserait tous. Faites d'abord en sorte que le proxy voie la véritable adresse (nginx : le module real_ip).",
     'probe.address.public.title': "L'adresse était une adresse publique",
     'probe.address.public.detail': "{ip}. Ce doit être l'adresse du téléphone, pas celle de votre domicile.",
     'probe.address.countryUnknown': 'pays inconnu',
+    'probe.realip.title': "real_ip modifie l'adresse du visiteur",
+    'probe.realip.detail':
+        "La connexion venait de {peer}, et les réglages real_ip de nginx la transforment en {claimed}, une adresse prise dans un en-tête de la requête. {product} admet selon l'adresse de la connexion, donc personne ne peut choisir la sienne avec cet en-tête. Si le proxy est derrière un CDN, tous les visiteurs arrivent par le CDN et partagent ses adresses : configurez real_ip pour ce CDN seul, comme le décrit « Behind a CDN » dans la documentation de configuration du proxy. Sinon, rien n'est à changer.",
     'probe.headers.needed.title': 'Les en-têtes de politique sont arrivés',
     'probe.headers.needed.detail': plural(
         "{count} en-tête x-nipw-* accompagnait la requête, comme ce mode l'exige. {product} ne peut pas savoir d'ici si c'est le proxy ou le visiteur qui l'a défini.",

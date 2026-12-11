@@ -89,10 +89,11 @@ const storedInvite = (raw: unknown, index: number): Invite => {
     if (revokedAt !== undefined) invite.revokedAt = timestamp(revokedAt, `${where}: revokedAt`);
     if (redeemedAt !== undefined) {
         // the three belong together
-        if (typeof boundIp !== 'string' || normaliseIP(boundIp) !== boundIp)
-            throw corrupt(`${where} has no valid boundIp`);
+        // an address written by an older version may be in another spelling
+        const bound = typeof boundIp === 'string' && boundIp === boundIp.trim() ? normaliseIP(boundIp) : null;
+        if (bound === null) throw corrupt(`${where} has no valid boundIp`);
         invite.redeemedAt = timestamp(redeemedAt, `${where}: redeemedAt`);
-        invite.boundIp = boundIp;
+        invite.boundIp = bound;
         invite.accessEndsAt = timestamp(accessEndsAt, `${where}: accessEndsAt`);
     } else if (boundIp !== undefined || accessEndsAt !== undefined) {
         throw corrupt(`${where} is bound but was never redeemed`);
@@ -130,9 +131,11 @@ export const parseState = (text: string): { salt: Buffer; whitelists: StoredWhit
         if (!isRecord(raw)) throw corrupt(`whitelist "${site}" is not an object`);
         const entries: Record<string, StoredEntry> = {};
         for (const [ip, entry] of Object.entries(raw)) {
-            if (normaliseIP(ip) !== ip) throw corrupt(`"${ip}" in "${site}" is not an IP address`);
+            // an address written by an older version may be in another spelling
+            const canonical = ip === ip.trim() ? normaliseIP(ip) : null;
+            if (canonical === null) throw corrupt(`"${ip}" in "${site}" is not an IP address`);
             // defined as an own property even when a name is "__proto__"
-            Object.defineProperty(entries, ip, {
+            Object.defineProperty(entries, canonical, {
                 value: storedEntry(site, ip, entry),
                 enumerable: true,
                 writable: true,

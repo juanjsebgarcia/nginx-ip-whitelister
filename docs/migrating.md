@@ -7,7 +7,7 @@ Coming from zuavra/nginx-ip-whitelister 1.7.0, these need action:
 | Change | What to do |
 |---|---|
 | Policy no longer comes from plain `x-nipw-*` headers by default | Move each proxy host's settings into a [config file](configuration.md#the-policy-file) and remove the `x-nipw-*` lines from the proxy, or set `HEADER_SECRET` and rename the headers. `LEGACY_HEADERS=true` keeps the old behaviour while you migrate. |
-| `X-Forwarded-For` must be exactly one valid IP | Use `$remote_addr`. |
+| `X-Forwarded-For` must be exactly one valid IP, in exactly one header line | Use `$realip_remote_addr` ([why](proxy-setup.md#use-realip_remote_addr)). |
 | The admin pages are off by default, on their own port, behind a password | Set `ADMIN_PORT` and `ADMIN_PASSWORD`. Old `/admin/delete?...` links no longer work; use the buttons. |
 | A service without any rules is refused | Give every service at least one rule. The original allowed everyone when no headers were sent. |
 | `geoAllow` refuses IPs whose country is unknown | Add such addresses to `ipExclude` if you need them. |

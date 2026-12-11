@@ -520,20 +520,20 @@ export const enGB = {
         "Change the end of the proxy_pass line to {fix}. As it is, this proxy host shares the other service's keys and whitelist, or is refused.",
     'probe.forwarded.missing.title': 'No X-Forwarded-For',
     'probe.forwarded.missing.detail':
-        'The proxy did not say who the visitor is, so {product} refuses every request. Add "proxy_set_header X-Forwarded-For $remote_addr;" inside the "location = /__auth" block.',
+        'The proxy did not say who the visitor is, so {product} refuses every request. Add "proxy_set_header X-Forwarded-For $realip_remote_addr;" inside the "location = /__auth" block.',
     // {count} is 2 or more
     'probe.forwarded.many.title': {
         one: 'X-Forwarded-For held {count} address',
         other: 'X-Forwarded-For held {count} addresses',
     },
     'probe.forwarded.many.detail':
-        'It was "{shown}". {product} needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.',
+        'It was "{shown}". {product} needs exactly one address and refuses a list. Use "proxy_set_header X-Forwarded-For $realip_remote_addr;", not $proxy_add_x_forwarded_for, which adds to whatever the visitor sent.',
     'probe.forwarded.invalid.title': 'X-Forwarded-For was not an IP address',
-    'probe.forwarded.invalid.detail': 'It was "{shown}". Use "proxy_set_header X-Forwarded-For $remote_addr;".',
+    'probe.forwarded.invalid.detail': 'It was "{shown}". Use "proxy_set_header X-Forwarded-For $realip_remote_addr;".',
     'probe.forwarded.one.title': 'X-Forwarded-For was one valid address',
     'probe.address.proxy.title': 'The address was the proxy itself, not a visitor',
     'probe.address.proxy.detail':
-        'X-Forwarded-For was {ip}, which is your proxy\'s own address: use "proxy_set_header X-Forwarded-For $remote_addr;". If it already says that, the link was opened from the machine the proxy runs on: open it from a phone on mobile data instead.',
+        'X-Forwarded-For was {ip}, which is your proxy\'s own address: use "proxy_set_header X-Forwarded-For $realip_remote_addr;". If it already says that, the link was opened from the machine the proxy runs on: open it from a phone on mobile data instead.',
     'probe.address.private.title': 'The address was a private one',
     'probe.address.private.detail':
         "X-Forwarded-For was {ip}, which is not an address on the internet. If the link was opened from the home network, run the check again from a phone on mobile data (Wi-Fi off). If it was opened from outside, something in front of the proxy (a router that rewrites addresses, Docker's port forwarding, another proxy or a CDN) hides the visitors: they would all share this one address, and one login would let all of them in. Make the proxy see the real address first (nginx: the real_ip module).",
@@ -541,6 +541,10 @@ export const enGB = {
     // {ip} ends with a country in brackets, "203.0.113.7 (GB)", or with the message after it
     'probe.address.public.detail': "{ip}. It should be the phone's address, not your home's.",
     'probe.address.countryUnknown': 'country unknown',
+    // {peer} is the address of the connection, {claimed} the one real_ip makes of it
+    'probe.realip.title': "real_ip changes the visitor's address",
+    'probe.realip.detail':
+        'The connection came from {peer}, and nginx\'s real_ip settings turn that into {claimed}, an address taken from a request header. {product} admits by the connection\'s address, so nobody can choose theirs with that header. If the proxy is behind a CDN, every visitor arrives from the CDN and shares its addresses: set up real_ip for that CDN alone, as "Behind a CDN" in the proxy setup documentation describes. Otherwise nothing needs changing.',
     'probe.headers.needed.title': 'Policy headers arrived',
     'probe.headers.needed.detail': {
         one: '{count} x-nipw-* header came with the request, as this mode needs. {product} cannot tell from here whether the proxy or the visitor set it.',

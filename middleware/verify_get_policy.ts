@@ -4,6 +4,18 @@ import type { PolicyProvider } from '../lib/policy.ts';
 
 const WHITELIST_NAME = /^[a-zA-Z0-9]+$/;
 
+// The visitor's URL as the proxy passed it on, or null when it cannot be read.
+// A path is read as a path even when it starts with `//` (an app whose server
+// address ends in a slash asks for `//System/Info`), which on its own would be
+// taken for a host name.
+const readOriginalURI = (uri: string): URL | null => {
+    try {
+        return new URL(uri.startsWith('/') ? `http://ignore.this${uri}` : uri, 'http://ignore.this');
+    } catch {
+        return null;
+    }
+};
+
 export const verifyGetPolicy =
     (policyProvider: PolicyProvider): AppHandler =>
     (req, res) => {
@@ -38,9 +50,15 @@ export const verifyGetPolicy =
             logger.addScrubString(secret);
         });
 
+        const originalURL = readOriginalURI(res.locals.originalURI);
+        if (!originalURL) {
+            res.statusCode = 403;
+            logger.warn('X-Original-URI cannot be read as a URL. Rejected.');
+            res.end();
+            return;
+        }
         // The query string is where keys and TOTP codes travel, so only the
         // path is logged, with a flag saying that something was presented.
-        const originalURL = new URL(res.locals.originalURI, 'http://ignore.this');
         logger.addMeta('orig_path', originalURL.pathname, true);
         logger.addMeta('has_query', originalURL.search.length > 1);
 
