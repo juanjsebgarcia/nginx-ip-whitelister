@@ -292,7 +292,7 @@ export const enGB = {
     'event.failedAttempt': 'A wrong key or code was tried on {site} from {ip}',
     'event.adminLoginFailed': 'A wrong admin password was tried from {ip}',
     'event.lockout': '{ip} made too many wrong guesses on {site} and is locked out of logging in for a while',
-    'event.adminLockout': 'The admin login locked out {ip} after too many wrong passwords',
+    'event.adminLockout': '{ip} gave too many wrong admin passwords: further wrong ones are answered slowly',
     'event.testAlertOk': 'Test alert sent to {host}: OK',
     'event.testAlertFailed': 'Test alert sent to {host}: failed',
     // after an event that happened several times in a row; {count} is 2 or more
@@ -724,7 +724,13 @@ export const enGB = {
     'status.check.lockout.title': 'Lockout after wrong guesses',
     // {limit} and {minutes} are both 10
     'status.check.lockout.detail':
-        '{limit} wrong keys, codes or invite links from one address within {minutes} minutes lock it out of logging in for the rest of those {minutes} minutes. The admin sign-in does the same after {limit} wrong passwords. These numbers are fixed.',
+        '{limit} wrong keys, codes or invite links from one address within {minutes} minutes lock it out of logging in for the rest of those {minutes} minutes; with IPv6 a whole /56 or /48 is locked out once several of its addresses are. Many wrong guesses on one service from many addresses make it look at only one login attempt every few seconds. After {limit} wrong admin passwords, each further wrong one is answered slowly; the right password always works. These numbers are fixed.',
+    'unsaved.title': 'Not saved',
+    'unsaved.body':
+        'This has taken effect, but it could not be saved in the state file, so a restart of {product} would undo it. The log says why. Once the Status page no longer says that the latest write failed, do it again.',
+    'unsaved.continue': 'Continue',
+    'unsaved.relink':
+        'The new link works now, but it could not be saved in the state file: after a restart of {product} the old link would work again and this one would not. The log says why.',
 } as const satisfies Record<string, string | Plural>;
 
 export type Base = typeof enGB;

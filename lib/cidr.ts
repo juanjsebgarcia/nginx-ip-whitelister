@@ -50,10 +50,16 @@ const ipv6Groups = (ip: string): number[] => {
     return Array.from({ length: 8 }, (_, index) => ((bytes[index * 2] ?? 0) << 8) | (bytes[index * 2 + 1] ?? 0));
 };
 
-// A stable key for the /64 an IPv6 address belongs to: the same string for
-// every address in the prefix, however it is written.
-export const ipv6Bucket64 = (ip: string): string =>
-    ipv6Groups(ip)
-        .slice(0, 4)
-        .map((group) => group.toString(16))
-        .join(':') + '::/64';
+// A stable key for the prefix of `bits` (a multiple of 8, up to 64) that an
+// IPv6 address belongs to: the same string for every address in the prefix,
+// however it is written ("2001:db8:5:600::/56").
+export const ipv6Prefix = (ip: string, bits: 48 | 56 | 64): string => {
+    const groups = ipv6Groups(ip).slice(0, Math.ceil(bits / 16));
+    const spare = groups.length * 16 - bits;
+    const last = groups.length - 1;
+    groups[last] = ((groups[last] ?? 0) >> spare) << spare;
+    return `${groups.map((group) => group.toString(16)).join(':')}::/${bits}`;
+};
+
+// The /64 of an IPv6 address: what one subscriber normally holds.
+export const ipv6Bucket64 = (ip: string): string => ipv6Prefix(ip, 64);

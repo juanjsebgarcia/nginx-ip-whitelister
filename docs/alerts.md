@@ -132,7 +132,7 @@ In Pinhole:
 |---|---|---|
 | `login` | An IP address was admitted with a key. It says so when the key is used from a new network or a new country. | default; high for a new network or country |
 | `failures` | One address made 10 wrong key, code or invite attempts in 10 minutes and is now [locked out](how-it-works.md#guessing-is-limited). | high |
-| `admin_lockout` | The admin sign-in locked an address out. | high |
+| `admin_lockout` | One address gave 10 wrong admin passwords in 10 minutes; further wrong ones from it are answered slowly. | high |
 | `logout` | A visitor used `?LOGOUT`. | low |
 | `invite_created` | An [invite](invites.md) was made. | low |
 | `invite_redeemed` | An invite was opened for the first time. | default |
@@ -146,7 +146,10 @@ In Pinhole:
 
 - Sending never delays the answer to the proxy. It happens in the background, with a 5 second timeout and no redirects.
 - A failed delivery is logged as a warning, at most once a minute per destination, and otherwise ignored.
-- At most 30 notifications a minute go to each destination. Events beyond that are counted, and one `suppressed` notification follows.
+- `login`, `invite_redeemed`, `invite_reuse` and `admin_lockout` are always sent, however many other events there are: a flood of failures cannot hide the one that got in.
+- `failures` alerts have an allowance of their own: at most 10 a minute to each destination.
+- Everything else (`logout`, `invite_created`) is limited to 30 a minute to each destination.
+- Events held back by either limit are counted, and one `suppressed` notification follows when the minute is over.
 
 ## Testing a destination
 
@@ -185,7 +188,7 @@ Each event is one `POST` with `Content-Type: application/json`. Every document h
 | `invite_created` | `site`, `label`, `redeemBy` |
 | `invite_redeemed` | `site`, `label`, `ip`, `network`, `country`, `accessEndsAt` |
 | `invite_reuse` | `site`, `label`, `boundIp`, `ip` (the one that tried), `country` |
-| `suppressed` | `suppressed` (the number held back), `windowSeconds` |
+| `suppressed` | `suppressed` (the number held back), `failures` (how many of them were `failures` alerts), `windowSeconds` |
 | `test` | `message`. Sent only by the **Send test alert** button. |
 
 `site` is `default` for the default service.

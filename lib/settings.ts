@@ -128,10 +128,14 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
     const password = env['ADMIN_PASSWORD'] ?? '';
     if (!adminPort && !password) return null;
 
-    const parsedPort = parseInt(adminPort);
-    if (!parsedPort || parsedPort < 1 || parsedPort > 65535) {
+    // the variable that is wrong is the one named, whichever of the two is set
+    if (!adminPort) {
+        throw new Error('ADMIN_PASSWORD is set but ADMIN_PORT is not. Set both to enable the admin pages, or neither.');
+    }
+    const parsedPort = /^\d+$/.test(adminPort) ? Number(adminPort) : NaN;
+    if (!(parsedPort >= 1 && parsedPort <= 65535)) {
         throw new Error(
-            'ADMIN_PASSWORD is set but ADMIN_PORT is not a valid port. Set both to enable the admin pages, or neither.',
+            `ADMIN_PORT "${adminPort}" is not a valid port (1 to 65535). Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
         );
     }
     if (parsedPort === port) {

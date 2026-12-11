@@ -2,14 +2,14 @@ import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { entryExpired } from '../lib/expiry.ts';
 import { recordWrongSecret } from '../lib/guesses.ts';
+import type { GuessGuard } from '../lib/guesses.ts';
 import { matchingKeys } from '../lib/keys.ts';
 import type { KeyHasher } from '../lib/keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
-import type { Throttle } from '../lib/throttle.ts';
 import type { Clock } from '../lib/time.ts';
 
 export const verifyKey =
-    (now: Clock, hasher: KeyHasher, guesses: Throttle): AppHandler =>
+    (now: Clock, hasher: KeyHasher, guesses: GuessGuard): AppHandler =>
     (_req, res) => {
         const { logger, visitorKey } = res.locals;
         const policy = policyOf(res);

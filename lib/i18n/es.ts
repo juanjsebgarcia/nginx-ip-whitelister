@@ -285,7 +285,8 @@ export const es: Messages = {
     'event.adminLoginFailed': 'Se probó una contraseña de administración incorrecta desde {ip}',
     'event.lockout':
         '{ip} hizo demasiados intentos fallidos en {site} y tiene bloqueado el inicio de sesión durante un tiempo',
-    'event.adminLockout': 'El inicio de sesión de administración bloqueó {ip} tras demasiadas contraseñas incorrectas',
+    'event.adminLockout':
+        '{ip} introdujo demasiadas contraseñas de administración incorrectas: las siguientes incorrectas se responden con retraso',
     'event.testAlertOk': 'Alerta de prueba enviada a {host}: correcta',
     'event.testAlertFailed': 'Alerta de prueba enviada a {host}: fallida',
     'event.times': plural('({count} vez)', '({count} veces)'),
@@ -694,5 +695,11 @@ export const es: Messages = {
     ),
     'status.check.lockout.title': 'Bloqueo tras intentos fallidos',
     'status.check.lockout.detail':
-        '{limit} claves, códigos o enlaces de invitación incorrectos desde una misma dirección en {minutes} minutos le bloquean el inicio de sesión durante el resto de esos {minutes} minutos. El inicio de sesión de administración hace lo mismo tras {limit} contraseñas incorrectas. Estas cifras son fijas.',
+        '{limit} claves, códigos o enlaces de invitación incorrectos desde una misma dirección en {minutes} minutos le bloquean el inicio de sesión durante el resto de esos {minutes} minutos; con IPv6 se bloquea un /56 o /48 entero cuando lo están varias de sus direcciones. Muchos intentos fallidos en un servicio desde muchas direcciones hacen que solo atienda un intento de inicio de sesión cada pocos segundos. Tras {limit} contraseñas de administración incorrectas, cada nueva contraseña incorrecta se responde con retraso; la contraseña correcta siempre funciona. Estas cifras son fijas.',
+    'unsaved.title': 'No guardado',
+    'unsaved.body':
+        'El cambio ya tiene efecto, pero no se pudo guardar en el archivo de estado, así que un reinicio de {product} lo desharía. El registro indica el motivo. Cuando la página Estado deje de decir que la última escritura falló, vuelva a hacerlo.',
+    'unsaved.continue': 'Continuar',
+    'unsaved.relink':
+        'El nuevo enlace ya funciona, pero no se pudo guardar en el archivo de estado: tras un reinicio de {product} volvería a funcionar el enlace anterior y este no. El registro indica el motivo.',
 };

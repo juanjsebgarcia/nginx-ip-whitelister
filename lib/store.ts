@@ -1,9 +1,19 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import type { DatabaseSync, SQLInputValue, SQLOutputValue, StatementSync } from 'node:sqlite';
 import type { ActivityEvent, ActivityKind, ActivityLog, Severity } from './activity.ts';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
-import { TABLES, filesOf, makePrivate, openDatabase, resolveStateFile, schemaVersionOf, transaction } from './db.ts';
+import {
+    TABLES,
+    explainDatabaseError,
+    filesOf,
+    makePrivate,
+    openDatabase,
+    resolveStateFile,
+    schemaVersionOf,
+    transaction,
+} from './db.ts';
 import type { Migration } from './db.ts';
 import { entryExpired } from './expiry.ts';
 import { BUCKET_MS, BUCKET_COUNT } from './history.ts';
@@ -24,15 +34,18 @@ import type { TrafficCounter } from './traffic.ts';
 // requests are judged and the pages are drawn; this file loads it from the
 // database at the start and writes what has changed back:
 //
+// - what takes access away (a kick, Kick all, a revoke, a new link for an
+//   invite, a logout) and an invite being used, at once, before the request
+//   that made the change is answered (`saveNow`), so that a crash or a full
+//   disk cannot quietly undo it at the next start;
 // - who is let in, the invites, the activity feed and the admin's preferences
 //   within a second of a change, in one transaction per second at most;
 // - the traffic counters, the "last seen" times and the other numbers that
 //   move with every request once a minute, in one transaction, and when Nginx Pinhole
 //   is told to stop.
 //
-// Nothing is ever written while a request is being answered. Without
-// STATE_FILE the very same code runs on a database in memory, and a restart
-// loses it all.
+// Without STATE_FILE the very same code runs on a database in memory, and a
+// restart loses it all.
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -40,6 +53,29 @@ const DAY = 24 * HOUR;
 const TICK_MS = 1000;
 export const FLUSH_MS = 60 * 1000;
 const PRUNE_MS = HOUR;
+
+// How long a write waits for another process that holds the database's write
+// lock (an sqlite3 shell left in a transaction, a backup tool). node:sqlite is
+// synchronous, so the wait holds up every request:
+// - the writes of the timer wait hardly at all: what they would have written
+//   is simply written at the next tick, a second later;
+// - a change written at once (`saveNow`) waits a little longer, as its request
+//   is waiting for the answer anyway, and giving up means telling the admin
+//   that the change may come undone: a quarter of a second rides out a
+//   checkpoint or a short write by another tool, and stalls nothing for long;
+// - the start and the shutdown wait longest: nothing is being served yet, and
+//   Docker allows 10 seconds to stop.
+export const BACKGROUND_BUSY_MS = 20;
+export const WRITE_NOW_BUSY_MS = 250;
+const START_BUSY_MS = 5000;
+const SHUTDOWN_BUSY_MS = 2000;
+
+// At start the disk must have room for the next writes: a write of this size
+// is made and taken back, after the write-ahead log has been emptied, so that
+// it has to take new space (an emptied log keeps no spare room on disk). Below
+// LOW_SPACE_BYTES of free space a warning is logged.
+const START_PROBE_BYTES = 128 * 1024;
+const LOW_SPACE_BYTES = 16 * 1000 * 1000;
 
 // How long each resolution of the traffic history is kept. The daily one is
 // kept for good.
@@ -49,6 +85,10 @@ export const KEEP_HOUR_MS = 90 * DAY;
 // so that someone guessing keys all day cannot fill the disk.
 export const KEEP_ACTIVITY_MS = 90 * DAY;
 export const MAX_ACTIVITY_ROWS = 50_000;
+// When an insert takes the feed past its cap, it is trimmed to this many
+// below it, so that the trim runs once per that many events and not with
+// every write.
+const ACTIVITY_TRIM_SLACK = 1000;
 // counters waiting for the next flush; beyond this a visitor's traffic is
 // counted for its site only
 const MAX_PENDING = 5000;
@@ -221,6 +261,11 @@ export class Store {
     #lastFlushAt: number;
     #lastPruneAt: number;
     #failing = false;
+    // the busy timeout the connection has now
+    #busyMs = START_BUSY_MS;
+    #permissionsFailing = false;
+    // the rows of the activity table, once counted
+    #activityRows: number | undefined;
 
     // Opens the database, importing the JSON state file of an earlier version
     // when that is what `file` names. Throws when it cannot be used, so the
@@ -345,6 +390,23 @@ export class Store {
     // from the database. Entries and invites that can no longer be honoured
     // are left out, and are deleted from the database at the next write.
     load(): void {
+        this.#explained(() => {
+            this.#load();
+        });
+    }
+
+    // A database that turns out to be damaged, locked or unwritable when it is
+    // first read or written says so with the file's name and what to do,
+    // rather than with SQLite's bare words.
+    #explained(action: () => void): void {
+        try {
+            action();
+        } catch (e) {
+            throw this.#file === undefined ? e : explainDatabaseError(this.#file, e);
+        }
+    }
+
+    #load(): void {
         const { store, now, logger, lookup, hasher } = this.#options;
         const file = this.#file;
 
@@ -648,10 +710,16 @@ export class Store {
 
     // ---- writing ----
 
-    // Starts keeping the database up to date. The first write happens now.
+    // Starts keeping the database up to date. The first write happens now,
+    // after a check that the disk has room for more. Throws when the database
+    // cannot be written, so the app does not start.
     start(): void {
-        this.#write(true);
-        this.#prune(this.#options.now());
+        this.#explained(() => {
+            this.#checkRoom();
+            this.#write(true);
+            this.#prune(this.#options.now());
+        });
+        this.#busy(BACKGROUND_BUSY_MS);
         this.#timer = setInterval(() => {
             this.tick();
         }, TICK_MS);
@@ -674,9 +742,11 @@ export class Store {
     }
 
     // For SIGTERM and SIGINT: writes what is waiting, folds the write-ahead
-    // log into the database file and closes it.
-    shutdown(): void {
-        this.flush();
+    // log into the database file and closes it. Returns whether what was
+    // waiting was written.
+    shutdown(): boolean {
+        if (this.#open) this.#busy(SHUTDOWN_BUSY_MS);
+        const saved = this.flush();
         if (this.#open && this.#file !== undefined) {
             try {
                 this.#db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -685,19 +755,115 @@ export class Store {
             }
         }
         this.stop();
+        return saved;
     }
 
-    // Writes now everything that has changed, counters included.
-    flush(): void {
-        if (!this.#open) return;
+    // Writes now everything that has changed, counters included. Returns
+    // whether it could.
+    flush(): boolean {
+        if (!this.#open) return false;
         try {
             this.#options.invites?.purge();
             this.#write(true);
+            return true;
         } catch (e) {
             this.#options.logger.error(
                 `Could not write the state database: ${e instanceof Error ? e.message : String(e)}`,
             );
+            return false;
         }
+    }
+
+    // Writes what has changed (all but the counters) before the caller
+    // answers its request: for the changes that take access away, and for an
+    // invite being used. Each is written with a sync of the write-ahead log to
+    // the disk, so that a crash or a power cut right after the answer does not
+    // undo it. Returns false, and logs why, when it could not be written: the
+    // change has still been made in memory, and the caller says that a
+    // restart would undo it (or, for an invite, takes it back).
+    saveNow(): boolean {
+        if (!this.#open) return false;
+        if (this.#file === undefined) return true;
+        const background = this.#busyMs;
+        try {
+            this.#busy(WRITE_NOW_BUSY_MS);
+            this.#db.exec('PRAGMA synchronous = FULL');
+            try {
+                this.#write(false);
+            } finally {
+                this.#db.exec('PRAGMA synchronous = NORMAL');
+            }
+            return true;
+        } catch (e) {
+            // the timer says when writes work again
+            this.#failing = true;
+            this.#options.logger.error(
+                `Could not save a change to the state database at once: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            return false;
+        } finally {
+            try {
+                this.#busy(background);
+            } catch {
+                // the timer sets it again before its next write
+            }
+        }
+    }
+
+    // After a write that has been committed: a file whose mode cannot be set
+    // (it was given to another user) does not make the write a failure, but
+    // is said once, until it can be set again.
+    #makePrivate(file: string): void {
+        try {
+            makePrivate(file);
+            this.#permissionsFailing = false;
+        } catch (e) {
+            if (this.#permissionsFailing) return;
+            this.#permissionsFailing = true;
+            this.#options.logger.error(
+                `Could not write the state database's file permissions (mode 0600): ${e instanceof Error ? e.message : String(e)}`,
+            );
+        }
+    }
+
+    #busy(ms: number): void {
+        if (this.#busyMs === ms) return;
+        this.#db.exec(`PRAGMA busy_timeout = ${String(ms)}`);
+        this.#busyMs = ms;
+    }
+
+    // See START_PROBE_BYTES.
+    #checkRoom(): void {
+        const file = this.#file;
+        if (file === undefined) return;
+        try {
+            const disk = fs.statfsSync(path.dirname(file));
+            const free = disk.bavail * disk.bsize;
+            if (free < LOW_SPACE_BYTES) {
+                this.#options.logger.warn(
+                    `Only ${(free / 1e6).toFixed(1)} MB is free on the disk that holds STATE_FILE "${file}". When it is full, changes can no longer be saved and a restart undoes them.`,
+                );
+            }
+        } catch {
+            // not every file system can say; the write below is what decides
+        }
+        // Emptying the log is only what makes the check strict; when another
+        // process is reading or writing it cannot be done, and is not waited for.
+        this.#busy(BACKGROUND_BUSY_MS);
+        try {
+            this.#db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+        } finally {
+            this.#busy(START_BUSY_MS);
+        }
+        transaction(this.#db, () => {
+            this.#run(
+                "INSERT OR REPLACE INTO meta (name, value) VALUES ('write_check', zeroblob(?))",
+                START_PROBE_BYTES,
+            );
+        });
+        transaction(this.#db, () => {
+            this.#run("DELETE FROM meta WHERE name = 'write_check'");
+        });
     }
 
     // What the timer runs every second; public so that tests can drive it
@@ -705,6 +871,7 @@ export class Store {
     tick(): void {
         if (!this.#open) return;
         try {
+            this.#busy(BACKGROUND_BUSY_MS);
             this.#options.invites?.purge();
             const nowMs = this.#options.now();
             this.#write(Math.abs(nowMs - this.#lastFlushAt) >= FLUSH_MS);
@@ -769,6 +936,9 @@ export class Store {
             (name) => [name, preferenceText(this.#preferences, name)] as const,
         );
 
+        const newEvents = events.filter((event) => !this.#eventRows.has(event)).length;
+        if (newEvents > 0) this.#activityRows ??= this.#countActivity();
+
         if (
             changedInvites.length +
                 goneInvites.length +
@@ -781,6 +951,7 @@ export class Store {
             this.#dirtyAdopted
         ) {
             const adopted = this.#dirtyAdopted;
+            let activityRows = this.#activityRows;
             transaction(this.#db, () => {
                 if (adopted) {
                     this.#run("INSERT OR IGNORE INTO meta (name, value) VALUES ('preferences_adopted', ?)", nowMs);
@@ -870,6 +1041,13 @@ export class Store {
                     );
                     this.#eventRows.set(event, Number(lastInsertRowid));
                 }
+                // the cap holds at every write, not only at the hourly prune
+                if (activityRows !== undefined) {
+                    activityRows += newEvents;
+                    if (activityRows > MAX_ACTIVITY_ROWS) {
+                        activityRows = this.#trimActivity(MAX_ACTIVITY_ROWS - ACTIVITY_TRIM_SLACK);
+                    }
+                }
                 // every resolution gets the same counts, so each table is
                 // complete on its own for as long as it is kept
                 for (const counter of counters) {
@@ -907,9 +1085,10 @@ export class Store {
                 if (preferenceText(this.#preferences, name) === value) this.#dirtyPreferences.delete(name);
             }
             if (adopted) this.#dirtyAdopted = false;
+            this.#activityRows = activityRows;
             if (everything) this.#pending.clear();
             this.#lastWriteAt = nowMs;
-            if (this.#file !== undefined) makePrivate(this.#file);
+            if (this.#file !== undefined) this.#makePrivate(this.#file);
         }
         if (everything) this.#lastFlushAt = nowMs;
     }
@@ -922,15 +1101,22 @@ export class Store {
 
     #prune(nowMs: number): void {
         this.#lastPruneAt = nowMs;
-        transaction(this.#db, () => {
+        this.#activityRows = transaction(this.#db, () => {
             this.#run('DELETE FROM traffic_5min WHERE bucket < ?', nowMs - KEEP_5MIN_MS);
             this.#run('DELETE FROM traffic_hour WHERE bucket < ?', nowMs - KEEP_HOUR_MS);
             this.#run('DELETE FROM activity WHERE at < ?', nowMs - KEEP_ACTIVITY_MS);
-            this.#run(
-                'DELETE FROM activity WHERE id <= (SELECT id FROM activity ORDER BY id DESC LIMIT 1 OFFSET ?)',
-                MAX_ACTIVITY_ROWS,
-            );
+            return this.#trimActivity(MAX_ACTIVITY_ROWS);
         });
+    }
+
+    #countActivity(): number {
+        return num(this.#all('SELECT COUNT(*) AS rows FROM activity')[0]?.['rows']);
+    }
+
+    // Keeps the newest `keep` rows of the activity feed; returns how many are left.
+    #trimActivity(keep: number): number {
+        this.#run('DELETE FROM activity WHERE id <= (SELECT id FROM activity ORDER BY id DESC LIMIT 1 OFFSET ?)', keep);
+        return this.#countActivity();
     }
 
     // Deletes the traffic history and every total, in the database and in

@@ -265,7 +265,7 @@ export const zhHant: Messages = {
     'event.failedAttempt': '{ip} 在 {site} 嘗試了錯誤的金鑰或驗證碼',
     'event.adminLoginFailed': '{ip} 嘗試了錯誤的管理密碼',
     'event.lockout': '{ip} 在 {site} 猜錯次數過多，已被鎖定，暫時無法登入',
-    'event.adminLockout': '{ip} 輸錯密碼次數過多，已被管理登入鎖定',
+    'event.adminLockout': '{ip} 輸錯管理密碼次數過多：之後輸錯的密碼將延遲回覆',
     'event.testAlertOk': '已向 {host} 傳送測試警示：成功',
     'event.testAlertFailed': '已向 {host} 傳送測試警示：失敗',
     'event.times': { other: '（{count} 次）' },
@@ -626,5 +626,11 @@ export const zhHant: Messages = {
     },
     'status.check.lockout.title': '猜錯後鎖定',
     'status.check.lockout.detail':
-        '同一位址在 {minutes} 分鐘內輸錯 {limit} 次金鑰、驗證碼或邀請連結，就會在這 {minutes} 分鐘的剩餘時間內被鎖定，無法登入。管理登入在輸錯 {limit} 次密碼後也是如此。這些數值是固定的。',
+        '同一位址在 {minutes} 分鐘內輸錯 {limit} 次金鑰、驗證碼或邀請連結，就會在這 {minutes} 分鐘的剩餘時間內被鎖定，無法登入；對於 IPv6，當一個 /56 或 /48 中有多個位址被鎖定時，整個網段都會被鎖定。許多位址在同一服務上反覆輸錯時，該服務每隔幾秒只處理一次登入嘗試。管理密碼輸錯 {limit} 次後，之後每次輸錯都會延遲回覆；正確的密碼始終有效。這些數值是固定的。',
+    'unsaved.title': '未儲存',
+    'unsaved.body':
+        '變更已生效，但無法儲存到狀態檔中，因此重新啟動 {product} 會撤銷它。原因見記錄。等狀態頁面不再顯示最近一次寫入失敗後，請再操作一次。',
+    'unsaved.continue': '繼續',
+    'unsaved.relink':
+        '新連結現在可以使用，但無法儲存到狀態檔中：重新啟動 {product} 後，舊連結會重新生效，而這個連結會失效。原因見記錄。',
 };

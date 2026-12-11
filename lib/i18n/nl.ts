@@ -286,7 +286,8 @@ export const nl: Messages = {
     'event.failedAttempt': 'Op {site} is vanaf {ip} een verkeerde sleutel of code geprobeerd',
     'event.adminLoginFailed': 'Vanaf {ip} is een verkeerd beheerderswachtwoord geprobeerd',
     'event.lockout': '{ip} heeft op {site} te vaak verkeerd gegokt en is een tijdje geblokkeerd voor aanmelden',
-    'event.adminLockout': 'De beheerdersaanmelding heeft {ip} geblokkeerd na te veel verkeerde wachtwoorden',
+    'event.adminLockout':
+        '{ip} gaf te veel verkeerde beheerderswachtwoorden: verdere verkeerde worden vertraagd beantwoord',
     'event.testAlertOk': 'Testmelding verzonden naar {host}: OK',
     'event.testAlertFailed': 'Testmelding verzonden naar {host}: mislukt',
     'event.times': { one: '({count} keer)', other: '({count} keer)' },
@@ -695,5 +696,11 @@ export const nl: Messages = {
     },
     'status.check.lockout.title': 'Blokkering na verkeerde pogingen',
     'status.check.lockout.detail':
-        '{limit} verkeerde sleutels, codes of uitnodigingslinks vanaf één adres binnen {minutes} minuten blokkeren het aanmelden vanaf dat adres voor de rest van die {minutes} minuten. De beheerdersaanmelding doet hetzelfde na {limit} verkeerde wachtwoorden. Deze aantallen liggen vast.',
+        '{limit} verkeerde sleutels, codes of uitnodigingslinks vanaf één adres binnen {minutes} minuten blokkeren het aanmelden vanaf dat adres voor de rest van die {minutes} minuten; bij IPv6 wordt een hele /56 of /48 geblokkeerd zodra meerdere adressen daarin geblokkeerd zijn. Veel verkeerde pogingen op één dienst vanaf veel adressen zorgen ervoor dat die dienst nog maar één aanmeldpoging per paar seconden bekijkt. Na {limit} verkeerde beheerderswachtwoorden wordt elk volgend verkeerd wachtwoord vertraagd beantwoord; het juiste wachtwoord werkt altijd. Deze aantallen liggen vast.',
+    'unsaved.title': 'Niet opgeslagen',
+    'unsaved.body':
+        'De wijziging is van kracht, maar kon niet in het statusbestand worden opgeslagen, dus een herstart van {product} zou haar ongedaan maken. In het log staat waarom. Voer haar opnieuw uit zodra de pagina Status niet meer meldt dat de laatste schrijfactie is mislukt.',
+    'unsaved.continue': 'Doorgaan',
+    'unsaved.relink':
+        'De nieuwe link werkt nu, maar kon niet in het statusbestand worden opgeslagen: na een herstart van {product} zou de oude link weer werken en deze niet. In het log staat waarom.',
 };

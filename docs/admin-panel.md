@@ -14,7 +14,7 @@ It is off unless both `ADMIN_PORT` and `ADMIN_PASSWORD` are set. It is served on
       - ADMIN_PASSWORD=replace-with-a-long-password
 ```
 
-Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin`. After 10 failed sign-ins in 10 minutes from one address, that address is refused for the rest of those 10 minutes.
+Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin`. The right password always works. After 10 wrong passwords in 10 minutes from one address, each further wrong one from it is answered only after a delay: 1 second, doubling each time up to 30 seconds. After 100 wrong passwords from all addresses together, every wrong one waits at least 5 seconds. The tenth raises the [`admin_lockout` alert](alerts.md).
 
 The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port on your own network, over a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS. Never forward it on your router.
 

@@ -855,15 +855,18 @@ test('test alert: normal alerts are sent, limited and logged exactly as before',
         policy: filePolicy({ default: { keys: [{ label: 'Mum', key: MUM_KEY }], keyIsolation: false } }),
     });
     await pressTest(R, await adminToken(R), 'webhook').expect(303);
-    // a test does not use up the 30 a minute of the real notifications
+    // a test does not use up the 30 a minute of the ordinary notifications
+    // (logouts here: logins are never held back)
     for (let i = 0; i < MAX_PER_WINDOW + 2; i++) {
         await visit(R, '/verify', `81.2.69.${i + 1}`, `/?${MUM_KEY}`).expect(200);
+        await visit(R, '/verify', `81.2.69.${i + 1}`, '/?LOGOUT').expect(403);
     }
     await settle();
     const events = rig.sent.map((request) => (JSON.parse(request.body) as Record<string, unknown>)['event']);
     assert.equal(events.filter((event) => event === 'test').length, 1);
-    assert.equal(events.filter((event) => event === 'login').length, MAX_PER_WINDOW);
-    assert.equal(rig.sent.length, MAX_PER_WINDOW + 1);
+    assert.equal(events.filter((event) => event === 'login').length, MAX_PER_WINDOW + 2);
+    assert.equal(events.filter((event) => event === 'logout').length, MAX_PER_WINDOW);
+    assert.equal(rig.sent.length, 2 * MAX_PER_WINDOW + 3);
 
     // a failing delivery is still only logged, and the page shows it as the latest delivery
     const failing = alertRig({ webhookUrl: WEBHOOK }, () => Promise.reject(new Error('HTTP 500')));

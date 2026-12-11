@@ -288,7 +288,8 @@ export const ptBR: Messages = {
     'event.failedAttempt': 'Tentaram uma chave ou um código errado em {site} a partir de {ip}',
     'event.adminLoginFailed': 'Tentaram uma senha de administração errada a partir de {ip}',
     'event.lockout': '{ip} errou tentativas demais em {site} e está bloqueado: não pode fazer login por um tempo',
-    'event.adminLockout': 'O login de administração bloqueou {ip} depois de senhas erradas demais',
+    'event.adminLockout':
+        '{ip} errou a senha de administração vezes demais: as próximas erradas são respondidas com atraso',
     'event.testAlertOk': 'Alerta de teste enviado para {host}: OK',
     'event.testAlertFailed': 'Alerta de teste enviado para {host}: falhou',
     'event.times': plural('({count} vez)', '({count} vezes)'),
@@ -694,5 +695,11 @@ export const ptBR: Messages = {
     ),
     'status.check.lockout.title': 'Bloqueio após tentativas erradas',
     'status.check.lockout.detail':
-        '{limit} chaves, códigos ou links de convite errados vindos de um mesmo endereço em {minutes} minutos bloqueiam o login dele pelo resto desses {minutes} minutos. O login de administração faz o mesmo depois de {limit} senhas erradas. Esses números são fixos.',
+        '{limit} chaves, códigos ou links de convite errados vindos de um mesmo endereço em {minutes} minutos bloqueiam o login dele pelo resto desses {minutes} minutos; com IPv6, um /56 ou /48 inteiro é bloqueado quando vários de seus endereços estão bloqueados. Muitas tentativas erradas em um serviço vindas de muitos endereços fazem com que ele examine só uma tentativa de login a cada poucos segundos. Depois de {limit} senhas de administração erradas, cada nova senha errada é respondida com atraso; a senha certa sempre funciona. Esses números são fixos.',
+    'unsaved.title': 'Não salvo',
+    'unsaved.body':
+        'A mudança já vale, mas não pôde ser salva no arquivo de estado, então uma reinicialização do {product} a desfaria. O log diz o motivo. Quando a página Status não disser mais que a última gravação falhou, faça de novo.',
+    'unsaved.continue': 'Continuar',
+    'unsaved.relink':
+        'O novo link já funciona, mas não pôde ser salvo no arquivo de estado: depois de uma reinicialização do {product}, o link antigo voltaria a funcionar e este não. O log diz o motivo.',
 };

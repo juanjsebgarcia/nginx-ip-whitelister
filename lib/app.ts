@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
-import { adminAuth } from '../middleware/admin_auth.ts';
+import { AdminGuard, adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
 import {
     CREATE_ROUTE,
@@ -73,8 +73,7 @@ import type { StatusInfo } from './status.ts';
 import type { Clock } from './time.ts';
 import { formatTimestamp } from './time.ts';
 import { StructLogger } from './structLogger.ts';
-import { Throttle } from './throttle.ts';
-import { newGuessThrottle } from './guesses.ts';
+import { newGuessGuard } from './guesses.ts';
 import { randomToken, tokenChecker } from './tokens.ts';
 import { createTOTP } from './totp.ts';
 
@@ -125,7 +124,7 @@ export const createApp = (
     // recorded and /verify has no extra step.
     const probes = adminPassword ? new ProbeStore(now) : undefined;
     const alerts = activity ? recordActivity(alertSender, activity, now) : alertSender;
-    const guesses = newGuessThrottle(now);
+    const guesses = newGuessGuard(now);
     // The one place where the provider's known secrets reach the logger, so
     // every logger of every request (verify, admin, bad request) hides them.
     const newLogger = () => new StructLogger(logLevel, () => formatTimestamp(now()), policyProvider.secrets);
@@ -174,6 +173,7 @@ export const createApp = (
                 remoteIP,
                 whitelistStore,
                 alerts,
+                saveNow: () => persistence.saveNow(),
                 forwardedIP: '',
                 originalURI: '',
                 storeName: '',
@@ -338,7 +338,7 @@ export const createApp = (
 
         addCommonHandlers(admin);
         admin.use(null, rejectOtherMethods(postRoutes));
-        admin.use(null, adminAuth(tokenChecker(adminPassword), new Throttle(now), activity));
+        admin.use(null, adminAuth(tokenChecker(adminPassword), new AdminGuard(now), activity));
         admin.use(null, adoptCookies(ctx));
         // the plain addresses, and the old overview, lead to the overview
         admin.use(/^\/(admin|admin\/whitelist)?\/?$/, (_req, res) => {

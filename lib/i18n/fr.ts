@@ -286,7 +286,8 @@ export const fr: Messages = {
     'event.adminLoginFailed': "Un mot de passe d'administration erroné a été essayé depuis {ip}",
     'event.lockout':
         '{ip} a fait trop de tentatives erronées sur {site} et ne peut plus se connecter pendant un moment',
-    'event.adminLockout': "La connexion à l'administration a bloqué {ip} après trop de mots de passe erronés",
+    'event.adminLockout':
+        "{ip} a saisi trop de mots de passe d'administration erronés : les suivants erronés sont répondus avec un délai",
     'event.testAlertOk': 'Alerte de test envoyée à {host} : OK',
     'event.testAlertFailed': 'Alerte de test envoyée à {host} : échec',
     'event.times': plural('({count} fois)', '({count} fois)'),
@@ -694,5 +695,11 @@ export const fr: Messages = {
     ),
     'status.check.lockout.title': 'Blocage après des tentatives erronées',
     'status.check.lockout.detail':
-        "{limit} clés, codes ou liens d'invitation erronés depuis une même adresse en {minutes} minutes lui interdisent toute connexion pour le reste de ces {minutes} minutes. La connexion à l'administration fait de même après {limit} mots de passe erronés. Ces valeurs sont fixes.",
+        "{limit} clés, codes ou liens d'invitation erronés depuis une même adresse en {minutes} minutes lui interdisent toute connexion pour le reste de ces {minutes} minutes ; en IPv6, tout un /56 ou /48 est bloqué dès que plusieurs de ses adresses le sont. De nombreux essais erronés sur un service depuis de nombreuses adresses font qu'il n'examine plus qu'une tentative de connexion toutes les quelques secondes. Après {limit} mots de passe d'administration erronés, chaque nouveau mot de passe erroné reçoit sa réponse avec un délai ; le bon mot de passe fonctionne toujours. Ces valeurs sont fixes.",
+    'unsaved.title': 'Non enregistré',
+    'unsaved.body':
+        "La modification a pris effet, mais n'a pas pu être enregistrée dans le fichier d'état : un redémarrage de {product} l'annulerait. Le journal en donne la raison. Quand la page Statut n'indique plus que la dernière écriture a échoué, refaites-la.",
+    'unsaved.continue': 'Continuer',
+    'unsaved.relink':
+        "Le nouveau lien fonctionne dès maintenant, mais n'a pas pu être enregistré dans le fichier d'état : après un redémarrage de {product}, l'ancien lien fonctionnerait de nouveau et celui-ci non. Le journal en donne la raison.",
 };

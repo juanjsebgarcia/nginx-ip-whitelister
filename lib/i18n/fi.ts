@@ -297,7 +297,7 @@ export const fi: Messages = {
     'event.adminLoginFailed': 'Väärää hallintasalasanaa kokeiltiin osoitteesta {ip}',
     'event.lockout':
         '{ip} arvasi liian monta kertaa väärin palvelussa {site}, ja sen kirjautuminen on lukittu joksikin aikaa',
-    'event.adminLockout': 'Hallintakirjautuminen lukitsi ulos osoitteen {ip} liian monen väärän salasanan jälkeen',
+    'event.adminLockout': '{ip} antoi liian monta väärää hallintasalasanaa: seuraaviin vääriin vastataan hitaasti',
     'event.testAlertOk': 'Testihälytys lähetetty kohteeseen {host}: OK',
     'event.testAlertFailed': 'Testihälytys lähetetty kohteeseen {host}: epäonnistui',
     'event.times': { one: '({count} kerta)', other: '({count} kertaa)' },
@@ -707,5 +707,11 @@ export const fi: Messages = {
     },
     'status.check.lockout.title': 'Lukitus väärien arvausten jälkeen',
     'status.check.lockout.detail':
-        '{limit} väärää avainta, koodia tai kutsulinkkiä samasta osoitteesta {minutes} minuutin sisällä lukitsee osoitteen kirjautumisen näiden {minutes} minuutin loppuajaksi. Hallintakirjautuminen toimii samoin {limit} väärän salasanan jälkeen. Nämä luvut ovat kiinteitä.',
+        '{limit} väärää avainta, koodia tai kutsulinkkiä samasta osoitteesta {minutes} minuutin sisällä lukitsee osoitteen kirjautumisen näiden {minutes} minuutin loppuajaksi; IPv6:lla koko /56 tai /48 lukitaan, kun useampi sen osoitteista on lukittu. Monta väärää yritystä samaan palveluun monesta osoitteesta saa palvelun käsittelemään vain yhden kirjautumisyrityksen muutaman sekunnin välein. {limit} väärän hallintasalasanan jälkeen jokaiseen seuraavaan väärään vastataan hitaasti; oikea salasana toimii aina. Nämä luvut ovat kiinteitä.',
+    'unsaved.title': 'Ei tallennettu',
+    'unsaved.body':
+        'Muutos on voimassa, mutta sitä ei voitu tallentaa tilatiedostoon, joten jos {product} käynnistetään uudelleen, muutos kumoutuu. Syy näkyy lokista. Kun Tila-sivu ei enää kerro viimeisimmän kirjoituksen epäonnistuneen, tee muutos uudelleen.',
+    'unsaved.continue': 'Jatka',
+    'unsaved.relink':
+        'Uusi linkki toimii nyt, mutta sitä ei voitu tallentaa tilatiedostoon: jos {product} käynnistetään uudelleen, vanha linkki toimii taas ja tämä ei. Syy näkyy lokista.',
 };
