@@ -4,9 +4,10 @@
 //
 // A proxy only ever reports the address of the TCP connection, so the question
 // through a proxy is which address forms a connection can really come from.
-// The NAT64 form can: it is an ordinary IPv6 source address. The IPv4-mapped
-// forms cannot arrive as a peer address, but with U1 a client behind Nginx
-// Proxy Manager can name any form it likes in X-Real-IP.
+// The NAT64 form can: it is an ordinary IPv6 source address, and Nginx Pinhole
+// places it by the IPv4 address it carries. The IPv4-mapped forms cannot
+// arrive as a peer address; behind Nginx Proxy Manager a client can name them
+// in X-Real-IP, which the snippet does not believe.
 import { admittedOn } from '../lib/admin.ts';
 import { expectRefused } from '../lib/attack.ts';
 import { visit } from '../lib/devices.ts';
@@ -34,21 +35,24 @@ export default scenario({
             expectRefused(seen, 'geoDeny');
         });
 
-        await t.step(
-            'the same United States address arriving in its NAT64 form is refused too',
-            async () => {
-                const seen = await visit('attacker', { proxy, kind, from: ADDRESS.attackerNat64, path: withKey });
-                t.note(`${ADDRESS.attackerNat64} with the key got ${seen.status}`);
-                t.note(`admitted on ${service}: ${(await admittedOn(service)).join(', ') || 'nobody'}`);
-                expectRefused(seen, 'geoDeny for 64:ff9b::808:808');
-            },
-            { finding: 'L2' },
-        );
+        await t.step('the same United States address arriving in its NAT64 form is refused too', async () => {
+            const seen = await visit('attacker', { proxy, kind, from: ADDRESS.attackerNat64, path: withKey });
+            t.note(`${ADDRESS.attackerNat64} with the key got ${seen.status}`);
+            t.note(`admitted on ${service}: ${(await admittedOn(service)).join(', ') || 'nobody'}`);
+            expectRefused(seen, 'geoDeny for 64:ff9b::808:808');
+        });
 
         if (proxy !== 'npm') return;
+        // Nginx Proxy Manager trusts X-Real-IP from the CDN ranges, but the
+        // snippet passes the connection's own address, so whatever form of a
+        // United States address is named, the client is judged by its real one
+        // (a Cloudflare address the bundled database places in Canada).
         await t.step(
-            'behind Nginx Proxy Manager, naming a United States address in other forms in X-Real-IP is refused',
+            'behind Nginx Proxy Manager, naming a United States address in other forms in X-Real-IP changes nothing',
             async () => {
+                const asItIs = await visit('attacker', { proxy, kind, from: ADDRESS.attackerCdn, path: withKey });
+                t.note(`${ADDRESS.attackerCdn} with the key and no header got ${asItIs.status}`);
+                await visit('attacker', { proxy, kind, from: ADDRESS.attackerCdn, path: '/?LOGOUT' });
                 for (const form of [
                     '::ffff:8.8.8.8',
                     '0:0:0:0:0:ffff:808:808',
@@ -62,7 +66,8 @@ export default scenario({
                         path: withKey,
                         headers: { 'X-Real-IP': form },
                     });
-                    t.note(`X-Real-IP: ${form} got ${seen.status}`);
+                    const admitted = await admittedOn(service);
+                    t.note(`X-Real-IP: ${form} got ${seen.status}; admitted: ${admitted.join(', ') || 'nobody'}`);
                     await visit('attacker', {
                         proxy,
                         kind,
@@ -70,10 +75,16 @@ export default scenario({
                         path: '/?LOGOUT',
                         headers: { 'X-Real-IP': form },
                     });
-                    expectRefused(seen, form);
+                    expect(
+                        seen.status === asItIs.status,
+                        `${form}: ${seen.status}, not ${asItIs.status} as without it`,
+                    );
+                    expect(
+                        admitted.every((address) => address === ADDRESS.attackerCdn),
+                        `${form}: admitted ${admitted.join(', ')}`,
+                    );
                 }
             },
-            { finding: 'U1+L2' },
         );
     },
 });
