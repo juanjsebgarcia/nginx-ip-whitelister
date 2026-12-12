@@ -15,6 +15,9 @@ const DAY = 24 * HOUR;
 
 // Expired and revoked invites stay in the list this long, then are purged.
 export const KEEP_AFTER_END_MS = 7 * DAY;
+// and at most this many of them are kept, the oldest dropped first, so that a
+// script that makes and revokes invites cannot grow the list without end
+export const MAX_ENDED_INVITES = 500;
 // pending or active invites per site
 export const MAX_LIVE_INVITES = 50;
 
@@ -254,15 +257,24 @@ export class InviteStore {
         return this.forSite(site).filter((invite) => isLive(inviteStatus(invite, nowMs, store))).length;
     }
 
-    // Removes the invites that ended more than a week ago.
+    // Removes the invites that ended more than a week ago, and the oldest
+    // ended ones beyond MAX_ENDED_INVITES.
     purge(): void {
         const nowMs = this.#now();
+        const ended: { invite: Invite; end: number }[] = [];
         for (const invite of [...this.#byId.values()]) {
             const end = endedAt(invite);
-            if (end !== undefined && nowMs >= end + KEEP_AFTER_END_MS) {
-                this.#byId.delete(invite.id);
-                this.#idByHash.delete(invite.tokenHash);
-            }
+            if (end === undefined || nowMs < end) continue;
+            if (nowMs >= end + KEEP_AFTER_END_MS) this.#remove(invite);
+            else ended.push({ invite, end });
         }
+        if (ended.length <= MAX_ENDED_INVITES) return;
+        ended.sort((a, b) => a.end - b.end);
+        for (const { invite } of ended.slice(0, ended.length - MAX_ENDED_INVITES)) this.#remove(invite);
+    }
+
+    #remove(invite: Invite): void {
+        this.#byId.delete(invite.id);
+        this.#idByHash.delete(invite.tokenHash);
     }
 }

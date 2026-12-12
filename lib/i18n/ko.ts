@@ -277,7 +277,7 @@ export const ko: Messages = {
     'event.failedAttempt': '{ip}에서 {site}에 잘못된 키 또는 코드를 시도했습니다',
     'event.adminLoginFailed': '{ip}에서 잘못된 관리자 비밀번호를 시도했습니다',
     'event.lockout': '{ip}: {site}에서 잘못된 시도가 너무 많아 한동안 로그인이 잠겼습니다',
-    'event.adminLockout': '잘못된 비밀번호가 너무 많아 관리자 로그인이 잠겼습니다: {ip}',
+    'event.adminLockout': '{ip}에서 잘못된 관리자 비밀번호가 너무 많았습니다: 이후 잘못된 비밀번호에는 늦게 응답합니다',
     'event.testAlertOk': '테스트 알림을 {host}에 보냄: 성공',
     'event.testAlertFailed': '테스트 알림을 {host}에 보냄: 실패',
     'event.times': { other: '({count}회)' },
@@ -660,5 +660,11 @@ export const ko: Messages = {
     },
     'status.check.lockout.title': '잘못된 시도 후 잠금',
     'status.check.lockout.detail':
-        '한 주소에서 {minutes}분 안에 잘못된 키, 코드 또는 초대 링크를 {limit}번 시도하면 그 {minutes}분의 남은 시간 동안 로그인이 잠깁니다. 관리자 로그인도 잘못된 비밀번호 {limit}번 뒤에 똑같이 잠깁니다. 이 숫자는 고정입니다.',
+        '한 주소에서 {minutes}분 안에 잘못된 키, 코드 또는 초대 링크를 {limit}번 시도하면 그 {minutes}분의 남은 시간 동안 로그인이 잠깁니다. IPv6에서는 여러 주소가 잠기면 /56 또는 /48 전체가 잠깁니다. 한 서비스에 여러 주소에서 잘못된 시도가 많으면 그 서비스는 몇 초에 한 번씩만 로그인 시도를 받습니다. 잘못된 관리자 비밀번호 {limit}번 뒤에는 이후의 잘못된 비밀번호마다 늦게 응답합니다. 올바른 비밀번호는 항상 통합니다. 이 숫자는 고정입니다.',
+    'unsaved.title': '저장되지 않음',
+    'unsaved.body':
+        '변경은 적용되었지만 상태 파일에 저장하지 못해 {product}를 재시작하면 되돌아갑니다. 이유는 로그에 있습니다. 상태 페이지에 마지막 쓰기 실패가 더 이상 표시되지 않으면 다시 실행하세요.',
+    'unsaved.continue': '계속',
+    'unsaved.relink':
+        '새 링크는 지금 작동하지만 상태 파일에 저장하지 못했습니다. {product}를 재시작하면 이전 링크가 다시 작동하고 이 링크는 작동하지 않습니다. 이유는 로그에 있습니다.',
 };

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../lib/app.ts';
+import { AdminGuard, GLOBAL_DELAY_MS, GLOBAL_SLOW_AFTER } from '../middleware/admin_auth.ts';
 import {
     startApp,
     login,
@@ -83,11 +84,40 @@ test('admin pages need the password', async (t) => {
     await R.admin.get('/verify').set('authorization', ADMIN_AUTH).expect(404);
 });
 
-test('repeated wrong admin passwords get locked out', async (t) => {
+test('repeated wrong admin passwords are slowed down, and the right one still works', async (t) => {
     const R = await startApp(t);
     const wrong = 'Basic ' + Buffer.from('admin:wrong').toString('base64');
-    for (let i = 0; i < 10; i++) await R.admin.get('/admin/').set('authorization', wrong).expect(401);
-    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(429);
+    const timed = async (auth: string, status: number): Promise<number> => {
+        const started = Date.now();
+        await R.admin.get('/admin/').set('authorization', auth).expect(status);
+        return Date.now() - started;
+    };
+    // the first ten are answered at once
+    for (let i = 0; i < 10; i++) assert.ok((await timed(wrong, 401)) < 500);
+    // the right password is never refused or held back by them
+    assert.ok((await timed(ADMIN_AUTH, 200)) < 500);
+    // the eleventh wrong one waits a second, and the right one still works at once
+    assert.ok((await timed(wrong, 401)) >= 950);
+    assert.ok((await timed(ADMIN_AUTH, 200)) < 500);
+});
+
+test('the admin guard: delays double from 1 s to 30 s per address, with a floor once many addresses fail', () => {
+    const clock = { now: Date.UTC(2030, 0, 1) };
+    const guard = new AdminGuard(() => clock.now);
+    const delays = Array.from({ length: 18 }, () => guard.fail('192.0.2.1').delayMs);
+    assert.deepEqual(delays, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+    // one alert per address, at the tenth
+    const alerts = Array.from({ length: 12 }, () => guard.fail('192.0.2.2').alert);
+    assert.deepEqual(alerts.map((a, i) => (a ? i + 1 : 0)).filter(Boolean), [10]);
+    // IPv6 is counted by /64
+    for (let i = 0; i < 10; i++) guard.fail(`2001:db8:1:2::${i + 1}`);
+    assert.equal(guard.fail('2001:db8:1:2::ffff').delayMs, 1000);
+    // the window ends: a fresh count
+    clock.now += 11 * 60 * 1000;
+    assert.equal(guard.fail('192.0.2.1').delayMs, 0);
+    // more than GLOBAL_SLOW_AFTER from everyone: every wrong one waits
+    for (let i = 0; i < GLOBAL_SLOW_AFTER; i++) guard.fail(`198.51.100.${i % 250}`);
+    assert.equal(guard.fail('203.0.113.9').delayMs, GLOBAL_DELAY_MS);
 });
 
 test('without an admin password there is no admin app', () => {

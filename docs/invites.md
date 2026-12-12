@@ -52,7 +52,7 @@ What is and is not checked for an invite:
 Each service lists its invites with the label, a status (Pending; In use, with the address that opened it; Ended, when access stopped early because the guest was idle too long or was kicked; Expired; Revoked), the creation time and a **Revoke** button.
 
 - Revoking a redeemed invite also removes the address it admitted.
-- Expired and revoked invites stay in the list for 7 days.
+- Expired and revoked invites stay in the list for 7 days, and at most 500 of them are kept: beyond that the oldest are dropped first.
 - A service can have at most 50 live invites (pending or in use).
 
 ## Alerts and persistence

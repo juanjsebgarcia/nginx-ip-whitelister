@@ -34,6 +34,20 @@ test('settings: unsafe or incomplete environments are refused', () => {
     for (const [what, env] of Object.entries(refused)) {
         assert.throws(() => settings(env), Error, `accepted: ${what}`);
     }
+    // the message blames the variable that is wrong
+    assert.throws(
+        () => settings({ CONFIG_FILE: '/x', ADMIN_PORT: 'abc' }),
+        /^Error: ADMIN_PORT "abc" is not a valid port/,
+    );
+    assert.throws(
+        () => settings({ CONFIG_FILE: '/x', ADMIN_PORT: '70000', ADMIN_PASSWORD }),
+        /^Error: ADMIN_PORT "70000" is not a valid port/,
+    );
+    assert.throws(
+        () => settings({ CONFIG_FILE: '/x', ADMIN_PASSWORD }),
+        /^Error: ADMIN_PASSWORD is set but ADMIN_PORT is not/,
+    );
+    assert.throws(() => settings({ CONFIG_FILE: '/x', ADMIN_PORT: '3001' }), /^Error: ADMIN_PASSWORD must be at least/);
     assert.equal(settings({ CONFIG_FILE: '/x' }).admin, null, 'admin on without being asked');
     assert.equal(
         settings({ CONFIG_FILE: '/x', ADMIN_PORT: '3001', ADMIN_PASSWORD }).admin?.port,

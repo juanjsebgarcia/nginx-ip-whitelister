@@ -13,6 +13,11 @@ export const verifyLogout: AppHandler = (_req, res) => {
     if (whitelist.delete(forwardedIP)) {
         logger.elevate('notice');
         logger.queue('IP deleted.');
+        // saved before the answer, so that a restart cannot let the address back in
+        if (!res.locals.saveNow()) {
+            logger.elevate('error');
+            logger.queue('The logout could not be saved: a restart before the next successful write would undo it.');
+        }
         res.locals.alerts.logout(res.locals.storeName, entry?.label, forwardedIP);
     } else {
         logger.queue('IP not found.');

@@ -284,7 +284,7 @@ export const nb: Messages = {
     'event.failedAttempt': 'Feil nøkkel eller kode ble forsøkt på {site} fra {ip}',
     'event.adminLoginFailed': 'Feil adminpassord ble forsøkt fra {ip}',
     'event.lockout': '{ip} gjettet feil for mange ganger på {site} og er utestengt fra innlogging en stund',
-    'event.adminLockout': 'Admininnloggingen stengte ute {ip} etter for mange feil passord',
+    'event.adminLockout': '{ip} oppga for mange feil adminpassord: flere feil besvares sakte',
     'event.testAlertOk': 'Testvarsel sendt til {host}: OK',
     'event.testAlertFailed': 'Testvarsel sendt til {host}: mislyktes',
     'event.times': { one: '({count} gang)', other: '({count} ganger)' },
@@ -688,5 +688,11 @@ export const nb: Messages = {
     },
     'status.check.lockout.title': 'Utestengelse etter feil gjetninger',
     'status.check.lockout.detail':
-        '{limit} feil nøkler, koder eller invitasjonslenker fra én adresse innen {minutes} minutter stenger den ute fra innlogging resten av de {minutes} minuttene. Admininnloggingen gjør det samme etter {limit} feil passord. Disse tallene er faste.',
+        '{limit} feil nøkler, koder eller invitasjonslenker fra én adresse innen {minutes} minutter stenger den ute fra innlogging resten av de {minutes} minuttene; med IPv6 stenges et helt /56 eller /48 ute når flere av adressene der er det. Mange feil forsøk på én tjeneste fra mange adresser gjør at den bare ser på ett innloggingsforsøk med noen sekunders mellomrom. Etter {limit} feil adminpassord besvares hvert nye feil passord sakte; riktig passord virker alltid. Disse tallene er faste.',
+    'unsaved.title': 'Ikke lagret',
+    'unsaved.body':
+        'Endringen har trådt i kraft, men kunne ikke lagres i tilstandsfilen, så en omstart av {product} ville gjøre den om. Loggen sier hvorfor. Gjør den på nytt når Status-siden ikke lenger sier at den siste skrivingen mislyktes.',
+    'unsaved.continue': 'Fortsett',
+    'unsaved.relink':
+        'Den nye lenken virker nå, men kunne ikke lagres i tilstandsfilen: etter en omstart av {product} ville den gamle lenken virke igjen og ikke denne. Loggen sier hvorfor.',
 };

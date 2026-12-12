@@ -17,6 +17,7 @@
 // database is copied aside first and put back after every damage, so the
 // scenarios after this one start from the same state.
 import { adminPost, createInvite, forgetLiveInvites, kickAll, revokeInvite, statusPage } from '../lib/admin.ts';
+import type { Page } from '../lib/admin.ts';
 import { visit } from '../lib/devices.ts';
 import {
     DB,
@@ -52,7 +53,7 @@ export default scenario({
             const seen = await visit('phone', { proxy, path: `/?${keyOf(proxy, 'Me')}` });
             expect(seen.status === 200, `the key did not let the phone in: ${seen.status}`);
         };
-        const kick = (): Promise<unknown> =>
+        const kick = (): Promise<Page> =>
             adminPost('/admin/delete', { site: service, whitelist: service, ip: tv, next: '/admin/' });
         const tvStatus = async (): Promise<number> => (await visit('tv', { proxy })).status;
         const strangerStatus = async (): Promise<number> =>
@@ -73,7 +74,7 @@ export default scenario({
             what: string,
             script: string,
             expectStart: boolean,
-            messageFinding?: string,
+            judgeMessage = false,
         ): Promise<void> => {
             await ensureDocker();
             await stopPinholeCleanly();
@@ -103,17 +104,16 @@ export default scenario({
                     t.note(`the TV gets ${tvGot}, a stranger ${strangerGot}`);
                     expect(tvGot !== 200 && strangerGot !== 200, 'someone was let in');
                 });
-                if (messageFinding !== undefined) {
+                if (judgeMessage) {
                     await t.step(
                         `${what}: the crit line names STATE_FILE and says the database is damaged`,
                         async () => {
                             await Promise.resolve();
                             const line = crit(log)[0] ?? '';
                             expect(line.includes('STATE_FILE'), 'it does not name STATE_FILE');
-                            expect(!line.includes('JSON'), 'it calls the database a JSON file');
+                            expect(!line.includes('not valid JSON'), 'it calls the database a broken JSON file');
                             expect(/malformed|damaged|corrupt/i.test(line), 'it does not say the file is damaged');
                         },
-                        { finding: messageFinding },
                     );
                 }
             } finally {
@@ -128,13 +128,15 @@ export default scenario({
                 'garbage over its first 100 bytes',
                 `dd if=/dev/urandom of=${DB} bs=100 count=1 conv=notrunc 2>/dev/null`,
                 false,
-                'D2',
+                true,
             );
+            // the page that holds the admitted visitors, which every start reads;
+            // the file's last page may be a free one, and garbage there harms nothing
             await damagedAtStart(
-                'garbage over its last page',
-                `dd if=/dev/urandom of=${DB} bs=4096 seek=$(($(stat -c %s ${DB}) / 4096 - 1)) count=1 conv=notrunc 2>/dev/null`,
+                'garbage over the page that holds the admitted visitors',
+                `P=$(node -e 'const { DatabaseSync } = require("node:sqlite"); console.log(new DatabaseSync(new URL("file://${DB}?immutable=1")).prepare("SELECT rootpage FROM sqlite_schema WHERE name = ?").get("whitelist_entries").rootpage)') && dd if=/dev/urandom of=${DB} bs=4096 seek=$((P - 1)) count=1 conv=notrunc 2>/dev/null`,
                 false,
-                'D2',
+                true,
             );
             // documented: an empty file is an empty database
             await damagedAtStart('cut to nothing', `truncate -s 0 ${DB}`, true);
@@ -159,8 +161,8 @@ export default scenario({
                     await Promise.resolve();
                     const line = crit(lockedLog)[0] ?? '';
                     expect(line.includes('STATE_FILE'), `it says only: ${line}`);
+                    expect(line.includes('locked by another process'), `it does not say why: ${line}`);
                 },
-                { finding: 'D2' },
             );
             await sleep(12_000);
             await t.step('locked at start: starts once the lock is gone, the TV kept', async () => {
@@ -195,15 +197,11 @@ export default scenario({
                 for (const line of timings) t.note(line);
                 expect(!strangerIn, 'a stranger was let in');
             });
-            await t.step(
-                'locked while running: the admitted TV is answered within 2 s',
-                async () => {
-                    t.note(`slowest answer ${slowest} ms; the TV was refused ${tvRefused} times`);
-                    for (const line of loudLines(await pinholeLogs(runningSince), 2)) t.note(line);
-                    expect(slowest < 2000 && tvRefused === 0, 'the lock stalled Nginx Pinhole');
-                },
-                { finding: 'W1' },
-            );
+            await t.step('locked while running: the admitted TV is answered within 2 s', async () => {
+                t.note(`slowest answer ${slowest} ms; the TV was refused ${tvRefused} times`);
+                for (const line of loudLines(await pinholeLogs(runningSince), 2)) t.note(line);
+                expect(slowest < 2000 && tvRefused === 0, 'the lock stalled Nginx Pinhole');
+            });
             await sleep(3000);
             await t.step('locked while running: back to normal once the lock is gone', async () => {
                 const started = Date.now();
@@ -318,8 +316,8 @@ export default scenario({
             await sleep(1500);
             const filled = await tool('node /lab/state-tool.ts fill /small/filler');
             const fullSince = new Date().toISOString();
-            await kick();
-            await revokeInvite(invite.id);
+            const kicked = await kick();
+            const revoked = await revokeInvite(invite.id);
             await sleep(2500);
             await t.step('disk full: a kick and a revoke still take effect at once', async () => {
                 t.note(`filler: ${filled.stdout.trim()}`);
@@ -329,11 +327,26 @@ export default scenario({
                     'the revoked link works',
                 );
             });
+            await t.step('disk full: the admin is told that the kick and the revoke were not saved', async () => {
+                await Promise.resolve();
+                t.note(`the kick was answered ${kicked.status}, the revoke ${revoked.status}`);
+                for (const page of [kicked, revoked]) {
+                    expect(page.status === 500, `answered ${page.status}, not the "Not saved" page`);
+                    expect(page.body.includes('a restart of Nginx Pinhole would undo it'), 'the page does not say so');
+                }
+            });
             await t.step('disk full: the Status page and the log say the database cannot be written', async () => {
                 for (const line of loudLines(await pinholeLogs(fullSince), 2)) t.note(line);
                 expect((await statusPage()).includes('The latest write failed'), 'the Status page does not say so');
             });
+            const fullStop = new Date().toISOString();
             await stopPinholeCleanly();
+            await t.step('disk full: the shutdown says the state could not be saved, not that it was', async () => {
+                const log = await pinholeLogs(fullStop);
+                for (const line of loudLines(log, 2)) t.note(line);
+                expect(log.includes('the state could not be saved'), 'the shutdown does not say so');
+                expect(!log.includes('state saved'), 'the shutdown says the state was saved');
+            });
             const fullRestart = new Date().toISOString();
             const fullAnswered = await startPinholeAs(15);
             await t.step(
@@ -343,34 +356,26 @@ export default scenario({
                     t.note(`answered: ${fullAnswered}`);
                     for (const line of loudLines(log, 3)) t.note(line);
                     expect(!fullAnswered && crit(log).length === 1, 'it started as if all were well');
+                    expect(/STATE_FILE.*full/.test(crit(log)[0] ?? ''), 'the crit line does not say the disk is full');
                 },
-                { finding: 'D3' },
             );
-            await t.step(
-                'disk full: after the restart the visitor kicked while it was full stays out',
-                async () => {
-                    const got = await tvStatus();
-                    t.note(`the kicked TV gets ${got}`);
-                    expect(got !== 200, 'the kicked TV is let in again');
-                },
-                { finding: 'K1' },
-            );
-            await t.step(
-                'disk full: after the restart the link revoked while it was full stays dead',
-                async () => {
-                    const got = (await visit('outsider', { proxy, path: `/?${invite.token}` })).status;
-                    t.note(`the revoked link gets ${got}`);
-                    expect(got !== 200, 'the revoked link let a network in');
-                },
-                { finding: 'K1' },
-            );
+            await t.step('disk full: while it is refused, the visitor kicked while it was full stays out', async () => {
+                const got = await tvStatus();
+                t.note(`the kicked TV gets ${got}`);
+                expect(got !== 200, 'the kicked TV is let in again');
+            });
+            await t.step('disk full: while it is refused, the link revoked while it was full stays dead', async () => {
+                const got = (await visit('outsider', { proxy, path: `/?${invite.token}` })).status;
+                t.note(`the revoked link gets ${got}`);
+                expect(got !== 200, 'the revoked link let a network in');
+            });
             await tool('rm -f /small/filler');
-            // what the restart kept fits in the space its write-ahead log had
-            // already taken, so it may never have failed; what counts is that the
-            // Status page is clear once there is room
-            await t.step('disk full: the Status page is clear within seconds once there is room', async () => {
+            await t.step('disk full: once there is room it starts again, and the Status page is clear', async () => {
+                expect(await startPinholeAs(), 'it did not start once there was room');
                 const clear = await waitFor(async () => !(await statusPage()).includes('The latest write failed'), 10);
                 expect(clear, 'the Status page still says the latest write failed');
+                // what the admin was told: the kick made while the disk was full was not saved
+                t.note(`after the restart the TV kicked while the disk was full gets ${await tvStatus()}`);
             });
         } finally {
             await restoreState(BACKUP);

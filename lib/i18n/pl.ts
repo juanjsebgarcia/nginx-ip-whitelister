@@ -318,7 +318,8 @@ export const pl: Messages = {
     'event.failedAttempt': 'Błędny klucz lub kod w usłudze {site} z adresu {ip}',
     'event.adminLoginFailed': 'Błędne hasło administratora z adresu {ip}',
     'event.lockout': '{ip}: zbyt wiele błędnych prób w usłudze {site}, logowanie zablokowane na pewien czas',
-    'event.adminLockout': 'Logowanie administratora zablokowane dla {ip}: zbyt wiele błędnych haseł',
+    'event.adminLockout':
+        '{ip} podał zbyt wiele błędnych haseł administratora: na kolejne błędne odpowiedź przychodzi z opóźnieniem',
     'event.testAlertOk': 'Alert testowy wysłany do {host}: OK',
     'event.testAlertFailed': 'Alert testowy wysłany do {host}: niepowodzenie',
     'event.times': plural('({count} raz)', '({count} razy)', '({count} razy)', '({count} raza)'),
@@ -756,5 +757,11 @@ export const pl: Messages = {
     ),
     'status.check.lockout.title': 'Blokada po błędnych próbach',
     'status.check.lockout.detail':
-        '{limit} błędnych kluczy, kodów lub linków z zaproszenia z jednego adresu w ciągu {minutes} minut blokuje temu adresowi logowanie do końca tych {minutes} minut. Logowanie administratora robi to samo po {limit} błędnych hasłach. Te liczby są stałe.',
+        '{limit} błędnych kluczy, kodów lub linków z zaproszenia z jednego adresu w ciągu {minutes} minut blokuje temu adresowi logowanie do końca tych {minutes} minut; w IPv6 blokowana jest cała sieć /56 lub /48, gdy zablokowanych jest kilka jej adresów. Wiele błędnych prób w jednej usłudze z wielu adresów sprawia, że rozpatruje ona tylko jedną próbę logowania co kilka sekund. Po {limit} błędnych hasłach administratora odpowiedź na każde kolejne błędne przychodzi z opóźnieniem; prawidłowe hasło działa zawsze. Te liczby są stałe.',
+    'unsaved.title': 'Nie zapisano',
+    'unsaved.body':
+        'Zmiana działa, ale nie udało się jej zapisać w pliku stanu, więc ponowne uruchomienie {product} by ją cofnęło. Przyczyna jest w dzienniku. Gdy strona Stan przestanie informować, że ostatni zapis się nie powiódł, wykonaj ją ponownie.',
+    'unsaved.continue': 'Dalej',
+    'unsaved.relink':
+        'Nowy link już działa, ale nie udało się go zapisać w pliku stanu: po ponownym uruchomieniu {product} znów działałby stary link, a ten nie. Przyczyna jest w dzienniku.',
 };

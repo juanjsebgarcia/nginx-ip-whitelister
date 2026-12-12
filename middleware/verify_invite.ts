@@ -1,10 +1,10 @@
 import type { AppHandler } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { recordWrongSecret } from '../lib/guesses.ts';
+import type { GuessGuard } from '../lib/guesses.ts';
 import { inviteStatus } from '../lib/invites.ts';
 import type { InviteStore } from '../lib/invites.ts';
 import { DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
-import type { Throttle } from '../lib/throttle.ts';
 import type { Clock } from '../lib/time.ts';
 
 // Redeems an invite link (see docs/invites.md). It runs after the
@@ -19,7 +19,7 @@ import type { Clock } from '../lib/time.ts';
 // while its access lasts is refused here, and is the one case that raises the
 // `invite_reuse` alert.
 export const verifyInvite =
-    (now: Clock, invites: InviteStore | undefined, guesses: Throttle): AppHandler =>
+    (now: Clock, invites: InviteStore | undefined, guesses: GuessGuard): AppHandler =>
     (_req, res) => {
         if (!invites) return;
         const policy = policyOf(res);
@@ -59,6 +59,22 @@ export const verifyInvite =
                 ...(sliding === undefined ? {} : { slidingTimeout: sliding }),
                 inviteId: invite.id,
             });
+            // A redemption that is not on disk could be undone by a restart,
+            // and the used link would then let a second network in. So it is
+            // saved before the answer, and refused when it cannot be: the
+            // link stays pending and works once the database can be written.
+            if (!res.locals.saveNow()) {
+                delete invite.redeemedAt;
+                delete invite.boundIp;
+                delete invite.accessEndsAt;
+                whitelist.delete(forwardedIP);
+                logger.error(
+                    'Invite not redeemed: it could not be saved. The link still works once the state database can be written. Rejected.',
+                );
+                res.statusCode = 503;
+                res.end();
+                return;
+            }
             logger.notice('Invite redeemed, IP added.');
             alerts.inviteRedeemed({
                 site,

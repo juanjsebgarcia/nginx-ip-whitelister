@@ -57,12 +57,21 @@ Every wrong secret in the URL counts against the address it came from: a wrong k
 
 After 10 of them in 10 minutes, Pinhole refuses every login attempt from that address for the rest of those 10 minutes. The right key is refused too. IPv6 addresses are counted by /64. The lockout is logged once, at `warn`, and raises the [`failures` alert](alerts.md).
 
+Guessing from many addresses is limited as well:
+
+- **IPv6 prefixes.** One subscriber usually holds a whole /56 or /48. Once 30 wrong secrets have come from one /56 (at least three of its /64s), the whole /56 is locked out the same way; at 60 from one /48, the whole /48. A single /64 cannot lock out its neighbours.
+- **Per service.** After 100 wrong secrets on one service within 10 minutes, from any number of addresses, the service looks at only one login attempt every 2 seconds for the rest of those 10 minutes and refuses the others at once. Nobody is locked out by this: a refused login works when tried again a moment later.
+- **Per key.** On a service with `totp`, a right key with a wrong code means someone who has the key is guessing its code. After 30 of those for one key within 10 minutes, that key gets one attempt every 10 seconds for the rest of the window.
+- **When many addresses guess at once.** Pinhole remembers up to 20 000 addresses with recent wrong secrets. When that is full, a new address with a key or code is refused until the oldest counts run out, rather than forgetting an address that is locked out.
+
+These are logged once each, at `warn`. A household mistyping a key does not come near them.
+
 What is never counted or refused for this reason:
 
 - Requests with no key or code in the URL.
 - Devices that are already admitted. A TV that is let in keeps working while someone else on the network guesses.
 
-One side effect on a shared network: in a holiday let, another guest who guesses wrongly 10 times stops anyone there from logging in for 10 minutes. People already admitted are not affected.
+One side effect on a shared network: in a holiday let, another guest who guesses wrongly 10 times stops anyone there from logging in for 10 minutes. People already admitted are not affected. During an attack from many addresses, a login may need a second try.
 
 ## The order of the rules
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { test } from 'node:test';
-import { createAlerter, fetchSender, readAlertSettings } from '../lib/alerts.ts';
+import { MAX_FAILURES_PER_WINDOW, createAlerter, fetchSender, readAlertSettings } from '../lib/alerts.ts';
 import type { AlertSettings, DeliveryRequest, Sender } from '../lib/alerts.ts';
 import { parseRange } from '../lib/cidr.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
@@ -375,6 +375,41 @@ test('rate limit: the summary also goes out with the first event after the windo
     assert.equal(hooks()[30]?.['suppressed'], 5);
 });
 
+test('priorities: logins, invite use and admin lockouts are never held back by a flood', async () => {
+    const { alerter, hooks, settle } = rig({ webhookUrl: WEBHOOK });
+    // the ordinary allowance is used up first
+    for (let i = 0; i < 40; i++) alerter.logout('', 'Mum', IPV4_ONE);
+    for (let i = 0; i < 50; i++) alerter.login(loginAlert(`81.2.69.${i + 1}`));
+    alerter.inviteRedeemed({ site: '', label: 'Guest', ip: IPV4_TWO, country: '', accessEndsAt: Date.UTC(2030, 0, 2) });
+    alerter.inviteReuse({ site: '', label: 'Guest', boundIp: IPV4_TWO, ip: IPV4_ONE, country: '' });
+    alerter.adminLockout(IPV4_ONE);
+    await settle();
+    const count = (event: string) => hooks().filter((h) => h['event'] === event).length;
+    assert.equal(count('logout'), 30);
+    assert.equal(count('login'), 50);
+    assert.equal(count('invite_redeemed'), 1);
+    assert.equal(count('invite_reuse'), 1);
+    assert.equal(count('admin_lockout'), 1);
+});
+
+test('priorities: failed-attempt alerts have an allowance of their own, and do not use up the ordinary one', async () => {
+    const { alerter, hooks, timers, clock, settle } = rig({ webhookUrl: WEBHOOK });
+    // 15 addresses reach the limit: 15 `failures` alerts, 10 of them sent
+    for (let n = 0; n < 15; n++) for (let i = 0; i < 10; i++) alerter.failure(`198.51.100.${n + 1}`, '');
+    for (let i = 0; i < 30; i++) alerter.logout('', 'Mum', IPV4_ONE);
+    await settle();
+    const count = (event: string) => hooks().filter((h) => h['event'] === event).length;
+    assert.equal(count('failures'), MAX_FAILURES_PER_WINDOW);
+    assert.equal(count('logout'), 30);
+    // the summary says how many of the held-back ones were failures
+    clock.ms += 61 * 1000;
+    for (const timer of timers) timer.fn();
+    const summary = hooks().at(-1);
+    assert.equal(summary?.['event'], 'suppressed');
+    assert.equal(summary['suppressed'], 5);
+    assert.equal(summary['failures'], 5);
+});
+
 test('no key in any request', async () => {
     const { alerter, sent, settle } = rig();
     alerter.login(loginAlert('81.2.69.160', MUM_KEY, 'Mum'));
@@ -560,7 +595,8 @@ test('app: the admin lockout raises one alert', async (t) => {
     await settle();
     assert.equal(hooks().length, 0);
     await R.admin.get('/admin/').set('authorization', wrong).expect(401);
-    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(429);
+    // the right password is never refused
+    await R.admin.get('/admin/').set('authorization', ADMIN_AUTH).expect(200);
     await settle();
     assert.deepEqual(
         hooks().map((h) => h['event']),

@@ -58,6 +58,9 @@ export interface RequestContext {
     whitelistStore: WhitelistStore;
     // notifications for security-relevant events; does nothing when alerts are off
     alerts: Alerter;
+    // Writes the changes made so far to the state database before the answer
+    // is sent (lib/store.ts, saveNow); false when that failed.
+    saveNow: () => boolean;
 
     // /verify: what the proxy tells us about the visitor
     forwardedIP: string;
@@ -75,6 +78,9 @@ export interface RequestContext {
     keyIndex?: number;
     // when that key expires, if it has an expiry
     keyExpiresAt?: number;
+    // the position of the right key that came with a TOTP code, for counting
+    // wrong codes per key (lib/guesses.ts)
+    guessKey?: number;
     ipCountryCode: string;
     // set once the policy has been found / the whitelist selected
     policy?: Policy;

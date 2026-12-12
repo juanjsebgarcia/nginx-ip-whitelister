@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRange, ipv6Bucket64 } from '../lib/cidr.ts';
+import { parseRange, ipv6Bucket64, ipv6Prefix } from '../lib/cidr.ts';
 
 test('valid ranges are accepted', () => {
     for (const ok of [
@@ -114,4 +114,12 @@ test('ipv6Bucket64 handles embedded IPv4 and rejects non-IPv6 input', () => {
     for (const bad of ['1.2.3.4', '', 'garbage', '1::2::3', 'fe80::1%eth0', '2001:db8::/64']) {
         assert.throws(() => ipv6Bucket64(bad), Error, bad);
     }
+});
+
+test('ipv6Prefix: the same key for every address of a /48, /56 or /64, however it is written', () => {
+    assert.equal(ipv6Prefix('2001:db8:5:6ff::1', 56), '2001:db8:5:600::/56');
+    assert.equal(ipv6Prefix('2001:0db8:0005:0600:0:0:0:9', 56), '2001:db8:5:600::/56');
+    assert.equal(ipv6Prefix('2001:db8:5:6ff::1', 48), '2001:db8:5::/48');
+    assert.equal(ipv6Prefix('2001:db8:5:6ff::1', 64), ipv6Bucket64('2001:db8:5:6ff::2'));
+    assert.equal(ipv6Bucket64('2001:db8:5:6ff::1'), '2001:db8:5:6ff::/64');
 });

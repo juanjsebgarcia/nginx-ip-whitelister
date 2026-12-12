@@ -251,6 +251,47 @@ const reasonOf = (e: unknown): string => {
     return message.endsWith(', or') ? message : `${message.replace(/\.$/, '')}. If you want to start afresh,`;
 };
 
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+// What SQLite (or the file system) said about the database, in words that
+// name the file and say what to do. Damage is the one case where the file
+// should be moved aside; a lock, a full disk or missing permissions are
+// put right where they are.
+export const explainDatabaseError = (file: string, e: unknown): Error => {
+    const message = messageOf(e);
+    const said = `(SQLite: "${message.replace(/\.$/, '')}")`;
+    if (message.startsWith(`STATE_FILE "${file}"`) || message.startsWith(`Cannot write STATE_FILE "${file}"`)) {
+        return e instanceof Error ? e : new Error(message);
+    }
+    if (/malformed|not a database|SQLITE_CORRUPT|SQLITE_NOTADB/i.test(message)) {
+        return notUsable(file, `it is damaged ${said}. If you have a backup, put it back; otherwise,`, e);
+    }
+    if (/database is locked|SQLITE_BUSY|SQLITE_LOCKED/i.test(message)) {
+        return new Error(
+            `STATE_FILE "${file}" is locked by another process that is writing to it ${said}. ` +
+                'Close that process and start Nginx Pinhole again (to look at the database while Nginx Pinhole runs, open it with sqlite3 -readonly).',
+            { cause: e },
+        );
+    }
+    if (/disk is full|SQLITE_FULL|ENOSPC/i.test(message)) {
+        return new Error(
+            `Cannot write STATE_FILE "${file}": the disk that holds it is full ${said}. Free some space on it and start Nginx Pinhole again.`,
+            { cause: e },
+        );
+    }
+    if (
+        /readonly|read-only|EROFS|EACCES|EPERM|unable to open|disk I\/O error|SQLITE_IOERR|SQLITE_CANTOPEN/i.test(
+            message,
+        )
+    ) {
+        return new Error(
+            `Cannot write STATE_FILE "${file}" ${said}. Check that the file and its directory belong to the user Nginx Pinhole runs as and can be written, and that the disk is not mounted read-only.`,
+            { cause: e },
+        );
+    }
+    return notUsable(file, reasonOf(e), e);
+};
+
 // Opens (and makes, when it is not there) the database in `file`, or one in
 // memory when no file is given, and brings its schema up to date. The same
 // code runs on both, so the only difference is what a restart keeps.
@@ -288,7 +329,7 @@ export const openDatabase = (
         } catch {
             // the failure that matters is the first one
         }
-        throw notUsable(file, reasonOf(e), e);
+        throw explainDatabaseError(file, e);
     }
 };
 
@@ -414,6 +455,14 @@ export const resolveStateFile = (file: string, now: Clock, logger: StructLogger)
         throw new Error(`Cannot read STATE_FILE "${file}": ${e instanceof Error ? e.message : String(e)}`, {
             cause: e,
         });
+    }
+    // A JSON state file is one object. Anything else that is not a database
+    // either is most likely a database whose first bytes were overwritten.
+    if (!/^\s*\{/.test(text)) {
+        throw notUsable(
+            file,
+            'it is neither a SQLite database nor a JSON state file of an earlier version of Nginx Pinhole; it may be a damaged database. If you have a backup, put it back; otherwise,',
+        );
     }
     if (kindOf(target) !== 'missing') {
         // which of the two is the truth cannot be told from here

@@ -33,7 +33,7 @@
 // the soak's database loaded. Every sample is kept in lab/.state/soak-*.json.
 //
 // Valid keys only, and each invite opened once from one address: nothing here
-// counts as a wrong guess, so no address is locked out (finding M2).
+// counts as a wrong guess, so no address is locked out.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInvite, forgetLiveInvites, kickAll, revokeInvite } from '../lib/admin.ts';
@@ -312,6 +312,9 @@ const kickEveryone = async (): Promise<void> => {
     for (const proxy of PROXIES) for (const kind of KINDS) await kickAll(serviceOf(proxy, kind));
 };
 
+// the cap docs/database.md gives the activity feed
+const ACTIVITY_CAP = 50_000;
+
 export default scenario({
     id: 'soak',
     title: `soak: ${LOAD_MINUTES} min of load at ${RATE} requests a second, then ${REST_MINUTES} min at rest`,
@@ -455,26 +458,21 @@ export default scenario({
             );
         });
 
-        // docs/database.md: the activity feed holds "at most 50 000 events". The
-        // cap is applied by the prune, which runs at start and then once an
-        // hour, so in between the table grows past it by up to an hour's events
-        // (finding P1). Judged only when the soak wrote that many.
+        // docs/database.md: the activity feed holds "at most 50 000 events",
+        // trimmed as new ones are written. Judged only when the soak brought
+        // the table to its cap; below it there is nothing to trim.
         const mostActivity = Math.max(...samples.map((sample) => sample.state.rows['activity'] ?? 0));
-        if (mostActivity <= 50_000) {
+        if (mostActivity < ACTIVITY_CAP - 1000) {
             t.skip(
                 'the activity table never holds more than 50 000 rows while running',
                 `the soak left only ${mostActivity} rows; a longer or faster soak is needed to judge it`,
             );
         } else {
-            await t.step(
-                'the activity table never holds more than 50 000 rows while running',
-                () => {
-                    t.note(`most rows seen while running: ${mostActivity}`);
-                    expect(false, `the activity table held ${mostActivity} rows between two prunes`);
-                    return Promise.resolve();
-                },
-                { finding: 'P1' },
-            );
+            await t.step('the activity table never holds more than 50 000 rows while running', () => {
+                t.note(`most rows seen while running: ${mostActivity}`);
+                expect(mostActivity <= ACTIVITY_CAP, `the activity table held ${mostActivity} rows between two prunes`);
+                return Promise.resolve();
+            });
         }
 
         await t.step('the database stays bounded: a restart prunes the activity feed to its cap', async () => {

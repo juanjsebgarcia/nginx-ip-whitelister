@@ -281,7 +281,7 @@ export const sv: Messages = {
     'event.failedAttempt': 'Fel nyckel eller kod provades på {site} från {ip}',
     'event.adminLoginFailed': 'Fel adminlösenord provades från {ip}',
     'event.lockout': '{ip} gissade fel för många gånger på {site} och är spärrad från inloggning en stund',
-    'event.adminLockout': 'Admininloggningen spärrade {ip} efter för många felaktiga lösenord',
+    'event.adminLockout': '{ip} angav för många felaktiga adminlösenord: fler felaktiga besvaras långsamt',
     'event.testAlertOk': 'Testlarm skickat till {host}: OK',
     'event.testAlertFailed': 'Testlarm skickat till {host}: misslyckades',
     'event.times': { one: '({count} gång)', other: '({count} gånger)' },
@@ -688,5 +688,11 @@ export const sv: Messages = {
     },
     'status.check.lockout.title': 'Spärr efter felaktiga gissningar',
     'status.check.lockout.detail':
-        '{limit} felaktiga nycklar, koder eller inbjudningslänkar från en adress inom {minutes} minuter spärrar adressen från inloggning under resten av dessa {minutes} minuter. Admininloggningen gör likadant efter {limit} felaktiga lösenord. Dessa värden är fasta.',
+        '{limit} felaktiga nycklar, koder eller inbjudningslänkar från en adress inom {minutes} minuter spärrar adressen från inloggning under resten av dessa {minutes} minuter; med IPv6 spärras ett helt /56 eller /48 när flera av dess adresser är spärrade. Många felaktiga försök mot en tjänst från många adresser gör att den bara tittar på ett inloggningsförsök med några sekunders mellanrum. Efter {limit} felaktiga adminlösenord besvaras varje ytterligare felaktigt långsamt; rätt lösenord fungerar alltid. Dessa värden är fasta.',
+    'unsaved.title': 'Inte sparat',
+    'unsaved.body':
+        'Ändringen gäller redan, men kunde inte sparas i tillståndsfilen, så en omstart av {product} skulle ångra den. Loggen anger varför. Gör den igen när sidan Status inte längre säger att den senaste skrivningen misslyckades.',
+    'unsaved.continue': 'Fortsätt',
+    'unsaved.relink':
+        'Den nya länken fungerar nu, men kunde inte sparas i tillståndsfilen: efter en omstart av {product} skulle den gamla länken fungera igen och inte den här. Loggen anger varför.',
 };

@@ -40,6 +40,7 @@ import {
 import type { Choice, Idle, Invite, TimeField } from '../lib/invites.ts';
 import { MAX_LABEL_LENGTH } from '../lib/policy.ts';
 import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
+import { sendUnsaved } from './admin_unsaved.ts';
 
 // The admin side of invites: the invite sections of the site and Invites
 // pages (`invitesSection`), and the two POST routes behind their forms.
@@ -547,7 +548,7 @@ export const adminInviteCreate =
 
 // The page that shows an invite's link, once: after the invite is made, and
 // after it is given a new link. The token is in this page and nowhere else.
-const linkPage = (call: Call, invite: Invite, token: string, title: string, duration: string): void => {
+const linkPage = (call: Call, invite: Invite, token: string, title: string, duration: string, saved = true): void => {
     const { ctx, i } = call;
     const { t } = i;
     const { site } = invite;
@@ -565,9 +566,10 @@ const linkPage = (call: Call, invite: Invite, token: string, title: string, dura
               : h`<p class="note" id="qr-refused">${t('invites.created.qrRefused', { max: MAX_QR_BYTES })}</p>`;
     page(
         call,
-        200,
+        saved ? 200 : 500,
         title,
-        h`<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration })}</p>
+        h`${saved ? '' : h`<p class="error" role="alert">${t('unsaved.relink')}</p>`}
+<p>${t('invites.created.body', { label: invite.label, site, until: i.dateTime(invite.redeemBy), duration })}</p>
 <p class="warn">${i.h('invites.created.once')}</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}
@@ -634,7 +636,11 @@ export const adminInviteRelink =
         logger.addMeta('invite', invite.label, true);
         logger.info('Invite given a new link; the old one no longer works.');
         ctx.activity.add({ kind: 'invite_relinked', site: invite.site, label: invite.label });
-        linkPage(call, invite, token, i.t('invites.relinked.title'), accessWords(i, invite.accessMs));
+        // saved before the link is shown: after a restart that lost it, the
+        // old link would work again and this one would not
+        const saved = ctx.persistence.saveNow();
+        if (!saved) logger.error('The new link could not be saved: a restart would bring the old one back.');
+        linkPage(call, invite, token, i.t('invites.relinked.title'), accessWords(i, invite.accessMs), saved);
     };
 
 // The form that makes an invite, on a page of its own: where "Create invite"
@@ -693,7 +699,14 @@ export const adminInviteRevoke =
         logger.info(hadEntry ? 'Invite revoked and its IP removed.' : 'Invite revoked.');
         ctx.activity.add({ kind: 'invite_revoked', site: invite.site, label: invite.label });
 
+        const next = safeNext(form.get('next'), invitesHref(invite.site));
+        // saved before the answer: a revoked link that a restart brings back is not revoked
+        if (!ctx.persistence.saveNow()) {
+            logger.error('The revoke could not be saved: it has taken effect, but a restart would undo it.');
+            sendUnsaved(ctx, req, res, 'invites', next);
+            return;
+        }
         res.statusCode = 303;
-        res.setHeader('Location', safeNext(form.get('next'), invitesHref(invite.site)));
+        res.setHeader('Location', next);
         res.end();
     };

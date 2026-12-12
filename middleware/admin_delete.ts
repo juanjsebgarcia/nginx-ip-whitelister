@@ -3,6 +3,7 @@ import type { AdminContext } from '../lib/admin_model.ts';
 import { siteOf } from '../lib/activity.ts';
 import type { AppHandler } from '../lib/context.ts';
 import { readForm } from '../lib/form.ts';
+import { sendUnsaved } from './admin_unsaved.ts';
 
 // Removes one address from a whitelist, or empties a whole site. The forms of
 // the admin pages send their fields in the body; the same fields in the query
@@ -85,7 +86,14 @@ export const adminDelete =
             }
         }
 
+        const next = safeNext(field('next'), '/admin/');
+        // saved before the answer: a kick that a restart would undo is no kick
+        if (!ctx.persistence.saveNow()) {
+            logger.error('The kick could not be saved: it has taken effect, but a restart would undo it.');
+            sendUnsaved(ctx, req, res, next.startsWith('/admin/services') ? 'sites' : 'overview', next);
+            return;
+        }
         res.statusCode = 303;
-        res.setHeader('Location', safeNext(field('next'), '/admin/'));
+        res.setHeader('Location', next);
         res.end();
     };

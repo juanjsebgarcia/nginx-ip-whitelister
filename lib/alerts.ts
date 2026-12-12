@@ -14,9 +14,15 @@ import { formatTimestamp, humanInterval } from './time.ts';
 
 const MINUTE = 60 * 1000;
 export const SEND_TIMEOUT_MS = 5000;
-// per destination: at most this many notifications per window; the rest are
-// counted and summarised in one notification when the window rolls over
+// Per destination and window, at most MAX_PER_WINDOW notifications of the
+// ordinary kind and, apart from those, MAX_FAILURES_PER_WINDOW `failures`
+// alerts; the rest are counted and summarised in one notification when the
+// window rolls over. The events that say someone got in, or tried to use a
+// link from elsewhere, or tried the admin password (login, invite_redeemed,
+// invite_reuse, admin_lockout) are never held back and are not counted: a
+// flood of wrong guesses must not hide the one that worked.
 export const MAX_PER_WINDOW = 30;
+export const MAX_FAILURES_PER_WINDOW = 10;
 export const WINDOW_MS = MINUTE;
 // same numbers as the TOTP throttle
 export const FAILURE_LIMIT = 10;
@@ -99,6 +105,9 @@ export const readAlertSettings = (env: Env): AlertSettings | null => {
 // ---- what is sent ----
 
 type Priority = 'low' | 'default' | 'high';
+
+// Which allowance of a destination a notification is counted against.
+type Budget = 'always' | 'failures' | 'general';
 
 interface Notification {
     // the webhook document (without the common fields)
@@ -261,6 +270,8 @@ interface Destination {
     windowStart: number;
     sent: number;
     suppressed: number;
+    failuresSent: number;
+    failuresSuppressed: number;
     summaryScheduled: boolean;
     lastWarnAt: number;
     unwarned: number;
@@ -365,6 +376,8 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             windowStart: now(),
             sent: 0,
             suppressed: 0,
+            failuresSent: 0,
+            failuresSuppressed: 0,
             summaryScheduled: false,
             lastWarnAt: -Infinity,
             unwarned: 0,
@@ -435,8 +448,9 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
         logFailure(destination, error);
     };
 
-    const deliver = (destination: Destination, notification: Notification, time: number) => {
-        destination.sent++;
+    const deliver = (destination: Destination, notification: Notification, time: number, budget: Budget) => {
+        if (budget === 'general') destination.sent++;
+        if (budget === 'failures') destination.failuresSent++;
         try {
             sender(request(destination, notification, time)).then(
                 () => {
@@ -498,13 +512,18 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
         return { status: 'sent', host, result };
     };
 
-    const summary = (count: number): Notification => ({
+    const summary = (count: number, failures: number): Notification => ({
         event: 'suppressed',
         title: 'suppressed',
-        text: `${count} further events were not sent (more than ${MAX_PER_WINDOW} per minute).`,
+        text:
+            `${count + failures} further events were not sent (more than ${MAX_PER_WINDOW} per minute` +
+            (failures > 0
+                ? `, or more than ${MAX_FAILURES_PER_WINDOW} failed-attempt alerts per minute: ${failures} of them`
+                : '') +
+            ').',
         priority: 'default',
         tags: ['warning'],
-        data: { suppressed: count, windowSeconds: WINDOW_MS / 1000 },
+        data: { suppressed: count + failures, failures, windowSeconds: WINDOW_MS / 1000 },
     });
 
     // Starts a new window when the old one is over, and reports what the old
@@ -514,24 +533,32 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
         const at = now();
         if (at - destination.windowStart < WINDOW_MS) return;
         const held = destination.suppressed;
+        const heldFailures = destination.failuresSuppressed;
         destination.windowStart = at;
         destination.sent = 0;
         destination.suppressed = 0;
+        destination.failuresSent = 0;
+        destination.failuresSuppressed = 0;
         destination.summaryScheduled = false;
-        if (held > 0) deliver(destination, summary(held), at);
+        if (held + heldFailures > 0) deliver(destination, summary(held, heldFailures), at, 'general');
     };
 
-    const dispatch = (notification: Notification) => {
+    const dispatch = (notification: Notification, budget: Budget = 'general') => {
         // after the decision: the caller's request is answered first
         queueMicrotask(() => {
             const at = now();
             for (const destination of destinations) {
                 roll(destination);
-                if (destination.sent < MAX_PER_WINDOW) {
-                    deliver(destination, notification, at);
+                if (
+                    budget === 'always' ||
+                    (budget === 'general' && destination.sent < MAX_PER_WINDOW) ||
+                    (budget === 'failures' && destination.failuresSent < MAX_FAILURES_PER_WINDOW)
+                ) {
+                    deliver(destination, notification, at, budget);
                     continue;
                 }
-                destination.suppressed++;
+                if (budget === 'failures') destination.failuresSuppressed++;
+                else destination.suppressed++;
                 if (!destination.summaryScheduled) {
                     destination.summaryScheduled = true;
                     schedule(
@@ -598,32 +625,35 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
                     ? `\nThis key expires in ${humanInterval(Math.max(keyLeft, 1000))}.`
                     : '';
             const flag = newCountry ? ' - new country for this key' : newNetwork ? ' - new network for this key' : '';
-            dispatch({
-                event: 'login',
-                title: unusual ? 'login (new network)' : 'login',
-                text:
-                    `${label} logged in on ${site} from ${where}${flag}\n` +
-                    `Access ends ${humanInterval(fixedEnd - at)} after login, or after ${humanInterval(alert.slidingTimeout)} without use.` +
-                    keyNote,
-                priority: unusual ? 'high' : 'default',
-                tags: unusual ? ['key', 'warning'] : ['key'],
-                data: {
-                    site,
-                    label,
-                    keyIndex: alert.keyIndex,
-                    ip: alert.ip,
-                    network,
-                    country: country || null,
-                    newNetwork,
-                    newCountry,
-                    firstUseSinceStart: firstUse,
-                    fixedExpiresAt: new Date(fixedEnd).toISOString(),
-                    slidingExpiresAt: new Date(at + alert.slidingTimeout).toISOString(),
-                    ...(alert.keyExpiresAt === undefined
-                        ? {}
-                        : { keyExpiresAt: new Date(alert.keyExpiresAt).toISOString() }),
+            dispatch(
+                {
+                    event: 'login',
+                    title: unusual ? 'login (new network)' : 'login',
+                    text:
+                        `${label} logged in on ${site} from ${where}${flag}\n` +
+                        `Access ends ${humanInterval(fixedEnd - at)} after login, or after ${humanInterval(alert.slidingTimeout)} without use.` +
+                        keyNote,
+                    priority: unusual ? 'high' : 'default',
+                    tags: unusual ? ['key', 'warning'] : ['key'],
+                    data: {
+                        site,
+                        label,
+                        keyIndex: alert.keyIndex,
+                        ip: alert.ip,
+                        network,
+                        country: country || null,
+                        newNetwork,
+                        newCountry,
+                        firstUseSinceStart: firstUse,
+                        fixedExpiresAt: new Date(fixedEnd).toISOString(),
+                        slidingExpiresAt: new Date(at + alert.slidingTimeout).toISOString(),
+                        ...(alert.keyExpiresAt === undefined
+                            ? {}
+                            : { keyExpiresAt: new Date(alert.keyExpiresAt).toISOString() }),
+                    },
                 },
-            });
+                'always',
+            );
         },
 
         failure: (ip, site) => {
@@ -631,31 +661,37 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             // an IP raises one alert per window however long it carries on
             if (!failures.fail(ip)) return;
             const name = siteName(site);
-            dispatch({
-                event: 'failures',
-                title: 'failed attempts',
-                text: `${FAILURE_LIMIT} failed key or code attempts on ${name} from ${bucketOf(ip)} within ${FAILURE_WINDOW_MS / MINUTE} minutes`,
-                priority: 'high',
-                tags: ['rotating_light'],
-                data: {
-                    site: name,
-                    ip,
-                    network: bucketOf(ip),
-                    attempts: FAILURE_LIMIT,
-                    windowSeconds: FAILURE_WINDOW_MS / 1000,
+            dispatch(
+                {
+                    event: 'failures',
+                    title: 'failed attempts',
+                    text: `${FAILURE_LIMIT} failed key or code attempts on ${name} from ${bucketOf(ip)} within ${FAILURE_WINDOW_MS / MINUTE} minutes`,
+                    priority: 'high',
+                    tags: ['rotating_light'],
+                    data: {
+                        site: name,
+                        ip,
+                        network: bucketOf(ip),
+                        attempts: FAILURE_LIMIT,
+                        windowSeconds: FAILURE_WINDOW_MS / 1000,
+                    },
                 },
-            });
+                'failures',
+            );
         },
 
         adminLockout: (ip) => {
-            dispatch({
-                event: 'admin_lockout',
-                title: 'admin lockout',
-                text: `The admin login locked out ${ip} after ${FAILURE_LIMIT} failed attempts`,
-                priority: 'high',
-                tags: ['rotating_light', 'lock'],
-                data: { ip, attempts: FAILURE_LIMIT, windowSeconds: FAILURE_WINDOW_MS / 1000 },
-            });
+            dispatch(
+                {
+                    event: 'admin_lockout',
+                    title: 'admin lockout',
+                    text: `${FAILURE_LIMIT} wrong admin passwords from ${ip}: further wrong ones are answered slowly`,
+                    priority: 'high',
+                    tags: ['rotating_light', 'lock'],
+                    data: { ip, attempts: FAILURE_LIMIT, windowSeconds: FAILURE_WINDOW_MS / 1000 },
+                },
+                'always',
+            );
         },
 
         inviteCreated: ({ site, label, redeemBy }) => {
@@ -674,21 +710,24 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             const name = siteName(site);
             const place = country || (countryOf && !isPrivateIP(ip) ? (countryOf(ip) ?? '') : '');
             const where = place ? `${ip} (${place})` : ip;
-            dispatch({
-                event: 'invite_redeemed',
-                title: 'invite used',
-                text: `Invite "${label}" was opened on ${name} from ${where}. Access ends ${new Date(accessEndsAt).toISOString()}.`,
-                priority: 'default',
-                tags: ['key'],
-                data: {
-                    site: name,
-                    label,
-                    ip,
-                    network: networkOf(ip),
-                    country: place || null,
-                    accessEndsAt: new Date(accessEndsAt).toISOString(),
+            dispatch(
+                {
+                    event: 'invite_redeemed',
+                    title: 'invite used',
+                    text: `Invite "${label}" was opened on ${name} from ${where}. Access ends ${new Date(accessEndsAt).toISOString()}.`,
+                    priority: 'default',
+                    tags: ['key'],
+                    data: {
+                        site: name,
+                        label,
+                        ip,
+                        network: networkOf(ip),
+                        country: place || null,
+                        accessEndsAt: new Date(accessEndsAt).toISOString(),
+                    },
                 },
-            });
+                'always',
+            );
         },
 
         inviteReuse: ({ site, label, boundIp, ip, country }) => {
@@ -697,14 +736,17 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
             const name = siteName(site);
             const place = country || (countryOf && !isPrivateIP(ip) ? (countryOf(ip) ?? '') : '');
             const where = place ? `${ip} (${place})` : ip;
-            dispatch({
-                event: 'invite_reuse',
-                title: 'invite used from another network',
-                text: `Invite "${label}" on ${name} is bound to ${boundIp}, but was opened from ${where}. The link may have been forwarded or intercepted.`,
-                priority: 'high',
-                tags: ['rotating_light', 'envelope'],
-                data: { site: name, label, boundIp, ip, country: place || null },
-            });
+            dispatch(
+                {
+                    event: 'invite_reuse',
+                    title: 'invite used from another network',
+                    text: `Invite "${label}" on ${name} is bound to ${boundIp}, but was opened from ${where}. The link may have been forwarded or intercepted.`,
+                    priority: 'high',
+                    tags: ['rotating_light', 'envelope'],
+                    data: { site: name, label, boundIp, ip, country: place || null },
+                },
+                'always',
+            );
         },
 
         logout: (site, label, ip) => {

@@ -36,15 +36,15 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 
 **On start.** The database is opened, or created if missing. Expired entries are ignored. With `CONFIG_FILE`, entries of services or keys that are no longer in the file, or of expired keys, are dropped with a notice. Labels and key expiry are looked up afresh from the config file.
 
-**When it is written.** A login, logout, kick, expiry, invite or activity event, or a change of the admin's theme, language or Live switch, is written within a second. What moves with every request (last-seen times and traffic counters) is written once every 60 seconds. After a crash at most the last minute of traffic is missing. On `SIGTERM` or `SIGINT` Pinhole writes what is waiting and closes the database cleanly.
+**When it is written.** What takes access away (a kick, Kick all, a revoke, a new link for an invite, a logout) and an invite being opened are written before Pinhole answers, and synced to the disk. If that write fails, the change still takes effect at once, but a restart would undo it: the admin page says so ("Not saved") and the log has an `error` line. An invite that cannot be recorded as used is refused instead (the proxy shows an error) and stays usable. A login, expiry, invite or activity event, or a change of the admin's theme, language or Live switch, is written within a second. What moves with every request (last-seen times and traffic counters) is written once every 60 seconds. After a crash at most the last minute of traffic is missing. On `SIGTERM` or `SIGINT` Pinhole writes what is waiting and closes the database cleanly, and says in the log whether that worked.
 
-**A file it cannot understand** stops the start, with one `crit` line, rather than being replaced by an empty one. Move it aside to start afresh. Pinhole also refuses to start if it cannot write the file.
+**A file it cannot understand** stops the start, with one `crit` line, rather than being replaced by an empty one. The line names the file and says what is wrong: damaged, from a newer version, locked by another process, or not writable. Move a damaged file aside to start afresh (or put a backup back). Pinhole also refuses to start if it cannot write the file, including when the disk is full: at start it writes, and takes back, 128 kB more than it needs. Below 16 MB of free space it logs a warning.
 
 **Versions.** A newer Pinhole migrates an older database forward by itself. An older Pinhole refuses a database written by a newer one.
 
 **Coming from a JSON state file.** If `STATE_FILE` names a JSON state file from an earlier version, Pinhole imports it once into a database next to it, with `.db` in place of `.json`. The JSON file is renamed to `<name>.imported-<date>`, never deleted, and a `notice` line asks you to point `STATE_FILE` at the new path. If both a database and a JSON file are there, Pinhole refuses to start until one is moved aside.
 
-**Settings.** Write-ahead logging, `synchronous=NORMAL`, a busy timeout of 5 seconds. Pinhole is the only writer. Reading while it runs is safe:
+**Settings.** Write-ahead logging, `synchronous=NORMAL` (`FULL` for the writes made before an answer). Pinhole is the only writer. If another process holds a write lock (an `sqlite3` shell left inside a transaction, a backup tool), the writes made every second wait 20 ms for it and are tried again a second later, so requests are not held up; a write made before an answer waits a quarter of a second; the start waits 5 seconds and then refuses. Reading while it runs is safe:
 
 ```
 sqlite3 -readonly /path/state.db
@@ -77,7 +77,7 @@ The three traffic tables hold the same traffic at three resolutions. These numbe
 | `traffic_5min` | 5 minutes | 7 days |
 | `traffic_hour` | 1 hour | 90 days |
 | `traffic_day` | 1 day, from midnight in Pinhole's time zone (`TZ`) | for good |
-| `activity` | | 90 days, at most 50 000 events |
+| `activity` | | 90 days, at most 50 000 events (the oldest are trimmed as new ones are written) |
 
 ### Size
 

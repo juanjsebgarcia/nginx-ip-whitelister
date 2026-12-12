@@ -96,7 +96,8 @@ try {
         },
         settings.admin?.language,
     );
-    // writes to the database once, so one that cannot be written stops the start
+    // writes to the database once, with room to spare, so that one that cannot
+    // be written (locked, read-only, a full disk) stops the start
     app.persistence.start();
 } catch (e) {
     // a state file that cannot be used must not be replaced by an empty one
@@ -114,8 +115,16 @@ globalLogger.notice(
 // 10 seconds before it kills the process
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
-        persistence.shutdown();
-        globalLogger.notice(`Received ${signal}: state saved, exiting.`);
+        const saved = persistence.shutdown();
+        if (persistence.file === undefined) {
+            globalLogger.notice(`Received ${signal}: exiting (STATE_FILE is not set, so there is nothing to save).`);
+        } else if (saved) {
+            globalLogger.notice(`Received ${signal}: state saved, exiting.`);
+        } else {
+            globalLogger.error(
+                `Received ${signal}: the state could not be saved (see the line above). What changed since the last successful write is lost; exiting.`,
+            );
+        }
         process.exit(0);
     });
 }
