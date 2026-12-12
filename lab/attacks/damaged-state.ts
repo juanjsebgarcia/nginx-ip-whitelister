@@ -130,9 +130,11 @@ export default scenario({
                 false,
                 true,
             );
+            // the page that holds the admitted visitors, which every start reads;
+            // the file's last page may be a free one, and garbage there harms nothing
             await damagedAtStart(
-                'garbage over its last page',
-                `dd if=/dev/urandom of=${DB} bs=4096 seek=$(($(stat -c %s ${DB}) / 4096 - 1)) count=1 conv=notrunc 2>/dev/null`,
+                'garbage over the page that holds the admitted visitors',
+                `P=$(node -e 'const { DatabaseSync } = require("node:sqlite"); console.log(new DatabaseSync(new URL("file://${DB}?immutable=1")).prepare("SELECT rootpage FROM sqlite_schema WHERE name = ?").get("whitelist_entries").rootpage)') && dd if=/dev/urandom of=${DB} bs=4096 seek=$((P - 1)) count=1 conv=notrunc 2>/dev/null`,
                 false,
                 true,
             );
